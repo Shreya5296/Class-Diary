@@ -42,3 +42,10 @@ export interface StudentFilter {
   query?: string;
   status?: string;
 }
+
+export function isBookableStudent(s?: { status?: string } | null): boolean {
+  if (!s) return false;
+  const stat = String(s.status || '').trim().toUpperCase();
+  if (stat === 'ARCHIVED' || stat === 'INACTIVE') return false;
+  return true;
+}

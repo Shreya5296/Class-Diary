@@ -3,7 +3,7 @@ import styles from '../../components/overlays/confirmDialog.module.css';
 import formStyles from '../../components/forms/forms.module.css';
 import { Button } from '../../components/buttons/Button';
 import { ConfirmDialog } from '../../components/overlays/ConfirmDialog';
-import { Student } from '../students/studentTypes';
+import { Student, isBookableStudent } from '../students/studentTypes';
 import { Package } from '../packages/packageTypes';
 import { ClassSession } from '../classes/classTypes';
 import { getStudentEntitlementCounts, formatBumpClassDescription } from './bumpClassAccounting';
@@ -18,7 +18,7 @@ export interface ScheduleExtraClassModalProps {
 export const ScheduleExtraClassModal: React.FC<ScheduleExtraClassModalProps> = ({
   isOpen, onClose, onScheduled, students, packages, classes, initialDate, initialStudentId, token, activeTz = 'Asia/Kolkata',
 }) => {
-  const activeStudents = students.filter((s) => s.status !== 'ARCHIVED');
+  const activeStudents = students.filter(isBookableStudent);
   const [studentId, setStudentId] = useState(initialStudentId || '');
   const [date, setDate] = useState(initialDate || new Date().toISOString().slice(0, 10));
   const [startTime, setStartTime] = useState('17:00');

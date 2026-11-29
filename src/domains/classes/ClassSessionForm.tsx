@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ClassSessionInput } from './classTypes';
+import { isBookableStudent } from '../students/studentTypes';
 import { FormField } from '../../components/forms/FormField';
 import { Button } from '../../components/buttons/Button';
 import { useAuth } from '../../auth/AuthProvider';
@@ -90,8 +91,8 @@ export const ClassSessionForm: React.FC<ClassSessionFormProps> = ({
       <FormField label="Select Student" required>
         <select className={formStyles.select} value={selectedStudentId} onChange={(e) => setSelectedStudentId(e.target.value)}>
           <option value="" disabled>Select a student…</option>
-          {students.length === 0 && <option value="" disabled>No students available</option>}
-          {students.map((s) => (
+          {students.filter(isBookableStudent).length === 0 && <option value="" disabled>No students available</option>}
+          {students.filter(isBookableStudent).map((s) => (
             <option key={s.student_id} value={s.student_id}>{s.student_name || s.full_name || s.student_id}</option>
           ))}
         </select>
