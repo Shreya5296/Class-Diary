@@ -144,12 +144,18 @@ function Classes_getById(spreadsheet, id) {
   if (!matches || matches.length === 0) return null;
   if (matches.length === 1) return matches[0];
 
-  // Prefer non-CANCELLED row
+  var liveRows = [];
   for (var i = 0; i < matches.length; i++) {
     var st = String(matches[i].session_status || matches[i].status || '').toUpperCase();
     if (st !== 'CANCELLED') {
-      return matches[i];
+      liveRows.push(matches[i]);
     }
+  }
+  if (liveRows.length === 1) {
+    return liveRows[0];
+  }
+  if (liveRows.length > 1) {
+    return null; // Ambiguous: fail closed
   }
   return matches[0];
 }

@@ -45,6 +45,7 @@ export const AttendanceControl: React.FC<AttendanceControlProps> = ({
       setNotesTargetOutcome(null);
     } catch (err: unknown) {
       setErrorMessage((err as Error)?.message || 'Failed to update attendance');
+      setNotesTargetOutcome(null);
     } finally {
       setLoading(false);
     }
@@ -58,6 +59,7 @@ export const AttendanceControl: React.FC<AttendanceControlProps> = ({
       setShowCancelModal(false);
     } catch (err: unknown) {
       setErrorMessage((err as Error)?.message || 'Failed to cancel class');
+      setShowCancelModal(false);
     } finally {
       setLoading(false);
     }
@@ -71,6 +73,7 @@ export const AttendanceControl: React.FC<AttendanceControlProps> = ({
       setShowRestoreConfirm(false);
     } catch (err: unknown) {
       setErrorMessage((err as Error)?.message || 'Failed to restore credit');
+      setShowRestoreConfirm(false);
     } finally {
       setLoading(false);
     }

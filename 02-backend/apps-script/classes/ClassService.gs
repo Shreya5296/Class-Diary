@@ -753,29 +753,29 @@ function Classes_complete(spreadsheet, data, actor) {
     var allMatches = (_clsRepo && typeof _clsRepo.Classes_getAllById === 'function')
       ? _clsRepo.Classes_getAllById(spreadsheet, sid)
       : [];
-    var session = null;
-    if (allMatches && allMatches.length > 0) {
-      for (var m = 0; m < allMatches.length; m++) {
-        var st = String(allMatches[m].session_status || allMatches[m].status || '').toUpperCase();
-        if (st === 'SCHEDULED' || st === 'NOT_MARKED') {
-          session = allMatches[m];
-          break;
-        }
-      }
-      if (!session) {
-        for (var m2 = 0; m2 < allMatches.length; m2++) {
-          var st2 = String(allMatches[m2].session_status || allMatches[m2].status || '').toUpperCase();
-          if (st2 !== 'CANCELLED') {
-            session = allMatches[m2];
-            break;
-          }
-        }
-      }
-      if (!session) session = allMatches[0];
-    } else {
-      session = _clsRepo.Classes_getById(spreadsheet, sid);
+    if (!allMatches || allMatches.length === 0) {
+      var fallback = _clsRepo.Classes_getById(spreadsheet, sid);
+      if (fallback) allMatches = [fallback];
     }
-    if (!session) return { success: false, code: 'RECORD_NOT_FOUND', message: 'Session not found: ' + sid };
+    if (!allMatches || allMatches.length === 0) return { success: false, code: 'RECORD_NOT_FOUND', message: 'Session not found: ' + sid };
+
+    var liveRows = [];
+    for (var m = 0; m < allMatches.length; m++) {
+      var st = String(allMatches[m].session_status || allMatches[m].status || '').toUpperCase();
+      if (st !== 'CANCELLED') {
+        liveRows.push(allMatches[m]);
+      }
+    }
+
+    if (liveRows.length > 1) {
+      return {
+        success: false,
+        code: 'AMBIGUOUS_SESSION',
+        message: 'Session ' + sid + ' has duplicate live rows that must be resolved first.'
+      };
+    }
+
+    var session = liveRows.length === 1 ? liveRows[0] : allMatches[0];
 
     var curStatus = String(session.session_status || session.status || '').toUpperCase();
     if (curStatus === 'CANCELLED') {
@@ -848,20 +848,38 @@ function Classes_cancel(spreadsheet, data, actor) {
     var allMatches = (_clsRepo && typeof _clsRepo.Classes_getAllById === 'function')
       ? _clsRepo.Classes_getAllById(spreadsheet, sid)
       : [];
-    var session = null;
-    if (allMatches && allMatches.length > 0) {
-      for (var m = 0; m < allMatches.length; m++) {
-        var st = String(allMatches[m].session_status || allMatches[m].status || '').toUpperCase();
-        if (st !== 'CANCELLED') {
-          session = allMatches[m];
-          break;
-        }
-      }
-      if (!session) session = allMatches[0];
-    } else {
-      session = _clsRepo.Classes_getById(spreadsheet, sid);
+    if (!allMatches || allMatches.length === 0) {
+      var fallback = _clsRepo.Classes_getById(spreadsheet, sid);
+      if (fallback) allMatches = [fallback];
     }
-    if (!session) return { success: false, code: 'RECORD_NOT_FOUND', message: 'Session not found: ' + sid };
+    if (!allMatches || allMatches.length === 0) return { success: false, code: 'RECORD_NOT_FOUND', message: 'Session not found: ' + sid };
+
+    var liveRows = [];
+    for (var m = 0; m < allMatches.length; m++) {
+      var st = String(allMatches[m].session_status || allMatches[m].status || '').toUpperCase();
+      if (st !== 'CANCELLED') {
+        liveRows.push(allMatches[m]);
+      }
+    }
+
+    if (liveRows.length > 1) {
+      return {
+        success: false,
+        code: 'AMBIGUOUS_SESSION',
+        message: 'Session ' + sid + ' has duplicate live rows that must be resolved first.'
+      };
+    }
+
+    var session = null;
+    if (liveRows.length === 1) {
+      session = liveRows[0];
+    } else {
+      session = allMatches[0];
+      return Object.assign({}, session, {
+        session_status: 'CANCELLED',
+        class_credit_effect: session.deduct_class ? 'CONSUME' : 'NO_CONSUME'
+      });
+    }
 
     var curStatus = String(session.session_status || session.status || '').toUpperCase();
     if (curStatus === 'CANCELLED') {
@@ -1053,27 +1071,47 @@ function Classes_restoreCredit(spreadsheet, data, actor) {
     var allMatches = (_clsRepo && typeof _clsRepo.Classes_getAllById === 'function')
       ? _clsRepo.Classes_getAllById(spreadsheet, sid)
       : [];
+    if (!allMatches || allMatches.length === 0) {
+      var fallback = _clsRepo.Classes_getById(spreadsheet, sid);
+      if (fallback) allMatches = [fallback];
+    }
+    if (!allMatches || allMatches.length === 0) return { success: false, code: 'RECORD_NOT_FOUND', message: 'Session not found' };
+
+    var liveRows = [];
+    for (var m = 0; m < allMatches.length; m++) {
+      var st = String(allMatches[m].session_status || allMatches[m].status || '').toUpperCase();
+      if (st !== 'CANCELLED') {
+        liveRows.push(allMatches[m]);
+      }
+    }
+
+    if (liveRows.length > 1) {
+      return {
+        success: false,
+        code: 'AMBIGUOUS_SESSION',
+        message: 'Session ' + sid + ' has duplicate live rows that must be resolved first.'
+      };
+    }
+
     var original = null;
-    if (allMatches && allMatches.length > 0) {
-      for (var m = 0; m < allMatches.length; m++) {
-        var d = allMatches[m].deduct_class;
-        if (d === true || d === 'true' || d === 'TRUE') {
-          original = allMatches[m];
-          break;
-        }
-      }
-      if (!original) {
-        for (var m2 = 0; m2 < allMatches.length; m2++) {
-          var st = String(allMatches[m2].session_status || allMatches[m2].status || '').toUpperCase();
-          if (st !== 'CANCELLED') {
-            original = allMatches[m2];
-            break;
-          }
-        }
-      }
-      if (!original) original = allMatches[0];
+    if (liveRows.length === 1) {
+      original = liveRows[0];
     } else {
-      original = _clsRepo.Classes_getById(spreadsheet, sid);
+      var deductedRows = [];
+      for (var d = 0; d < allMatches.length; d++) {
+        var isD = allMatches[d].deduct_class;
+        if (isD === true || isD === 'true' || isD === 'TRUE') {
+          deductedRows.push(allMatches[d]);
+        }
+      }
+      if (deductedRows.length > 1) {
+        return {
+          success: false,
+          code: 'AMBIGUOUS_SESSION',
+          message: 'Session ' + sid + ' has duplicate live rows that must be resolved first.'
+        };
+      }
+      original = deductedRows.length === 1 ? deductedRows[0] : allMatches[0];
     }
     if (!original) return { success: false, code: 'RECORD_NOT_FOUND', message: 'Session not found' };
 

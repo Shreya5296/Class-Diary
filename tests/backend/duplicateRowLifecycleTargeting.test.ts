@@ -154,4 +154,97 @@ describe('Fix 4: Prefer live (non-CANCELLED) row when session_id is shared acros
     expect(afterSessions[0].deduct_class).toBe(false);
     expect(afterSessions[1].deduct_class).toBe(false); // second row was restored!
   });
+
+  it('fails closed with AMBIGUOUS_SESSION when two live rows share one session_id and changes nothing', () => {
+    const studentRes = registry['students.create']({
+      spreadsheet,
+      payload: { full_name: 'Ambiguous Student', phone: '9222211111', parent_name: 'Ambiguous Parent' },
+      actorId: 'usr_test',
+      verifiedEmail: 'admin@example.com',
+      requestId: 'req_amb_stu',
+    });
+    const studentId = studentRes.data.student_id;
+    const sessionId = `${studentId}__2026-11-20__15:00`;
+
+    // Create a package for the student
+    const pkgRes = registry['packages.create']({
+      spreadsheet,
+      payload: {
+        student_id: studentId,
+        package_name: 'Standard Package',
+        total_classes: 12,
+        classes_purchased: 12,
+        start_date: '2026-11-01',
+        end_date: '2026-12-31',
+      },
+      actorId: 'usr_test',
+      verifiedEmail: 'admin@example.com',
+      requestId: 'req_amb_pkg',
+    });
+    expect(pkgRes.success).toBe(true);
+
+    const sheet = spreadsheet.getSheetByName(SheetRegistry.SHEET_NAMES.CLASS_SESSIONS);
+    // Seed two LIVE rows sharing the same session_id
+    sheet.appendRow([studentId, 'Ambiguous Student', '2026-11-20', '15:00', 'NOT_MARKED', 'SCHEDULED', false, '', '']);
+    sheet.appendRow([studentId, 'Ambiguous Student', '2026-11-20', '15:00', 'NOT_MARKED', 'SCHEDULED', false, '', '']);
+
+    // Snapshot datastore rows and package balance before any calls
+    const snapshotRows = JSON.parse(JSON.stringify(Classes_getAll(spreadsheet).filter((s: any) => s.student_id === studentId)));
+    const balanceBefore = registry['packages.getBalance']({ spreadsheet, payload: { student_id: studentId } });
+    expect(snapshotRows).toHaveLength(2);
+
+    // 1. Attempt attendance on ambiguous session -> must refuse with AMBIGUOUS_SESSION
+    const attRes = registry['classes.recordAttendance']({
+      spreadsheet,
+      payload: { session_id: sessionId, outcome: 'PRESENT' },
+      actorId: 'usr_test',
+      verifiedEmail: 'admin@example.com',
+      requestId: 'req_amb_att',
+    });
+    expect(attRes.success).toBe(false);
+    expect(attRes.code).toBe('AMBIGUOUS_SESSION');
+    expect(attRes.message).toContain('duplicate live rows that must be resolved first');
+
+    // Provably unchanged rows and balance
+    const rowsAfterAtt = JSON.parse(JSON.stringify(Classes_getAll(spreadsheet).filter((s: any) => s.student_id === studentId)));
+    expect(rowsAfterAtt).toEqual(snapshotRows);
+    const balanceAfterAtt = registry['packages.getBalance']({ spreadsheet, payload: { student_id: studentId } });
+    expect(balanceAfterAtt).toEqual(balanceBefore);
+
+    // 2. Attempt restoreCredit on ambiguous session -> must refuse with AMBIGUOUS_SESSION
+    const restoreRes = registry['classes.restoreCredit']({
+      spreadsheet,
+      payload: { session_id: sessionId },
+      actorId: 'usr_test',
+      verifiedEmail: 'admin@example.com',
+      requestId: 'req_amb_restore',
+    });
+    expect(restoreRes.success).toBe(false);
+    expect(restoreRes.code).toBe('AMBIGUOUS_SESSION');
+    expect(restoreRes.message).toContain('duplicate live rows that must be resolved first');
+
+    // Provably unchanged rows and balance
+    const rowsAfterRestore = JSON.parse(JSON.stringify(Classes_getAll(spreadsheet).filter((s: any) => s.student_id === studentId)));
+    expect(rowsAfterRestore).toEqual(snapshotRows);
+    const balanceAfterRestore = registry['packages.getBalance']({ spreadsheet, payload: { student_id: studentId } });
+    expect(balanceAfterRestore).toEqual(balanceBefore);
+
+    // 3. Attempt cancel on ambiguous session -> must refuse with AMBIGUOUS_SESSION
+    const cancelRes = registry['classes.cancel']({
+      spreadsheet,
+      payload: { session_id: sessionId, cancellation_reason: 'Trying to cancel ambiguous' },
+      actorId: 'usr_test',
+      verifiedEmail: 'admin@example.com',
+      requestId: 'req_amb_cancel',
+    });
+    expect(cancelRes.success).toBe(false);
+    expect(cancelRes.code).toBe('AMBIGUOUS_SESSION');
+    expect(cancelRes.message).toContain('duplicate live rows that must be resolved first');
+
+    // Provably unchanged rows and balance
+    const rowsAfterCancel = JSON.parse(JSON.stringify(Classes_getAll(spreadsheet).filter((s: any) => s.student_id === studentId)));
+    expect(rowsAfterCancel).toEqual(snapshotRows);
+    const balanceAfterCancel = registry['packages.getBalance']({ spreadsheet, payload: { student_id: studentId } });
+    expect(balanceAfterCancel).toEqual(balanceBefore);
+  });
 });

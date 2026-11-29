@@ -34,13 +34,19 @@ export function deleteMockMeetingLink(studentId: string, field: string) {
   return ex || { student_id: studentId, meeting_link_1: '', meeting_link_2: '' };
 }
 
+function getSingleLiveOrRefuse(classesList: Record<string, unknown>[], sid: string) {
+  const matches = classesList.filter((c) => c.session_id === sid || c.class_session_id === sid);
+  const liveRows = matches.filter((c) => c.session_status !== 'CANCELLED' && c.status !== 'CANCELLED');
+  if (liveRows.length > 1) {
+    throw new ApiClientError({ code: 'AMBIGUOUS_SESSION', message: `Session ${sid} has duplicate live rows that must be resolved first.` });
+  }
+  return { matches, session: liveRows.length === 1 ? liveRows[0] : matches[0] };
+}
+
 export function handleMockClassRecordAttendance(payload: Record<string, unknown>) {
   const sid = String(payload.session_id || payload.class_session_id || '');
   const classesList = MOCK_CLASSES as unknown as Record<string, unknown>[];
-  const matches = classesList.filter((c) => c.session_id === sid || c.class_session_id === sid);
-  const session = matches.find((c) => c.session_status === 'SCHEDULED' || c.status === 'SCHEDULED')
-    || matches.find((c) => c.session_status !== 'CANCELLED' && c.status !== 'CANCELLED')
-    || matches[0];
+  const { session } = getSingleLiveOrRefuse(classesList, sid);
   const rawOutcome = String(payload.outcome || payload.attendance_status || 'PRESENT').toUpperCase();
   const isAbsent = rawOutcome === 'NO_SHOW' || rawOutcome === 'ABSENT' || rawOutcome === 'ABSENT_UNEXCUSED';
   const attStatus = isAbsent ? 'NO_SHOW' : 'PRESENT';
@@ -66,8 +72,7 @@ export function handleMockClassRecordAttendance(payload: Record<string, unknown>
 export function handleMockClassCancel(payload: Record<string, unknown>) {
   const sid = String(payload.session_id || payload.class_session_id || '');
   const classesList = MOCK_CLASSES as unknown as Record<string, unknown>[];
-  const matches = classesList.filter((c) => c.session_id === sid || c.class_session_id === sid);
-  const session = matches.find((c) => c.session_status !== 'CANCELLED' && c.status !== 'CANCELLED') || matches[0];
+  const { session } = getSingleLiveOrRefuse(classesList, sid);
   const deduct = Boolean(payload.deduct_class);
   const reason = String(payload.cancellation_reason || 'Cancelled');
   let replacement = null;
@@ -89,23 +94,12 @@ export function handleMockClassCancel(payload: Record<string, unknown>) {
         const lastDate = activeSessions.reduce((max, c) => (typeof c.schedule_date === 'string' && c.schedule_date > max ? c.schedule_date : max), '2026-11-20');
         const nextD = new Date(new Date(lastDate).getTime() + 7 * 86400000).toISOString().slice(0, 10);
         replacement = {
-          session_id: nextId,
-          class_session_id: nextId,
-          student_id: session.student_id,
-          student_name: session.student_name,
-          schedule_date: nextD,
-          schedule_time: '10:00',
-          class_date: nextD,
-          start_time: '10:00',
-          scheduled_start: `${nextD}T10:00:00.000Z`,
-          scheduled_end: `${nextD}T10:30:00.000Z`,
-          duration_minutes: Number(session.duration_minutes) || 30,
-          status: 'SCHEDULED',
-          session_status: 'SCHEDULED',
-          attendance_status: 'NOT_MARKED',
-          deduct_class: false,
-          cancellation_reason: '',
-          class_credit_effect: 'PENDING',
+          session_id: nextId, class_session_id: nextId, student_id: session.student_id,
+          student_name: session.student_name, schedule_date: nextD, schedule_time: '10:00',
+          class_date: nextD, start_time: '10:00', scheduled_start: `${nextD}T10:00:00.000Z`,
+          scheduled_end: `${nextD}T10:30:00.000Z`, duration_minutes: Number(session.duration_minutes) || 30,
+          status: 'SCHEDULED', session_status: 'SCHEDULED', attendance_status: 'NOT_MARKED',
+          deduct_class: false, cancellation_reason: '', class_credit_effect: 'PENDING',
         };
         classesList.push(replacement);
         if (pkg) pkg.end_date = nextD;
@@ -120,7 +114,11 @@ export function handleMockClassRestoreCredit(payload: Record<string, unknown>) {
   const sid = String(payload.session_id || payload.class_session_id || '');
   const classesList = MOCK_CLASSES as unknown as Record<string, unknown>[];
   const matches = classesList.filter((c) => c.session_id === sid || c.class_session_id === sid);
-  const session = matches.find((c) => c.deduct_class === true) || matches[0];
+  const liveRows = matches.filter((c) => c.session_status !== 'CANCELLED' && c.status !== 'CANCELLED');
+  if (liveRows.length > 1) {
+    throw new ApiClientError({ code: 'AMBIGUOUS_SESSION', message: `Session ${sid} has duplicate live rows that must be resolved first.` });
+  }
+  const session = liveRows.length === 1 ? liveRows[0] : (matches.find((c) => c.deduct_class === true) || matches[0]);
   if (session) {
     if (session.deduct_class !== true && session.class_credit_effect !== 'CONSUME') {
       return { success: false, code: 'CONFLICT', message: 'Can only restore credits for sessions with deducted class' };
