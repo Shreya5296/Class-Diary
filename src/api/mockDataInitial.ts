@@ -87,9 +87,7 @@ export function updateMockPackage(payload: Record<string, unknown>) {
       ex.class_duration = Number(rawDur);
       ex.duration_minutes = Number(rawDur);
     }
-    if (payload.start_date !== undefined) ex.start_date = String(payload.start_date);
-    if (payload.end_date !== undefined) ex.end_date = String(payload.end_date);
-    if (payload.expiry_date !== undefined) ex.expiry_date = String(payload.expiry_date);
+    ['start_date', 'end_date', 'expiry_date'].forEach((k) => { if (payload[k] !== undefined) (ex as any)[k] = String(payload[k]); });
     return ex;
   }
   return { ...payload, package_id: pkgId || `pkg_${Date.now()}` };
@@ -104,7 +102,17 @@ export function scheduleMockClass(payload: Record<string, unknown>) {
     const consumed = stuSessions.filter((s) => s.deduct_class === true || s.class_credit_effect === 'CONSUME').length;
     const reserved = stuSessions.filter((s) => (s.session_status === 'SCHEDULED' || s.status === 'SCHEDULED') && s.attendance_status === 'NOT_MARKED' && s.deduct_class !== true).length;
     if (totalPurch - consumed - reserved <= 0) {
-      throw new Error(`Insufficient package credits: Student has ${totalPurch - consumed - reserved} available entitlements`);
+      if (payload.allow_bump_last_reserved && totalPurch - consumed > 0 && reserved > 0) {
+        const live = stuSessions.filter((s) => (s.session_status === 'SCHEDULED' || s.status === 'SCHEDULED') && s.attendance_status === 'NOT_MARKED' && s.deduct_class !== true);
+        live.sort((a, b) => `${a.schedule_date || a.class_date} ${a.schedule_time || a.start_time}`.localeCompare(`${b.schedule_date || b.class_date} ${b.schedule_time || b.start_time}`));
+        const last = live[live.length - 1];
+        if (last) {
+          last.session_status = 'CANCELLED'; last.status = 'CANCELLED'; last.attendance_status = 'CANCELLED'; last.deduct_class = false;
+          last.cancellation_reason = `Extra class provided on ${payload.schedule_date || payload.class_date || ''}, this class removed from schedule`;
+        }
+      } else {
+        throw new Error(`Insufficient package credits: Student has ${totalPurch - consumed - reserved} available entitlements`);
+      }
     }
   }
   const start = String(payload.scheduled_start || payload.start_time || new Date().toISOString());

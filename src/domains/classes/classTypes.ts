@@ -50,4 +50,5 @@ export interface ClassSessionInput {
   deduct_class?: boolean;
   notes?: string;
   session_notes?: string;
+  allow_bump_last_reserved?: boolean;
 }

@@ -1,0 +1,79 @@
+import { useState } from 'react';
+import { Package } from '../packages/packageTypes';
+import { Student } from '../students/studentTypes';
+import { scheduleClass } from '../classes/classApi';
+import { makeIsoInTz } from '../dashboard/calendarEventGenerator';
+import { invalidateAppData } from '../../context/AppDataContext';
+import { getStudentEntitlementCounts } from './bumpClassAccounting';
+
+interface UseExtraClassSubmitParams {
+  studentId: string; activePkg?: Package; date: string; startTime: string; duration: number;
+  activeTz: string; token?: string | null; selectedStu?: Student;
+  counts: ReturnType<typeof getStudentEntitlementCounts>; remaining: number;
+  onScheduled: () => void; onClose: () => void;
+  onBumpRequired?: () => void;
+}
+
+export function useExtraClassSubmit(params: UseExtraClassSubmitParams) {
+  const { studentId, activePkg, date, startTime, duration, activeTz, token, selectedStu, counts, remaining, onScheduled, onClose, onBumpRequired } = params;
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [showBumpDialog, setShowBumpDialog] = useState(false);
+
+  const studentName = selectedStu?.student_name || selectedStu?.full_name || studentId;
+
+  const executeSchedule = async (allowBump: boolean) => {
+    setIsSubmitting(true);
+    setError(null);
+    try {
+      const startIso = makeIsoInTz(date, startTime, activeTz);
+      const endMins = Number(startTime.slice(0, 2)) * 60 + Number(startTime.slice(3, 5)) + duration;
+      const endHH = String(Math.floor(endMins / 60)).padStart(2, '0');
+      const endMM = String(endMins % 60).padStart(2, '0');
+      const endIso = makeIsoInTz(date, `${endHH}:${endMM}`, activeTz);
+
+      await scheduleClass({
+        student_id: studentId, student_name: studentName, package_id: activePkg?.package_id,
+        schedule_date: date, schedule_time: startTime, class_date: date, start_time: startTime,
+        scheduled_start: startIso, scheduled_end: endIso, duration_minutes: duration,
+        topic: `${selectedStu?.subject || 'Class'} (Extra Class)`,
+        class_title: `${selectedStu?.subject || 'Class'} (Extra Class)`,
+        allow_bump_last_reserved: allowBump,
+      }, token);
+
+      invalidateAppData('dashboard');
+      onScheduled();
+      onClose();
+    } catch (err: unknown) {
+      const msg = (err as Error).message || 'Failed to schedule extra class.';
+      if (!allowBump && (msg.includes('Insufficient package credits') || (err as any)?.code === 'INSUFFICIENT_PACKAGE_CREDITS')) {
+        if (counts.lastClass) {
+          setShowBumpDialog(true);
+          if (onBumpRequired) onBumpRequired();
+          return;
+        }
+      }
+      setError(msg);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isSubmitting) return;
+    if (!studentId) { setError('Please select a student.'); return; }
+    if (!activePkg) { setError('Selected student has no active package.'); return; }
+    if (remaining <= 0) { setError('Package has no remaining credits. Cannot schedule extra class.'); return; }
+    if (!date || !startTime) { setError('Please select a valid date and start time.'); return; }
+
+    if (counts.isAllReserved && counts.lastClass) {
+      setShowBumpDialog(true);
+      if (onBumpRequired) onBumpRequired();
+      return;
+    }
+    await executeSchedule(false);
+  };
+
+  return { isSubmitting, error, setError, showBumpDialog, setShowBumpDialog, executeSchedule, handleSubmit };
+}
