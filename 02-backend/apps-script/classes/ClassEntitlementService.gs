@@ -115,7 +115,7 @@ function checkBookingEntitlement(spreadsheet, studentId, targetPkgId, allSession
   var chrono = calculateChronologicalBalances(studentPkgs, allSessions, studentId, refDate);
 
   if (studentPkgs.length > 0 && !chrono.hasActivePackage) {
-    return { success: false, valid: false, hasEntitlement: false, code: 'INSUFFICIENT_PACKAGE_CREDITS', message: 'Student has no active or eligible packages with available credits', available: 0, availableCredits: 0 };
+    return { success: false, valid: false, hasEntitlement: false, code: 'INSUFFICIENT_PACKAGE_CREDITS', message: 'Student has no active or eligible packages with available credits', available: 0, availableCredits: 0, totalRemaining: 0, consumed: chrono.totalConsumed, reserved: 0 };
   }
 
   var reserved = calculatePendingReservations(allSessions, studentId);
@@ -126,11 +126,11 @@ function checkBookingEntitlement(spreadsheet, studentId, targetPkgId, allSession
       success: false, valid: false, hasEntitlement: false, code: 'INSUFFICIENT_PACKAGE_CREDITS',
       message: 'Insufficient package credits: Student has ' + available + ' available entitlements (' +
         chrono.totalRemaining + ' remaining, ' + chrono.totalConsumed + ' consumed, ' + reserved + ' reserved)',
-      available: available, availableCredits: available, consumed: chrono.totalConsumed, reserved: reserved
+      available: available, availableCredits: available, consumed: chrono.totalConsumed, reserved: reserved, totalRemaining: chrono.totalRemaining
     };
   }
 
-  return { valid: true, hasEntitlement: true, available: available, availableCredits: available, consumed: chrono.totalConsumed, reserved: reserved };
+  return { valid: true, hasEntitlement: true, available: available, availableCredits: available, consumed: chrono.totalConsumed, reserved: reserved, totalRemaining: chrono.totalRemaining };
 }
 
 if (typeof module !== 'undefined' && module.exports) {

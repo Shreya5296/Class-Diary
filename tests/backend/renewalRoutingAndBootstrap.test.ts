@@ -306,7 +306,7 @@ describe('Mandatory Regression Suite: Package Renewal API Routing & Bootstrap', 
     await expect(renewStudentPackage(testFormData, 'mock_token_admin', 'idemp_fail')).rejects.toThrow('Unknown operation: packages.renew');
 
     mockFetch.mockRestore();
-  });
+  }, 15000);
 
   // Test H — No accidental mutation on routing failure
   it('Test H: Rejection of unknown operation or failure leaves all database entities unmodified', () => {

@@ -159,11 +159,110 @@ function Classes_schedule(spreadsheet, data, actor) {
     if (_clsEntitlement && typeof _clsEntitlement.checkBookingEntitlement === 'function') {
       var entCheck = _clsEntitlement.checkBookingEntitlement(spreadsheet, record.student_id, normalized.package_id, allSessions, classDate);
       if (!entCheck.valid) {
-        return {
-          success: false,
-          code: entCheck.code || 'INSUFFICIENT_PACKAGE_CREDITS',
-          message: entCheck.message || 'Insufficient package credits'
-        };
+        var allowBump = Boolean(
+          normalized.allow_bump_last_reserved === true || normalized.allow_bump_last_reserved === 'true' ||
+          data.allow_bump_last_reserved === true || data.allow_bump_last_reserved === 'true'
+        );
+        var totalRem = (entCheck.totalRemaining !== undefined)
+          ? Number(entCheck.totalRemaining)
+          : (Number(entCheck.available || 0) + Number(entCheck.reserved || 0));
+
+        if (allowBump && totalRem > 0 && Number(entCheck.reserved || 0) > 0) {
+          var liveRows = [];
+          for (var rIdx = 0; rIdx < allSessions.length; rIdx++) {
+            var sess = allSessions[rIdx];
+            if (!sess || sess.student_id !== record.student_id) continue;
+            var sStat = String(sess.session_status || sess.status || '').trim().toUpperCase();
+            var aStat = String(sess.attendance_status || '').trim().toUpperCase();
+            var rawDed = sess.deduct_class;
+            var isDed = rawDed === true || rawDed === 'TRUE' || rawDed === 'true' || rawDed === 1;
+
+            if (sStat === 'CANCELLED' || aStat === 'CANCELLED') continue;
+            if (sStat === 'COMPLETED' || aStat === 'PRESENT' || aStat === 'ATTENDED') continue;
+            if (isDed || sess.class_credit_effect === 'CONSUME') continue;
+            if (sStat === 'SCHEDULED' || aStat === 'NOT_MARKED') {
+              liveRows.push(sess);
+            }
+          }
+
+          if (liveRows.length > 0) {
+            liveRows.sort(function(a, b) {
+              var da = _toYyyyMmDdHelper(a.schedule_date || a.class_date || a.scheduled_start);
+              var db = _toYyyyMmDdHelper(b.schedule_date || b.class_date || b.scheduled_start);
+              if (da !== db) return da < db ? -1 : 1;
+              var ta = _cleanTimeHelper(a.schedule_time || a.start_time, a.scheduled_start).slice(0, 5);
+              var tb = _cleanTimeHelper(b.schedule_time || b.start_time, b.scheduled_start).slice(0, 5);
+              if (ta !== tb) return ta < tb ? -1 : 1;
+              var ra = Number(a._rowIndex || a.rowIndex || 0);
+              var rb = Number(b._rowIndex || b.rowIndex || 0);
+              return ra - rb;
+            });
+
+            var lastRow = liveRows[liveRows.length - 1];
+            if (liveRows.length > 1) {
+              var prevRow = liveRows[liveRows.length - 2];
+              var da1 = _toYyyyMmDdHelper(lastRow.schedule_date || lastRow.class_date || lastRow.scheduled_start);
+              var da2 = _toYyyyMmDdHelper(prevRow.schedule_date || prevRow.class_date || prevRow.scheduled_start);
+              var ta1 = _cleanTimeHelper(lastRow.schedule_time || lastRow.start_time, lastRow.scheduled_start).slice(0, 5);
+              var ta2 = _cleanTimeHelper(prevRow.schedule_time || prevRow.start_time, prevRow.scheduled_start).slice(0, 5);
+              var ra1 = Number(lastRow._rowIndex || lastRow.rowIndex || 0);
+              var ra2 = Number(prevRow._rowIndex || prevRow.rowIndex || 0);
+              if (da1 === da2 && ta1 === ta2 && ra1 === ra2) {
+                return {
+                  success: false,
+                  code: 'AMBIGUOUS_SESSION',
+                  message: 'Cannot deterministically select last scheduled class to bump due to identical date, time, and row index.'
+                };
+              }
+            }
+
+            var bumpReason = 'Extra class provided on ' + classDate + ', this class removed from schedule';
+            var bumpSid = lastRow.class_session_id || lastRow.session_id || (lastRow.student_id + '__' + (lastRow.schedule_date || lastRow.class_date) + '__' + (lastRow.schedule_time || lastRow.start_time));
+            var bumpUpdates = {
+              _rowIndex: lastRow._rowIndex,
+              rowIndex: lastRow._rowIndex,
+              student_id: lastRow.student_id,
+              session_status: 'CANCELLED',
+              attendance_status: 'CANCELLED',
+              deduct_class: false,
+              cancellation_reason: bumpReason
+            };
+            var bumpResult = _clsRepo.Classes_update(spreadsheet, bumpSid, bumpUpdates);
+            if (!bumpResult) {
+              return {
+                success: false,
+                code: 'BUMP_FAILED',
+                message: 'Failed to bump last scheduled class'
+              };
+            }
+            lastRow.session_status = 'CANCELLED';
+            lastRow.status = 'CANCELLED';
+            lastRow.attendance_status = 'CANCELLED';
+            lastRow.deduct_class = false;
+            lastRow.cancellation_reason = bumpReason;
+
+            var recheck = _clsEntitlement.checkBookingEntitlement(spreadsheet, record.student_id, normalized.package_id, allSessions, classDate);
+            if (!recheck.valid) {
+              return {
+                success: false,
+                code: recheck.code || 'INSUFFICIENT_PACKAGE_CREDITS',
+                message: recheck.message || 'Insufficient package credits'
+              };
+            }
+          } else {
+            return {
+              success: false,
+              code: entCheck.code || 'INSUFFICIENT_PACKAGE_CREDITS',
+              message: entCheck.message || 'Insufficient package credits'
+            };
+          }
+        } else {
+          return {
+            success: false,
+            code: entCheck.code || 'INSUFFICIENT_PACKAGE_CREDITS',
+            message: entCheck.message || 'Insufficient package credits'
+          };
+        }
       }
     }
 
