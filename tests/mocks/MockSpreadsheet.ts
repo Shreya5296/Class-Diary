@@ -101,6 +101,34 @@ export class MockSheet {
       setFontWeight: () => {},
       setNumberFormat: () => {},
       setNumberFormats: () => {},
+      setBackground: (color: string) => {
+        if (!(this as any).backgrounds) (this as any).backgrounds = {};
+        for (let r = 0; r < numRows; r++) {
+          for (let c = 0; c < numCols; c++) {
+            (this as any).backgrounds[`${row + r}:${col + c}`] = color;
+          }
+        }
+      },
+      setBackgrounds: (colors: string[][]) => {
+        if (!(this as any).backgrounds) (this as any).backgrounds = {};
+        for (let r = 0; r < numRows; r++) {
+          for (let c = 0; c < numCols; c++) {
+            (this as any).backgrounds[`${row + r}:${col + c}`] = colors[r][c];
+          }
+        }
+      },
+      getBackgrounds: () => {
+        const result: string[][] = [];
+        const bgMap = (this as any).backgrounds || {};
+        for (let r = 0; r < numRows; r++) {
+          const rowSlice: string[] = [];
+          for (let c = 0; c < numCols; c++) {
+            rowSlice.push(bgMap[`${row + r}:${col + c}`] || '#ffffff');
+          }
+          result.push(rowSlice);
+        }
+        return result;
+      },
     };
   }
 

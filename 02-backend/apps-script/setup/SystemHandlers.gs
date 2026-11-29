@@ -104,6 +104,14 @@ function registerSystemOperations(router) {
     if (!fn) return { success: false, code: 'NOT_FOUND', message: 'standardizeAllDateFormats function not found' };
     return fn(ss);
   });
+
+  reg('system.recolorSheetRows', function(ctx) {
+    var ss = ctx.spreadsheet;
+    if (!ss) return { success: false, code: 'UNAVAILABLE', message: 'Spreadsheet unavailable' };
+    var fn = typeof recolorSheetRows === 'function' ? recolorSheetRows : (typeof require !== 'undefined' ? require('../sheets/SheetRowColorService.gs').recolorSheetRows : null);
+    if (!fn) return { success: false, code: 'NOT_FOUND', message: 'recolorSheetRows function not found' };
+    return fn(ss);
+  });
 }
 
 if (typeof registerOperation === 'function') {

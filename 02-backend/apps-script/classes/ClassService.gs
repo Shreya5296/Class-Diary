@@ -1274,21 +1274,41 @@ function _resolveTargetSession(allSessions, item) {
     : (item.rowIndex !== undefined && item.rowIndex !== null && item.rowIndex !== '' ? item.rowIndex : null);
   var rowNum = (rowVal !== null && !isNaN(Number(rowVal))) ? Number(rowVal) : null;
 
-  var recBySid = null;
+  var matchesBySid = [];
   if (sidStr) {
     for (var i = 0; i < allSessions.length; i++) {
       var s = allSessions[i];
-      if (s.class_session_id === sidStr || s.session_id === sidStr) {
-        recBySid = s;
-        break;
-      }
+      var isDirectMatch = (s.class_session_id === sidStr || s.session_id === sidStr);
       var parts = sidStr.split('__');
-      if (parts.length === 3 && s.student_id === parts[0] && s.schedule_date === parts[1] && s.schedule_time === parts[2]) {
-        recBySid = s;
-        break;
+      var isCompositeMatch = (parts.length === 3 && s.student_id === parts[0] && s.schedule_date === parts[1] && s.schedule_time === parts[2]);
+      if (isDirectMatch || isCompositeMatch) {
+        matchesBySid.push(s);
       }
     }
   }
+
+  // De-duplicate matches by _rowIndex
+  var distinctMatches = [];
+  var seenRows = {};
+  for (var m = 0; m < matchesBySid.length; m++) {
+    var rIdx = matchesBySid[m]._rowIndex;
+    if (!seenRows[rIdx]) {
+      seenRows[rIdx] = true;
+      distinctMatches.push(matchesBySid[m]);
+    }
+  }
+
+  if (distinctMatches.length > 1) {
+    return {
+      error: {
+        success: false,
+        code: 'AMBIGUOUS_SESSION',
+        message: 'Session ' + sidStr + ' has duplicate live rows that must be resolved first.'
+      }
+    };
+  }
+
+  var recBySid = distinctMatches.length === 1 ? distinctMatches[0] : null;
 
   var recByRow = null;
   if (rowNum !== null && rowNum >= 2) {
