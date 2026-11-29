@@ -125,4 +125,32 @@ describe('classSorting', () => {
     expect(resAfter.past.map((s) => s.session_id)).toEqual(['tz1']);
     expect(resAfter.upcoming).toHaveLength(0);
   });
+
+  it('excludes future cancelled classes from upcoming bucket and includes them in past bucket', () => {
+    const nowMs = new Date('2026-11-20T12:00:00+05:30').getTime();
+
+    const futureActive = baseSession('up_active', '2026-11-25', '10:00');
+    const futureCancelledBySessionStatus: ClassSession = {
+      ...baseSession('up_cancelled_1', '2026-11-26', '10:00'),
+      session_status: 'CANCELLED',
+      status: 'SCHEDULED',
+    };
+    const futureCancelledByStatus: ClassSession = {
+      ...baseSession('up_cancelled_2', '2026-11-27', '10:00'),
+      status: 'cancelled',
+    };
+    const pastActive = baseSession('past_active', '2026-11-15', '10:00');
+
+    const result = splitAndSortSessions(
+      [futureActive, futureCancelledBySessionStatus, futureCancelledByStatus, pastActive],
+      nowMs,
+      'Asia/Kolkata'
+    );
+
+    expect(result.upcoming.map((s) => s.session_id)).toEqual(['up_active']);
+    expect(result.past.map((s) => s.session_id)).toContain('up_cancelled_1');
+    expect(result.past.map((s) => s.session_id)).toContain('up_cancelled_2');
+    expect(result.past.map((s) => s.session_id)).toContain('past_active');
+    expect(result.upcoming).toHaveLength(1);
+  });
 });
