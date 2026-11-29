@@ -7,7 +7,7 @@ import { ClassSessionInput } from './classTypes';
 import { fetchStudents } from '../students/studentApi';
 import { Student } from '../students/studentTypes';
 import { useAuth } from '../../auth/AuthProvider';
-import { invalidateAppData } from '../../context/AppDataContext';
+import { useOptionalAppData, invalidateAppData } from '../../context/AppDataContext';
 import { Button } from '../../components/buttons/Button';
 import { PageHeader } from '../../layout/PageHeader';
 import formStyles from '../../components/forms/forms.module.css';
@@ -15,11 +15,13 @@ import formStyles from '../../components/forms/forms.module.css';
 export const ClassesPage: React.FC = () => {
   usePageTitle('Class Schedule & Attendance');
   const { token } = useAuth();
+  const appData = useOptionalAppData();
+  const cachedStudents = appData?.dashboardData?.students;
   const [isScheduling, setIsScheduling] = useState(false);
   const [formLoading, setFormLoading] = useState(false);
   const [scheduleError, setScheduleError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
-  const [students, setStudents] = useState<Student[]>([]);
+  const [students, setStudents] = useState<Student[]>(() => cachedStudents || []);
   const [selectedStudentId, setSelectedStudentId] = useState('');
 
   useEffect(() => {

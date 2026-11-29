@@ -14,7 +14,7 @@ export interface RequestOptions {
 
 const inFlightMap = new Map<string, Promise<ApiResponse<any>>>();
 const apiCache = new Map<string, { data: ApiResponse<any>; timestamp: number }>();
-const CACHE_TTL_MS = 30000;
+const CACHE_TTL_MS = 60000;
 type CapabilityListener = (version: string) => void;
 let capListener: CapabilityListener | null = null;
 export const onCapabilityVersion = (fn: CapabilityListener | null): void => { capListener = fn; };
