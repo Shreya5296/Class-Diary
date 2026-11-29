@@ -4,6 +4,7 @@ import { AttentionAlert } from './attentionAlertTypes';
 import { Button } from '../../components/buttons/Button';
 import { recordAttendance, cancelClass, scheduleClass } from '../classes/classApi';
 import { invalidateAppData } from '../../context/AppDataContext';
+import { TimePicker12 } from '../../components/forms/TimePicker12';
 
 export interface InlineAttendanceAlertRowProps {
   alert: AttentionAlert; isExpanded: boolean; onToggle: () => void;
@@ -110,7 +111,7 @@ export const InlineAttendanceAlertRow: React.FC<InlineAttendanceAlertRowProps> =
         <div className={styles.rescheduleSection}>
           <div className={styles.rescheduleInputs}>
             <label className={styles.inputGroup}><span className={styles.inputLabel}>New Date</span><input type="date" className={styles.inputField} value={rescheduleDate} onChange={(e) => setRescheduleDate(e.target.value)} disabled={loading} /></label>
-            <label className={styles.inputGroup}><span className={styles.inputLabel}>New Time</span><input type="time" className={styles.inputField} value={rescheduleTime} onChange={(e) => setRescheduleTime(e.target.value)} disabled={loading} /></label>
+            <label className={styles.inputGroup}><span className={styles.inputLabel}>New Time</span><TimePicker12 aria-label="New Time" value={rescheduleTime} onChange={(val) => setRescheduleTime(val)} disabled={loading} /></label>
             <label className={`${styles.inputGroup} ${styles.inputGroupGrow}`}><span className={styles.inputLabel}>Reason / Notes</span><input type="text" className={`${styles.inputField} ${validationErr ? styles.inputError : ''}`} placeholder="Enter attendance notes..." value={notes} onChange={(e) => { setNotes(e.target.value); setValidationErr(null); }} disabled={loading} /></label>
           </div>
           {validationErr && <span className={styles.validationText}>{validationErr}</span>}

@@ -3,6 +3,7 @@ import { WeeklyScheduleEntry } from '../classes/scheduleApi';
 import { calculateEndTime } from '../classes/scheduleDurationCalculator';
 import { Button } from '../../components/buttons/Button';
 import { formatTimeTo12Hour } from '../../lib/time12Format';
+import { TimePicker12 } from '../../components/forms/TimePicker12';
 
 export interface RenewalScheduleStepProps {
   schedules: WeeklyScheduleEntry[];
@@ -84,11 +85,9 @@ export const RenewalScheduleStep: React.FC<RenewalScheduleStepProps> = ({
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                 <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>Time:</span>
-                <input
-                  type="time"
+                <TimePicker12
                   value={slot.start_time}
-                  onChange={(e) => handleSlotChange(idx, 'start_time', e.target.value)}
-                  style={{ padding: '4px 6px', borderRadius: '4px', border: '1px solid var(--color-border)', fontSize: '12px' }}
+                  onChange={(val) => handleSlotChange(idx, 'start_time', val)}
                 />
                 <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>– {formatTimeTo12Hour(slot.end_time || calculateEndTime(slot.start_time, dur))}</span>
               </div>

@@ -3,6 +3,7 @@ import styles from '../../components/overlays/confirmDialog.module.css';
 import formStyles from '../../components/forms/forms.module.css';
 import { Button } from '../../components/buttons/Button';
 import { ConfirmDialog } from '../../components/overlays/ConfirmDialog';
+import { TimePicker12 } from '../../components/forms/TimePicker12';
 import { Student, isBookableStudent } from '../students/studentTypes';
 import { Package } from '../packages/packageTypes';
 import { ClassSession } from '../classes/classTypes';
@@ -82,7 +83,7 @@ export const ScheduleExtraClassModal: React.FC<ScheduleExtraClassModalProps> = (
               </div>
               <div>
                 <label className={formStyles.label} htmlFor="sec-time">Start Time</label>
-                <input id="sec-time" className={formStyles.input} type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} disabled={isSubmitting} />
+                <TimePicker12 id="sec-time" aria-label="Start Time" value={startTime} onChange={(val) => setStartTime(val)} disabled={isSubmitting} />
               </div>
             </div>
             <div>

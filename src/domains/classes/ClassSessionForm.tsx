@@ -7,6 +7,7 @@ import { useAuth } from '../../auth/AuthProvider';
 import { useClassScheduling } from './useClassScheduling';
 import formStyles from '../../components/forms/forms.module.css';
 import { formatTimeTo12Hour } from '../../lib/time12Format';
+import { TimePicker12 } from '../../components/forms/TimePicker12';
 
 export interface ClassSessionFormProps {
   studentId?: string;
@@ -104,13 +105,11 @@ export const ClassSessionForm: React.FC<ClassSessionFormProps> = ({
         </FormField>
 
         <FormField label="Class Start Time" required>
-          <input
+          <TimePicker12
             id="class-start-time"
             aria-label="Class Start Time"
-            className={formStyles.input}
-            type="time"
             value={startTime}
-            onChange={(e) => setStartTime(e.target.value)}
+            onChange={(val) => setStartTime(val)}
           />
           <span style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginTop: '2px', display: 'block' }}>
             {timeSource === 'recurring' ? 'Derived from recurring schedule' : 'Set manually (no recurring schedule match)'}

@@ -3,6 +3,7 @@ import { ScheduleItem } from './registrationTypes';
 import { Button } from '../../components/buttons/Button';
 import formStyles from '../../components/forms/forms.module.css';
 import { formatTimeTo12Hour } from '../../lib/time12Format';
+import { TimePicker12 } from '../../components/forms/TimePicker12';
 
 const DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
 
@@ -59,15 +60,12 @@ export const ScheduleItemRow: React.FC<ScheduleItemRowProps> = ({
       </div>
 
       <div style={{ flex: '1 1 120px' }}>
-        <input
-          type="time"
-          className={formStyles.input}
+        <TimePicker12
           value={entry.start_time}
-          onChange={(e) => onChange(entry.id, 'start_time', e.target.value)}
+          onChange={(val) => onChange(entry.id, 'start_time', val)}
           disabled={disabled}
           aria-label={`Schedule entry ${idx + 1} start time`}
-        >
-        </input>
+        />
         {startErr && <span style={{ fontSize: '11px', color: 'var(--color-danger)' }}>{startErr}</span>}
       </div>
 

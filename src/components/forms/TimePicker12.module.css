@@ -1,0 +1,35 @@
+.timePickerContainer {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.select,
+.periodSelect {
+  font-family: var(--font-sans);
+  font-size: var(--font-size-sm);
+  line-height: 1.25rem;
+  padding: 0.45rem 0.5rem;
+  border: 1px solid rgba(220, 227, 240, 0.95);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--color-text-main);
+  outline: none;
+  cursor: pointer;
+}
+
+.select:focus,
+.periodSelect:focus {
+  border-color: var(--color-primary);
+}
+
+.select:disabled,
+.periodSelect:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.separator {
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
