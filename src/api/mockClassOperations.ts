@@ -37,7 +37,10 @@ export function deleteMockMeetingLink(studentId: string, field: string) {
 export function handleMockClassRecordAttendance(payload: Record<string, unknown>) {
   const sid = String(payload.session_id || payload.class_session_id || '');
   const classesList = MOCK_CLASSES as unknown as Record<string, unknown>[];
-  const session = classesList.find((c) => c.session_id === sid || c.class_session_id === sid);
+  const matches = classesList.filter((c) => c.session_id === sid || c.class_session_id === sid);
+  const session = matches.find((c) => c.session_status === 'SCHEDULED' || c.status === 'SCHEDULED')
+    || matches.find((c) => c.session_status !== 'CANCELLED' && c.status !== 'CANCELLED')
+    || matches[0];
   const rawOutcome = String(payload.outcome || payload.attendance_status || 'PRESENT').toUpperCase();
   const isAbsent = rawOutcome === 'NO_SHOW' || rawOutcome === 'ABSENT' || rawOutcome === 'ABSENT_UNEXCUSED';
   const attStatus = isAbsent ? 'NO_SHOW' : 'PRESENT';
@@ -63,7 +66,8 @@ export function handleMockClassRecordAttendance(payload: Record<string, unknown>
 export function handleMockClassCancel(payload: Record<string, unknown>) {
   const sid = String(payload.session_id || payload.class_session_id || '');
   const classesList = MOCK_CLASSES as unknown as Record<string, unknown>[];
-  const session = classesList.find((c) => c.session_id === sid || c.class_session_id === sid);
+  const matches = classesList.filter((c) => c.session_id === sid || c.class_session_id === sid);
+  const session = matches.find((c) => c.session_status !== 'CANCELLED' && c.status !== 'CANCELLED') || matches[0];
   const deduct = Boolean(payload.deduct_class);
   const reason = String(payload.cancellation_reason || 'Cancelled');
   let replacement = null;
@@ -115,7 +119,8 @@ export function handleMockClassCancel(payload: Record<string, unknown>) {
 export function handleMockClassRestoreCredit(payload: Record<string, unknown>) {
   const sid = String(payload.session_id || payload.class_session_id || '');
   const classesList = MOCK_CLASSES as unknown as Record<string, unknown>[];
-  const session = classesList.find((c) => c.session_id === sid || c.class_session_id === sid);
+  const matches = classesList.filter((c) => c.session_id === sid || c.class_session_id === sid);
+  const session = matches.find((c) => c.deduct_class === true) || matches[0];
   if (session) {
     if (session.deduct_class !== true && session.class_credit_effect !== 'CONSUME') {
       return { success: false, code: 'CONFLICT', message: 'Can only restore credits for sessions with deducted class' };

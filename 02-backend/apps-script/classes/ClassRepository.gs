@@ -112,30 +112,46 @@ function Classes_getAll(spreadsheet) {
   });
 }
 
-function Classes_getById(spreadsheet, id) {
-  if (!id) return null;
+function Classes_getAllById(spreadsheet, id) {
+  if (!id) return [];
   var all = Classes_getAll(spreadsheet);
   var idStr = String(id).trim();
+  var matches = [];
 
-  // Match session_id or class_session_id
   for (var i = 0; i < all.length; i++) {
     if (all[i].session_id === idStr || all[i].class_session_id === idStr) {
-      return all[i];
+      matches.push(all[i]);
     }
   }
 
-  // Also support partial split
-  var parts = idStr.split('__');
-  if (parts.length === 3) {
-    for (var j = 0; j < all.length; j++) {
-      var c = all[j];
-      if (c.student_id === parts[0] && c.schedule_date === parts[1] && c.schedule_time === parts[2]) {
-        return c;
+  if (matches.length === 0) {
+    var parts = idStr.split('__');
+    if (parts.length === 3) {
+      for (var j = 0; j < all.length; j++) {
+        var c = all[j];
+        if (c.student_id === parts[0] && c.schedule_date === parts[1] && c.schedule_time === parts[2]) {
+          matches.push(c);
+        }
       }
     }
   }
 
-  return null;
+  return matches;
+}
+
+function Classes_getById(spreadsheet, id) {
+  var matches = Classes_getAllById(spreadsheet, id);
+  if (!matches || matches.length === 0) return null;
+  if (matches.length === 1) return matches[0];
+
+  // Prefer non-CANCELLED row
+  for (var i = 0; i < matches.length; i++) {
+    var st = String(matches[i].session_status || matches[i].status || '').toUpperCase();
+    if (st !== 'CANCELLED') {
+      return matches[i];
+    }
+  }
+  return matches[0];
 }
 
 function Classes_insert(spreadsheet, record) {
@@ -323,6 +339,7 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     Classes_getAll: Classes_getAll,
     Classes_getById: Classes_getById,
+    Classes_getAllById: Classes_getAllById,
     Classes_insert: Classes_insert,
     Classes_insertMany: Classes_insertMany,
     Classes_update: Classes_repoUpdate,
