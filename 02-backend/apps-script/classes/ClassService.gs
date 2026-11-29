@@ -106,7 +106,7 @@ function Classes_schedule(spreadsheet, data, actor) {
   var dateStr = data.schedule_date || data.class_date || '';
   var timeStr = data.schedule_time || data.start_time || '10:00';
   if (timeStr && timeStr.length === 5) timeStr += ':00';
-  var start = data.scheduled_start || (dateStr ? (dateStr + 'T' + timeStr + '.000Z') : data.start_time);
+  var start = data.scheduled_start || (dateStr ? (dateStr + 'T' + timeStr + '+05:30') : data.start_time);
   var end = data.scheduled_end;
   if (!end && start) {
     try {
@@ -131,7 +131,7 @@ function Classes_schedule(spreadsheet, data, actor) {
 
   var dur = Number(normalized.duration_minutes) || 60;
   var compId = String(normalized.student_id).trim() + '__' + classDate + '__' + classTime;
-  var startIso = normalized.scheduled_start || (classDate + 'T' + classTime + ':00.000Z');
+  var startIso = normalized.scheduled_start || (classDate + 'T' + classTime + ':00+05:30');
   var endIso = normalized.scheduled_end || (new Date(new Date(startIso).getTime() + dur * 60000).toISOString());
 
   var record = {
@@ -394,7 +394,7 @@ function Classes_batchSchedule(spreadsheet, data, actor) {
         class_session_id: studentId + '__' + dateStr + '__' + timeStr,
         class_date: dateStr,
         start_time: timeStr,
-        scheduled_start: item.scheduled_start || (dateStr + 'T' + timeStr + ':00.000Z'),
+        scheduled_start: item.scheduled_start || (dateStr + 'T' + timeStr + ':00+05:30'),
         scheduled_end: item.scheduled_end || '',
         attendance_status: 'NOT_MARKED',
         session_status: 'SCHEDULED',
@@ -1118,8 +1118,8 @@ function Classes_cancel(spreadsheet, data, actor) {
 
                 if (nextSlot) {
                   var dur = Number(stuPkg && stuPkg.class_duration) || Number(session.duration_minutes) || 60;
-                  var startIso = nextSlot.dateStr + 'T' + nextSlot.timeStr + ':00.000Z';
-                  var endIso = nextSlot.dateStr + 'T' + (nextSlot.endStr || nextSlot.timeStr) + ':00.000Z';
+                  var startIso = nextSlot.dateStr + 'T' + nextSlot.timeStr + ':00+05:30';
+                  var endIso = nextSlot.dateStr + 'T' + (nextSlot.endStr || nextSlot.timeStr) + ':00+05:30';
                   var newSession = {
                     student_id: session.student_id,
                     student_name: session.student_name || '',

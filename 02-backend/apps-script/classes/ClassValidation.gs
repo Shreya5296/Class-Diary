@@ -19,8 +19,14 @@ function validateClassScheduleInput(data) {
 
   if (!start || !end) {
     errors.schedule = 'Scheduled start and end timestamps are required';
-  } else if (String(end) <= String(start)) {
-    errors.scheduled_end = 'Scheduled end time must be later than start time';
+  } else {
+    var startMs = new Date(start).getTime();
+    var endMs = new Date(end).getTime();
+    if (!isNaN(startMs) && !isNaN(endMs) && endMs <= startMs) {
+      errors.scheduled_end = 'Scheduled end time must be later than start time';
+    } else if (isNaN(startMs) || isNaN(endMs)) {
+      errors.schedule = 'Scheduled start and end timestamps are required';
+    }
   }
 
   return {

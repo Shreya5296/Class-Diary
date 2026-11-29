@@ -72,28 +72,35 @@ describe('Items 4, 5, 6: Apps Script Ambiguous Session, Time Round-trip & Sheet 
     });
   });
 
-  describe('Item 5: scheduled_start roundtrips cleanly to date and time in IST', () => {
-    it('creating a class for 2026-12-01 18:30 roundtrips cleanly in IST without date shift', () => {
-      const res = ClassService.Classes_schedule(
-        spreadsheet,
-        {
-          student_id: 'STU_ROUNDTRIP',
-          schedule_date: '2026-12-01',
-          schedule_time: '18:30',
-        },
-        actor
-      );
-
+  describe('Item 1 (v77): scheduled_start uses +05:30 offset — no fake UTC Z', () => {
+    it('composed scheduled_start has +05:30 offset, not fake .000Z', () => {
+      const res = ClassService.Classes_schedule(spreadsheet, { student_id: 'STU_IST1', schedule_date: '2026-12-02', schedule_time: '19:00' }, actor);
       expect(res.success).toBe(true);
-      expect(res.data.schedule_date).toBe('2026-12-01');
-      expect(res.data.schedule_time).toBe('18:30');
+      // Stored scheduled_start must use IST offset
+      expect(res.data.scheduled_start).toContain('+05:30');
+      expect(res.data.schedule_date).toBe('2026-12-02');
+      expect(res.data.schedule_time).toBe('19:00');
+    });
 
-      // Read back via Classes_getAll
+    it('cold read: Classes_getAll resolves date 2026-12-02 and time 19:00 in IST', () => {
+      ClassService.Classes_schedule(spreadsheet, { student_id: 'STU_IST2', schedule_date: '2026-12-02', schedule_time: '19:00' }, actor);
       const all = ClassRepository.Classes_getAll(spreadsheet);
-      const saved = all.find((s: any) => s.student_id === 'STU_ROUNDTRIP');
-      expect(saved).toBeDefined();
-      expect(saved.schedule_date).toBe('2026-12-01');
-      expect(saved.schedule_time).toBe('18:30');
+      const s = all.find((x: any) => x.student_id === 'STU_IST2');
+      expect(s).toBeDefined();
+      expect(s.schedule_date).toBe('2026-12-02');
+      expect(s.schedule_time).toBe('19:00');
+    });
+
+    it('legacy .000Z rows still resolve to correct schedule_date and schedule_time', () => {
+      // Simulate a legacy row written with fake UTC Z (19:00 IST stored as 19:00Z)
+      const sheet = spreadsheet.getSheetByName(SheetRegistry.SHEET_NAMES.CLASS_SESSIONS);
+      sheet.appendRow(['STU_LEG', 'Legacy Stu', '2026-12-02', '19:00', 'NOT_MARKED', 'SCHEDULED', false, '2026-12-02T19:00:00.000Z', '']);
+      const all = ClassRepository.Classes_getAll(spreadsheet);
+      const s = all.find((x: any) => x.student_id === 'STU_LEG');
+      expect(s).toBeDefined();
+      // schedule_date and schedule_time are authoritative — must remain correct
+      expect(s.schedule_date).toBe('2026-12-02');
+      expect(s.schedule_time).toBe('19:00');
     });
   });
 

@@ -98,11 +98,17 @@ function Classes_getAll(spreadsheet) {
     copy.status = r.session_status || 'SCHEDULED';
     copy.duration_minutes = pkgMap[r.student_id] || Number(r.duration_minutes) || 60;
 
-    var startD = new Date(dateStr + 'T' + timeStr + ':00.000Z');
-    if (isNaN(startD.getTime()) && r.scheduled_start) {
-      startD = new Date(r.scheduled_start);
+    // Build scheduled_start using +05:30 so toISOString() gives correct UTC.
+    // If schedule_date/schedule_time are present (authoritative), use them.
+    // Fall back to the stored scheduled_start for rows where date/time columns are empty.
+    var startD;
+    if (dateStr && timeStr && timeStr !== '00:00') {
+      startD = new Date(dateStr + 'T' + timeStr + ':00+05:30');
     }
-    copy.scheduled_start = !isNaN(startD.getTime()) ? startD.toISOString() : (dateStr + 'T' + timeStr + ':00.000Z');
+    if (!startD || isNaN(startD.getTime())) {
+      startD = r.scheduled_start ? new Date(r.scheduled_start) : new Date(NaN);
+    }
+    copy.scheduled_start = !isNaN(startD.getTime()) ? startD.toISOString() : (dateStr + 'T' + timeStr + ':00+05:30');
     var durMins = copy.duration_minutes;
     copy.scheduled_end = !isNaN(startD.getTime()) ? new Date(startD.getTime() + durMins * 60000).toISOString() : '';
     var metaMap = (typeof globalThis !== 'undefined' && globalThis.__sessionMetaMap) ? globalThis.__sessionMetaMap : {};
