@@ -21,10 +21,11 @@ export function useClassScheduling(initialStudentId: string | undefined, token: 
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    fetchStudents({}, token).then((data) => {
-      setStudents(data);
-      if (data.length > 0 && !selectedStudentId) setSelectedStudentId(data[0].student_id);
-    }).catch(() => {});
+    setSelectedStudentId(initialStudentId && initialStudentId !== 'stu_general' ? initialStudentId : '');
+  }, [initialStudentId]);
+
+  useEffect(() => {
+    fetchStudents({}, token).then(setStudents).catch(() => {});
   }, [token]);
 
   useEffect(() => {

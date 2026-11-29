@@ -79,8 +79,6 @@ export const ClassSessionForm: React.FC<ClassSessionFormProps> = ({
     });
   };
 
-  const showStudentPicker = !initialStudentId || initialStudentId === 'stu_general';
-
   return (
     <form noValidate onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
       {formError && (
@@ -89,16 +87,15 @@ export const ClassSessionForm: React.FC<ClassSessionFormProps> = ({
         </div>
       )}
 
-      {showStudentPicker && (
-        <FormField label="Select Student" required>
-          <select className={formStyles.select} value={selectedStudentId} onChange={(e) => setSelectedStudentId(e.target.value)}>
-            {students.length === 0 && <option value="">No students available</option>}
-            {students.map((s) => (
-              <option key={s.student_id} value={s.student_id}>{s.student_name || s.full_name || s.student_id}</option>
-            ))}
-          </select>
-        </FormField>
-      )}
+      <FormField label="Select Student" required>
+        <select className={formStyles.select} value={selectedStudentId} onChange={(e) => setSelectedStudentId(e.target.value)}>
+          <option value="" disabled>Select a student…</option>
+          {students.length === 0 && <option value="" disabled>No students available</option>}
+          {students.map((s) => (
+            <option key={s.student_id} value={s.student_id}>{s.student_name || s.full_name || s.student_id}</option>
+          ))}
+        </select>
+      </FormField>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 'var(--space-3)' }}>
         <FormField label="Class Date" required>

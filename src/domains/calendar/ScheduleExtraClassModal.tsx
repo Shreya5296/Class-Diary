@@ -13,14 +13,14 @@ import { useExtraClassSubmit } from './useExtraClassSubmit';
 export interface ScheduleExtraClassModalProps {
   isOpen: boolean; onClose: () => void; onScheduled: () => void;
   students: Student[]; packages: Package[]; classes: ClassSession[];
-  initialDate?: string; token?: string | null; activeTz?: string;
+  initialDate?: string; initialStudentId?: string; token?: string | null; activeTz?: string;
 }
 
 export const ScheduleExtraClassModal: React.FC<ScheduleExtraClassModalProps> = ({
-  isOpen, onClose, onScheduled, students, packages, classes, initialDate, token, activeTz = 'Asia/Kolkata',
+  isOpen, onClose, onScheduled, students, packages, classes, initialDate, initialStudentId, token, activeTz = 'Asia/Kolkata',
 }) => {
   const activeStudents = students.filter((s) => s.status !== 'ARCHIVED');
-  const [studentId, setStudentId] = useState(activeStudents[0]?.student_id || '');
+  const [studentId, setStudentId] = useState(initialStudentId || '');
   const [date, setDate] = useState(initialDate || new Date().toISOString().slice(0, 10));
   const [startTime, setStartTime] = useState('17:00');
   const [duration, setDuration] = useState(60);
@@ -43,12 +43,12 @@ export const ScheduleExtraClassModal: React.FC<ScheduleExtraClassModalProps> = (
 
   useEffect(() => {
     if (isOpen) {
-      if (!studentId && activeStudents[0]) setStudentId(activeStudents[0].student_id);
+      setStudentId(initialStudentId || '');
       if (initialDate) setDate(initialDate);
       setError(null);
       setShowBumpDialog(false);
     }
-  }, [isOpen, initialDate, setError, setShowBumpDialog]);
+  }, [isOpen, initialDate, initialStudentId, setError, setShowBumpDialog]);
 
   if (!isOpen) return null;
 
@@ -66,14 +66,17 @@ export const ScheduleExtraClassModal: React.FC<ScheduleExtraClassModalProps> = (
             <div>
               <label className={formStyles.label} htmlFor="sec-student">Student</label>
               <select id="sec-student" className={formStyles.select} value={studentId} onChange={(e) => setStudentId(e.target.value)} disabled={isSubmitting}>
+                <option value="" disabled>Select a student…</option>
                 {activeStudents.map((s) => <option key={s.student_id} value={s.student_id}>{s.student_name || s.full_name} ({s.student_id})</option>)}
               </select>
             </div>
-            {activePkg ? (
-              <div style={{ background: '#f8fafc', padding: '8px 12px', borderRadius: 'var(--radius-md)', fontSize: 'var(--font-size-xs)', border: '1px solid #e2e8f0' }}>
-                <strong>Active Package:</strong> {activePkg.package_id} ({remaining} remaining credit{remaining === 1 ? '' : 's'})
-              </div>
-            ) : <div style={{ color: '#dc2626', fontSize: 'var(--font-size-xs)' }}>No package found for student.</div>}
+            {studentId ? (
+              activePkg ? (
+                <div style={{ background: '#f8fafc', padding: '8px 12px', borderRadius: 'var(--radius-md)', fontSize: 'var(--font-size-xs)', border: '1px solid #e2e8f0' }}>
+                  <strong>Active Package:</strong> {activePkg.package_id} ({remaining} remaining credit{remaining === 1 ? '' : 's'})
+                </div>
+              ) : <div style={{ color: '#dc2626', fontSize: 'var(--font-size-xs)' }}>No package found for student.</div>
+            ) : null}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-2)' }}>
               <div>
                 <label className={formStyles.label} htmlFor="sec-date">Class Date</label>

@@ -59,6 +59,7 @@ export const ClassesPage: React.FC = () => {
         </div>
       )}
       <ClassSessionForm
+        studentId={selectedStudentId || undefined}
         onSubmit={handleScheduleSubmit}
         onCancel={() => { setIsScheduling(false); setScheduleError(null); }}
         isLoading={formLoading}
