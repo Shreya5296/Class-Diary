@@ -347,8 +347,7 @@ describe('ScheduleExtraClassModal — Bump Last Reserved Class', () => {
 
     // Summed total remaining (7), not just pkg_1 (4)
     expect(html).toMatch(/Remaining credits:<\/strong>\s*(<!-- -->)?\s*7/);
-    expect(html).toContain('Active Package:');
-    expect(html).toContain('pkg_1');
+    expect(html).not.toContain('Active Package:');
   });
 
   it('allows scheduling when first package is exhausted but later package has credits', async () => {

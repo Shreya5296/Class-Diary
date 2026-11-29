@@ -54,7 +54,7 @@ test.describe('Calendar Page Refinement & Responsive Verification', () => {
 
     // Verify modal is open
     await expect(page.locator('h2:has-text("Schedule Extra Class")')).toBeVisible();
-    await expect(page.locator('text=Active Package:')).toBeVisible();
+    await expect(page.locator('text=Remaining credits:')).toBeVisible();
     await expect(page.locator('button:has-text("Confirm Extra Class")')).toBeVisible();
 
     // Submit extra class

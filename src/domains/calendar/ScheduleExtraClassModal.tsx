@@ -71,7 +71,7 @@ export const ScheduleExtraClassModal: React.FC<ScheduleExtraClassModalProps> = (
             {studentId ? (
               activePkg ? (
                 <div style={{ background: '#f8fafc', padding: '8px 12px', borderRadius: 'var(--radius-md)', fontSize: 'var(--font-size-xs)', border: '1px solid #e2e8f0' }}>
-                  <strong>Remaining credits:</strong> {counts.totalRemaining} (Active Package: {activePkg.package_id})
+                  <strong>Remaining credits:</strong> {counts.totalRemaining}
                 </div>
               ) : <div style={{ color: '#dc2626', fontSize: 'var(--font-size-xs)' }}>No package found for student.</div>
             ) : null}

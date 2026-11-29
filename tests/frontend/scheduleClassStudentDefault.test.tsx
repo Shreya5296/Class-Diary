@@ -121,9 +121,9 @@ describe('Schedule Class form — Student Selection Default Behavior', () => {
       />
     );
 
-    // Pre-selects Rehaan and shows his active package
+    // Pre-selects Rehaan and shows his remaining credits box
     expect(html).toContain('value="stu_rehaan"');
-    expect(html).toContain('Active Package:');
-    expect(html).toContain('pkg_2');
+    expect(html).toContain('Remaining credits:');
+    expect(html).not.toContain('Active Package:');
   });
 });
