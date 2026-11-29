@@ -47,4 +47,59 @@ describe('AttendanceControl Future Class Safety & Error Presentation', () => {
     expect(html).toContain('COMPLETED');
     expect(html).toContain('Restore Credit');
   });
+
+  it('displays "Attended" and "No-Show" badges based on session.attendance_status for COMPLETED sessions', () => {
+    const attendedSession: Partial<ClassSession> = {
+      session_id: 's_att',
+      status: 'COMPLETED',
+      attendance_status: 'PRESENT',
+      class_credit_effect: 'CONSUME',
+    };
+    const htmlAttended = renderToString(
+      <AttendanceControl
+        status="COMPLETED"
+        creditEffect="CONSUME"
+        session={attendedSession}
+        onUpdateStatus={vi.fn()}
+        onRestoreCredit={vi.fn()}
+      />
+    );
+    expect(htmlAttended).toContain('Attended');
+    expect(htmlAttended).not.toContain('>COMPLETED<');
+
+    const noShowSession: Partial<ClassSession> = {
+      session_id: 's_noshow',
+      status: 'COMPLETED',
+      attendance_status: 'ABSENT_UNEXCUSED',
+      class_credit_effect: 'NO_CONSUME',
+    };
+    const htmlNoShow = renderToString(
+      <AttendanceControl
+        status="COMPLETED"
+        creditEffect="NO_CONSUME"
+        session={noShowSession}
+        onUpdateStatus={vi.fn()}
+        onRestoreCredit={vi.fn()}
+      />
+    );
+    expect(htmlNoShow).toContain('No-Show');
+    expect(htmlNoShow).not.toContain('>COMPLETED<');
+
+    const excusedSession: Partial<ClassSession> = {
+      session_id: 's_excused',
+      status: 'COMPLETED',
+      attendance_status: 'ABSENT_EXCUSED',
+      class_credit_effect: 'NO_CONSUME',
+    };
+    const htmlExcused = renderToString(
+      <AttendanceControl
+        status="COMPLETED"
+        creditEffect="NO_CONSUME"
+        session={excusedSession}
+        onUpdateStatus={vi.fn()}
+        onRestoreCredit={vi.fn()}
+      />
+    );
+    expect(htmlExcused).toContain('Excused');
+  });
 });

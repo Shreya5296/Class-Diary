@@ -97,12 +97,22 @@ export const AttendanceControl: React.FC<AttendanceControlProps> = ({
     );
   }
 
-  const statusStyle = getSessionStatusStyle(status, status);
+  const attStatus = session?.attendance_status;
+  const statusStyle = getSessionStatusStyle(status, attStatus);
+  const badgeLabel = (() => {
+    const att = (attStatus || '').trim().toUpperCase();
+    const st = (status || '').trim().toUpperCase();
+    if (st === 'CANCELLED' || att === 'CANCELLED') return 'CANCELLED';
+    if (att === 'PRESENT' || att === 'ATTENDED') return 'Attended';
+    if (att === 'ABSENT_UNEXCUSED' || att === 'NO_SHOW') return 'No-Show';
+    if (att === 'ABSENT_EXCUSED') return 'Excused';
+    return status;
+  })();
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-        <span style={statusStyle.badgeStyle}>{status}</span>
+        <span style={statusStyle.badgeStyle}>{badgeLabel}</span>
         {creditEffect === 'CONSUME' && (
           <Button variant="outline" size="sm" onClick={() => setShowRestoreConfirm(true)} disabled={loading}>Restore Credit</Button>
         )}
