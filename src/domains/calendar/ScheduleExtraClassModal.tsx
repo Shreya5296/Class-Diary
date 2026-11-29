@@ -6,7 +6,6 @@ import { ConfirmDialog } from '../../components/overlays/ConfirmDialog';
 import { Student } from '../students/studentTypes';
 import { Package } from '../packages/packageTypes';
 import { ClassSession } from '../classes/classTypes';
-import { getPackageRemainingCredits } from './extraClassAccounting';
 import { getStudentEntitlementCounts, formatBumpClassDescription } from './bumpClassAccounting';
 import { useExtraClassSubmit } from './useExtraClassSubmit';
 
@@ -27,14 +26,13 @@ export const ScheduleExtraClassModal: React.FC<ScheduleExtraClassModalProps> = (
 
   const studentPkgs = packages.filter((p) => p.student_id === studentId);
   const activePkg = studentPkgs.find((p) => p.status === 'ACTIVE') || studentPkgs[0];
-  const remaining = activePkg ? getPackageRemainingCredits(activePkg, classes, packages) : 0;
   const counts = getStudentEntitlementCounts(studentId, packages, classes);
   const selectedStu = students.find((s) => s.student_id === studentId);
   const studentName = selectedStu?.student_name || selectedStu?.full_name || studentId;
 
   const { isSubmitting, error, setError, showBumpDialog, setShowBumpDialog, executeSchedule, handleSubmit } =
     useExtraClassSubmit({
-      studentId, activePkg, date, startTime, duration, activeTz, token, selectedStu, counts, remaining, onScheduled, onClose,
+      studentId, activePkg, date, startTime, duration, activeTz, token, selectedStu, counts, onScheduled, onClose,
     });
 
   useEffect(() => {
@@ -60,7 +58,7 @@ export const ScheduleExtraClassModal: React.FC<ScheduleExtraClassModalProps> = (
       <div className={styles.backdrop} role="dialog" aria-modal="true" aria-labelledby="sec-title" onClick={(e) => { if (e.target === e.currentTarget && !isSubmitting) onClose(); }}>
         <div className={styles.dialog} style={{ maxWidth: '480px' }}>
           <h2 id="sec-title" className={styles.title}>Schedule Extra Class</h2>
-          <p className={styles.body} style={{ marginBottom: 'var(--space-3)' }}>Schedule a one-time dated session using an active package credit without altering recurring schedules.</p>
+          <p className={styles.body} style={{ marginBottom: 'var(--space-3)' }}>Schedule a one-time dated session using a package credit. If all remaining credits are already reserved by scheduled classes, you will be asked to confirm removing the last scheduled class first.</p>
           {error && <div style={{ color: '#dc2626', fontSize: 'var(--font-size-xs)', marginBottom: 'var(--space-3)' }}>{error}</div>}
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
             <div>
@@ -73,7 +71,7 @@ export const ScheduleExtraClassModal: React.FC<ScheduleExtraClassModalProps> = (
             {studentId ? (
               activePkg ? (
                 <div style={{ background: '#f8fafc', padding: '8px 12px', borderRadius: 'var(--radius-md)', fontSize: 'var(--font-size-xs)', border: '1px solid #e2e8f0' }}>
-                  <strong>Active Package:</strong> {activePkg.package_id} ({remaining} remaining credit{remaining === 1 ? '' : 's'})
+                  <strong>Remaining credits:</strong> {counts.totalRemaining} (Active Package: {activePkg.package_id})
                 </div>
               ) : <div style={{ color: '#dc2626', fontSize: 'var(--font-size-xs)' }}>No package found for student.</div>
             ) : null}
@@ -95,7 +93,7 @@ export const ScheduleExtraClassModal: React.FC<ScheduleExtraClassModalProps> = (
             </div>
             <div className={styles.actions} style={{ marginTop: 'var(--space-3)' }}>
               <Button variant="secondary" type="button" onClick={onClose} disabled={isSubmitting}>Cancel</Button>
-              <Button variant="primary" type="submit" disabled={isSubmitting || remaining <= 0}>{isSubmitting ? 'Scheduling…' : 'Confirm Extra Class'}</Button>
+              <Button variant="primary" type="submit" disabled={isSubmitting || (Boolean(studentId) && counts.totalRemaining <= 0)}>{isSubmitting ? 'Scheduling…' : 'Confirm Extra Class'}</Button>
             </div>
           </form>
         </div>

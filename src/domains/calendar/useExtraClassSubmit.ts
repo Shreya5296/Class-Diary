@@ -9,13 +9,13 @@ import { getStudentEntitlementCounts } from './bumpClassAccounting';
 interface UseExtraClassSubmitParams {
   studentId: string; activePkg?: Package; date: string; startTime: string; duration: number;
   activeTz: string; token?: string | null; selectedStu?: Student;
-  counts: ReturnType<typeof getStudentEntitlementCounts>; remaining: number;
+  counts: ReturnType<typeof getStudentEntitlementCounts>;
   onScheduled: () => void; onClose: () => void;
   onBumpRequired?: () => void;
 }
 
 export function useExtraClassSubmit(params: UseExtraClassSubmitParams) {
-  const { studentId, activePkg, date, startTime, duration, activeTz, token, selectedStu, counts, remaining, onScheduled, onClose, onBumpRequired } = params;
+  const { studentId, activePkg, date, startTime, duration, activeTz, token, selectedStu, counts, onScheduled, onClose, onBumpRequired } = params;
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showBumpDialog, setShowBumpDialog] = useState(false);
@@ -64,7 +64,7 @@ export function useExtraClassSubmit(params: UseExtraClassSubmitParams) {
     if (isSubmitting) return;
     if (!studentId) { setError('Please select a student.'); return; }
     if (!activePkg) { setError('Selected student has no active package.'); return; }
-    if (remaining <= 0) { setError('Package has no remaining credits. Cannot schedule extra class.'); return; }
+    if (counts.totalRemaining <= 0) { setError('No remaining credits. Cannot schedule extra class.'); return; }
     if (!date || !startTime) { setError('Please select a valid date and start time.'); return; }
 
     if (counts.isAllReserved && counts.lastClass) {

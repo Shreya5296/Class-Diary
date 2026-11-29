@@ -141,7 +141,6 @@ describe('ScheduleExtraClassModal — Bump Last Reserved Class', () => {
         activeTz: 'Asia/Kolkata',
         selectedStu: student,
         counts,
-        remaining: 6,
         onScheduled,
         onClose,
         onBumpRequired,
@@ -203,7 +202,6 @@ describe('ScheduleExtraClassModal — Bump Last Reserved Class', () => {
         activeTz: 'Asia/Kolkata',
         selectedStu: student,
         counts,
-        remaining: 6,
         onScheduled,
         onClose,
       });
@@ -280,5 +278,222 @@ describe('ScheduleExtraClassModal — Bump Last Reserved Class', () => {
     expect(suppressionMap.has('stu_rehaan')).toBe(true);
     const tailDate = suppressionMap.get('stu_rehaan');
     expect(tailDate).toBeTruthy();
+  });
+
+  it('renders updated modal subtext without mentioning altering recurring schedules', () => {
+    const html = renderToString(
+      <ScheduleExtraClassModal
+        isOpen={true}
+        onClose={vi.fn()}
+        onScheduled={vi.fn()}
+        students={[student]}
+        packages={[pkg]}
+        classes={[]}
+        initialStudentId="stu_rehaan"
+      />
+    );
+
+    expect(html).toContain('Schedule a one-time dated session using a package credit. If all remaining credits are already reserved by scheduled classes, you will be asked to confirm removing the last scheduled class first.');
+    expect(html).not.toContain('without altering recurring schedules');
+  });
+
+  it('displays summed remaining credits for a student with multiple packages', () => {
+    const pkg1: Package = {
+      package_id: 'pkg_1',
+      student_id: 'stu_rehaan',
+      classes_purchased: 5,
+      total_classes: 5,
+      status: 'ACTIVE',
+    };
+    const pkg2: Package = {
+      package_id: 'pkg_2',
+      student_id: 'stu_rehaan',
+      classes_purchased: 5,
+      total_classes: 5,
+      status: 'ACTIVE',
+    };
+
+    // 1 consumed session from pkg1 (leaving 4 in pkg1)
+    // 2 consumed sessions from pkg2 (leaving 3 in pkg2) -> total remaining = 7
+    const sessions: ClassSession[] = [
+      {
+        session_id: 'cls_c1', student_id: 'stu_rehaan', package_id: 'pkg_1',
+        schedule_date: '2026-11-01', start_time: '17:00', duration_minutes: 60,
+        status: 'COMPLETED', session_status: 'COMPLETED', attendance_status: 'PRESENT', deduct_class: true,
+      },
+      {
+        session_id: 'cls_c2', student_id: 'stu_rehaan', package_id: 'pkg_2',
+        schedule_date: '2026-11-02', start_time: '17:00', duration_minutes: 60,
+        status: 'COMPLETED', session_status: 'COMPLETED', attendance_status: 'PRESENT', deduct_class: true,
+      },
+      {
+        session_id: 'cls_c3', student_id: 'stu_rehaan', package_id: 'pkg_2',
+        schedule_date: '2026-11-03', start_time: '17:00', duration_minutes: 60,
+        status: 'COMPLETED', session_status: 'COMPLETED', attendance_status: 'PRESENT', deduct_class: true,
+      },
+    ];
+
+    const html = renderToString(
+      <ScheduleExtraClassModal
+        isOpen={true}
+        onClose={vi.fn()}
+        onScheduled={vi.fn()}
+        students={[student]}
+        packages={[pkg1, pkg2]}
+        classes={sessions}
+        initialStudentId="stu_rehaan"
+      />
+    );
+
+    // Summed total remaining (7), not just pkg_1 (4)
+    expect(html).toMatch(/Remaining credits:<\/strong>\s*(<!-- -->)?\s*7/);
+    expect(html).toContain('Active Package:');
+    expect(html).toContain('pkg_1');
+  });
+
+  it('allows scheduling when first package is exhausted but later package has credits', async () => {
+    const spySchedule = vi.spyOn(classApi, 'scheduleClass').mockResolvedValue({
+      session_id: 'cls_extra_new',
+      student_id: 'stu_rehaan',
+      status: 'SCHEDULED',
+      session_status: 'SCHEDULED',
+      attendance_status: 'NOT_MARKED',
+      duration_minutes: 60,
+    });
+
+    const pkgExhausted: Package = {
+      package_id: 'pkg_exhausted',
+      student_id: 'stu_rehaan',
+      classes_purchased: 2,
+      total_classes: 2,
+      status: 'ACTIVE',
+    };
+    const pkgWithCredits: Package = {
+      package_id: 'pkg_available',
+      student_id: 'stu_rehaan',
+      classes_purchased: 5,
+      total_classes: 5,
+      status: 'ACTIVE',
+    };
+
+    // 2 consumed sessions exhausting pkg_exhausted (0 remaining in first pkg, 5 remaining in second pkg -> totalRemaining = 5)
+    const sessions: ClassSession[] = [
+      {
+        session_id: 'cls_e1', student_id: 'stu_rehaan', package_id: 'pkg_exhausted',
+        schedule_date: '2026-11-01', start_time: '17:00', duration_minutes: 60,
+        status: 'COMPLETED', session_status: 'COMPLETED', attendance_status: 'PRESENT', deduct_class: true,
+      },
+      {
+        session_id: 'cls_e2', student_id: 'stu_rehaan', package_id: 'pkg_exhausted',
+        schedule_date: '2026-11-02', start_time: '17:00', duration_minutes: 60,
+        status: 'COMPLETED', session_status: 'COMPLETED', attendance_status: 'PRESENT', deduct_class: true,
+      },
+    ];
+
+    const html = renderToString(
+      <ScheduleExtraClassModal
+        isOpen={true}
+        onClose={vi.fn()}
+        onScheduled={vi.fn()}
+        students={[student]}
+        packages={[pkgExhausted, pkgWithCredits]}
+        classes={sessions}
+        initialStudentId="stu_rehaan"
+      />
+    );
+
+    expect(html).toMatch(/Remaining credits:<\/strong>\s*(<!-- -->)?\s*5/);
+    // Button is not disabled for submit
+    expect(html).not.toMatch(/<button[^>]*disabled[^>]*>Confirm Extra Class<\/button>/);
+
+    // Hook validation passes
+    const counts = getStudentEntitlementCounts('stu_rehaan', [pkgExhausted, pkgWithCredits], sessions);
+    const { useExtraClassSubmit } = await import('../../src/domains/calendar/useExtraClassSubmit');
+
+    let hookState: any;
+    const TestComponent = () => {
+      hookState = useExtraClassSubmit({
+        studentId: 'stu_rehaan',
+        activePkg: pkgExhausted,
+        date: '2026-11-28',
+        startTime: '15:00',
+        duration: 60,
+        activeTz: 'Asia/Kolkata',
+        selectedStu: student,
+        counts,
+        onScheduled: vi.fn(),
+        onClose: vi.fn(),
+      });
+      return null;
+    };
+    renderToString(<TestComponent />);
+
+    const fakeEvent = { preventDefault: vi.fn() } as any;
+    await hookState.handleSubmit(fakeEvent);
+    expect(spySchedule).toHaveBeenCalledTimes(1);
+  });
+
+  it('blocks scheduling with error when student has 0 remaining credits across all packages', async () => {
+    const spySchedule = vi.spyOn(classApi, 'scheduleClass').mockResolvedValue({} as any);
+
+    const pkgExhausted: Package = {
+      package_id: 'pkg_zero',
+      student_id: 'stu_rehaan',
+      classes_purchased: 1,
+      total_classes: 1,
+      status: 'ACTIVE',
+    };
+    const sessions: ClassSession[] = [
+      {
+        session_id: 'cls_e1', student_id: 'stu_rehaan', package_id: 'pkg_zero',
+        schedule_date: '2026-11-01', start_time: '17:00', duration_minutes: 60,
+        status: 'COMPLETED', session_status: 'COMPLETED', attendance_status: 'PRESENT', deduct_class: true,
+      },
+    ];
+
+    const html = renderToString(
+      <ScheduleExtraClassModal
+        isOpen={true}
+        onClose={vi.fn()}
+        onScheduled={vi.fn()}
+        students={[student]}
+        packages={[pkgExhausted]}
+        classes={sessions}
+        initialStudentId="stu_rehaan"
+      />
+    );
+
+    expect(html).toMatch(/Remaining credits:<\/strong>\s*(<!-- -->)?\s*0/);
+    // Submit button is disabled
+    expect(html).toMatch(/<button[^>]*disabled[^>]*>Confirm Extra Class<\/button>/);
+
+    // Hook validation blocks: scheduleClass is not called, bump dialog is not shown
+    const counts = getStudentEntitlementCounts('stu_rehaan', [pkgExhausted], sessions);
+    expect(counts.totalRemaining).toBe(0);
+
+    const { useExtraClassSubmit } = await import('../../src/domains/calendar/useExtraClassSubmit');
+
+    let hookState: any;
+    const TestComponent = () => {
+      hookState = useExtraClassSubmit({
+        studentId: 'stu_rehaan',
+        activePkg: pkgExhausted,
+        date: '2026-11-28',
+        startTime: '15:00',
+        duration: 60,
+        activeTz: 'Asia/Kolkata',
+        selectedStu: student,
+        counts,
+        onScheduled: vi.fn(),
+        onClose: vi.fn(),
+      });
+      return null;
+    };
+    renderToString(<TestComponent />);
+
+    const fakeEvent = { preventDefault: vi.fn() } as any;
+    await hookState.handleSubmit(fakeEvent);
+    expect(spySchedule).not.toHaveBeenCalled();
+    expect(hookState.showBumpDialog).toBe(false);
   });
 });
