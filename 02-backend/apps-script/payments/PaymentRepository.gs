@@ -79,6 +79,26 @@ function Payments_insert(spreadsheet, record) {
   return _payRowWriter.appendRecord(sheet, _payMapper, headers, record);
 }
 
+function _normalizeRepoPaymentDate(val) {
+  if (!val) return '';
+  if (val instanceof Date) {
+    var dy = val.getFullYear();
+    var dm = val.getMonth() + 1;
+    var dd = val.getDate();
+    return dy + '-' + (dm < 10 ? '0' + dm : String(dm)) + '-' + (dd < 10 ? '0' + dd : String(dd));
+  }
+  var str = String(val).trim().replace(/^'/, '');
+  if (/^\d{4}-\d{2}-\d{2}/.test(str)) return str.slice(0, 10);
+  if (/^\d{1,2}\/\d{1,2}\/\d{4}/.test(str)) {
+    var dp = str.split('/');
+    var dYear = dp[2];
+    var dMonth = dp[1].length < 2 ? '0' + dp[1] : dp[1];
+    var dDay = dp[0].length < 2 ? '0' + dp[0] : dp[0];
+    return dYear + '-' + dMonth + '-' + dDay;
+  }
+  return str.slice(0, 10);
+}
+
 function Payments_update(spreadsheet, target, updates) {
   var sheet = spreadsheet.getSheetByName(_payRegistry.SHEET_NAMES.PAYMENTS);
   if (!sheet) return null;
@@ -93,18 +113,19 @@ function Payments_update(spreadsheet, target, updates) {
   if (typeof target === 'string' && /\d{4}-\d{2}-\d{2}/.test(target)) {
     var parts = target.split('_');
     if (parts.length >= 3) {
-      targetStuId = parts[0];
-      targetDate = parts[1];
-      targetAmt = Number(parts[2]);
+      targetAmt = Number(parts[parts.length - 1]);
+      targetDate = parts[parts.length - 2];
+      targetStuId = parts.slice(0, parts.length - 2).join('_').trim();
     }
   }
 
+  var normTargetDate = _normalizeRepoPaymentDate(targetDate);
   var matches = [];
   for (var r = 1; r < allRows.length; r++) {
     var row = allRows[r];
     var sMatch = (row[0] === targetStuId);
     var aMatch = (targetAmt === null || isNaN(targetAmt) || Number(row[3]) === targetAmt);
-    var dMatch = (!targetDate || String(row[2]).slice(0, 10) === String(targetDate).slice(0, 10));
+    var dMatch = (!normTargetDate || _normalizeRepoPaymentDate(row[2]) === normTargetDate);
     if (sMatch && aMatch && dMatch) {
       matches.push(r + 1);
     }

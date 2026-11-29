@@ -40,6 +40,9 @@ function validateRenewalInput(data) {
   var purchased = Number(rawPurchased);
   if (rawPurchased === undefined || rawPurchased === null || rawPurchased === '' || isNaN(purchased) || purchased <= 0) {
     errors.new_classes_purchased = 'Number of newly purchased classes must be greater than zero';
+  } else {
+    data.new_classes_purchased = purchased;
+    data.classes_purchased = purchased;
   }
 
   var currency = String(data.currency || '').trim();

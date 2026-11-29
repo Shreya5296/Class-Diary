@@ -199,7 +199,10 @@ function Packages_renew(spreadsheet, data, actor) {
   var authCheck = _renVal.validateRenewalActor(actor);
   if (!authCheck.valid) return { success: false, code: authCheck.code, message: authCheck.message };
   var v = _renVal.validateRenewalInput(data);
-  if (!v.valid) return { success: false, code: 'VALIDATION_ERROR', message: 'Validation failed', details: v.errors };
+  if (!v.valid) {
+    var errMsg = (v.errors && (v.errors.new_classes_purchased || v.errors.student_id || v.errors.idempotency_key || v.errors.currency)) || 'Validation failed';
+    return { success: false, code: 'VALIDATION_ERROR', message: errMsg, details: v.errors };
+  }
 
   var studentId = String(data.student_id || data.studentId).trim();
   var idempKey = String(data.idempotency_key || data.idempotencyKey).trim();
@@ -226,6 +229,9 @@ function Packages_renew(spreadsheet, data, actor) {
       prevPurchased += Number(existingPkgs[ep].classes_purchased || existingPkgs[ep].purchased_classes || 0);
     }
     var newPurchased = Number(data.new_classes_purchased);
+    if (isNaN(newPurchased) || newPurchased <= 0) {
+      return { success: false, code: 'VALIDATION_ERROR', message: 'Number of newly purchased classes must be greater than zero' };
+    }
     var cumulativePurchased = prevPurchased + newPurchased;
     var sDate = data.start_date || (exPkg ? exPkg.start_date : ''), createdSessionIds = null;
     var targetSlots = (data.schedules && data.schedules.length > 0) ? _renTrans._planRenewalSlots(allSessions, studentId, data.schedules, sDate, newPurchased) : [];

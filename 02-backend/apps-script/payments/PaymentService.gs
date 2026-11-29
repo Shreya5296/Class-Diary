@@ -66,18 +66,39 @@ function _getPayDurableStore() {
   return null;
 }
 
+function _normalizePaymentDate(val) {
+  if (!val) return '';
+  if (val instanceof Date) {
+    var dy = val.getFullYear();
+    var dm = val.getMonth() + 1;
+    var dd = val.getDate();
+    return dy + '-' + (dm < 10 ? '0' + dm : String(dm)) + '-' + (dd < 10 ? '0' + dd : String(dd));
+  }
+  var str = String(val).trim().replace(/^'/, '');
+  if (/^\d{4}-\d{2}-\d{2}/.test(str)) return str.slice(0, 10);
+  if (/^\d{1,2}\/\d{1,2}\/\d{4}/.test(str)) {
+    var dp = str.split('/');
+    var dYear = dp[2];
+    var dMonth = dp[1].length < 2 ? '0' + dp[1] : dp[1];
+    var dDay = dp[0].length < 2 ? '0' + dp[0] : dp[0];
+    return dYear + '-' + dMonth + '-' + dDay;
+  }
+  return str.slice(0, 10);
+}
+
 function _getMatchingPaymentRows(spreadsheet, studentId, paymentDate, amount) {
   if (!spreadsheet || typeof spreadsheet.getSheetByName !== 'function') return [];
   var sheet = spreadsheet.getSheetByName(_payReg.SHEET_NAMES.PAYMENTS);
   if (!sheet) return [];
   var rows = sheet.getDataRange ? sheet.getDataRange().getValues() : (sheet.getData ? sheet.getData() : []);
   var matches = [];
+  var normPaymentDate = _normalizePaymentDate(paymentDate);
   for (var r = 1; r < rows.length; r++) {
     var row = rows[r];
     var rStu = String(row[0] || '').trim();
-    var rDate = String(row[2] || '').trim().split('T')[0];
+    var rDate = _normalizePaymentDate(row[2]);
     var rAmt = Number(row[3]);
-    if (rStu === studentId && (!paymentDate || rDate === paymentDate) && Math.abs(rAmt - amount) < 0.001) {
+    if (rStu === studentId && (!normPaymentDate || rDate === normPaymentDate) && Math.abs(rAmt - amount) < 0.001) {
       matches.push({
         matchIndex: matches.length,
         sheetRow: r + 1,
@@ -470,19 +491,55 @@ function Payments_void(spreadsheet, data, actor) {
   }
   var payRecord = _paymentIdMap[payId];
 
-  var targetStudentId = data.student_id || (payRecord ? payRecord.student_id : '');
-  var targetAmount = (data.amount !== undefined && data.amount !== null) ? Number(data.amount) : (payRecord ? Number(payRecord.amount) : null);
+  var targetStudentId = data.student_id ? String(data.student_id).trim() : (payRecord ? payRecord.student_id : '');
+  var targetAmount = (data.amount !== undefined && data.amount !== null && data.amount !== '') ? Number(data.amount) : (payRecord ? Number(payRecord.amount) : null);
   var targetDate = data.payment_date || (payRecord ? payRecord.payment_date : '');
 
-  // If payId has format stuId_date_amount:
-  if ((!targetStudentId || targetAmount === null) && payId && typeof payId === 'string' && payId.indexOf('_') !== -1) {
+  // If payId has format stuId_date_amount (parse from the right):
+  if (payId && typeof payId === 'string' && payId.indexOf('_') !== -1) {
     var parts = payId.split('_');
     if (parts.length >= 3) {
-      targetStudentId = targetStudentId || parts[0];
-      targetDate = targetDate || parts[1];
-      targetAmount = targetAmount !== null ? targetAmount : Number(parts[2]);
+      var parsedAmt = Number(parts[parts.length - 1]);
+      var parsedDt = parts[parts.length - 2];
+      var parsedStu = parts.slice(0, parts.length - 2).join('_').trim();
+
+      if (isNaN(parsedAmt) || !parsedStu) {
+        return {
+          success: false,
+          code: 'VALIDATION_ERROR',
+          message: 'Invalid payment ID format: unable to extract valid student ID and amount'
+        };
+      }
+
+      targetStudentId = targetStudentId || parsedStu;
+      targetDate = targetDate || parsedDt;
+      if (targetAmount === null || isNaN(targetAmount)) {
+        targetAmount = parsedAmt;
+      }
+    } else if (!targetStudentId || targetAmount === null) {
+      return {
+        success: false,
+        code: 'VALIDATION_ERROR',
+        message: 'Invalid payment ID format: unable to extract valid student ID and amount'
+      };
     }
+  } else if (payId && (!targetStudentId || targetAmount === null)) {
+    return {
+      success: false,
+      code: 'VALIDATION_ERROR',
+      message: 'Invalid payment ID format: unable to extract valid student ID and amount'
+    };
   }
+
+  if (!targetStudentId || targetAmount === null || isNaN(targetAmount)) {
+    return {
+      success: false,
+      code: 'VALIDATION_ERROR',
+      message: 'Payment ID or (student_id and valid amount) is required to void payment'
+    };
+  }
+
+  var normTargetDate = _normalizePaymentDate(targetDate);
 
   var sheet = spreadsheet.getSheetByName(_payReg.SHEET_NAMES.PAYMENTS);
   if (!sheet) {
@@ -496,12 +553,12 @@ function Payments_void(spreadsheet, data, actor) {
   for (var r = 1; r < allRows.length; r++) {
     var row = allRows[r];
     var rowStu = String(row[0] || '').trim();
-    var rowDate = String(row[2] || '').trim().split('T')[0];
+    var rowDate = _normalizePaymentDate(row[2]);
     var rowAmt = Number(row[3]);
 
     var stuMatch = (!targetStudentId || rowStu === targetStudentId);
-    var amtMatch = (targetAmount === null || isNaN(targetAmount) || rowAmt === targetAmount);
-    var dateMatch = (!targetDate || rowDate === targetDate || rowDate.indexOf(targetDate) === 0);
+    var amtMatch = (targetAmount === null || isNaN(targetAmount) || Math.abs(rowAmt - targetAmount) < 0.001);
+    var dateMatch = (!normTargetDate || rowDate === normTargetDate);
 
     if (stuMatch && amtMatch && dateMatch) {
       // In Google Apps Script, deleteRow is 1-based: row index r in 0-based array is sheet row r + 1
