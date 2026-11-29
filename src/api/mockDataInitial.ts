@@ -113,28 +113,27 @@ export function scheduleMockClass(payload: Record<string, unknown>) {
   if (!end && start) {
     try { end = new Date(new Date(start).getTime() + dur * 60000).toISOString(); } catch (_) {}
   }
+  const dateStr = String(payload.schedule_date || payload.class_date || (start.includes('T') ? start.slice(0, 10) : start));
+  const timeStr = String(payload.schedule_time || (start.includes('T') ? start.slice(11, 16) : payload.start_time || '10:00')).slice(0, 5);
+  const existing = (MOCK_CLASSES as unknown as Record<string, unknown>[]).find((c) => c.student_id === sid &&
+    c.session_status !== 'CANCELLED' && c.status !== 'CANCELLED' &&
+    String(c.schedule_date || c.class_date || '').slice(0, 10) === dateStr &&
+    String(c.schedule_time || c.start_time || '').slice(0, 5) === timeStr
+  );
+  if (existing) {
+    const sName = String(payload.student_name || existing.student_name || sid);
+    throw new Error(`This class is already scheduled for ${sName} on ${dateStr} at ${timeStr}.`);
+  }
   const id = `cls_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
   const item = {
-    session_id: id,
-    class_session_id: id,
-    student_id: sid,
-    student_name: String(payload.student_name || ''),
-    package_id: String(payload.package_id || ''),
+    session_id: id, class_session_id: id, student_id: sid,
+    student_name: String(payload.student_name || ''), package_id: String(payload.package_id || ''),
     class_title: String(payload.class_title || payload.topic || 'Class session'),
     topic: String(payload.class_title || payload.topic || 'Class session'),
-    start_time: start,
-    scheduled_start: start,
-    scheduled_end: end,
-    duration_minutes: dur,
-    status: 'SCHEDULED',
-    session_status: 'SCHEDULED',
-    attendance_status: 'NOT_MARKED',
-    meeting_url: String(payload.meeting_url || ''),
-    session_notes: String(payload.session_notes || ''),
-    schedule_date: String(payload.schedule_date || payload.class_date || (start.includes('T') ? start.slice(0, 10) : start)),
-    schedule_time: String(payload.schedule_time || (start.includes('T') ? start.slice(11, 16) : payload.start_time || '10:00')),
-    class_credit_effect: 'PENDING',
-    deduct_class: false,
+    start_time: start, scheduled_start: start, scheduled_end: end, duration_minutes: dur,
+    status: 'SCHEDULED', session_status: 'SCHEDULED', attendance_status: 'NOT_MARKED',
+    meeting_url: String(payload.meeting_url || ''), session_notes: String(payload.session_notes || ''),
+    schedule_date: dateStr, schedule_time: timeStr, class_credit_effect: 'PENDING', deduct_class: false,
   };
   MOCK_CLASSES.push(item);
   return item;

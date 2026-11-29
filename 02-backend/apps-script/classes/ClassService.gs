@@ -4,7 +4,21 @@
 
 var _clsIdGen = typeof generateClassSessionId === 'function' ? { generateClassSessionId: generateClassSessionId } : (typeof require !== 'undefined' ? require('../shared/IdGenerator.gs') : null);
 var _clsVal = typeof validateClassScheduleInput === 'function' ? { validateClassScheduleInput: validateClassScheduleInput, validateClassCompleteInput: validateClassCompleteInput } : (typeof require !== 'undefined' ? require('./ClassValidation.gs') : null);
-var _clsRepo = typeof Classes_repoUpdate === 'function' ? { Classes_getAll: Classes_getAll, Classes_getById: Classes_getById, Classes_insert: Classes_insert, Classes_insertMany: (typeof Classes_insertMany === 'function' ? Classes_insertMany : null), Classes_update: Classes_repoUpdate } : (typeof Classes_getAll === 'function' ? { Classes_getAll: Classes_getAll, Classes_getById: Classes_getById, Classes_insert: Classes_insert, Classes_insertMany: (typeof Classes_insertMany === 'function' ? Classes_insertMany : null), Classes_update: (typeof Classes_update === 'function' ? Classes_update : null) } : (typeof require !== 'undefined' ? require('./ClassRepository.gs') : null));
+var _clsRepo = typeof Classes_repoUpdate === 'function' ? {
+  Classes_getAll: Classes_getAll,
+  Classes_getById: Classes_getById,
+  Classes_getAllById: typeof Classes_getAllById === 'function' ? Classes_getAllById : null,
+  Classes_insert: Classes_insert,
+  Classes_insertMany: (typeof Classes_insertMany === 'function' ? Classes_insertMany : null),
+  Classes_update: Classes_repoUpdate
+} : (typeof Classes_getAll === 'function' ? {
+  Classes_getAll: Classes_getAll,
+  Classes_getById: Classes_getById,
+  Classes_getAllById: typeof Classes_getAllById === 'function' ? Classes_getAllById : null,
+  Classes_insert: Classes_insert,
+  Classes_insertMany: (typeof Classes_insertMany === 'function' ? Classes_insertMany : null),
+  Classes_update: (typeof Classes_update === 'function' ? Classes_update : null)
+} : (typeof require !== 'undefined' ? require('./ClassRepository.gs') : null));
 var _clsStuRepo = typeof Students_getById === 'function' ? { Students_getById: Students_getById } : (typeof require !== 'undefined' ? require('../students/StudentRepository.gs') : null);
 var _clsPkgRepo = typeof Packages_getById === 'function' ? { Packages_getById: Packages_getById, Packages_getByStudentId: Packages_getByStudentId } : (typeof require !== 'undefined' ? require('../packages/PackageRepository.gs') : null);
 var _clsEntitlement = typeof checkBookingEntitlement === 'function' ? { checkBookingEntitlement: checkBookingEntitlement, isPackageEligible: isPackageEligible, calculatePendingReservations: calculatePendingReservations } : (typeof require !== 'undefined' ? require('./ClassEntitlementService.gs') : null);
@@ -159,6 +173,17 @@ function Classes_schedule(spreadsheet, data, actor) {
       if (sStatus === 'CANCELLED') continue;
 
       if (s.student_id === record.student_id) {
+        var exDate = s.schedule_date || s.class_date || (s.scheduled_start ? String(s.scheduled_start).slice(0, 10) : '');
+        var exTime = _cleanTimeHelper(s.schedule_time || s.start_time, s.scheduled_start);
+        if (exDate === classDate && exTime.slice(0, 5) === classTime.slice(0, 5)) {
+          var displayName = studentName || record.student_name || record.student_id;
+          return {
+            success: false,
+            code: 'SCHEDULING_CONFLICT',
+            message: 'This class is already scheduled for ' + displayName + ' on ' + classDate + ' at ' + classTime + '.'
+          };
+        }
+
         var exStartMs = new Date(s.scheduled_start).getTime();
         var exEndMs = new Date(s.scheduled_end).getTime();
         if (!isNaN(exStartMs) && !isNaN(exEndMs) && !isNaN(newStartMs) && !isNaN(newEndMs)) {
@@ -169,21 +194,19 @@ function Classes_schedule(spreadsheet, data, actor) {
               message: 'Scheduling conflict: Class already scheduled from ' + s.scheduled_start + ' to ' + s.scheduled_end
             };
           }
-        } else {
-          var exDate = s.schedule_date || s.class_date;
-          var exTime = s.schedule_time || s.start_time;
-          if (exDate === classDate && exTime.slice(0, 5) === classTime.slice(0, 5)) {
-            return {
-              success: false,
-              code: 'SCHEDULING_CONFLICT',
-              message: 'Scheduling conflict: Class already scheduled at ' + classDate + ' ' + classTime
-            };
-          }
         }
       }
     }
 
-    _clsRepo.Classes_insert(spreadsheet, record);
+    var inserted = _clsRepo.Classes_insert(spreadsheet, record);
+    if (inserted && inserted._rowIndex) {
+      var displayName = studentName || record.student_name || record.student_id;
+      return {
+        success: false,
+        code: 'SCHEDULING_CONFLICT',
+        message: 'This class is already scheduled for ' + displayName + ' on ' + classDate + ' at ' + classTime + '.'
+      };
+    }
 
     if (normalized.package_id) {
       if (typeof globalThis !== 'undefined') {
@@ -727,7 +750,31 @@ function Classes_complete(spreadsheet, data, actor) {
     if (att === 'NO_SHOW') att = 'ABSENT_UNEXCUSED';
     else if (att === 'EXCUSED') att = 'ABSENT_EXCUSED';
 
-    var session = _clsRepo.Classes_getById(spreadsheet, sid);
+    var allMatches = (_clsRepo && typeof _clsRepo.Classes_getAllById === 'function')
+      ? _clsRepo.Classes_getAllById(spreadsheet, sid)
+      : [];
+    var session = null;
+    if (allMatches && allMatches.length > 0) {
+      for (var m = 0; m < allMatches.length; m++) {
+        var st = String(allMatches[m].session_status || allMatches[m].status || '').toUpperCase();
+        if (st === 'SCHEDULED' || st === 'NOT_MARKED') {
+          session = allMatches[m];
+          break;
+        }
+      }
+      if (!session) {
+        for (var m2 = 0; m2 < allMatches.length; m2++) {
+          var st2 = String(allMatches[m2].session_status || allMatches[m2].status || '').toUpperCase();
+          if (st2 !== 'CANCELLED') {
+            session = allMatches[m2];
+            break;
+          }
+        }
+      }
+      if (!session) session = allMatches[0];
+    } else {
+      session = _clsRepo.Classes_getById(spreadsheet, sid);
+    }
     if (!session) return { success: false, code: 'RECORD_NOT_FOUND', message: 'Session not found: ' + sid };
 
     var curStatus = String(session.session_status || session.status || '').toUpperCase();
@@ -798,7 +845,22 @@ function Classes_complete(spreadsheet, data, actor) {
 function Classes_cancel(spreadsheet, data, actor) {
   return _runWithClassLock(function() {
     var sid = data.class_session_id || data.session_id;
-    var session = _clsRepo.Classes_getById(spreadsheet, sid);
+    var allMatches = (_clsRepo && typeof _clsRepo.Classes_getAllById === 'function')
+      ? _clsRepo.Classes_getAllById(spreadsheet, sid)
+      : [];
+    var session = null;
+    if (allMatches && allMatches.length > 0) {
+      for (var m = 0; m < allMatches.length; m++) {
+        var st = String(allMatches[m].session_status || allMatches[m].status || '').toUpperCase();
+        if (st !== 'CANCELLED') {
+          session = allMatches[m];
+          break;
+        }
+      }
+      if (!session) session = allMatches[0];
+    } else {
+      session = _clsRepo.Classes_getById(spreadsheet, sid);
+    }
     if (!session) return { success: false, code: 'RECORD_NOT_FOUND', message: 'Session not found: ' + sid };
 
     var curStatus = String(session.session_status || session.status || '').toUpperCase();
@@ -988,7 +1050,31 @@ function Classes_cancel(spreadsheet, data, actor) {
 function Classes_restoreCredit(spreadsheet, data, actor) {
   return _runWithClassLock(function() {
     var sid = data.class_session_id || data.session_id;
-    var original = _clsRepo.Classes_getById(spreadsheet, sid);
+    var allMatches = (_clsRepo && typeof _clsRepo.Classes_getAllById === 'function')
+      ? _clsRepo.Classes_getAllById(spreadsheet, sid)
+      : [];
+    var original = null;
+    if (allMatches && allMatches.length > 0) {
+      for (var m = 0; m < allMatches.length; m++) {
+        var d = allMatches[m].deduct_class;
+        if (d === true || d === 'true' || d === 'TRUE') {
+          original = allMatches[m];
+          break;
+        }
+      }
+      if (!original) {
+        for (var m2 = 0; m2 < allMatches.length; m2++) {
+          var st = String(allMatches[m2].session_status || allMatches[m2].status || '').toUpperCase();
+          if (st !== 'CANCELLED') {
+            original = allMatches[m2];
+            break;
+          }
+        }
+      }
+      if (!original) original = allMatches[0];
+    } else {
+      original = _clsRepo.Classes_getById(spreadsheet, sid);
+    }
     if (!original) return { success: false, code: 'RECORD_NOT_FOUND', message: 'Session not found' };
 
     var isDeducted = (original.deduct_class === true || original.deduct_class === 'true' || original.deduct_class === 'TRUE');
