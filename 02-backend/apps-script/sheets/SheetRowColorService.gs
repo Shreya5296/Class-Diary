@@ -39,7 +39,8 @@ function _getClassSessionRowColor(attStatus, sessStatus, reason) {
 }
 
 function _getPaymentRowColor(cumulative, pkgTotal) {
-  return (pkgTotal > 0 && cumulative >= pkgTotal) ? COLOR_GREEN : COLOR_RED;
+  if (!pkgTotal || pkgTotal <= 0) return COLOR_WHITE;
+  return cumulative >= pkgTotal ? COLOR_GREEN : COLOR_RED;
 }
 
 function _buildStudentPkgPriceMap(spreadsheet, filterStudentId) {

@@ -362,4 +362,31 @@ describe('v77 Follow-ups', () => {
       expect(left.map((r: any) => r.schedule_date).sort()).toEqual(['2026-11-10', '2026-12-12']);
     });
   });
+
+  describe('Item 4: zero-priced or missing package payment rows are neutral white', () => {
+    it('colors zero-priced/no-package rows white, under-paid red, and paid-in-full green (sheet-wide & student-scoped)', () => {
+      const pkgSheet = spreadsheet.getSheetByName('Packages');
+      pkgSheet.appendRow(['S_FREE', 'Free Stu', 'Trial', 'INR', 0, 0, 0, '2026-11-01', '', '', 60, '']);
+      pkgSheet.appendRow(['S_PRICED', 'Priced Stu', 'Per Class', 'INR', 1000, 100, 10, '2026-11-01', '', '', 60, '']);
+
+      const paySheet = spreadsheet.getSheetByName('Payments');
+      paySheet.appendRow(['S_NONE', 'No Pkg Stu', '2026-11-01', 100, 'INR', 100]);   // row 2 -> white
+      paySheet.appendRow(['S_FREE', 'Free Stu', '2026-11-01', 0, 'INR', 0]);         // row 3 -> white
+      paySheet.appendRow(['S_PRICED', 'Priced Stu', '2026-11-01', 400, 'INR', 400]); // row 4 -> red
+      paySheet.appendRow(['S_PRICED', 'Priced Stu', '2026-11-02', 600, 'INR', 600]); // row 5 -> green
+
+      // Sheet-wide check
+      SheetRowColorService.recolorPaymentsSheet(spreadsheet, paySheet);
+      const bg = paySheet.getRange(2, 1, 4, paySheet.getLastColumn()).getBackgrounds();
+      expect(bg[0][0]).toBe('#ffffff');
+      expect(bg[1][0]).toBe('#ffffff');
+      expect(bg[2][0]).toBe('#fee2e2');
+      expect(bg[3][0]).toBe('#dcfce7');
+
+      // Student-scoped check for zero-priced
+      paySheet.getRange(2, 1, 1, paySheet.getLastColumn()).setBackground('#fee2e2'); // dirty prior color
+      SheetRowColorService.recolorPaymentsForStudent(spreadsheet, 'S_NONE');
+      expect(paySheet.getRange(2, 1, 1, paySheet.getLastColumn()).getBackgrounds()[0][0]).toBe('#ffffff');
+    });
+  });
 });
