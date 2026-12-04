@@ -11,6 +11,7 @@ var _clsSvcH = typeof Classes_schedule === 'function' ? {
   Classes_restoreCredit: Classes_restoreCredit,
   Classes_update: Classes_update,
   Classes_batchUpdate: Classes_batchUpdate,
+  Classes_deleteSession: Classes_deleteSession,
   Classes_deleteUntouched: Classes_deleteUntouched,
   Classes_markPastAttended: Classes_markPastAttended
 } : (typeof require !== 'undefined' ? require('./ClassService.gs') : null);
@@ -95,6 +96,13 @@ function registerClassOperations(router) {
 
   reg('classes.restoreCredit', function(ctx) {
     return _clsSvcH.Classes_restoreCredit(ctx.spreadsheet, ctx.payload, {
+      actorId: ctx.actorId, email: ctx.verifiedEmail, requestId: ctx.requestId
+    });
+  });
+
+  reg('classes.deleteSession', function(ctx) {
+    var p = ctx.payload || ctx.data || {};
+    return _clsSvcH.Classes_deleteSession(ctx.spreadsheet, p, {
       actorId: ctx.actorId, email: ctx.verifiedEmail, requestId: ctx.requestId
     });
   });

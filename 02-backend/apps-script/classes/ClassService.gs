@@ -1603,11 +1603,74 @@ function Classes_batchUpdate(spreadsheet, data, actor) {
   }, 15000);
 }
 
+function Classes_deleteSession(spreadsheet, data, actor) {
+  var item = (data && typeof data === 'object') ? Object.assign({}, data) : {};
+  var sid = item.class_session_id || item.session_id || item._rowIndex || item.rowIndex || item.id;
+  if (!sid && sid !== 0) {
+    return { success: false, code: 'VALIDATION_ERROR', message: 'Session ID or row index is required' };
+  }
+
+  return _runWithClassLock(function() {
+    var sheet = spreadsheet.getSheetByName(_clsReg.SHEET_NAMES.CLASS_SESSIONS || 'ClassSessions');
+    if (!sheet) {
+      return { success: false, code: 'SHEET_NOT_FOUND', message: 'ClassSessions sheet not found' };
+    }
+    var allSessions = _clsRepo.Classes_getAll(spreadsheet) || [];
+    var resolved = _resolveTargetSession(allSessions, item);
+    if (resolved.error) return resolved.error;
+
+    var target = resolved.record;
+    if (item.student_id && target.student_id && String(item.student_id).trim() !== String(target.student_id).trim()) {
+      return {
+        success: false,
+        code: 'IDENTITY_CONFLICT',
+        message: 'Student ID ' + item.student_id + ' does not match session ' + (target.session_id || target.class_session_id)
+      };
+    }
+
+    var att = String(target.attendance_status || '').trim().toUpperCase();
+    var isAttended = (att === 'ATTENDED' || att === 'PRESENT');
+    var isDeducted = (target.deduct_class === true || target.deduct_class === 'true' || target.deduct_class === 'TRUE');
+    if (isAttended || isDeducted) {
+      return {
+        success: false,
+        code: 'CONFLICT',
+        message: 'Cannot delete a session that has been attended or had a class credit deducted.'
+      };
+    }
+
+    if (!target._rowIndex || target._rowIndex <= 1) {
+      return { success: false, code: 'RECORD_NOT_FOUND', message: 'Valid sheet row not found for session' };
+    }
+
+    if (typeof sheet.deleteRow === 'function') {
+      sheet.deleteRow(target._rowIndex);
+    }
+    _clsSvcSafeClear(sheet);
+
+    var resolvedId = target.session_id || target.class_session_id || '';
+    return {
+      success: true,
+      deletedCount: 1,
+      data: {
+        deleted: true,
+        deletedCount: 1,
+        session_id: resolvedId,
+        class_session_id: resolvedId,
+        student_id: target.student_id,
+        _rowIndex: target._rowIndex
+      },
+      message: 'Deleted session ' + resolvedId
+    };
+  }, 15000);
+}
+
 function Classes_deleteUntouched(spreadsheet, data, actor) {
-  var studentId = data.student_id ? String(data.student_id).trim() : '';
+  var studentId = data && data.student_id ? String(data.student_id).trim() : '';
   if (!studentId) {
     return { success: false, code: 'VALIDATION_ERROR', message: 'Student ID is required' };
   }
+  var confirmed = Boolean(data && data.confirm_delete_all === true);
   return _runWithClassLock(function() {
     var sheet = spreadsheet.getSheetByName('ClassSessions');
     if (!sheet) {
@@ -1639,6 +1702,21 @@ function Classes_deleteUntouched(spreadsheet, data, actor) {
       }
     }
 
+    if (!confirmed) {
+      return {
+        success: false,
+        code: 'VALIDATION_ERROR',
+        wouldDeleteCount: rowsToDelete.length,
+        skippedCount: skippedCount,
+        data: {
+          wouldDeleteCount: rowsToDelete.length,
+          skippedCount: skippedCount,
+          student_id: studentId
+        },
+        message: 'Confirmation required: confirm_delete_all: true must be passed to delete ' + rowsToDelete.length + ' untouched class(es) for student ' + studentId
+      };
+    }
+
     rowsToDelete.sort(function(a, b) { return b - a; });
     for (var d = 0; d < rowsToDelete.length; d++) {
       if (typeof sheet.deleteRow === 'function') {
@@ -1651,6 +1729,11 @@ function Classes_deleteUntouched(spreadsheet, data, actor) {
       success: true,
       deletedCount: rowsToDelete.length,
       skippedCount: skippedCount,
+      data: {
+        deletedCount: rowsToDelete.length,
+        skippedCount: skippedCount,
+        student_id: studentId
+      },
       message: 'Deleted ' + rowsToDelete.length + ' untouched classes for student ' + studentId
     };
   }, 30000);
@@ -1747,6 +1830,7 @@ if (typeof module !== 'undefined' && module.exports) {
     Classes_restoreCredit: Classes_restoreCredit,
     Classes_update: Classes_update,
     Classes_batchUpdate: Classes_batchUpdate,
+    Classes_deleteSession: Classes_deleteSession,
     Classes_deleteUntouched: Classes_deleteUntouched,
     Classes_markPastAttended: Classes_markPastAttended,
     _setLockManager: function(lm) { _clsLock = lm; }

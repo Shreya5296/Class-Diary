@@ -17,6 +17,8 @@ import SheetRowColorService from '../../02-backend/apps-script/sheets/SheetRowCo
 import StudentService from '../../02-backend/apps-script/students/StudentService.gs';
 // @ts-ignore
 import PaymentService from '../../02-backend/apps-script/payments/PaymentService.gs';
+// @ts-ignore
+import { SheetCache_clear } from '../../02-backend/apps-script/sheets/SheetCache.gs';
 
 describe('v77 Follow-ups', () => {
   let spreadsheet: any;
@@ -274,6 +276,90 @@ describe('v77 Follow-ups', () => {
         parent_phone: '9876543211',
       }, actor);
       expect(stuRes.success).toBe(true);
+    });
+  });
+
+  describe('Item 3: classes.deleteSession and guarded classes.deleteUntouched', () => {
+    it('classes.deleteSession removes exactly one row and keeps the student other untouched sessions', () => {
+      const api = makeRouter();
+      const s1 = api.call('classes.create', { student_id: 'STU_DEL_1', schedule_date: '2026-12-10', schedule_time: '10:00' });
+      const s2 = api.call('classes.create', { student_id: 'STU_DEL_1', schedule_date: '2026-12-11', schedule_time: '10:00' });
+      const s3 = api.call('classes.create', { student_id: 'STU_DEL_1', schedule_date: '2026-12-12', schedule_time: '10:00' });
+      expect(s1.success && s2.success && s3.success).toBe(true);
+
+      const delRes = api.call('classes.deleteSession', {
+        session_id: s2.data.session_id,
+        student_id: 'STU_DEL_1',
+      });
+      expect(delRes.success).toBe(true);
+      expect(delRes.data.deletedCount).toBe(1);
+
+      const remaining = api.call('classes.list', { student_id: 'STU_DEL_1' }).data;
+      expect(remaining).toHaveLength(2);
+      expect(remaining.map((r: any) => r.schedule_date).sort()).toEqual(['2026-12-10', '2026-12-12']);
+    });
+
+    it('classes.deleteSession refuses on AMBIGUOUS_SESSION, ATTENDED, and deducted sessions', () => {
+      const api = makeRouter();
+      const csSheet = spreadsheet.getSheetByName('ClassSessions');
+      // 1. Ambiguous duplicate rows
+      csSheet.appendRow(['STU_AMB', 'Amb', '2026-12-15', '10:00', 'NOT_MARKED', 'SCHEDULED', false, '', '']);
+      csSheet.appendRow(['STU_AMB', 'Amb', '2026-12-15', '10:00', 'NOT_MARKED', 'SCHEDULED', false, '', '']);
+      const ambRes = api.call('classes.deleteSession', { session_id: 'STU_AMB__2026-12-15__10:00' });
+      expect(ambRes.success).toBe(false);
+      expect(ambRes.code).toBe('AMBIGUOUS_SESSION');
+
+      // 2. Attended session
+      csSheet.appendRow(['STU_HIST', 'Hist', '2026-11-01', '10:00', 'ATTENDED', 'COMPLETED', false, '', '']);
+      SheetCache_clear(csSheet);
+      const attDel = api.call('classes.deleteSession', { session_id: 'STU_HIST__2026-11-01__10:00' });
+      expect(attDel.success).toBe(false);
+      expect(attDel.code).toBe('CONFLICT');
+
+      // 3. Deducted late-cancelled session
+      csSheet.appendRow(['STU_HIST', 'Hist', '2026-11-02', '10:00', 'CANCELLED_LATE', 'CANCELLED', true, 'Late', '']);
+      SheetCache_clear(csSheet);
+      const dedDel = api.call('classes.deleteSession', { session_id: 'STU_HIST__2026-11-02__10:00' });
+      expect(dedDel.success).toBe(false);
+      expect(dedDel.code).toBe('CONFLICT');
+
+      // Verify none of those rows were deleted
+      expect(csSheet.getLastRow()).toBe(5); // 1 header + 4 rows
+    });
+
+    it('classes.deleteUntouched requires confirm_delete_all: true and reports preview/deleted counts', () => {
+      const api = makeRouter();
+      const csSheet = spreadsheet.getSheetByName('ClassSessions');
+      // 2 untouched + 1 attended + 1 with notes = 4 rows
+      csSheet.appendRow(['STU_BULK', 'Bulk', '2026-12-10', '10:00', 'NOT_MARKED', 'SCHEDULED', false, '', '']);
+      csSheet.appendRow(['STU_BULK', 'Bulk', '2026-12-11', '10:00', 'NOT_MARKED', 'SCHEDULED', false, '', '']);
+      csSheet.appendRow(['STU_BULK', 'Bulk', '2026-11-10', '10:00', 'PRESENT', 'COMPLETED', true, '', '']);
+      csSheet.appendRow(['STU_BULK', 'Bulk', '2026-12-12', '10:00', 'NOT_MARKED', 'SCHEDULED', false, '', 'Keep note']);
+
+      // Without confirm_delete_all -> dry-run VALIDATION_ERROR, deletes nothing
+      const dryRes = api.call('classes.deleteUntouched', {
+        student_id: 'STU_BULK',
+        session_id: 'STU_BULK__2026-12-10__10:00',
+      });
+      expect(dryRes.success).toBe(false);
+      expect(dryRes.code).toBe('VALIDATION_ERROR');
+      expect(dryRes.data.wouldDeleteCount).toBe(2);
+      expect(dryRes.message).toContain('2');
+      expect(api.call('classes.list', { student_id: 'STU_BULK' }).data).toHaveLength(4);
+
+      // With confirm_delete_all: true -> deletes only untouched rows
+      const execRes = api.call('classes.deleteUntouched', {
+        student_id: 'STU_BULK',
+        confirm_delete_all: true,
+      });
+      expect(execRes.success).toBe(true);
+      expect(execRes.deletedCount).toBe(2);
+      expect(execRes.data.deletedCount).toBe(2);
+      expect(execRes.data.skippedCount).toBe(2);
+
+      const left = api.call('classes.list', { student_id: 'STU_BULK' }).data;
+      expect(left).toHaveLength(2);
+      expect(left.map((r: any) => r.schedule_date).sort()).toEqual(['2026-11-10', '2026-12-12']);
     });
   });
 });
