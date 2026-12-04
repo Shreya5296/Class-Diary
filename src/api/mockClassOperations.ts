@@ -48,17 +48,10 @@ export function handleMockClassRecordAttendance(payload: Record<string, unknown>
   const classesList = MOCK_CLASSES as unknown as Record<string, unknown>[];
   const { session } = getSingleLiveOrRefuse(classesList, sid);
   const rawOutcome = String(payload.outcome || payload.attendance_status || 'PRESENT').toUpperCase();
-  const isAbsent =
-    rawOutcome === 'NO_SHOW' ||
-    rawOutcome === 'ABSENT' ||
-    rawOutcome === 'ABSENT_UNEXCUSED' ||
-    rawOutcome === 'ABSENT_EXCUSED' ||
-    rawOutcome === 'EXCUSED';
+  const isAbsent = ['NO_SHOW', 'ABSENT', 'ABSENT_UNEXCUSED', 'ABSENT_EXCUSED', 'EXCUSED'].includes(rawOutcome);
   const trimmedNotes = String(payload.session_notes ?? payload.notes ?? '').trim();
-  if (isAbsent && !trimmedNotes) {
-    throw new ApiClientError({ message: 'Notes are required when marking Absent or No-Show.', code: 'VALIDATION_ERROR' });
-  }
-  const attStatus = rawOutcome === 'EXCUSED' || rawOutcome === 'ABSENT_EXCUSED' ? 'ABSENT_EXCUSED' : (isAbsent ? 'NO_SHOW' : 'PRESENT');
+  if (isAbsent && !trimmedNotes) throw new ApiClientError({ message: 'Notes are required when marking Absent or No-Show.', code: 'VALIDATION_ERROR' });
+  const attStatus = (rawOutcome === 'EXCUSED' || rawOutcome === 'ABSENT_EXCUSED') ? 'ABSENT_EXCUSED' : (isAbsent ? 'NO_SHOW' : 'PRESENT');
   const deduct = rawOutcome === 'ABSENT_UNEXCUSED' ? Boolean(payload.deduct_class ?? true) : (isAbsent ? Boolean(payload.deduct_class ?? false) : true);
   if (!isAbsent && session) {
     const rawStart = session.scheduled_start || session.start_time;
@@ -81,9 +74,7 @@ export function handleMockClassRecordAttendance(payload: Record<string, unknown>
 export function handleMockClassCancel(payload: Record<string, unknown>) {
   const sid = String(payload.session_id || payload.class_session_id || '');
   const reason = String(payload.cancellation_reason ?? payload.reason ?? '').trim();
-  if (!reason) {
-    throw new ApiClientError({ message: 'Cancellation reason is required.', code: 'VALIDATION_ERROR' });
-  }
+  if (!reason) throw new ApiClientError({ message: 'Cancellation reason is required.', code: 'VALIDATION_ERROR' });
   const classesList = MOCK_CLASSES as unknown as Record<string, unknown>[];
   const { session } = getSingleLiveOrRefuse(classesList, sid);
   const deduct = Boolean(payload.deduct_class);
@@ -127,16 +118,11 @@ export function handleMockClassRestoreCredit(payload: Record<string, unknown>) {
   const classesList = MOCK_CLASSES as unknown as Record<string, unknown>[];
   const matches = classesList.filter((c) => c.session_id === sid || c.class_session_id === sid);
   const liveRows = matches.filter((c) => c.session_status !== 'CANCELLED' && c.status !== 'CANCELLED');
-  if (liveRows.length > 1) {
-    throw new ApiClientError({ code: 'AMBIGUOUS_SESSION', message: `Session ${sid} has duplicate live rows that must be resolved first.` });
-  }
+  if (liveRows.length > 1) throw new ApiClientError({ code: 'AMBIGUOUS_SESSION', message: `Session ${sid} has duplicate live rows that must be resolved first.` });
   const session = liveRows.length === 1 ? liveRows[0] : (matches.find((c) => c.deduct_class === true) || matches[0]);
   if (session) {
-    if (session.deduct_class !== true && session.class_credit_effect !== 'CONSUME') {
-      return { success: false, code: 'CONFLICT', message: 'Can only restore credits for sessions with deducted class' };
-    }
-    session.deduct_class = false;
-    session.class_credit_effect = 'CREDIT_BACK';
+    if (session.deduct_class !== true && session.class_credit_effect !== 'CONSUME') return { success: false, code: 'CONFLICT', message: 'Can only restore credits for sessions with deducted class' };
+    session.deduct_class = false; session.class_credit_effect = 'CREDIT_BACK';
     return session;
   }
   return { session_id: sid, deduct_class: false };
