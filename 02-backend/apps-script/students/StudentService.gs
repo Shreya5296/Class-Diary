@@ -27,6 +27,27 @@ var _stuReg = {
 };
 var _stuMap = typeof createHeaderMap === 'function' ? { createHeaderMap: createHeaderMap, rowToRecord: rowToRecord, recordToRow: recordToRow } : (typeof require !== 'undefined' ? require('../sheets/HeaderMapper.gs') : null);
 var _stuCacheClear = typeof SheetCache_clear === 'function' ? SheetCache_clear : (typeof require !== 'undefined' ? require('../sheets/SheetCache.gs').SheetCache_clear : null);
+var _stuColorSvc = typeof recolorStudentsRow === 'function' ? { recolorStudentsRow: recolorStudentsRow, recolorStudentsSheet: recolorStudentsSheet } : (typeof require !== 'undefined' ? (function() { try { return require('../sheets/SheetRowColorService.gs'); } catch(e) { return null; } })() : null);
+
+function _stuRecolorAfterWrite(spreadsheet, rowIndex) {
+  try {
+    var svc = (typeof recolorStudentsRow === 'function')
+      ? { recolorStudentsRow: recolorStudentsRow, recolorStudentsSheet: recolorStudentsSheet }
+      : _stuColorSvc;
+    if (!svc || !spreadsheet) return;
+    var sheet = spreadsheet.getSheetByName(_stuReg.SHEET_NAMES.STUDENTS || 'Students');
+    if (!sheet) return;
+    if (rowIndex && typeof svc.recolorStudentsRow === 'function') {
+      svc.recolorStudentsRow(sheet, rowIndex);
+    } else if (typeof svc.recolorStudentsSheet === 'function') {
+      svc.recolorStudentsSheet(sheet);
+    }
+  } catch (e) {
+    var msg = '[SheetRowColor] Students recolor failed: ' + (e && e.message ? e.message : String(e));
+    if (typeof Logger !== 'undefined' && Logger && typeof Logger.log === 'function') Logger.log(msg);
+    else if (typeof console !== 'undefined' && typeof console.warn === 'function') console.warn(msg);
+  }
+}
 
 function _hasActiveSchedulesOrSessions(spreadsheet, studentId) {
   if (_stuSchedSvc && _stuSchedSvc.Schedules_list) {
@@ -150,6 +171,8 @@ function Students_create(spreadsheet, data, actor) {
     };
 
     _stuRepo.Students_insert(spreadsheet, record);
+    var stuSheetNew = spreadsheet.getSheetByName(_stuReg.SHEET_NAMES.STUDENTS || 'Students');
+    if (stuSheetNew) _stuRecolorAfterWrite(spreadsheet, stuSheetNew.getLastRow());
 
     return { success: true, data: Students_enrich(record) };
   });
@@ -240,6 +263,9 @@ function Students_update(spreadsheet, studentId, updates, actor) {
   safeUpdates.updated_at = new Date().toISOString();
 
   var updated = _stuRepo.Students_update(spreadsheet, studentId, safeUpdates);
+  if (safeUpdates.status !== undefined) {
+    _stuRecolorAfterWrite(spreadsheet, existing._rowIndex);
+  }
 
   return { success: true, data: Students_enrich(updated) };
 }
@@ -263,6 +289,7 @@ function Students_archive(spreadsheet, studentId, actor) {
     archived_at: now,
     updated_at: now
   });
+  _stuRecolorAfterWrite(spreadsheet, existing._rowIndex);
 
   return { success: true, data: Students_enrich(updated) };
 }
@@ -277,6 +304,7 @@ function Students_reactivate(spreadsheet, studentId, actor) {
     status: 'ACTIVE',
     updated_at: now
   });
+  _stuRecolorAfterWrite(spreadsheet, existing._rowIndex);
 
   return { success: true, data: Students_enrich(updated) };
 }

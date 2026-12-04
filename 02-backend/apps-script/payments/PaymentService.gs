@@ -26,6 +26,22 @@ var _payReg = {
 };
 var _payMap = typeof createHeaderMap === 'function' ? { createHeaderMap: createHeaderMap, rowToRecord: rowToRecord, recordToRow: recordToRow } : (typeof require !== 'undefined' ? require('../sheets/HeaderMapper.gs') : null);
 var _paySvcClearCache = typeof SheetCache_clear === 'function' ? SheetCache_clear : (typeof require !== 'undefined' ? (function() { try { return require('../sheets/SheetCache.gs').SheetCache_clear; } catch(e) { return null; } })() : null);
+var _payColorSvc = typeof recolorPaymentsForStudent === 'function' ? { recolorPaymentsForStudent: recolorPaymentsForStudent } : (typeof require !== 'undefined' ? (function() { try { return require('../sheets/SheetRowColorService.gs'); } catch(e) { return null; } })() : null);
+
+function _payRecolorAfterWrite(spreadsheet, studentId) {
+  try {
+    var svc = (typeof recolorPaymentsForStudent === 'function')
+      ? { recolorPaymentsForStudent: recolorPaymentsForStudent }
+      : _payColorSvc;
+    if (svc && typeof svc.recolorPaymentsForStudent === 'function' && spreadsheet && studentId) {
+      svc.recolorPaymentsForStudent(spreadsheet, studentId);
+    }
+  } catch (e) {
+    var msg = '[SheetRowColor] Payments recolor failed: ' + (e && e.message ? e.message : String(e));
+    if (typeof Logger !== 'undefined' && Logger && typeof Logger.log === 'function') Logger.log(msg);
+    else if (typeof console !== 'undefined' && typeof console.warn === 'function') console.warn(msg);
+  }
+}
 
 function _paySvcSafeClear(sheet) {
   if (sheet) {
@@ -409,6 +425,7 @@ function _executePaymentRecordCore(spreadsheet, data, actor) {
   };
 
   _payRepo.Payments_insert(spreadsheet, record);
+  _payRecolorAfterWrite(spreadsheet, stuId);
 
   var returnRecord = Object.assign({}, record, {
     payment_id: paymentId,
@@ -588,6 +605,7 @@ function Payments_void(spreadsheet, data, actor) {
     sheet.deleteRow(targetSheetRow);
   }
   _paySvcSafeClear(sheet);
+  _payRecolorAfterWrite(spreadsheet, targetStudentId);
 
   if (payId) {
     _voidedPaymentIds[payId] = true;

@@ -33,6 +33,27 @@ var _clsReg = {
 };
 var _clsMap = typeof createHeaderMap === 'function' ? { createHeaderMap: createHeaderMap, rowToRecord: rowToRecord, recordToRow: recordToRow } : (typeof require !== 'undefined' ? require('../sheets/HeaderMapper.gs') : null);
 var _clsSvcClearCache = typeof SheetCache_clear === 'function' ? SheetCache_clear : (typeof require !== 'undefined' ? (function() { try { return require('../sheets/SheetCache.gs').SheetCache_clear; } catch(e) { return null; } })() : null);
+var _clsColorSvc = typeof recolorClassSessionsRow === 'function' ? { recolorClassSessionsRow: recolorClassSessionsRow, recolorClassSessionsSheet: recolorClassSessionsSheet } : (typeof require !== 'undefined' ? (function() { try { return require('../sheets/SheetRowColorService.gs'); } catch(e) { return null; } })() : null);
+
+function _clsRecolorAfterWrite(spreadsheet, rowIndex) {
+  try {
+    var svc = (typeof recolorClassSessionsRow === 'function')
+      ? { recolorClassSessionsRow: recolorClassSessionsRow, recolorClassSessionsSheet: recolorClassSessionsSheet }
+      : _clsColorSvc;
+    if (!svc || !spreadsheet) return;
+    var sheet = spreadsheet.getSheetByName(_clsReg.SHEET_NAMES.CLASS_SESSIONS || 'ClassSessions');
+    if (!sheet) return;
+    if (rowIndex && typeof svc.recolorClassSessionsRow === 'function') {
+      svc.recolorClassSessionsRow(sheet, rowIndex);
+    } else if (typeof svc.recolorClassSessionsSheet === 'function') {
+      svc.recolorClassSessionsSheet(sheet);
+    }
+  } catch (e) {
+    var msg = '[SheetRowColor] ClassSessions recolor failed: ' + (e && e.message ? e.message : String(e));
+    if (typeof Logger !== 'undefined' && Logger && typeof Logger.log === 'function') Logger.log(msg);
+    else if (typeof console !== 'undefined' && typeof console.warn === 'function') console.warn(msg);
+  }
+}
 
 function _clsSvcSafeClear(sheet) {
   if (sheet) {
@@ -329,6 +350,9 @@ function Classes_schedule(spreadsheet, data, actor) {
       };
     }
 
+    var csSheetNew = spreadsheet.getSheetByName(_clsReg.SHEET_NAMES.CLASS_SESSIONS || 'ClassSessions');
+    if (csSheetNew) _clsRecolorAfterWrite(spreadsheet, csSheetNew.getLastRow());
+
     if (normalized.package_id) {
       if (typeof globalThis !== 'undefined') {
         globalThis.__sessionMetaMap = globalThis.__sessionMetaMap || {};
@@ -448,6 +472,7 @@ function Classes_batchSchedule(spreadsheet, data, actor) {
           _clsRepo.Classes_insert(spreadsheet, recordsToInsert[k]);
         }
       }
+      _clsRecolorAfterWrite(spreadsheet);
     }
 
     return { success: true, count: created.length, data: created };
@@ -952,6 +977,7 @@ function Classes_complete(spreadsheet, data, actor) {
     }
 
     var updated = _clsRepo.Classes_update(spreadsheet, sid, updatePayload);
+    _clsRecolorAfterWrite(spreadsheet, session._rowIndex);
 
     var returnData = Object.assign({}, updated, {
       session_status: 'COMPLETED',
@@ -1051,6 +1077,7 @@ function Classes_cancel(spreadsheet, data, actor) {
     }
 
     var updated = _clsRepo.Classes_update(spreadsheet, sid, cancelUpdatePayload);
+    _clsRecolorAfterWrite(spreadsheet, session._rowIndex);
 
     var replacementSession = null;
     if (!deduct && session.student_id) {
@@ -1160,6 +1187,8 @@ function Classes_cancel(spreadsheet, data, actor) {
                   };
                   _clsRepo.Classes_insert(spreadsheet, newSession);
                   replacementSession = newSession;
+                  var csSheetRep = spreadsheet.getSheetByName(_clsReg.SHEET_NAMES.CLASS_SESSIONS || 'ClassSessions');
+                  if (csSheetRep) _clsRecolorAfterWrite(spreadsheet, csSheetRep.getLastRow());
 
                   if (pkgRepo.Packages_update && stuPkg) {
                     pkgRepo.Packages_update(spreadsheet, session.student_id, {
@@ -1248,6 +1277,7 @@ function Classes_restoreCredit(spreadsheet, data, actor) {
       student_id: original.student_id,
       deduct_class: false
     });
+    _clsRecolorAfterWrite(spreadsheet, original._rowIndex);
 
     return Object.assign({}, updated, {
       deduct_class: false,
@@ -1692,6 +1722,9 @@ function Classes_markPastAttended(spreadsheet, data, actor) {
       sheet.getRange(1, 1, rows.length, rows[0].length).setValues(rows);
     }
     _clsSvcSafeClear(sheet);
+    if (markedCount > 0) {
+      _clsRecolorAfterWrite(spreadsheet);
+    }
 
     return {
       success: true,

@@ -21,6 +21,69 @@ var COLOR_RED = '#fee2e2';     // Light red
 var COLOR_YELLOW = '#fef9c3';  // Light yellow
 var COLOR_WHITE = '#ffffff';   // Reset / default
 
+function _getStudentRowColor(rawStatus) {
+  var st = String(rawStatus || '').trim().toUpperCase();
+  if (st === 'ACTIVE') return COLOR_GREEN;
+  if (st === 'INACTIVE' || st === 'ARCHIVED') return COLOR_RED;
+  return COLOR_WHITE;
+}
+
+function _getClassSessionRowColor(attStatus, sessStatus, reason) {
+  var att = String(attStatus || '').trim().toUpperCase();
+  var sess = String(sessStatus || '').trim().toUpperCase();
+  var rsn = String(reason || '').trim();
+  if (att === 'ATTENDED' || att === 'PRESENT') return COLOR_GREEN;
+  if (sess === 'CANCELLED' || att === 'RESCHEDULED' || att === 'CANCELLED' || att === 'CANCELLED_LATE' || rsn !== '') return COLOR_RED;
+  if (att === 'NOT_MARKED') return COLOR_YELLOW;
+  return COLOR_WHITE;
+}
+
+function _getPaymentRowColor(cumulative, pkgTotal) {
+  return (pkgTotal > 0 && cumulative >= pkgTotal) ? COLOR_GREEN : COLOR_RED;
+}
+
+function _buildStudentPkgPriceMap(spreadsheet, filterStudentId) {
+  var studentPkgPriceMap = {};
+  var pkgSheet = spreadsheet.getSheetByName('Packages');
+  if (pkgSheet && pkgSheet.getLastRow() > 1) {
+    var pkgHeaders = pkgSheet.getRange(1, 1, 1, pkgSheet.getLastColumn()).getValues()[0].map(function(h) {
+      return String(h || '').trim().toLowerCase();
+    });
+    var pStuIdx = pkgHeaders.indexOf('student_id');
+    var pPriceIdx = pkgHeaders.indexOf('package_price');
+    if (pStuIdx !== -1 && pPriceIdx !== -1) {
+      var pkgRows = pkgSheet.getRange(2, 1, pkgSheet.getLastRow() - 1, pkgSheet.getLastColumn()).getValues();
+      for (var p = 0; p < pkgRows.length; p++) {
+        var sid = String(pkgRows[p][pStuIdx] || '').trim();
+        var price = Number(pkgRows[p][pPriceIdx]) || 0;
+        if (sid && (!filterStudentId || sid === filterStudentId)) {
+          studentPkgPriceMap[sid] = (studentPkgPriceMap[sid] || 0) + price;
+        }
+      }
+    }
+  }
+  return studentPkgPriceMap;
+}
+
+function recolorStudentsRow(sheet, rowIndex) {
+  if (!sheet) return 0;
+  var rIdx = Number(rowIndex);
+  var lastRow = sheet.getLastRow();
+  var lastCol = sheet.getLastColumn();
+  if (!rIdx || isNaN(rIdx) || rIdx < 2 || rIdx > lastRow || lastCol <= 0) return 0;
+
+  var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function(h) {
+    return String(h || '').trim().toLowerCase();
+  });
+  var statusIdx = headers.indexOf('status');
+  if (statusIdx === -1) return 0;
+
+  var rawStatus = sheet.getRange(rIdx, statusIdx + 1, 1, 1).getValues()[0][0];
+  var rowColor = _getStudentRowColor(rawStatus);
+  sheet.getRange(rIdx, 1, 1, lastCol).setBackground(rowColor);
+  return 1;
+}
+
 function recolorStudentsSheet(sheet) {
   if (!sheet) return 0;
   var lastRow = sheet.getLastRow();
@@ -38,13 +101,7 @@ function recolorStudentsSheet(sheet) {
   var colors = [];
 
   for (var r = 0; r < numDataRows; r++) {
-    var rawStatus = String(statusValues[r][0] || '').trim().toUpperCase();
-    var rowColor = COLOR_WHITE;
-    if (rawStatus === 'ACTIVE') {
-      rowColor = COLOR_GREEN;
-    } else if (rawStatus === 'INACTIVE' || rawStatus === 'ARCHIVED') {
-      rowColor = COLOR_RED;
-    }
+    var rowColor = _getStudentRowColor(statusValues[r][0]);
 
     var rowCols = [];
     for (var c = 0; c < lastCol; c++) {
@@ -55,6 +112,31 @@ function recolorStudentsSheet(sheet) {
 
   sheet.getRange(2, 1, numDataRows, lastCol).setBackgrounds(colors);
   return numDataRows;
+}
+
+function recolorClassSessionsRow(sheet, rowIndex) {
+  if (!sheet) return 0;
+  var rIdx = Number(rowIndex);
+  var lastRow = sheet.getLastRow();
+  var lastCol = sheet.getLastColumn();
+  if (!rIdx || isNaN(rIdx) || rIdx < 2 || rIdx > lastRow || lastCol <= 0) return 0;
+
+  var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function(h) {
+    return String(h || '').trim().toLowerCase();
+  });
+  var attIdx = headers.indexOf('attendance_status');
+  var sessIdx = headers.indexOf('session_status');
+  var cancIdx = headers.indexOf('cancellation_reason');
+  if (attIdx === -1 && sessIdx === -1) return 0;
+
+  var rowData = sheet.getRange(rIdx, 1, 1, lastCol).getValues()[0];
+  var attStatus = attIdx !== -1 ? rowData[attIdx] : '';
+  var sessStatus = sessIdx !== -1 ? rowData[sessIdx] : '';
+  var reason = cancIdx !== -1 ? rowData[cancIdx] : '';
+
+  var rowColor = _getClassSessionRowColor(attStatus, sessStatus, reason);
+  sheet.getRange(rIdx, 1, 1, lastCol).setBackground(rowColor);
+  return 1;
 }
 
 function recolorClassSessionsSheet(sheet) {
@@ -78,18 +160,11 @@ function recolorClassSessionsSheet(sheet) {
 
   for (var r = 0; r < numDataRows; r++) {
     var rowData = rangeValues[r];
-    var attStatus = attIdx !== -1 ? String(rowData[attIdx] || '').trim().toUpperCase() : '';
-    var sessStatus = sessIdx !== -1 ? String(rowData[sessIdx] || '').trim().toUpperCase() : '';
-    var reason = cancIdx !== -1 ? String(rowData[cancIdx] || '').trim() : '';
+    var attStatus = attIdx !== -1 ? rowData[attIdx] : '';
+    var sessStatus = sessIdx !== -1 ? rowData[sessIdx] : '';
+    var reason = cancIdx !== -1 ? rowData[cancIdx] : '';
 
-    var rowColor = COLOR_WHITE;
-    if (attStatus === 'ATTENDED' || attStatus === 'PRESENT') {
-      rowColor = COLOR_GREEN;
-    } else if (sessStatus === 'CANCELLED' || attStatus === 'RESCHEDULED' || attStatus === 'CANCELLED' || reason !== '') {
-      rowColor = COLOR_RED;
-    } else if (attStatus === 'NOT_MARKED') {
-      rowColor = COLOR_YELLOW;
-    }
+    var rowColor = _getClassSessionRowColor(attStatus, sessStatus, reason);
 
     var rowCols = [];
     for (var c = 0; c < lastCol; c++) {
@@ -100,6 +175,45 @@ function recolorClassSessionsSheet(sheet) {
 
   sheet.getRange(2, 1, numDataRows, lastCol).setBackgrounds(colors);
   return numDataRows;
+}
+
+function recolorPaymentsForStudent(spreadsheet, studentId) {
+  if (!spreadsheet || !studentId) return 0;
+  var targetSid = String(studentId).trim();
+  if (!targetSid) return 0;
+
+  var sheet = spreadsheet.getSheetByName('Payments');
+  if (!sheet) return 0;
+  var lastRow = sheet.getLastRow();
+  var lastCol = sheet.getLastColumn();
+  if (lastRow <= 1 || lastCol <= 0) return 0;
+
+  var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function(h) {
+    return String(h || '').trim().toLowerCase();
+  });
+  var stuIdx = headers.indexOf('student_id');
+  var amtIdx = headers.indexOf('amount');
+  if (stuIdx === -1 || amtIdx === -1) return 0;
+
+  var pkgMap = _buildStudentPkgPriceMap(spreadsheet, targetSid);
+  var pkgTotal = pkgMap[targetSid] || 0;
+
+  var numDataRows = lastRow - 1;
+  var paymentRows = sheet.getRange(2, 1, numDataRows, lastCol).getValues();
+  var cumulative = 0;
+  var coloredCount = 0;
+
+  for (var r = 0; r < numDataRows; r++) {
+    var sid = String(paymentRows[r][stuIdx] || '').trim();
+    if (sid !== targetSid) continue;
+    var amt = Number(paymentRows[r][amtIdx]) || 0;
+    cumulative += amt;
+    var rowColor = _getPaymentRowColor(cumulative, pkgTotal);
+    sheet.getRange(r + 2, 1, 1, lastCol).setBackground(rowColor);
+    coloredCount++;
+  }
+
+  return coloredCount;
 }
 
 function recolorPaymentsSheet(spreadsheet, sheet) {
@@ -115,26 +229,7 @@ function recolorPaymentsSheet(spreadsheet, sheet) {
   var amtIdx = headers.indexOf('amount');
   if (stuIdx === -1 || amtIdx === -1) return 0;
 
-  // Build map of active package prices per student
-  var pkgSheet = spreadsheet.getSheetByName('Packages');
-  var studentPkgPriceMap = {};
-  if (pkgSheet && pkgSheet.getLastRow() > 1) {
-    var pkgHeaders = pkgSheet.getRange(1, 1, 1, pkgSheet.getLastColumn()).getValues()[0].map(function(h) {
-      return String(h || '').trim().toLowerCase();
-    });
-    var pStuIdx = pkgHeaders.indexOf('student_id');
-    var pPriceIdx = pkgHeaders.indexOf('package_price');
-    if (pStuIdx !== -1 && pPriceIdx !== -1) {
-      var pkgRows = pkgSheet.getRange(2, 1, pkgSheet.getLastRow() - 1, pkgSheet.getLastColumn()).getValues();
-      for (var p = 0; p < pkgRows.length; p++) {
-        var sid = String(pkgRows[p][pStuIdx] || '').trim();
-        var price = Number(pkgRows[p][pPriceIdx]) || 0;
-        if (sid) {
-          studentPkgPriceMap[sid] = (studentPkgPriceMap[sid] || 0) + price;
-        }
-      }
-    }
-  }
+  var studentPkgPriceMap = _buildStudentPkgPriceMap(spreadsheet, null);
 
   var numDataRows = lastRow - 1;
   var paymentRows = sheet.getRange(2, 1, numDataRows, lastCol).getValues();
@@ -147,7 +242,7 @@ function recolorPaymentsSheet(spreadsheet, sheet) {
     cumulativePerStudent[sid2] = (cumulativePerStudent[sid2] || 0) + amt;
     var pkgTotal = studentPkgPriceMap[sid2] || 0;
 
-    var rowColor = (pkgTotal > 0 && cumulativePerStudent[sid2] >= pkgTotal) ? COLOR_GREEN : COLOR_RED;
+    var rowColor = _getPaymentRowColor(cumulativePerStudent[sid2], pkgTotal);
 
     var rowCols = [];
     for (var c = 0; c < lastCol; c++) {
@@ -200,8 +295,11 @@ function onEdit(e) {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
+    recolorStudentsRow: recolorStudentsRow,
     recolorStudentsSheet: recolorStudentsSheet,
+    recolorClassSessionsRow: recolorClassSessionsRow,
     recolorClassSessionsSheet: recolorClassSessionsSheet,
+    recolorPaymentsForStudent: recolorPaymentsForStudent,
     recolorPaymentsSheet: recolorPaymentsSheet,
     recolorSheetRows: recolorSheetRows,
     onEdit: onEdit

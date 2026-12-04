@@ -11,6 +11,12 @@ import ClassService from '../../02-backend/apps-script/classes/ClassService.gs';
 import ClassRepository from '../../02-backend/apps-script/classes/ClassRepository.gs';
 // @ts-ignore
 import ClassHandlers from '../../02-backend/apps-script/classes/ClassHandlers.gs';
+// @ts-ignore
+import SheetRowColorService from '../../02-backend/apps-script/sheets/SheetRowColorService.gs';
+// @ts-ignore
+import StudentService from '../../02-backend/apps-script/students/StudentService.gs';
+// @ts-ignore
+import PaymentService from '../../02-backend/apps-script/payments/PaymentService.gs';
 
 describe('v77 Follow-ups', () => {
   let spreadsheet: any;
@@ -133,6 +139,141 @@ describe('v77 Follow-ups', () => {
       expect(attRes.success).toBe(false);
       expect(attRes.code).toBe('VALIDATION_ERROR');
       expect(attRes.message).toContain('future');
+    });
+  });
+
+  describe('Item 2: row-scoped recoloring and automatic recolor after API writes', () => {
+    it('row-scoped helpers color ClassSessions, Students, and Payments accurately', () => {
+      const csSheet = spreadsheet.getSheetByName('ClassSessions');
+      csSheet.appendRow(['S1', 'Stu 1', '2026-12-01', '10:00', 'ATTENDED', 'COMPLETED', true, '', '']);
+      csSheet.appendRow(['S1', 'Stu 1', '2026-12-02', '10:00', 'CANCELLED', 'CANCELLED', false, 'Sick', '']);
+      csSheet.appendRow(['S1', 'Stu 1', '2026-12-03', '10:00', 'NOT_MARKED', 'SCHEDULED', false, '', '']);
+
+      expect(SheetRowColorService.recolorClassSessionsRow(csSheet, 2)).toBe(1);
+      expect(SheetRowColorService.recolorClassSessionsRow(csSheet, 3)).toBe(1);
+      expect(SheetRowColorService.recolorClassSessionsRow(csSheet, 4)).toBe(1);
+      const csBg = csSheet.getRange(2, 1, 3, csSheet.getLastColumn()).getBackgrounds();
+      expect(csBg[0][0]).toBe('#dcfce7'); // attended -> green
+      expect(csBg[1][0]).toBe('#fee2e2'); // cancelled -> red
+      expect(csBg[2][0]).toBe('#fef9c3'); // not-marked -> yellow
+
+      const stuSheet = spreadsheet.getSheetByName('Students');
+      stuSheet.appendRow(['S1', 'Stu 1', 'P', '999', 'p@x.com', '', '', 'Math', 'ACTIVE', '']);
+      stuSheet.appendRow(['S2', 'Stu 2', 'P', '998', 'p2@x.com', '', '', 'Math', 'INACTIVE', '']);
+      expect(SheetRowColorService.recolorStudentsRow(stuSheet, 2)).toBe(1);
+      expect(SheetRowColorService.recolorStudentsRow(stuSheet, 3)).toBe(1);
+      const stuBg = stuSheet.getRange(2, 1, 2, stuSheet.getLastColumn()).getBackgrounds();
+      expect(stuBg[0][0]).toBe('#dcfce7');
+      expect(stuBg[1][0]).toBe('#fee2e2');
+
+      const pkgSheet = spreadsheet.getSheetByName('Packages');
+      pkgSheet.appendRow(['S1', 'Stu 1', 'Per Class', 'INR', 1000, 100, 10, '2026-11-01', '', '', 60, '']);
+      const paySheet = spreadsheet.getSheetByName('Payments');
+      paySheet.appendRow(['S1', 'Stu 1', '2026-11-01', 400, 'INR', 400]);
+      paySheet.appendRow(['S1', 'Stu 1', '2026-11-02', 600, 'INR', 600]);
+      expect(SheetRowColorService.recolorPaymentsForStudent(spreadsheet, 'S1')).toBe(2);
+      const payBg = paySheet.getRange(2, 1, 2, paySheet.getLastColumn()).getBackgrounds();
+      expect(payBg[0][0]).toBe('#fee2e2'); // 400 < 1000 -> red
+      expect(payBg[1][0]).toBe('#dcfce7'); // 400 + 600 = 1000 -> green
+    });
+
+    it('API writes automatically recolor ClassSessions, Students, and Payments without manual onEdit', () => {
+      // 1. Student create -> archive -> reactivate -> update
+      const stuRes = StudentService.Students_create(spreadsheet, {
+        student_name: 'Color Stu',
+        parent_name: 'Parent',
+        parent_phone: '9876543210',
+        subject: 'Math',
+      }, actor);
+      expect(stuRes.success).toBe(true);
+      const sid = stuRes.data.student_id;
+      const stuSheet = spreadsheet.getSheetByName('Students');
+      expect(stuSheet.getRange(2, 1, 1, stuSheet.getLastColumn()).getBackgrounds()[0][0]).toBe('#dcfce7');
+
+      const archRes = StudentService.Students_archive(spreadsheet, sid, actor);
+      expect(archRes.success).toBe(true);
+      expect(stuSheet.getRange(2, 1, 1, stuSheet.getLastColumn()).getBackgrounds()[0][0]).toBe('#fee2e2');
+
+      const reactRes = StudentService.Students_reactivate(spreadsheet, sid, actor);
+      expect(reactRes.success).toBe(true);
+      expect(stuSheet.getRange(2, 1, 1, stuSheet.getLastColumn()).getBackgrounds()[0][0]).toBe('#dcfce7');
+
+      // 2. Class schedule (yellow) -> complete (green) -> cancel (red)
+      const csSheet = spreadsheet.getSheetByName('ClassSessions');
+      const c1 = ClassService.Classes_schedule(spreadsheet, {
+        student_id: sid,
+        schedule_date: '2026-11-10',
+        schedule_time: '10:00',
+      }, actor);
+      expect(c1.success).toBe(true);
+      expect(csSheet.getRange(2, 1, 1, csSheet.getLastColumn()).getBackgrounds()[0][0]).toBe('#fef9c3');
+
+      const comp = ClassService.Classes_complete(spreadsheet, {
+        class_session_id: c1.data.session_id,
+        attendance_status: 'PRESENT',
+      }, actor);
+      expect(comp.success).toBe(true);
+      expect(comp.data.attendance_status).toBe('PRESENT');
+      expect(csSheet.getRange(2, 1, 1, csSheet.getLastColumn()).getBackgrounds()[0][0]).toBe('#dcfce7');
+
+      const c2 = ClassService.Classes_schedule(spreadsheet, {
+        student_id: sid,
+        schedule_date: '2026-12-20',
+        schedule_time: '10:00',
+      }, actor);
+      expect(csSheet.getRange(3, 1, 1, csSheet.getLastColumn()).getBackgrounds()[0][0]).toBe('#fef9c3');
+      ClassService.Classes_cancel(spreadsheet, {
+        class_session_id: c2.data.session_id,
+        cancellation_time: '2026-12-19T10:00:00+05:30',
+        cancellation_reason: 'Travel',
+      }, actor);
+      expect(csSheet.getRange(3, 1, 1, csSheet.getLastColumn()).getBackgrounds()[0][0]).toBe('#fee2e2');
+
+      // 3. Payments record crossing package price & void
+      const pkgSheet = spreadsheet.getSheetByName('Packages');
+      pkgSheet.appendRow([sid, 'Color Stu', 'Per Class', 'INR', 1000, 100, 10, '2026-11-01', '', '', 60, '']);
+      const paySheet = spreadsheet.getSheetByName('Payments');
+      const p1 = PaymentService.Payments_record(spreadsheet, {
+        student_id: sid,
+        amount: 400,
+        payment_date: '2026-11-05',
+      }, actor);
+      expect(p1.success).toBe(true);
+      expect(paySheet.getRange(2, 1, 1, paySheet.getLastColumn()).getBackgrounds()[0][0]).toBe('#fee2e2');
+
+      const p2 = PaymentService.Payments_record(spreadsheet, {
+        student_id: sid,
+        amount: 600,
+        payment_date: '2026-11-06',
+      }, actor);
+      expect(p2.success).toBe(true);
+      expect(paySheet.getRange(3, 1, 1, paySheet.getLastColumn()).getBackgrounds()[0][0]).toBe('#dcfce7');
+
+      const v2 = PaymentService.Payments_void(spreadsheet, {
+        payment_id: p2.data.payment_id,
+        void_reason: 'Duplicate entry',
+      }, actor);
+      expect(v2.success).toBe(true);
+      expect(paySheet.getRange(2, 1, 1, paySheet.getLastColumn()).getBackgrounds()[0][0]).toBe('#fee2e2');
+    });
+
+    it('recolor errors never fail the underlying business write', () => {
+      const stuSheet = spreadsheet.getSheetByName('Students');
+      const origGetRange = stuSheet.getRange.bind(stuSheet);
+      stuSheet.getRange = (...args: any[]) => {
+        const rng = origGetRange(...args);
+        rng.setBackground = () => {
+          throw new Error('Simulated Sheets UI error');
+        };
+        return rng;
+      };
+
+      const stuRes = StudentService.Students_create(spreadsheet, {
+        student_name: 'Resilient Stu',
+        parent_name: 'Parent',
+        parent_phone: '9876543211',
+      }, actor);
+      expect(stuRes.success).toBe(true);
     });
   });
 });
