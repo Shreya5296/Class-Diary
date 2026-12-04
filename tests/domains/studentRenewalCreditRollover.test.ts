@@ -107,13 +107,13 @@ describe('Credit Rollover, Identity Preservation, and Invariant Rules', () => {
     // Attend 5 classes
     for (let i = 1; i <= 5; i++) {
       const day = `0${i}`;
-      ClassService.Classes_schedule(spreadsheet, {
+      const sched = ClassService.Classes_schedule(spreadsheet, {
         student_id: sid,
         scheduled_start: `2026-03-${day}T16:00:00.000Z`,
         duration_minutes: 40
       }, actor);
       ClassService.Classes_complete(spreadsheet, {
-        class_session_id: `${sid}__2026-03-${day}__16:00`,
+        class_session_id: sched.data.class_session_id,
         attendance_status: 'PRESENT',
         deduct_class: true
       }, actor);
@@ -171,35 +171,35 @@ describe('Credit Rollover, Identity Preservation, and Invariant Rules', () => {
     }, actor);
 
     // Session 1: PRESENT -> deducts 1
-    ClassService.Classes_schedule(spreadsheet, {
+    const s1 = ClassService.Classes_schedule(spreadsheet, {
       student_id: sid,
       scheduled_start: '2026-01-05T10:00:00.000Z'
     }, actor);
     ClassService.Classes_complete(spreadsheet, {
-      class_session_id: `${sid}__2026-01-05__10:00`,
+      class_session_id: s1.data.class_session_id,
       attendance_status: 'PRESENT',
       deduct_class: true
     }, actor);
 
     // Session 2: Timely cancellation (waived) -> preserves credit (deduct_class: false)
-    ClassService.Classes_schedule(spreadsheet, {
+    const s2 = ClassService.Classes_schedule(spreadsheet, {
       student_id: sid,
       scheduled_start: '2026-01-08T10:00:00.000Z'
     }, actor);
     ClassService.Classes_cancel(spreadsheet, {
-      class_session_id: `${sid}__2026-01-08__10:00`,
+      class_session_id: s2.data.class_session_id,
       cancellation_time: '2026-01-06T10:00:00.000Z', // 48h prior
       credit_waiver: true,
       deduct_class: false
     }, actor);
 
     // Session 3: Late cancellation without waiver -> deducts 1 credit
-    ClassService.Classes_schedule(spreadsheet, {
+    const s3 = ClassService.Classes_schedule(spreadsheet, {
       student_id: sid,
       scheduled_start: '2026-01-12T10:00:00.000Z'
     }, actor);
     ClassService.Classes_cancel(spreadsheet, {
-      class_session_id: `${sid}__2026-01-12__10:00`,
+      class_session_id: s3.data.class_session_id,
       cancellation_time: '2026-01-12T08:00:00.000Z', // 2h prior, no waiver
       credit_waiver: false,
       deduct_class: true

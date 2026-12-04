@@ -53,14 +53,14 @@ describe('Student Renewal, Cumulative Credits, and Schedule Backend', () => {
     // Consume 9 classes
     for (let i = 1; i <= 9; i++) {
       const day = i < 10 ? `0${i}` : `${i}`;
-      ClassService.Classes_schedule(spreadsheet, {
+      const sched = ClassService.Classes_schedule(spreadsheet, {
         student_id: sid,
         scheduled_start: `2026-06-${day}T10:00:00.000Z`,
         scheduled_end: `2026-06-${day}T11:00:00.000Z`,
         duration_minutes: 60
       }, actor);
       ClassService.Classes_complete(spreadsheet, {
-        class_session_id: `${sid}__2026-06-${day}__10:00`,
+        class_session_id: sched.data.class_session_id,
         attendance_status: 'PRESENT',
         deduct_class: true
       }, actor);
@@ -107,14 +107,14 @@ describe('Student Renewal, Cumulative Credits, and Schedule Backend', () => {
     // Consume all 12
     for (let i = 1; i <= 12; i++) {
       const day = i < 10 ? `0${i}` : `${i}`;
-      ClassService.Classes_schedule(spreadsheet, {
+      const sched = ClassService.Classes_schedule(spreadsheet, {
         student_id: sid,
         scheduled_start: `2026-05-${day}T15:00:00.000Z`,
         scheduled_end: `2026-05-${day}T16:00:00.000Z`,
         duration_minutes: 60
       }, actor);
       ClassService.Classes_complete(spreadsheet, {
-        class_session_id: `${sid}__2026-05-${day}__15:00`,
+        class_session_id: sched.data.class_session_id,
         attendance_status: 'PRESENT',
         deduct_class: true
       }, actor);
@@ -158,12 +158,12 @@ describe('Student Renewal, Cumulative Credits, and Schedule Backend', () => {
     // Consumed 9
     for (let i = 1; i <= 9; i++) {
       const day = i < 10 ? `0${i}` : `${i}`;
-      ClassService.Classes_schedule(spreadsheet, {
+      const sched = ClassService.Classes_schedule(spreadsheet, {
         student_id: sid,
         scheduled_start: `2026-01-${day}T10:00:00.000Z`
       }, actor);
       ClassService.Classes_complete(spreadsheet, {
-        class_session_id: `${sid}__2026-01-${day}__10:00`,
+        class_session_id: sched.data.class_session_id,
         attendance_status: 'PRESENT',
         deduct_class: true
       }, actor);
@@ -181,12 +181,12 @@ describe('Student Renewal, Cumulative Credits, and Schedule Backend', () => {
     // Consume 5 more classes after renewal
     for (let i = 1; i <= 5; i++) {
       const day = i < 10 ? `0${i}` : `${i}`;
-      ClassService.Classes_schedule(spreadsheet, {
+      const sched = ClassService.Classes_schedule(spreadsheet, {
         student_id: sid,
         scheduled_start: `2026-02-${day}T10:00:00.000Z`
       }, actor);
       ClassService.Classes_complete(spreadsheet, {
-        class_session_id: `${sid}__2026-02-${day}__10:00`,
+        class_session_id: sched.data.class_session_id,
         attendance_status: 'PRESENT',
         deduct_class: true
       }, actor);
@@ -244,24 +244,26 @@ describe('Student Renewal, Cumulative Credits, and Schedule Backend', () => {
     // Attend and complete all 12 classes
     for (let i = 1; i <= 12; i++) {
       const day = i < 10 ? `0${i}` : `${i}`;
-      ClassService.Classes_schedule(spreadsheet, {
+      const sched = ClassService.Classes_schedule(spreadsheet, {
         student_id: sid,
         scheduled_start: `2026-07-${day}T16:00:00.000Z`,
         scheduled_end: `2026-07-${day}T16:40:00.000Z`,
         duration_minutes: 40
       }, actor);
       ClassService.Classes_complete(spreadsheet, {
-        class_session_id: `${sid}__2026-07-${day}__16:00`,
+        class_session_id: sched.data.class_session_id,
         attendance_status: 'PRESENT',
         deduct_class: true
       }, actor);
     }
 
-    // Also simulate an old future session that should be cleaned up on renewal
+    // Also simulate an old future session that should be cleaned up on renewal (Fri 4:00 PM IST)
     ClassService.Classes_schedule(spreadsheet, {
       student_id: sid,
-      scheduled_start: '2026-09-04T16:00:00.000Z',
-      scheduled_end: '2026-09-04T16:40:00.000Z',
+      schedule_date: '2026-09-04',
+      schedule_time: '16:00',
+      scheduled_start: '2026-09-04T16:00:00+05:30',
+      scheduled_end: '2026-09-04T16:40:00+05:30',
       duration_minutes: 40
     }, actor);
 
