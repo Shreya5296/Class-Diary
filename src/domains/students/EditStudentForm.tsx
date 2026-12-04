@@ -40,7 +40,7 @@ export const EditStudentForm: React.FC<EditStudentFormProps> = ({ student, onSuc
 
   const {
     loadingInitial, meetingLink, setMeetingLink,
-    existingPkg, packageData, setPackageData, schedules, setSchedules
+    existingPkg, studentSessions, initialScheduleDays, packageData, setPackageData, schedules, setSchedules
   } = useEditStudentInitialData(student, token);
 
   const handlePackageChange = (field: keyof PackageFormData, value: string) => {
@@ -120,6 +120,8 @@ export const EditStudentForm: React.FC<EditStudentFormProps> = ({ student, onSuc
         onChange={handlePackageChange}
         firstClassDate={firstClassDate || existingPkg?.start_date}
         schedules={schedules}
+        studentSessions={studentSessions}
+        initialScheduleDays={initialScheduleDays}
         disabled={isSubmitting}
       />
       <ScheduleDetailsSection

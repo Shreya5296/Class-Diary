@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Package } from '../packages/packageTypes';
-import { calculatePerClassRate, calculateProjectedLastClassDate, calculateAnnualPackageMetrics } from '../packages/packageCalculations';
+import { ClassSession } from '../classes/classTypes';
+import { calculatePerClassRate, calculateAnnualPackageMetrics } from '../packages/packageCalculations';
+import { computeEffectiveProjectedLastDate } from './projectedLastClassDate';
 import { isYearlyPackage, calculateYearlyOccurrencesCount } from '../packages/yearlyPackageCalculations';
 import { AnnualPackageMetricsCard } from '../packages/AnnualPackageMetricsCard';
 import { EditStudentPackageModeCard } from './EditStudentPackageModeCard';
@@ -25,11 +27,14 @@ export interface EditStudentPackageSectionProps {
   onChange: (field: keyof PackageFormData, value: string) => void;
   firstClassDate?: string;
   schedules?: Array<{ day_of_week: string }>;
+  studentSessions?: ClassSession[];
+  initialScheduleDays?: string[];
   disabled?: boolean;
 }
 
 export const EditStudentPackageSection: React.FC<EditStudentPackageSectionProps> = ({
-  existingPackage, values, errors = {}, onChange, firstClassDate = '', schedules = [], disabled = false,
+  existingPackage, values, errors = {}, onChange, firstClassDate = '', schedules = [],
+  studentSessions = [], initialScheduleDays, disabled = false,
 }) => {
   const consumed = Number(existingPackage?.consumed_classes || existingPackage?.classes_consumed || 0);
   const purchased = Number(values.classes_purchased || existingPackage?.classes_purchased || 0);
@@ -53,7 +58,16 @@ export const EditStudentPackageSection: React.FC<EditStudentPackageSectionProps>
     }
   }, [isYearly, yearlyCount, values.classes_purchased, onChange]);
 
-  const projectedLastDate = !isYearly ? calculateProjectedLastClassDate(startDate, recurringDays, purchased) : values.end_date;
+  const projectedLastDate = !isYearly
+    ? computeEffectiveProjectedLastDate({
+        startDate,
+        recurringDays,
+        purchased,
+        studentSessions,
+        initialDays: initialScheduleDays,
+        initialStartDate: existingPackage?.start_date || '',
+      })
+    : values.end_date;
 
   useEffect(() => {
     const priceChanged = prevPriceRef.current !== values.package_price;

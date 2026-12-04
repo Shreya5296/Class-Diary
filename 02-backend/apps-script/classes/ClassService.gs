@@ -238,6 +238,7 @@ function Classes_schedule(spreadsheet, data, actor) {
     var allSessions = _clsRepo.Classes_getAll(spreadsheet) || [];
     var newStartMs = new Date(startIso).getTime();
     var newEndMs = new Date(endIso).getTime();
+    var didBump = false;
 
     if (_clsEntitlement && typeof _clsEntitlement.checkBookingEntitlement === 'function') {
       var entCheck = _clsEntitlement.checkBookingEntitlement(spreadsheet, record.student_id, normalized.package_id, allSessions, classDate);
@@ -323,6 +324,8 @@ function Classes_schedule(spreadsheet, data, actor) {
             lastRow.attendance_status = 'CANCELLED';
             lastRow.deduct_class = false;
             lastRow.cancellation_reason = bumpReason;
+            didBump = true;
+            _clsRecolorAfterWrite(spreadsheet, lastRow._rowIndex);
 
             var recheck = _clsEntitlement.checkBookingEntitlement(spreadsheet, record.student_id, normalized.package_id, allSessions, classDate);
             if (!recheck.valid) {
@@ -392,6 +395,33 @@ function Classes_schedule(spreadsheet, data, actor) {
 
     var csSheetNew = spreadsheet.getSheetByName(_clsReg.SHEET_NAMES.CLASS_SESSIONS || 'ClassSessions');
     if (csSheetNew) _clsRecolorAfterWrite(spreadsheet, csSheetNew.getLastRow());
+
+    if (didBump && _clsPkgRepo && _clsPkgRepo.Packages_getByStudentId && typeof _clsPkgRepo.Packages_update === 'function') {
+      try {
+        var studentPkgs = _clsPkgRepo.Packages_getByStudentId(spreadsheet, record.student_id) || [];
+        var activePkg = studentPkgs[0];
+        if (activePkg) {
+          var liveDates = [classDate];
+          for (var dIdx = 0; dIdx < allSessions.length; dIdx++) {
+            var ds = allSessions[dIdx];
+            if (!ds || ds.student_id !== record.student_id) continue;
+            var st = String(ds.session_status || ds.status || '').toUpperCase();
+            if (st === 'CANCELLED') continue;
+            var sd = _toYyyyMmDdHelper(ds.schedule_date || ds.class_date || ds.scheduled_start);
+            if (sd) liveDates.push(sd);
+          }
+          liveDates.sort();
+          var newEndDate = liveDates[liveDates.length - 1];
+          if (newEndDate && newEndDate !== activePkg.end_date) {
+            _clsPkgRepo.Packages_update(spreadsheet, activePkg.package_id || record.student_id, {
+              _rowIndex: activePkg._rowIndex,
+              rowIndex: activePkg._rowIndex,
+              end_date: newEndDate
+            });
+          }
+        }
+      } catch (e) {}
+    }
 
     if (normalized.package_id) {
       if (typeof globalThis !== 'undefined') {

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Package } from '../packages/packageTypes';
+import { formatDate } from '../../lib/dateFormat';
 
 export interface EditStudentPackageModeCardProps {
   existingPackage?: Package | null;
@@ -24,10 +25,16 @@ export const EditStudentPackageModeCard: React.FC<EditStudentPackageModeCardProp
 }) => {
   if (!existingPackage) return null;
 
+  const pkgTitle = existingPackage.package_name || existingPackage.plan_type || 'Package';
+  const detailParts = [
+    existingPackage.package_id ? existingPackage.package_id.trim() : '',
+    existingPackage.start_date ? `Started ${formatDate(existingPackage.start_date)}` : '',
+  ].filter(Boolean);
+
   return (
     <div style={{ padding: '8px 12px', backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 'var(--radius-md)', fontSize: 'var(--font-size-xs)' }}>
       <div style={{ fontWeight: 600, color: '#166534' }}>
-        Current Package: {existingPackage.package_name || existingPackage.plan_type} ({existingPackage.package_id})
+        Current Package: {pkgTitle}{detailParts.length > 0 ? ` (${detailParts.join(' • ')})` : ''}
       </div>
       <div style={{ color: '#15803d' }}>
         Classes: <strong>{consumed}</strong> done / <strong>{purchased}</strong> purchased ({remaining} remaining). Duration: <strong>{durLabel}</strong>.
