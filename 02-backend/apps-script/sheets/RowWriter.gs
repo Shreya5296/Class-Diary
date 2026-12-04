@@ -35,6 +35,27 @@ function _safeClearCache(sheet) {
   }
 }
 
+var _PLAIN_TEXT_COLS = ['schedule_time', 'start_time', 'schedule_date', 'class_date'];
+
+function ensurePlainTextColumns(sheet, headerMap, startRow, numRows) {
+  if (!sheet || !headerMap || typeof sheet.getRange !== 'function') return;
+  if (!startRow || startRow < 2 || !numRows || numRows < 1) return;
+  try {
+    for (var i = 0; i < _PLAIN_TEXT_COLS.length; i++) {
+      var colName = _PLAIN_TEXT_COLS[i];
+      if (headerMap.hasOwnProperty(colName)) {
+        var colIdx = headerMap[colName];
+        if (colIdx !== undefined && colIdx >= 0) {
+          var rng = sheet.getRange(startRow, colIdx + 1, numRows, 1);
+          if (rng && typeof rng.setNumberFormat === 'function') {
+            rng.setNumberFormat('@');
+          }
+        }
+      }
+    }
+  } catch (e) {}
+}
+
 function appendRecord(sheet, headerMapper, headerList, record) {
   if (!sheet) throw new Error('Sheet is required for appendRecord');
   var rawData = _readRowsHelper(sheet);
@@ -48,7 +69,17 @@ function appendRecord(sheet, headerMapper, headerList, record) {
   var targetHeaders = (headerRow && headerRow.length) ? headerRow : headerList;
   var row = headerMapper.recordToRow(map, targetHeaders, record);
 
-  sheet.appendRow(row);
+  var lastRow = typeof sheet.getLastRow === 'function' ? sheet.getLastRow() : (sheet.rows ? sheet.rows.length : 1);
+  var nextRow = lastRow + 1;
+  if (typeof sheet.getRange === 'function') {
+    if (typeof sheet.getMaxRows === 'function' && typeof sheet.insertRowAfter === 'function' && nextRow > sheet.getMaxRows()) {
+      sheet.insertRowAfter(lastRow);
+    }
+    ensurePlainTextColumns(sheet, map, nextRow, 1);
+    sheet.getRange(nextRow, 1, 1, row.length).setValues([row]);
+  } else {
+    sheet.appendRow(row);
+  }
   _safeClearCache(sheet);
   return record;
 }
@@ -72,8 +103,13 @@ function appendRecords(sheet, headerMapper, headerList, records) {
   }
 
   var lastRow = sheet.getLastRow ? sheet.getLastRow() : (sheet.rows ? sheet.rows.length : 1);
+  var nextRow = lastRow + 1;
   if (typeof sheet.getRange === 'function') {
-    sheet.getRange(lastRow + 1, 1, rows.length, targetHeaders.length).setValues(rows);
+    if (typeof sheet.getMaxRows === 'function' && typeof sheet.insertRowsAfter === 'function' && nextRow + rows.length - 1 > sheet.getMaxRows()) {
+      sheet.insertRowsAfter(lastRow, (nextRow + rows.length - 1) - sheet.getMaxRows());
+    }
+    ensurePlainTextColumns(sheet, map, nextRow, rows.length);
+    sheet.getRange(nextRow, 1, rows.length, targetHeaders.length).setValues(rows);
   } else {
     for (var j = 0; j < rows.length; j++) {
       sheet.appendRow(rows[j]);
@@ -105,6 +141,7 @@ function updateRecordById(sheet, headerMapper, headerList, idField, idValue, upd
       }
       var targetHeaders = (headerRow && headerRow.length) ? headerRow : headerList;
       var updatedRow = headerMapper.recordToRow(map, targetHeaders, currentRecord);
+      ensurePlainTextColumns(sheet, map, i + 1, 1);
       if (typeof sheet.setRow === 'function') {
         sheet.setRow(i, updatedRow); // Mock support
       } else if (typeof sheet.getRange === 'function') {
@@ -121,6 +158,7 @@ function updateRecordById(sheet, headerMapper, headerList, idField, idValue, upd
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
+    ensurePlainTextColumns: ensurePlainTextColumns,
     appendRecord: appendRecord,
     appendRecords: appendRecords,
     updateRecordById: updateRecordById

@@ -5,7 +5,7 @@
  */
 
 var _clsRowReader = typeof readAllRecords === 'function' ? { readAllRecords: readAllRecords, findRecordById: findRecordById } : (typeof require !== 'undefined' ? require('../sheets/RowReader.gs') : null);
-var _clsRowWriter = typeof appendRecord === 'function' ? { appendRecord: appendRecord, appendRecords: (typeof appendRecords === 'function' ? appendRecords : null), updateRecordById: updateRecordById } : (typeof require !== 'undefined' ? require('../sheets/RowWriter.gs') : null);
+var _clsRowWriter = typeof appendRecord === 'function' ? { appendRecord: appendRecord, appendRecords: (typeof appendRecords === 'function' ? appendRecords : null), updateRecordById: updateRecordById, ensurePlainTextColumns: (typeof ensurePlainTextColumns === 'function' ? ensurePlainTextColumns : null) } : (typeof require !== 'undefined' ? require('../sheets/RowWriter.gs') : null);
 function _resolveClsRepoSheetNames() {
   if (typeof SHEET_NAMES !== 'undefined' && SHEET_NAMES) return SHEET_NAMES;
   if (typeof require !== 'undefined') return require('../sheets/SheetRegistry.gs').SHEET_NAMES;
@@ -268,6 +268,9 @@ function Classes_repoUpdate(spreadsheet, id, updates) {
         }
       }
       var updatedRow = _clsMapper.recordToRow(map, headerRow, rec);
+      if (_clsRowWriter && typeof _clsRowWriter.ensurePlainTextColumns === 'function') {
+        _clsRowWriter.ensurePlainTextColumns(sheet, map, rowNum, 1);
+      }
       sheet.getRange(rowNum, 1, 1, updatedRow.length).setValues([updatedRow]);
       _clsSafeClear(sheet);
       rec._rowIndex = rowNum;
@@ -328,6 +331,9 @@ function Classes_repoUpdate(spreadsheet, id, updates) {
             }
           }
           var outRow = _clsMapper.recordToRow(map2, headerRow2, currentRec);
+          if (_clsRowWriter && typeof _clsRowWriter.ensurePlainTextColumns === 'function') {
+            _clsRowWriter.ensurePlainTextColumns(sheet, map2, r + 1, 1);
+          }
           sheet.getRange(r + 1, 1, 1, outRow.length).setValues([outRow]);
           _clsSafeClear(sheet);
           currentRec._rowIndex = r + 1;
