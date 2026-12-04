@@ -71,16 +71,20 @@ function Classes_getAll(spreadsheet) {
     }
 
     var timeStr = '00:00';
+    var hasExplicitTime = false;
     if (r.schedule_time instanceof Date) {
       var th = r.schedule_time.getHours();
       var tm = r.schedule_time.getMinutes();
       timeStr = (th < 10 ? '0' + th : String(th)) + ':' + (tm < 10 ? '0' + tm : String(tm));
+      hasExplicitTime = true;
     } else if (r.start_time instanceof Date) {
       var th2 = r.start_time.getHours();
       var tm2 = r.start_time.getMinutes();
       timeStr = (th2 < 10 ? '0' + th2 : String(th2)) + ':' + (tm2 < 10 ? '0' + tm2 : String(tm2));
+      hasExplicitTime = true;
     } else if (r.schedule_time || r.start_time) {
       timeStr = String(r.schedule_time || r.start_time).trim().replace(/^'/, '').slice(0, 5);
+      hasExplicitTime = true;
     } else if (r.scheduled_start) {
       timeStr = String(r.scheduled_start).slice(11, 16);
     }
@@ -102,7 +106,7 @@ function Classes_getAll(spreadsheet) {
     // If schedule_date/schedule_time are present (authoritative), use them.
     // Fall back to the stored scheduled_start for rows where date/time columns are empty.
     var startD;
-    if (dateStr && timeStr && timeStr !== '00:00') {
+    if (dateStr && (hasExplicitTime || (timeStr && timeStr !== '00:00'))) {
       startD = new Date(dateStr + 'T' + timeStr + ':00+05:30');
     }
     if (!startD || isNaN(startD.getTime())) {

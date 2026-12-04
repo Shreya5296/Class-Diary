@@ -102,6 +102,27 @@ function _runWithClassLock(fn, timeoutMs) {
   return { success: true, data: lockRes.result };
 }
 
+function _resolveLocalDateAndTimeFromInput(item) {
+  var d = item.schedule_date || item.class_date || '';
+  var t = (item.schedule_time || item.start_time)
+    ? _cleanTimeHelper(item.schedule_time || item.start_time, item.scheduled_start)
+    : '';
+  if ((!d || !t) && item.scheduled_start) {
+    var rawS = String(item.scheduled_start).trim();
+    if (/(Z|[+-]\d{2}:?\d{2})$/.test(rawS)) {
+      var parsedS = new Date(rawS);
+      if (!isNaN(parsedS.getTime())) {
+        var istS = new Date(parsedS.getTime() + 5.5 * 3600000);
+        if (!d) d = istS.toISOString().slice(0, 10);
+        if (!t) t = istS.toISOString().slice(11, 16);
+      }
+    }
+    if (!d) d = rawS.slice(0, 10);
+    if (!t) t = _cleanTimeHelper(null, rawS);
+  }
+  return { date: d, time: t || '00:00' };
+}
+
 function Classes_schedule(spreadsheet, data, actor) {
   var dateStr = data.schedule_date || data.class_date || '';
   var timeStr = data.schedule_time || data.start_time || '10:00';
@@ -126,8 +147,9 @@ function Classes_schedule(spreadsheet, data, actor) {
 
   var student = _clsStuRepo ? _clsStuRepo.Students_getById(spreadsheet, normalized.student_id) : null;
   var studentName = student ? (student.student_name || student.full_name || '') : (normalized.student_name || '');
-  var classDate = normalized.schedule_date || normalized.class_date || (normalized.scheduled_start ? String(normalized.scheduled_start).slice(0, 10) : '');
-  var classTime = _cleanTimeHelper(normalized.schedule_time || normalized.start_time, normalized.scheduled_start);
+  var resolvedDT = _resolveLocalDateAndTimeFromInput(normalized);
+  var classDate = resolvedDT.date;
+  var classTime = resolvedDT.time;
 
   var dur = Number(normalized.duration_minutes) || 60;
   var compId = String(normalized.student_id).trim() + '__' + classDate + '__' + classTime;
@@ -379,8 +401,9 @@ function Classes_batchSchedule(spreadsheet, data, actor) {
     var recordsToInsert = [];
     for (var j = 0; j < sessions.length; j++) {
       var item = sessions[j];
-      var dateStr = item.schedule_date || item.class_date || (item.scheduled_start ? String(item.scheduled_start).slice(0, 10) : '');
-      var timeStr = _cleanTimeHelper(item.schedule_time || item.start_time, item.scheduled_start);
+      var itemDT = _resolveLocalDateAndTimeFromInput(item);
+      var dateStr = itemDT.date;
+      var timeStr = itemDT.time;
       if (!dateStr) continue;
 
       var timeKey = dateStr + '__' + timeStr;
