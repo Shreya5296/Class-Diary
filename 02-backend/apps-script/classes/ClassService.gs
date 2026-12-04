@@ -123,6 +123,20 @@ function _runWithClassLock(fn, timeoutMs) {
   return { success: true, data: lockRes.result };
 }
 
+function _formatIstIso(ms) {
+  if (isNaN(ms)) return '';
+  var istMs = ms + 5.5 * 3600000;
+  return new Date(istMs).toISOString().slice(0, 19) + '+05:30';
+}
+
+function _formatEndMatchingStart(startStr, endMs) {
+  if (isNaN(endMs)) return '';
+  if (startStr && /Z$/i.test(String(startStr).trim())) {
+    return new Date(endMs).toISOString();
+  }
+  return _formatIstIso(endMs);
+}
+
 function _resolveLocalDateAndTimeFromInput(item) {
   var d = item.schedule_date || item.class_date || '';
   var t = (item.schedule_time || item.start_time)
@@ -146,13 +160,15 @@ function _resolveLocalDateAndTimeFromInput(item) {
 
 function Classes_schedule(spreadsheet, data, actor) {
   var dateStr = data.schedule_date || data.class_date || '';
-  var timeStr = data.schedule_time || data.start_time || '10:00';
-  if (timeStr && timeStr.length === 5) timeStr += ':00';
+  var rawTimeIn = data.schedule_time || data.start_time || '10:00';
+  var cleanT = _cleanTimeHelper(rawTimeIn, null);
+  var timeStr = (cleanT && cleanT.length === 5) ? (cleanT + ':00') : (rawTimeIn.length === 5 ? rawTimeIn + ':00' : rawTimeIn);
+  var dur = Number(data.duration_minutes) || 60;
   var start = data.scheduled_start || (dateStr ? (dateStr + 'T' + timeStr + '+05:30') : data.start_time);
   var end = data.scheduled_end;
   if (!end && start) {
     try {
-      end = new Date(new Date(start).getTime() + (Number(data.duration_minutes) || 60) * 60000).toISOString();
+      end = _formatEndMatchingStart(start, new Date(start).getTime() + dur * 60000);
     } catch (e) {}
   }
   var title = data.class_title ? String(data.class_title).trim() : (data.topic ? String(data.topic).trim() : 'Class session');
@@ -172,10 +188,9 @@ function Classes_schedule(spreadsheet, data, actor) {
   var classDate = resolvedDT.date;
   var classTime = resolvedDT.time;
 
-  var dur = Number(normalized.duration_minutes) || 60;
   var compId = String(normalized.student_id).trim() + '__' + classDate + '__' + classTime;
   var startIso = normalized.scheduled_start || (classDate + 'T' + classTime + ':00+05:30');
-  var endIso = normalized.scheduled_end || (new Date(new Date(startIso).getTime() + dur * 60000).toISOString());
+  var endIso = normalized.scheduled_end || _formatEndMatchingStart(startIso, new Date(startIso).getTime() + dur * 60000);
 
   var record = {
     student_id: String(normalized.student_id).trim(),
@@ -433,6 +448,10 @@ function Classes_batchSchedule(spreadsheet, data, actor) {
       var timeKey = dateStr + '__' + timeStr;
       if (existingKeys[timeKey]) continue; // Skip duplicates idempotently
 
+      var batchDur = Number(item.duration_minutes || data.duration_minutes) || 60;
+      var batchStartIso = item.scheduled_start || (dateStr + 'T' + timeStr + ':00+05:30');
+      var batchEndIso = item.scheduled_end || _formatEndMatchingStart(batchStartIso, new Date(batchStartIso).getTime() + batchDur * 60000);
+
       var record = {
         student_id: studentId,
         student_name: studentName,
@@ -441,8 +460,8 @@ function Classes_batchSchedule(spreadsheet, data, actor) {
         class_session_id: studentId + '__' + dateStr + '__' + timeStr,
         class_date: dateStr,
         start_time: timeStr,
-        scheduled_start: item.scheduled_start || (dateStr + 'T' + timeStr + ':00+05:30'),
-        scheduled_end: item.scheduled_end || '',
+        scheduled_start: batchStartIso,
+        scheduled_end: batchEndIso,
         attendance_status: 'NOT_MARKED',
         session_status: 'SCHEDULED',
         cancellation_reason: '',
@@ -1169,7 +1188,9 @@ function Classes_cancel(spreadsheet, data, actor) {
                 if (nextSlot) {
                   var dur = Number(stuPkg && stuPkg.class_duration) || Number(session.duration_minutes) || 60;
                   var startIso = nextSlot.dateStr + 'T' + nextSlot.timeStr + ':00+05:30';
-                  var endIso = nextSlot.dateStr + 'T' + (nextSlot.endStr || nextSlot.timeStr) + ':00+05:30';
+                  var endIso = (nextSlot.endStr && nextSlot.endStr > nextSlot.timeStr)
+                    ? (nextSlot.dateStr + 'T' + nextSlot.endStr + ':00+05:30')
+                    : _formatIstIso(new Date(startIso).getTime() + dur * 60000);
                   var newSession = {
                     student_id: session.student_id,
                     student_name: session.student_name || '',
@@ -1783,7 +1804,7 @@ function Classes_markPastAttended(spreadsheet, data, actor) {
       if (sid !== studentId) continue;
       totalCount++;
 
-      var sDate = colDate !== -1 ? String(row[colDate] || '').slice(0, 10) : '';
+      var sDate = colDate !== -1 ? _toYyyyMmDdHelper(row[colDate]) : '';
       if (!sDate && colStart !== -1) {
         sDate = _toYyyyMmDdHelper(row[colStart]);
       }
@@ -1792,18 +1813,15 @@ function Classes_markPastAttended(spreadsheet, data, actor) {
       if (sStatus === 'CANCELLED') continue;
 
       if (sDate < cutoffDate) {
-        if (colStatus !== -1) row[colStatus] = 'COMPLETED';
-        if (colAtt !== -1) row[colAtt] = 'PRESENT';
-        if (colDeduct !== -1) row[colDeduct] = true;
+        if (colStatus !== -1) sheet.getRange(r + 1, colStatus + 1).setValue('COMPLETED');
+        if (colAtt !== -1) sheet.getRange(r + 1, colAtt + 1).setValue('PRESENT');
+        if (colDeduct !== -1) sheet.getRange(r + 1, colDeduct + 1).setValue(true);
         markedCount++;
       } else {
         remainingCount++;
       }
     }
 
-    if (markedCount > 0) {
-      sheet.getRange(1, 1, rows.length, rows[0].length).setValues(rows);
-    }
     _clsSvcSafeClear(sheet);
     if (markedCount > 0) {
       _clsRecolorAfterWrite(spreadsheet);
