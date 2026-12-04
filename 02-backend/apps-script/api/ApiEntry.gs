@@ -17,6 +17,9 @@ var _getDashCombined = typeof Reports_getDashboardCombined === 'function' ? Repo
 
 function doPost(e) {
   var opStartMs = new Date().getTime();
+  if (typeof globalThis !== 'undefined') {
+    globalThis.__execSheetRowsCache = {};
+  }
   var requestId = 'req_init';
   var opName = 'unknown';
   try {

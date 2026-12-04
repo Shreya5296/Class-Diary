@@ -24,6 +24,7 @@ var _clsRegistry = {
 };
 var _clsMapper = typeof createHeaderMap === 'function' ? { createHeaderMap: createHeaderMap, rowToRecord: rowToRecord, recordToRow: recordToRow } : (typeof require !== 'undefined' ? require('../sheets/HeaderMapper.gs') : null);
 var _clsCacheClear = typeof SheetCache_clear === 'function' ? SheetCache_clear : (typeof require !== 'undefined' ? require('../sheets/SheetCache.gs').SheetCache_clear : null);
+var _clsCacheGetRows = typeof SheetCache_getRows === 'function' ? SheetCache_getRows : (typeof require !== 'undefined' ? require('../sheets/SheetCache.gs').SheetCache_getRows : null);
 function _clsSafeClear(sheet) {
   if (sheet) {
     delete sheet._cachedRows;
@@ -219,7 +220,7 @@ function Classes_getById(spreadsheet, id) {
   return matches[0];
 }
 
-function Classes_insert(spreadsheet, record) {
+function Classes_insert(spreadsheet, record, preloadedAll) {
   if (!record || typeof record !== 'object') return null;
   var sId = record.student_id ? String(record.student_id).trim() : '';
   var sDate = record.schedule_date || record.class_date || '';
@@ -227,7 +228,7 @@ function Classes_insert(spreadsheet, record) {
   if (sId && sDate && sTime) {
     var normDate = String(sDate).trim().replace(/^'/, '').slice(0, 10);
     var normTime = String(sTime).trim().replace(/^'/, '').slice(0, 5);
-    var all = Classes_getAll(spreadsheet) || [];
+    var all = Array.isArray(preloadedAll) ? preloadedAll : (Classes_getAll(spreadsheet) || []);
     for (var i = 0; i < all.length; i++) {
       var ex = all[i];
       if (ex && ex.student_id === sId) {
@@ -247,9 +248,9 @@ function Classes_insert(spreadsheet, record) {
   return _clsRowWriter.appendRecord(sheet, _clsMapper, headers, record);
 }
 
-function Classes_insertMany(spreadsheet, records) {
+function Classes_insertMany(spreadsheet, records, preloadedAll) {
   if (!records || !Array.isArray(records) || records.length === 0) return [];
-  var all = Classes_getAll(spreadsheet) || [];
+  var all = Array.isArray(preloadedAll) ? preloadedAll : (Classes_getAll(spreadsheet) || []);
   var existingMap = {};
   for (var i = 0; i < all.length; i++) {
     var ex = all[i];
@@ -302,11 +303,12 @@ function Classes_repoUpdate(spreadsheet, id, updates) {
   var rIdx = updates && (updates._rowIndex || updates.rowIndex);
   if (rIdx) {
     var rowNum = Number(rIdx);
-    if (rowNum >= 2 && rowNum <= sheet.getLastRow()) {
-      var rawData = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues();
-      var headerRow = rawData[0];
+    var cachedRows = _clsCacheGetRows ? _clsCacheGetRows(sheet) : null;
+    var lastRow = cachedRows ? cachedRows.length : sheet.getLastRow();
+    if (rowNum >= 2 && rowNum <= lastRow) {
+      var headerRow = cachedRows ? cachedRows[0] : sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
       var map = _clsMapper.createHeaderMap(headerRow);
-      var rowVals = sheet.getRange(rowNum, 1, 1, sheet.getLastColumn()).getValues()[0];
+      var rowVals = cachedRows ? cachedRows[rowNum - 1] : sheet.getRange(rowNum, 1, 1, sheet.getLastColumn()).getValues()[0];
       var rec = _clsMapper.rowToRecord(map, rowVals);
       if (updates.student_id && rec.student_id && rec.student_id !== updates.student_id) {
         return null;

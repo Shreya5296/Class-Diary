@@ -12,13 +12,16 @@ function registerPackageOperations(router) {
 
   reg('packages.list', function(ctx) {
     var studentId = ctx.payload && (ctx.payload.studentId || ctx.payload.student_id);
+    var allPkgs = _pkgRepoH.Packages_getAll(ctx.spreadsheet);
     var raw = studentId
-      ? _pkgRepoH.Packages_getByStudentId(ctx.spreadsheet, studentId)
-      : _pkgRepoH.Packages_getAll(ctx.spreadsheet);
+      ? allPkgs.filter(function(p) { return p.student_id === studentId; }).sort(function(a, b) {
+          var da = a.start_date || '';
+          var db = b.start_date || '';
+          return da < db ? 1 : (da > db ? -1 : 0);
+        })
+      : allPkgs;
 
-    var enriched = raw.map(function(p) {
-      return _pkgSvcH.Packages_enrichWithBalance(ctx.spreadsheet, p);
-    });
+    var enriched = _pkgSvcH.Packages_enrichWithBalance(ctx.spreadsheet, raw);
 
     return { success: true, data: enriched };
   });
@@ -34,8 +37,9 @@ function registerPackageOperations(router) {
     var totalRestored = 0;
     var remainingClasses = 0;
 
-    for (var i = 0; i < raw.length; i++) {
-      var enriched = _pkgSvcH.Packages_enrichWithBalance(ctx.spreadsheet, raw[i]);
+    var enrichedList = _pkgSvcH.Packages_enrichWithBalance(ctx.spreadsheet, raw) || [];
+    for (var i = 0; i < enrichedList.length; i++) {
+      var enriched = enrichedList[i];
       totalPurchased += Number(enriched.classes_purchased || raw[i].classes_purchased || raw[i].purchased_classes) || 0;
       totalConsumed += enriched.consumed_classes || 0;
       remainingClasses += enriched.remaining_classes || 0;

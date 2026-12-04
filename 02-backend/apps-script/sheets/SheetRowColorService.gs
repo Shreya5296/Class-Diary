@@ -292,13 +292,39 @@ function onEdit(e) {
   try {
     var sheet = e.range.getSheet();
     var name = sheet.getName();
+    var startRow = typeof e.range.getRow === 'function' ? e.range.getRow() : 2;
+    var numRows = typeof e.range.getNumRows === 'function' ? e.range.getNumRows() : 1;
+    if (startRow < 2) {
+      var adj = 2 - startRow;
+      startRow = 2;
+      numRows = Math.max(0, numRows - adj);
+    }
+    if (numRows <= 0) return;
+
     if (name === 'Students') {
-      recolorStudentsSheet(sheet);
+      for (var r = 0; r < numRows; r++) {
+        recolorStudentsRow(sheet, startRow + r);
+      }
     } else if (name === 'ClassSessions') {
-      recolorClassSessionsSheet(sheet);
+      recolorClassSessionsRange(sheet, startRow, numRows);
     } else if (name === 'Payments') {
       var ss = sheet.getParent();
-      recolorPaymentsSheet(ss, sheet);
+      var lastCol = sheet.getLastColumn();
+      var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function(h) {
+        return String(h || '').trim().toLowerCase();
+      });
+      var stuIdx = headers.indexOf('student_id');
+      if (stuIdx !== -1) {
+        var editedVals = sheet.getRange(startRow, stuIdx + 1, numRows, 1).getValues();
+        var seen = {};
+        for (var p = 0; p < editedVals.length; p++) {
+          var sid = String(editedVals[p][0] || '').trim();
+          if (sid && !seen[sid]) {
+            seen[sid] = true;
+            recolorPaymentsForStudent(ss, sid);
+          }
+        }
+      }
     }
   } catch (err) {}
 }

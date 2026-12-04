@@ -290,16 +290,22 @@ function Packages_create(spreadsheet, data, actor) {
   return lockRes.result;
 }
 
-function Packages_enrichWithBalance(spreadsheet, pkgRecord) {
+function Packages_enrichWithBalance(spreadsheet, pkgRecord, preloaded) {
   if (!pkgRecord) return null;
-  if (Array.isArray(pkgRecord)) {
-    return pkgRecord.map(function(p) { return Packages_enrichWithBalance(spreadsheet, p); });
+  var sharedPreloaded = preloaded;
+  if (!sharedPreloaded) {
+    var sessionSheet = spreadsheet.getSheetByName(_pkgReg.SHEET_NAMES.CLASS_SESSIONS);
+    var pkgSheet = spreadsheet.getSheetByName(_pkgReg.SHEET_NAMES.PACKAGES);
+    sharedPreloaded = {
+      sessions: sessionSheet ? _pkgSvcRowReader.readAllRecords(sessionSheet, _pkgMap) : [],
+      allPackages: pkgSheet ? _pkgSvcRowReader.readAllRecords(pkgSheet, _pkgMap) : null
+    };
   }
-  var sessionSheet = spreadsheet.getSheetByName(_pkgReg.SHEET_NAMES.CLASS_SESSIONS);
-  var sessions = sessionSheet ? _pkgSvcRowReader.readAllRecords(sessionSheet, _pkgMap) : [];
-
-  var pkgSheet = spreadsheet.getSheetByName(_pkgReg.SHEET_NAMES.PACKAGES);
-  var allPackages = pkgSheet ? _pkgSvcRowReader.readAllRecords(pkgSheet, _pkgMap) : [pkgRecord];
+  if (Array.isArray(pkgRecord)) {
+    return pkgRecord.map(function(p) { return Packages_enrichWithBalance(spreadsheet, p, sharedPreloaded); });
+  }
+  var sessions = sharedPreloaded.sessions || [];
+  var allPackages = Array.isArray(sharedPreloaded.allPackages) ? sharedPreloaded.allPackages : [pkgRecord];
   var studentPackages = allPackages.filter(function(p) { return p && p.student_id === pkgRecord.student_id; });
   if (!studentPackages.length) studentPackages = [pkgRecord];
 

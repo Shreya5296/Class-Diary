@@ -5,6 +5,7 @@ import { parseCanonicalScheduleString } from '../domains/students/scheduleFormat
 import { generateProposedSessions } from '../domains/classes/classGenerator';
 import { getSessionStartTimestamp } from '../domains/classes/sessionFutureValidator';
 import { isYearlyPackage, calculateYearlyOccurrencesCount } from '../domains/packages/yearlyPackageCalculations';
+import { syncMockPackageEndDate } from './mockPackageEndSync';
 
 export function handleMockGenerateForPackage(payload: Record<string, unknown>) {
   const sid = String(payload.student_id || '');
@@ -83,9 +84,11 @@ export function handleMockGenerateForPackage(payload: Record<string, unknown>) {
   }
 
   if (classesNeeded <= 0 && !isYearly) {
+    const syncedEnd = !payload.dry_run ? syncMockPackageEndDate(sid) : null;
+    if (!payload.dry_run && payload.start_date) pkg.start_date = startDateStr;
     return {
       success: true, count: 0, createdCount: 0, totalPurchased, existingCount: consumingStudentClasses.length,
-      lastClassDate: null, message: 'All package classes are already generated (0 new classes)',
+      lastClassDate: syncedEnd || null, message: 'All package classes are already generated (0 new classes)',
     };
   }
   const enforceEnd = isYearly || (!payload.regenerate_future && !payload.start_date);
@@ -126,13 +129,14 @@ export function handleMockGenerateForPackage(payload: Record<string, unknown>) {
     classesList.push(newSession);
     created.push(newSession);
   }
-  if (!isYearly && lastClassDate) {
-    pkg.end_date = lastClassDate;
+  let syncedLastDate = lastClassDate;
+  if (!isYearly) {
+    syncedLastDate = syncMockPackageEndDate(sid) || lastClassDate;
     if (payload.start_date) pkg.start_date = startDateStr;
   }
 
   return {
     success: true, count: proposed.length, createdCount: created.length,
-    totalPurchased, existingCount: consumingStudentClasses.length, lastClassDate, data: created,
+    totalPurchased, existingCount: consumingStudentClasses.length, lastClassDate: syncedLastDate, data: created,
   };
 }

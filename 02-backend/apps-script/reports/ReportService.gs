@@ -13,14 +13,15 @@ var _repReg = {
 var _repMap = typeof createHeaderMap === 'function' ? { createHeaderMap: createHeaderMap, rowToRecord: rowToRecord } : (typeof require !== 'undefined' ? require('../sheets/HeaderMapper.gs') : null);
 var _repPkgSvc = typeof Packages_enrichWithBalance === 'function' ? { Packages_enrichWithBalance: Packages_enrichWithBalance } : (typeof require !== 'undefined' ? require('../packages/PackageService.gs') : null);
 
-function Reports_getDashboardOverview(spreadsheet) {
-  var stuSheet = spreadsheet.getSheetByName(_repReg.SHEET_NAMES.STUDENTS);
-  var students = stuSheet ? _repRowReader.readAllRecords(stuSheet, _repMap) : [];
+function Reports_getDashboardOverview(spreadsheet, preloaded) {
+  var pre = preloaded || {};
+  var stuSheet = !pre.students ? spreadsheet.getSheetByName(_repReg.SHEET_NAMES.STUDENTS) : null;
+  var students = pre.students || (stuSheet ? _repRowReader.readAllRecords(stuSheet, _repMap) : []);
   var activeStudents = students.filter(function(s) { return String(s.status || s.student_status || 'ACTIVE').trim().toUpperCase() === 'ACTIVE'; }).length;
 
   // Upcoming classes in next 7 days
-  var clsSheet = spreadsheet.getSheetByName(_repReg.SHEET_NAMES.CLASS_SESSIONS);
-  var sessions = clsSheet ? _repRowReader.readAllRecords(clsSheet, _repMap) : [];
+  var clsSheet = !pre.sessions ? spreadsheet.getSheetByName(_repReg.SHEET_NAMES.CLASS_SESSIONS) : null;
+  var sessions = pre.sessions || (clsSheet ? _repRowReader.readAllRecords(clsSheet, _repMap) : []);
   var now = new Date();
   var next7Days = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
   var nowIso = now.toISOString();
@@ -37,18 +38,24 @@ function Reports_getDashboardOverview(spreadsheet) {
     }
   }
 
+  var pkgSheet = !pre.pkgs ? spreadsheet.getSheetByName(_repReg.SHEET_NAMES.PACKAGES) : null;
+  var pkgs = pre.pkgs || (pkgSheet ? _repRowReader.readAllRecords(pkgSheet, _repMap) : []);
+
   // Outstanding fees derived directly from canonical financial summary
-  var finSummary = Reports_getFinancialSummary(spreadsheet);
+  var finSummary = Reports_getFinancialSummary(spreadsheet, {}, {
+    payments: pre.payments,
+    pkgs: pkgs,
+    students: students
+  });
   var outstandingTotal = (finSummary && finSummary.data) ? finSummary.data.totalOutstanding : 0;
 
   // Exhausted packages
-  var pkgSheet = spreadsheet.getSheetByName(_repReg.SHEET_NAMES.PACKAGES);
-  var pkgs = pkgSheet ? _repRowReader.readAllRecords(pkgSheet, _repMap) : [];
   var exhaustedCount = 0;
+  var pkgPreloaded = { sessions: sessions, allPackages: pkgs };
   for (var p = 0; p < pkgs.length; p++) {
     var pStatus = String(pkgs[p].package_status || pkgs[p].status || pkgs[p].plan_type || '').toUpperCase();
     if (pStatus !== 'CANCELLED' && pStatus !== 'VOID' && _repPkgSvc && _repPkgSvc.Packages_enrichWithBalance) {
-      var enrichedPkg = _repPkgSvc.Packages_enrichWithBalance(spreadsheet, pkgs[p]);
+      var enrichedPkg = _repPkgSvc.Packages_enrichWithBalance(spreadsheet, pkgs[p], pkgPreloaded);
       if (enrichedPkg && enrichedPkg.is_exhausted) exhaustedCount++;
     }
   }
@@ -68,16 +75,17 @@ function Reports_getDashboardOverview(spreadsheet) {
   };
 }
 
-function Reports_getFinancialSummary(spreadsheet, options) {
+function Reports_getFinancialSummary(spreadsheet, options, preloaded) {
   options = options || {};
-  var paySheet = spreadsheet.getSheetByName(_repReg.SHEET_NAMES.PAYMENTS);
-  var payments = paySheet ? _repRowReader.readAllRecords(paySheet, _repMap) : [];
+  var pre = preloaded || {};
+  var paySheet = !pre.payments ? spreadsheet.getSheetByName(_repReg.SHEET_NAMES.PAYMENTS) : null;
+  var payments = pre.payments || (paySheet ? _repRowReader.readAllRecords(paySheet, _repMap) : []);
 
-  var pkgSheet = spreadsheet.getSheetByName(_repReg.SHEET_NAMES.PACKAGES);
-  var pkgs = pkgSheet ? _repRowReader.readAllRecords(pkgSheet, _repMap) : [];
+  var pkgSheet = !pre.pkgs ? spreadsheet.getSheetByName(_repReg.SHEET_NAMES.PACKAGES) : null;
+  var pkgs = pre.pkgs || (pkgSheet ? _repRowReader.readAllRecords(pkgSheet, _repMap) : []);
 
-  var stuSheet = spreadsheet.getSheetByName(_repReg.SHEET_NAMES.STUDENTS);
-  var students = stuSheet ? _repRowReader.readAllRecords(stuSheet, _repMap) : [];
+  var stuSheet = !pre.students ? spreadsheet.getSheetByName(_repReg.SHEET_NAMES.STUDENTS) : null;
+  var students = pre.students || (stuSheet ? _repRowReader.readAllRecords(stuSheet, _repMap) : []);
 
   // Bidirectional student identity resolver (handles student_id vs student_name consistency)
   var nameToIdMap = {};
@@ -269,11 +277,26 @@ function Reports_getFinancialSummary(spreadsheet, options) {
 }
 
 function Reports_getDashboardCombined(spreadsheet, payload) {
-  var overviewRes = Reports_getDashboardOverview(spreadsheet);
-  var overview = (overviewRes && overviewRes.data) ? overviewRes.data : overviewRes;
-
   var clsSheet = spreadsheet.getSheetByName(_repReg.SHEET_NAMES.CLASS_SESSIONS);
   var rawClasses = clsSheet ? _repRowReader.readAllRecords(clsSheet, _repMap) : [];
+
+  var stuSheet = spreadsheet.getSheetByName(_repReg.SHEET_NAMES.STUDENTS);
+  var students = stuSheet ? _repRowReader.readAllRecords(stuSheet, _repMap) : [];
+
+  var pkgSheet = spreadsheet.getSheetByName(_repReg.SHEET_NAMES.PACKAGES);
+  var packages = pkgSheet ? _repRowReader.readAllRecords(pkgSheet, _repMap) : [];
+
+  var paySheet = spreadsheet.getSheetByName(_repReg.SHEET_NAMES.PAYMENTS);
+  var payments = paySheet ? _repRowReader.readAllRecords(paySheet, _repMap) : [];
+
+  var overviewRes = Reports_getDashboardOverview(spreadsheet, {
+    students: students,
+    sessions: rawClasses,
+    pkgs: packages,
+    payments: payments
+  });
+  var overview = (overviewRes && overviewRes.data) ? overviewRes.data : overviewRes;
+
   var classes = rawClasses.map(function(c) {
     var copy = Object.assign({}, c);
     copy.session_id = c.session_id || (c.student_id + '__' + c.schedule_date + '__' + c.schedule_time);
@@ -286,21 +309,12 @@ function Reports_getDashboardCombined(spreadsheet, payload) {
     return copy;
   });
 
-  var stuSheet = spreadsheet.getSheetByName(_repReg.SHEET_NAMES.STUDENTS);
-  var students = stuSheet ? _repRowReader.readAllRecords(stuSheet, _repMap) : [];
-
-  var pkgSheet = spreadsheet.getSheetByName(_repReg.SHEET_NAMES.PACKAGES);
-  var packages = pkgSheet ? _repRowReader.readAllRecords(pkgSheet, _repMap) : [];
-
   var schedService = typeof Schedules_list === 'function' ? { Schedules_list: Schedules_list } : (typeof require !== 'undefined' ? require('../classes/ClassScheduleService.gs') : null);
   var schedRes = (schedService && schedService.Schedules_list) ? schedService.Schedules_list(spreadsheet) : [];
   var schedules = (schedRes && Array.isArray(schedRes.data)) ? schedRes.data : (Array.isArray(schedRes) ? schedRes : []);
 
   var feeSheet = spreadsheet.getSheetByName('Fees') || spreadsheet.getSheetByName('FeeObligations');
   var fees = feeSheet ? _repRowReader.readAllRecords(feeSheet, _repMap) : [];
-
-  var paySheet = spreadsheet.getSheetByName(_repReg.SHEET_NAMES.PAYMENTS);
-  var payments = paySheet ? _repRowReader.readAllRecords(paySheet, _repMap) : [];
 
   return {
     success: true,
@@ -317,14 +331,17 @@ function Reports_getDashboardCombined(spreadsheet, payload) {
 }
 
 function Reports_getFinancesCombined(spreadsheet, payload) {
-  var summaryRes = Reports_getFinancialSummary(spreadsheet, payload);
-  var summary = (summaryRes && summaryRes.data) ? summaryRes.data : summaryRes;
-
   var paySheet = spreadsheet.getSheetByName(_repReg.SHEET_NAMES.PAYMENTS);
   var payments = paySheet ? _repRowReader.readAllRecords(paySheet, _repMap) : [];
 
   var pkgSheet = spreadsheet.getSheetByName(_repReg.SHEET_NAMES.PACKAGES);
   var packages = pkgSheet ? _repRowReader.readAllRecords(pkgSheet, _repMap) : [];
+
+  var summaryRes = Reports_getFinancialSummary(spreadsheet, payload, {
+    payments: payments,
+    pkgs: packages
+  });
+  var summary = (summaryRes && summaryRes.data) ? summaryRes.data : summaryRes;
 
   return {
     success: true,

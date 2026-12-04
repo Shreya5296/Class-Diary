@@ -378,9 +378,23 @@ function _deleteStudentRowsFromSheet(sheet, studentId, sheetName, notes) {
   }
 
   rowsToDelete.sort(function(a, b) { return b - a; });
-  for (var i = 0; i < rowsToDelete.length; i++) {
-    if (typeof sheet.deleteRow === 'function') {
-      sheet.deleteRow(rowsToDelete[i]);
+  if (typeof sheet.deleteRows === 'function') {
+    var dIdx = 0;
+    while (dIdx < rowsToDelete.length) {
+      var bEnd = rowsToDelete[dIdx];
+      var bStart = bEnd;
+      while (dIdx + 1 < rowsToDelete.length && rowsToDelete[dIdx + 1] === bStart - 1) {
+        dIdx++;
+        bStart = rowsToDelete[dIdx];
+      }
+      sheet.deleteRows(bStart, bEnd - bStart + 1);
+      dIdx++;
+    }
+  } else {
+    for (var i = 0; i < rowsToDelete.length; i++) {
+      if (typeof sheet.deleteRow === 'function') {
+        sheet.deleteRow(rowsToDelete[i]);
+      }
     }
   }
 

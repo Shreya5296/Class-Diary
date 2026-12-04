@@ -1,5 +1,6 @@
 import { MOCK_CLASSES, MOCK_PACKAGES, MOCK_LINKS } from './mockDataInitial';
 import { ApiClientError } from './apiErrors';
+import { syncMockPackageEndDate } from './mockPackageEndSync';
 
 export function upsertMockMeetingLink(payload: Record<string, unknown>) {
   const sid = String(payload.student_id || '');
@@ -90,9 +91,9 @@ export function handleMockClassCancel(payload: Record<string, unknown>) {
           status: 'SCHEDULED', session_status: 'SCHEDULED', attendance_status: 'NOT_MARKED', deduct_class: false, cancellation_reason: '', class_credit_effect: 'PENDING',
         };
         classesList.push(replacement);
-        if (pkg) pkg.end_date = nextD;
       }
     }
+    if (session.student_id) syncMockPackageEndDate(String(session.student_id));
     return { ...session, replacement_session: replacement };
   }
   return { session_id: sid, session_status: 'CANCELLED', deduct_class: deduct };
@@ -124,11 +125,7 @@ export function handleMockClassDeleteSession(payload: Record<string, unknown>) {
   }
   const idx = classesList.indexOf(session);
   if (idx !== -1) classesList.splice(idx, 1);
-  const pkg = MOCK_PACKAGES.find((p) => p.student_id === session.student_id);
-  if (pkg) {
-    const dates = classesList.filter((c) => c.student_id === session.student_id && c.session_status !== 'CANCELLED').map((c) => String(c.schedule_date || '')).filter(Boolean).sort();
-    pkg.end_date = dates[dates.length - 1] || '';
-  }
+  if (session.student_id) syncMockPackageEndDate(String(session.student_id));
   return { deleted: true, deletedCount: 1, session_id: sid };
 }
 
@@ -140,6 +137,10 @@ export function handleMockClassUpdate(payload: Record<string, unknown>) {
     if (payload.session_notes !== undefined) { session.session_notes = payload.session_notes; session.notes = payload.session_notes; }
     if (payload.cancellation_reason !== undefined) session.cancellation_reason = payload.cancellation_reason;
     if (payload.attendance_status !== undefined) session.attendance_status = payload.attendance_status;
+    const newDate = payload.schedule_date ?? payload.class_date;
+    if (newDate !== undefined) { session.schedule_date = newDate; session.class_date = newDate; }
+    if (payload.scheduled_start !== undefined) session.scheduled_start = payload.scheduled_start;
+    if (session.student_id && (newDate !== undefined || payload.scheduled_start !== undefined)) syncMockPackageEndDate(String(session.student_id));
     return session;
   }
   return { session_id: sid, ...payload };

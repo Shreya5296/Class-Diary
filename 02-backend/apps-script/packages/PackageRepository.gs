@@ -124,13 +124,14 @@ function Packages_repoUpdate(spreadsheet, studentId, updates) {
 
   if (rIdx) {
     var rowNum = Number(rIdx);
-    if (rowNum >= 2 && rowNum <= sheet.getLastRow()) {
-      var rawData = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues();
-      var headerRow = rawData[0];
+    var cachedRows = (typeof SheetCache_getRows === 'function') ? SheetCache_getRows(sheet) : null;
+    var lastRow = cachedRows ? cachedRows.length : sheet.getLastRow();
+    if (rowNum >= 2 && rowNum <= lastRow) {
+      var headerRow = cachedRows ? cachedRows[0] : sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
       var map = _pkgMapper.createHeaderMap(headerRow);
-      var rowVals = sheet.getRange(rowNum, 1, 1, sheet.getLastColumn()).getValues()[0];
+      var rowVals = cachedRows ? cachedRows[rowNum - 1] : sheet.getRange(rowNum, 1, 1, sheet.getLastColumn()).getValues()[0];
       var rec = _pkgMapper.rowToRecord(map, rowVals);
-      if (targetSid && rec.student_id && rec.student_id !== targetSid) {
+      if (targetSid && rec.student_id && rec.student_id !== targetSid && (!rec.package_id || rec.package_id !== targetSid)) {
         return null;
       }
       for (var k in updates) {

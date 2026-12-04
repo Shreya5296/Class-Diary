@@ -60,6 +60,7 @@ export async function submitEditStudent(params: SubmitEditStudentParams): Promis
   }));
   const schedStr = formatCanonicalScheduleString(schedsToSave);
 
+  let savedScheduleWithPkg = false;
   if (hasPkg) {
     const pkgTargetId = existingPkg?.package_id || student.student_id;
     if (packageData.mode === 'EDIT_EXISTING' && existingPkg) {
@@ -76,6 +77,7 @@ export async function submitEditStudent(params: SubmitEditStudentParams): Promis
         start_date: firstClassDate || existingPkg.start_date,
         end_date: packageData.end_date,
       }, token);
+      savedScheduleWithPkg = true;
     } else if (packageData.classes_purchased || packageData.package_price) {
       const created = await createPackage({
         student_id: student.student_id,
@@ -93,10 +95,13 @@ export async function submitEditStudent(params: SubmitEditStudentParams): Promis
         end_date: packageData.end_date,
       }, token);
       currentPkgId = created.package_id || student.student_id;
+      savedScheduleWithPkg = true;
     }
   }
 
-  await saveSchedules(student.student_id, schedsToSave, token);
+  if (!savedScheduleWithPkg) {
+    await saveSchedules(student.student_id, schedsToSave, token);
+  }
 
   let successMessage = 'Student details saved successfully';
 

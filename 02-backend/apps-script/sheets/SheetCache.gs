@@ -46,6 +46,16 @@ function SheetCache_getRows(sheet) {
   }
 
   var sName = typeof sheet.getName === 'function' ? sheet.getName() : (sheet.name || 'default');
+  var isMockSheet = typeof sheet.getData === 'function';
+  var isGasRuntime = typeof SpreadsheetApp !== 'undefined';
+  var execCache = (isGasRuntime && !isMockSheet && typeof globalThis !== 'undefined')
+    ? (globalThis.__execSheetRowsCache = globalThis.__execSheetRowsCache || {})
+    : null;
+  if (execCache && Array.isArray(execCache[sName])) {
+    sheet._cachedRows = execCache[sName];
+    return execCache[sName];
+  }
+
   var cacheKey = 'sheet_data_' + sName;
 
   // 2. Check Apps Script CacheService
@@ -58,6 +68,7 @@ function SheetCache_getRows(sheet) {
         if (Array.isArray(parsed) && parsed.length > 0) {
           var decoded = _cacheDecodeRows(parsed);
           sheet._cachedRows = decoded;
+          if (execCache) execCache[sName] = decoded;
           return decoded;
         }
       }
@@ -66,7 +77,7 @@ function SheetCache_getRows(sheet) {
 
   // 3. Read from sheet once with getDataRange().getValues()
   var rows = [];
-  if (typeof sheet.getData === 'function') {
+  if (isMockSheet) {
     rows = sheet.getData();
   } else {
     try {
@@ -87,6 +98,7 @@ function SheetCache_getRows(sheet) {
 
   if (Array.isArray(rows)) {
     sheet._cachedRows = rows;
+    if (execCache) execCache[sName] = rows;
     if (sc && rows.length > 0) {
       try {
         var encoded = _cacheEncodeRows(rows);
@@ -101,19 +113,20 @@ function SheetCache_getRows(sheet) {
 }
 
 function SheetCache_clear(sheetOrName) {
+  var sName = null;
   if (sheetOrName && typeof sheetOrName === 'object') {
     delete sheetOrName._cachedRows;
-    var sName = typeof sheetOrName.getName === 'function' ? sheetOrName.getName() : (sheetOrName.name || null);
-    if (sName) {
-      var sc = SheetCache_getScriptCache();
-      if (sc) {
-        try { sc.remove('sheet_data_' + sName); } catch (e) {}
-      }
-    }
+    sName = typeof sheetOrName.getName === 'function' ? sheetOrName.getName() : (sheetOrName.name || null);
   } else if (typeof sheetOrName === 'string') {
+    sName = sheetOrName;
+  }
+  if (sName) {
+    if (typeof globalThis !== 'undefined' && globalThis.__execSheetRowsCache) {
+      delete globalThis.__execSheetRowsCache[sName];
+    }
     var sc = SheetCache_getScriptCache();
     if (sc) {
-      try { sc.remove('sheet_data_' + sheetOrName); } catch (e) {}
+      try { sc.remove('sheet_data_' + sName); } catch (e) {}
     }
   }
 }

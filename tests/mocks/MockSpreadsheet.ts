@@ -157,6 +157,13 @@ export class MockSheet {
     }
   }
 
+  deleteRows(rowPosition: number, howMany: number): void {
+    delete (this as any)._cachedRows;
+    if (rowPosition > 1 && howMany > 0 && rowPosition <= this.rows.length) {
+      this.rows.splice(rowPosition - 1, howMany);
+    }
+  }
+
   getMaxColumns(): number {
     let max = 0;
     for (const r of this.rows) {

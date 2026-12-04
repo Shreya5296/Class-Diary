@@ -10,6 +10,7 @@ export interface RequestOptions {
   idempotencyKey?: string;
   timeoutMs?: number;
   skipCache?: boolean;
+  retryOnTimeout?: boolean;
 }
 
 const inFlightMap = new Map<string, Promise<ApiResponse<any>>>();
@@ -92,50 +93,43 @@ export async function sendApiRequest<T = unknown>(
     }, requestId);
   }
 
+  const timeoutMs = options.timeoutMs || 60000;
+  const maxAttempts = options.retryOnTimeout === false ? 1 : 2;
   const exec = async (): Promise<ApiResponse<T>> => {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), options.timeoutMs || 60000);
-
     try {
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(bodyData),
-        redirect: 'follow',
-        signal: controller.signal,
-      });
-      clearTimeout(timeoutId);
-
-      if (!response.ok) {
-        throw new ApiNetworkError(`HTTP Error ${response.status}: ${response.statusText}`);
+      for (let attempt = 0; attempt < maxAttempts; attempt++) {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+          const response = await fetch(url, {
+            method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(bodyData), redirect: 'follow', signal: controller.signal,
+          });
+          clearTimeout(timeoutId);
+          if (!response.ok) throw new ApiNetworkError(`HTTP Error ${response.status}: ${response.statusText}`);
+          let json: ApiResponse<T>;
+          try { json = await response.json(); } catch {
+            throw new ApiNetworkError('Backend returned invalid response (HTML or non-JSON)');
+          }
+          if (!json.ok && json.error) throw new ApiClientError(json.error, json.meta?.requestId || requestId);
+          if (json.ok && typeof json.meta?.capabilitiesVersion === 'string') capListener?.(json.meta.capabilitiesVersion);
+          if (isReadOnly && json.ok) apiCache.set(cacheKey, { data: json, timestamp: Date.now() });
+          return json;
+        } catch (err: unknown) {
+          clearTimeout(timeoutId);
+          if (err instanceof ApiClientError || err instanceof ApiNetworkError) throw err;
+          if ((err as Error)?.name === 'AbortError') {
+            if (attempt + 1 < maxAttempts) {
+              console.warn(`[API Timing] ${operation} timed out after ${Math.round(timeoutMs / 1000)}s, retrying once...`);
+              continue;
+            }
+            throw new ApiNetworkError(`Request timed out after ${Math.round(timeoutMs / 1000)}s`);
+          }
+          const rawMsg = (err as Error)?.message || '';
+          throw new ApiNetworkError(rawMsg ? `Network request failed: ${rawMsg}` : 'Network request failed', err);
+        }
       }
-
-      let json: ApiResponse<T>;
-      try {
-        json = await response.json();
-      } catch {
-        throw new ApiNetworkError('Backend returned invalid response (HTML or non-JSON)');
-      }
-
-      if (!json.ok && json.error) {
-        throw new ApiClientError(json.error, json.meta?.requestId || requestId);
-      }
-      if (json.ok && typeof json.meta?.capabilitiesVersion === 'string') {
-        capListener?.(json.meta.capabilitiesVersion);
-      }
-      if (isReadOnly && json.ok) {
-        apiCache.set(cacheKey, { data: json, timestamp: Date.now() });
-      }
-      return json;
-    } catch (err: unknown) {
-      clearTimeout(timeoutId);
-      if (err instanceof ApiClientError || err instanceof ApiNetworkError) throw err;
-      if ((err as Error)?.name === 'AbortError') {
-        const sec = Math.round((options.timeoutMs || 60000) / 1000);
-        throw new ApiNetworkError(`Request timed out after ${sec}s`);
-      }
-      const rawMsg = (err as Error)?.message || '';
-      throw new ApiNetworkError(rawMsg ? `Network request failed: ${rawMsg}` : 'Network request failed', err);
+      throw new ApiNetworkError(`Request timed out after ${Math.round(timeoutMs / 1000)}s`);
     } finally {
       if (isReadOnly) inFlightMap.delete(cacheKey);
       console.log(`[API Timing] ${operation} completed in ${Date.now() - startMs}ms`);

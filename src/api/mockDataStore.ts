@@ -12,6 +12,7 @@ import { handleMockRenewal } from './mockRenewalOperations';
 import { handleMockGenerateForPackage } from './mockPackageClassGenerator';
 import { handleMockCreatePackage, handleMockRecordPayment } from './mockFinancialOperations';
 import { handleMockStudentDelete } from './mockStudentOperations';
+import { syncMockPackageEndDate } from './mockPackageEndSync';
 
 export function handleMockApiRequest<T>(operation: string, payload: Record<string, unknown>, reqId: string): ApiResponse<T> {
   const meta = { requestId: reqId, timestamp: new Date().toISOString() };
@@ -89,7 +90,11 @@ export function handleMockApiRequest<T>(operation: string, payload: Record<strin
     }
     return { ok: true, data: list as T, meta };
   }
-  if (operation === 'classes.schedule') return { ok: true, data: scheduleMockClass(payload) as T, meta };
+  if (operation === 'classes.schedule') {
+    const res = scheduleMockClass(payload);
+    if (payload.student_id) syncMockPackageEndDate(String(payload.student_id));
+    return { ok: true, data: res as T, meta };
+  }
   if (operation === 'classes.recordAttendance' || operation === 'classes.complete') return { ok: true, data: handleMockClassRecordAttendance(payload) as T, meta };
   if (operation === 'classes.cancel') return { ok: true, data: handleMockClassCancel(payload) as T, meta };
   if (operation === 'classes.restoreCredit') return { ok: true, data: handleMockClassRestoreCredit(payload) as T, meta };

@@ -56,7 +56,7 @@ export const StudentsPage: React.FC = () => {
   const inactiveCount = students.length - activeCount;
 
   const handleStatusFilterChange = (val: string) => setActiveTab(val === 'ACTIVE' ? 'ACTIVE' : val === 'INACTIVE' ? 'INACTIVE' : 'ALL');
-  const handleFeedback = (msg: string) => { setFeedback(msg); setRefreshKey((k) => k + 1); setTimeout(() => setFeedback(null), 4000); loadStudents(); };
+  const handleFeedback = (msg: string) => { setFeedback(msg); setRefreshKey((k) => k + 1); setTimeout(() => setFeedback(null), 4000); loadStudents(); aggregates.refetch(); };
   const handleEditSuccess = async (updated: Student, msg: string) => { if (selectedStudent) setSelectedStudent(updated); setEditingStudent(null); handleFeedback(msg || 'Student details saved successfully'); };
   const handleRegistrationSuccess = async (_s: Student, msg: string) => { setIsCreating(false); handleFeedback(msg); };
   const handleRenewalSuccess = async (_res: RenewalResult, msg: string) => {
@@ -81,7 +81,7 @@ export const StudentsPage: React.FC = () => {
         {banner}
         <StudentProfilePage
           student={selectedStudent}
-          onBack={() => { setSelectedStudent(null); loadStudents(); }}
+          onBack={() => { setSelectedStudent(null); loadStudents(); aggregates.refetch(); }}
           onEdit={() => setEditingStudent(selectedStudent)}
           onRenew={() => { setRenewingStudent(selectedStudent); setIsRenewing(true); }}
           onUpdate={(u) => setSelectedStudent(u)}

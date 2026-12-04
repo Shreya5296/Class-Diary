@@ -57,13 +57,13 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({
     } else {
       await recordAttendance(sessionId, outcome as AttendanceStatus, token, cancellationReason, notes);
     }
-    invalidateAppData('dashboard');
+    invalidateAppData('all');
     await refetch();
   };
 
   const handleRestore = async (sessionId: string) => {
     await restoreCredit(sessionId, 'Admin manual credit restoration', token);
-    invalidateAppData('dashboard');
+    invalidateAppData('all');
     await refetch();
   };
   const handleDelete = async (sessionId: string) => {
