@@ -139,6 +139,16 @@ function _enrichClassRecord(r, pkgDuration) {
 function Classes_getAll(spreadsheet) {
   var sheet = spreadsheet.getSheetByName(_clsRegistry.SHEET_NAMES.CLASS_SESSIONS);
   if (!sheet) return [];
+  try {
+    if (typeof PropertiesService !== 'undefined' && PropertiesService && typeof PropertiesService.getScriptProperties === 'function') {
+      var props = PropertiesService.getScriptProperties();
+      if (props && props.getProperty('v81_recolored') !== '1') {
+        var recolorFn = typeof recolorClassSessionsSheet === 'function' ? recolorClassSessionsSheet : null;
+        if (recolorFn) recolorFn(sheet);
+        props.setProperty('v81_recolored', '1');
+      }
+    }
+  } catch (e) {}
   var records = _clsRowReader.readAllRecords(sheet, _clsMapper) || [];
 
   // Pre-load packages to attach duration

@@ -378,10 +378,10 @@ describe('v79 Follow-ups', () => {
       expect(res.count).toBe(4);
       expect(csSheet.getLastRow()).toBe(6);
 
-      // Earlier row 2 kept its sentinel background; newly appended rows 3..6 are light yellow (#fef9c3)
+      // Earlier row 2 kept its sentinel background; newly appended rows 3..6 are white (#ffffff)
       expect(csSheet.getRange(2, 1, 1, 1).getBackgrounds()[0][0]).toBe('#123456');
       for (let row = 3; row <= 6; row++) {
-        expect(csSheet.getRange(row, 1, 1, 1).getBackgrounds()[0][0]).toBe('#fef9c3');
+        expect(csSheet.getRange(row, 1, 1, 1).getBackgrounds()[0][0]).toBe('#ffffff');
       }
     });
 

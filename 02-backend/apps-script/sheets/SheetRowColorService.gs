@@ -16,10 +16,10 @@
  *     cover the active package price; Red (#fee2e2) when an outstanding balance remains.
  */
 
-var COLOR_GREEN = '#dcfce7';   // Light green
-var COLOR_RED = '#fee2e2';     // Light red
-var COLOR_YELLOW = '#fef9c3';  // Light yellow
-var COLOR_WHITE = '#ffffff';   // Reset / default
+var COLOR_GREEN = '#dcfce7';   // Light green (Attended)
+var COLOR_RED = '#fee2e2';     // Light red (Cancelled)
+var COLOR_ABSENT = '#ffedd5';  // Soft amber/peach (Absent / Excused / No-Show)
+var COLOR_WHITE = '#ffffff';   // White (Upcoming / Not Marked / Default)
 
 function _getStudentRowColor(rawStatus) {
   var st = String(rawStatus || '').trim().toUpperCase();
@@ -34,7 +34,7 @@ function _getClassSessionRowColor(attStatus, sessStatus, reason) {
   var rsn = String(reason || '').trim();
   if (att === 'ATTENDED' || att === 'PRESENT') return COLOR_GREEN;
   if (sess === 'CANCELLED' || att === 'RESCHEDULED' || att === 'CANCELLED' || att === 'CANCELLED_LATE' || rsn !== '') return COLOR_RED;
-  if (att === 'NOT_MARKED') return COLOR_YELLOW;
+  if (att === 'NO_SHOW' || att === 'EXCUSED' || att.indexOf('ABSENT') === 0) return COLOR_ABSENT;
   return COLOR_WHITE;
 }
 

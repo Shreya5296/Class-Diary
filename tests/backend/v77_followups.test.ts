@@ -155,14 +155,17 @@ describe('v77 Follow-ups', () => {
       csSheet.appendRow(['S1', 'Stu 1', '2026-12-01', '10:00', 'ATTENDED', 'COMPLETED', true, '', '']);
       csSheet.appendRow(['S1', 'Stu 1', '2026-12-02', '10:00', 'CANCELLED', 'CANCELLED', false, 'Sick', '']);
       csSheet.appendRow(['S1', 'Stu 1', '2026-12-03', '10:00', 'NOT_MARKED', 'SCHEDULED', false, '', '']);
+      csSheet.appendRow(['S1', 'Stu 1', '2026-12-04', '10:00', 'ABSENT_UNEXCUSED', 'COMPLETED', false, '', 'Absent']);
 
       expect(SheetRowColorService.recolorClassSessionsRow(csSheet, 2)).toBe(1);
       expect(SheetRowColorService.recolorClassSessionsRow(csSheet, 3)).toBe(1);
       expect(SheetRowColorService.recolorClassSessionsRow(csSheet, 4)).toBe(1);
-      const csBg = csSheet.getRange(2, 1, 3, csSheet.getLastColumn()).getBackgrounds();
+      expect(SheetRowColorService.recolorClassSessionsRow(csSheet, 5)).toBe(1);
+      const csBg = csSheet.getRange(2, 1, 4, csSheet.getLastColumn()).getBackgrounds();
       expect(csBg[0][0]).toBe('#dcfce7'); // attended -> green
       expect(csBg[1][0]).toBe('#fee2e2'); // cancelled -> red
-      expect(csBg[2][0]).toBe('#fef9c3'); // not-marked -> yellow
+      expect(csBg[2][0]).toBe('#ffffff'); // not-marked -> white
+      expect(csBg[3][0]).toBe('#ffedd5'); // absent/no-show/excused -> amber/peach
 
       const stuSheet = spreadsheet.getSheetByName('Students');
       stuSheet.appendRow(['S1', 'Stu 1', 'P', '999', 'p@x.com', '', '', 'Math', 'ACTIVE', '']);
@@ -205,7 +208,7 @@ describe('v77 Follow-ups', () => {
       expect(reactRes.success).toBe(true);
       expect(stuSheet.getRange(2, 1, 1, stuSheet.getLastColumn()).getBackgrounds()[0][0]).toBe('#dcfce7');
 
-      // 2. Class schedule (yellow) -> complete (green) -> cancel (red)
+      // 2. Class schedule (white) -> complete (green) -> cancel (red)
       const csSheet = spreadsheet.getSheetByName('ClassSessions');
       const c1 = ClassService.Classes_schedule(spreadsheet, {
         student_id: sid,
@@ -213,7 +216,7 @@ describe('v77 Follow-ups', () => {
         schedule_time: '10:00',
       }, actor);
       expect(c1.success).toBe(true);
-      expect(csSheet.getRange(2, 1, 1, csSheet.getLastColumn()).getBackgrounds()[0][0]).toBe('#fef9c3');
+      expect(csSheet.getRange(2, 1, 1, csSheet.getLastColumn()).getBackgrounds()[0][0]).toBe('#ffffff');
 
       const comp = ClassService.Classes_complete(spreadsheet, {
         class_session_id: c1.data.session_id,
@@ -228,7 +231,7 @@ describe('v77 Follow-ups', () => {
         schedule_date: '2026-12-20',
         schedule_time: '10:00',
       }, actor);
-      expect(csSheet.getRange(3, 1, 1, csSheet.getLastColumn()).getBackgrounds()[0][0]).toBe('#fef9c3');
+      expect(csSheet.getRange(3, 1, 1, csSheet.getLastColumn()).getBackgrounds()[0][0]).toBe('#ffffff');
       ClassService.Classes_cancel(spreadsheet, {
         class_session_id: c2.data.session_id,
         cancellation_time: '2026-12-19T10:00:00+05:30',
