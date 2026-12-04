@@ -48,9 +48,18 @@ export function handleMockClassRecordAttendance(payload: Record<string, unknown>
   const classesList = MOCK_CLASSES as unknown as Record<string, unknown>[];
   const { session } = getSingleLiveOrRefuse(classesList, sid);
   const rawOutcome = String(payload.outcome || payload.attendance_status || 'PRESENT').toUpperCase();
-  const isAbsent = rawOutcome === 'NO_SHOW' || rawOutcome === 'ABSENT' || rawOutcome === 'ABSENT_UNEXCUSED';
-  const attStatus = isAbsent ? 'NO_SHOW' : 'PRESENT';
-  const deduct = isAbsent ? Boolean(payload.deduct_class ?? false) : true;
+  const isAbsent =
+    rawOutcome === 'NO_SHOW' ||
+    rawOutcome === 'ABSENT' ||
+    rawOutcome === 'ABSENT_UNEXCUSED' ||
+    rawOutcome === 'ABSENT_EXCUSED' ||
+    rawOutcome === 'EXCUSED';
+  const trimmedNotes = String(payload.session_notes ?? payload.notes ?? '').trim();
+  if (isAbsent && !trimmedNotes) {
+    throw new ApiClientError({ message: 'Notes are required when marking Absent or No-Show.', code: 'VALIDATION_ERROR' });
+  }
+  const attStatus = rawOutcome === 'EXCUSED' || rawOutcome === 'ABSENT_EXCUSED' ? 'ABSENT_EXCUSED' : (isAbsent ? 'NO_SHOW' : 'PRESENT');
+  const deduct = rawOutcome === 'ABSENT_UNEXCUSED' ? Boolean(payload.deduct_class ?? true) : (isAbsent ? Boolean(payload.deduct_class ?? false) : true);
   if (!isAbsent && session) {
     const rawStart = session.scheduled_start || session.start_time;
     if (rawStart && new Date(String(rawStart)).getTime() > Date.now()) {
@@ -71,10 +80,13 @@ export function handleMockClassRecordAttendance(payload: Record<string, unknown>
 
 export function handleMockClassCancel(payload: Record<string, unknown>) {
   const sid = String(payload.session_id || payload.class_session_id || '');
+  const reason = String(payload.cancellation_reason ?? payload.reason ?? '').trim();
+  if (!reason) {
+    throw new ApiClientError({ message: 'Cancellation reason is required.', code: 'VALIDATION_ERROR' });
+  }
   const classesList = MOCK_CLASSES as unknown as Record<string, unknown>[];
   const { session } = getSingleLiveOrRefuse(classesList, sid);
   const deduct = Boolean(payload.deduct_class);
-  const reason = String(payload.cancellation_reason || 'Cancelled');
   let replacement = null;
 
   if (session) {

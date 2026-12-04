@@ -77,7 +77,7 @@ describe('Phase 5 — Classes, Credits, Meeting Links, and Notes', () => {
       scheduled_start: '2026-03-08T10:00:00.000Z', scheduled_end: '2026-03-08T11:00:00.000Z'
     }, actor);
     const comp2 = ClassService.Classes_complete(spreadsheet, {
-      class_session_id: cls2.data.class_session_id, attendance_status: 'ABSENT'
+      class_session_id: cls2.data.class_session_id, attendance_status: 'ABSENT', session_notes: 'Student absent with notice'
     }, actor);
     expect(comp2.data.class_credit_effect).toBe('NO_CONSUME');
 
@@ -115,7 +115,7 @@ describe('Phase 5 — Classes, Credits, Meeting Links, and Notes', () => {
       scheduled_start: '2026-03-10T10:00:00.000Z', scheduled_end: '2026-03-10T11:00:00.000Z'
     }, actor);
     const compNoShow = ClassService.Classes_complete(spreadsheet, {
-      class_session_id: clsNoShow.data.class_session_id, outcome: 'NO_SHOW'
+      class_session_id: clsNoShow.data.class_session_id, outcome: 'NO_SHOW', session_notes: 'Student did not join'
     }, actor);
     expect(compNoShow.data.class_credit_effect).toBe('NO_CONSUME');
     expect(compNoShow.data.attendance_status).toBe('ABSENT_UNEXCUSED');
@@ -129,7 +129,7 @@ describe('Phase 5 — Classes, Credits, Meeting Links, and Notes', () => {
       scheduled_start: '2026-03-10T14:00:00.000Z', scheduled_end: '2026-03-10T15:00:00.000Z'
     }, actor);
     const compNoShowDeduct = ClassService.Classes_complete(spreadsheet, {
-      class_session_id: clsNoShowDeduct.data.class_session_id, outcome: 'NO_SHOW', deduct_class: true
+      class_session_id: clsNoShowDeduct.data.class_session_id, outcome: 'NO_SHOW', deduct_class: true, session_notes: 'Unexcused no-show deducted by owner'
     }, actor);
     expect(compNoShowDeduct.data.class_credit_effect).toBe('CONSUME');
     bal = PackageService.Packages_enrichWithBalance(spreadsheet, PackageRepository.Packages_getById(spreadsheet, pkgId));
@@ -141,7 +141,7 @@ describe('Phase 5 — Classes, Credits, Meeting Links, and Notes', () => {
       scheduled_start: '2026-03-11T10:00:00.000Z', scheduled_end: '2026-03-11T11:00:00.000Z'
     }, actor);
     const compExcused = ClassService.Classes_complete(spreadsheet, {
-      class_session_id: clsExcused.data.class_session_id, outcome: 'EXCUSED'
+      class_session_id: clsExcused.data.class_session_id, outcome: 'EXCUSED', session_notes: 'Medical excuse provided'
     }, actor);
     expect(compExcused.data.class_credit_effect).toBe('NO_CONSUME');
     expect(compExcused.data.attendance_status).toBe('ABSENT_EXCUSED');

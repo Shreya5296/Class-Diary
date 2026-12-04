@@ -269,7 +269,8 @@ describe('Finalized 6-Table End-to-End User Workflows Verification', () => {
 
     const resB = ClassService.Classes_complete(spreadsheet, {
       class_session_id: clsB.class_session_id,
-      attendance_status: 'ABSENT'
+      attendance_status: 'ABSENT',
+      session_notes: 'Student absent with notice'
     }, adminActor);
     expect(resB.data.deduct_class).toBe(false);
     expect(resB.data.class_credit_effect).toBe('NO_CONSUME');

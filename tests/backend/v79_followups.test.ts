@@ -100,4 +100,112 @@ describe('v79 Follow-ups', () => {
       expect(cancelled.data.scheduled_end).toBe('2026-12-28T20:15:00+05:30');
     });
   });
+
+  describe('Item 2 & Item 3: backend rejects empty/whitespace reason & notes; No-Show does not deduct credit', () => {
+    it('rejects classes.cancel with missing or whitespace cancellation_reason', () => {
+      const api = makeRouter();
+      const stu = StudentService.Students_create(spreadsheet, {
+        student_name: 'Validation Stu',
+        parent_name: 'Parent',
+        parent_phone: '9876500112',
+      }, actor);
+      const created = api.call('classes.create', {
+        student_id: stu.data.student_id,
+        schedule_date: '2026-01-10',
+        schedule_time: '16:00',
+      });
+
+      const emptyCancel = api.call('classes.cancel', { session_id: created.data.session_id });
+      expect(emptyCancel.success).toBe(false);
+      expect(emptyCancel.code).toBe('VALIDATION_ERROR');
+
+      const spaceCancel = api.call('classes.cancel', {
+        session_id: created.data.session_id,
+        cancellation_reason: '   \t\n  ',
+      });
+      expect(spaceCancel.success).toBe(false);
+      expect(spaceCancel.code).toBe('VALIDATION_ERROR');
+
+      const viaComplete = api.call('classes.recordAttendance', {
+        session_id: created.data.session_id,
+        outcome: 'CANCELLED',
+        cancellation_reason: '   ',
+      });
+      expect(viaComplete.success).toBe(false);
+      expect(viaComplete.code).toBe('VALIDATION_ERROR');
+    });
+
+    it('rejects NO_SHOW, ABSENT_UNEXCUSED, ABSENT_EXCUSED without non-empty notes', () => {
+      const api = makeRouter();
+      const stu = StudentService.Students_create(spreadsheet, {
+        student_name: 'Notes Req Stu',
+        parent_name: 'Parent',
+        parent_phone: '9876500113',
+      }, actor);
+      const created = api.call('classes.create', {
+        student_id: stu.data.student_id,
+        schedule_date: '2026-01-10',
+        schedule_time: '17:00',
+      });
+
+      for (const outcome of ['NO_SHOW', 'ABSENT', 'ABSENT_UNEXCUSED', 'ABSENT_EXCUSED', 'EXCUSED']) {
+        const missing = api.call('classes.recordAttendance', {
+          session_id: created.data.session_id,
+          outcome,
+        });
+        expect(missing.success).toBe(false);
+        expect(missing.code).toBe('VALIDATION_ERROR');
+
+        const whitespace = api.call('classes.recordAttendance', {
+          session_id: created.data.session_id,
+          outcome,
+          session_notes: '    ',
+        });
+        expect(whitespace.success).toBe(false);
+        expect(whitespace.code).toBe('VALIDATION_ERROR');
+      }
+    });
+
+    it('UI No-Show (NO_SHOW) sets deduct_class: false while preserving ABSENT_UNEXCUSED=true and ABSENT_EXCUSED=false', () => {
+      const api = makeRouter();
+      const stu = StudentService.Students_create(spreadsheet, {
+        student_name: 'Credit Rules Stu',
+        parent_name: 'Parent',
+        parent_phone: '9876500114',
+      }, actor);
+      const sid = stu.data.student_id;
+
+      const sNoShow = api.call('classes.create', { student_id: sid, schedule_date: '2026-01-11', schedule_time: '10:00' });
+      const sUnexcused = api.call('classes.create', { student_id: sid, schedule_date: '2026-01-12', schedule_time: '10:00' });
+      const sExcused = api.call('classes.create', { student_id: sid, schedule_date: '2026-01-13', schedule_time: '10:00' });
+
+      const rNoShow = api.call('classes.recordAttendance', {
+        session_id: sNoShow.data.session_id,
+        outcome: 'NO_SHOW',
+        attendance_status: 'NO_SHOW',
+        session_notes: 'Student did not join call',
+      });
+      expect(rNoShow.success).toBe(true);
+      expect(rNoShow.data.deduct_class).toBe(false);
+      expect(rNoShow.data.class_credit_effect).toBe('NO_CONSUME');
+
+      const rUnexcused = api.call('classes.complete', {
+        session_id: sUnexcused.data.session_id,
+        attendance_status: 'ABSENT_UNEXCUSED',
+        session_notes: 'Unexcused absence',
+      });
+      expect(rUnexcused.success).toBe(true);
+      expect(rUnexcused.data.deduct_class).toBe(true);
+      expect(rUnexcused.data.class_credit_effect).toBe('CONSUME');
+
+      const rExcused = api.call('classes.complete', {
+        session_id: sExcused.data.session_id,
+        attendance_status: 'ABSENT_EXCUSED',
+        session_notes: 'Informed beforehand',
+      });
+      expect(rExcused.success).toBe(true);
+      expect(rExcused.data.deduct_class).toBe(false);
+      expect(rExcused.data.class_credit_effect).toBe('NO_CONSUME');
+    });
+  });
 });

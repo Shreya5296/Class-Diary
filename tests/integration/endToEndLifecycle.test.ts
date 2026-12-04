@@ -116,7 +116,8 @@ describe('Phase 9: Comprehensive End-to-End System Integration', () => {
 
     const att2 = ClassService.Classes_complete(spreadsheet, {
       class_session_id: cls2.data.class_session_id,
-      attendance_status: 'ABSENT'
+      attendance_status: 'ABSENT',
+      session_notes: 'Student informed prior to class'
     }, admin);
     expect(att2.success).toBe(true);
     expect(att2.data.class_credit_effect).toBe('NO_CONSUME');

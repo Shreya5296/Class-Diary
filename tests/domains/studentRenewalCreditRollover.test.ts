@@ -189,6 +189,7 @@ describe('Credit Rollover, Identity Preservation, and Invariant Rules', () => {
     ClassService.Classes_cancel(spreadsheet, {
       class_session_id: s2.data.class_session_id,
       cancellation_time: '2026-01-06T10:00:00.000Z', // 48h prior
+      cancellation_reason: 'Timely waived cancellation',
       credit_waiver: true,
       deduct_class: false
     }, actor);
@@ -201,6 +202,7 @@ describe('Credit Rollover, Identity Preservation, and Invariant Rules', () => {
     ClassService.Classes_cancel(spreadsheet, {
       class_session_id: s3.data.class_session_id,
       cancellation_time: '2026-01-12T08:00:00.000Z', // 2h prior, no waiver
+      cancellation_reason: 'Late cancellation without waiver',
       credit_waiver: false,
       deduct_class: true
     }, actor);

@@ -116,6 +116,7 @@ describe('Fix Batch 3 — Attendance, Rescheduling, Student Details & Global Tab
     // Test idempotency: calling cancel again must not add duplicate replacement sessions
     const retryRes = Classes_cancel(mockSpreadsheet, {
       session_id: 'STU_TEST__2026-11-01__10:00',
+      cancellation_reason: 'Student rescheduled with notice',
       deduct_class: false,
     });
     expect(retryRes.success).toBe(true);

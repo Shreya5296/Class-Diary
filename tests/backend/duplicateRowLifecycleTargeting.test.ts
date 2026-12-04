@@ -77,7 +77,7 @@ describe('Fix 4: Prefer live (non-CANCELLED) row when session_id is shared acros
     // If cancel is called again when all rows are already cancelled, it returns the idempotent already-cancelled response
     const cancelAgainRes = registry['classes.cancel']({
       spreadsheet,
-      payload: { session_id: sessionId },
+      payload: { session_id: sessionId, cancellation_reason: 'Repeat cancel check' },
       actorId: 'usr_test',
       verifiedEmail: 'admin@example.com',
       requestId: 'req_cancel_dup_again',

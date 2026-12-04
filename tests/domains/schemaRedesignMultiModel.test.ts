@@ -372,7 +372,8 @@ describe('Isolated Schema Redesign — Multi-Model Billing, Attendance & Safegua
     ClassService.Classes_complete(spreadsheet, {
       class_session_id: clsLateNoWaiver.class_session_id,
       attendance_status: 'ABSENT_UNEXCUSED', // Tutor waited; student cancelled < 4h
-      cancellation_reason: 'Cancelled 1 hour prior without emergency'
+      cancellation_reason: 'Cancelled 1 hour prior without emergency',
+      session_notes: 'Cancelled 1 hour prior without emergency'
     }, actor);
 
     let bal = PackageService.Packages_enrichWithBalance(spreadsheet, PackageRepository.Packages_getById(spreadsheet, pkg.package_id));

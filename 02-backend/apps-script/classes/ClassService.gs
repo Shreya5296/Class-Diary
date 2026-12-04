@@ -906,13 +906,23 @@ function Classes_generateForPackage(spreadsheet, data, actor) {
 
 function Classes_complete(spreadsheet, data, actor) {
   var rawAtt = data.attendance_status || data.outcome;
-  if (rawAtt === 'CANCELLED' || data.outcome === 'CANCELLED') {
+  var rawUpper = String(rawAtt || '').trim().toUpperCase();
+  if (rawUpper === 'CANCELLED') {
     return Classes_cancel(spreadsheet, data, actor);
+  }
+
+  var rawNotes = data.session_notes !== undefined ? data.session_notes : data.notes;
+  var trimmedNotes = rawNotes !== undefined && rawNotes !== null ? String(rawNotes).trim() : '';
+  if (
+    (rawUpper === 'NO_SHOW' || rawUpper === 'ABSENT' || rawUpper === 'ABSENT_UNEXCUSED' || rawUpper === 'ABSENT_EXCUSED' || rawUpper === 'EXCUSED') &&
+    !trimmedNotes
+  ) {
+    return { success: false, code: 'VALIDATION_ERROR', message: 'Notes are required when marking Absent or No-Show.' };
   }
 
   return _runWithClassLock(function() {
     var sid = data.class_session_id || data.session_id;
-    var att = rawAtt || 'PRESENT';
+    var att = rawUpper || 'PRESENT';
     if (att === 'NO_SHOW') att = 'ABSENT_UNEXCUSED';
     else if (att === 'EXCUSED') att = 'ABSENT_EXCUSED';
 
@@ -971,9 +981,9 @@ function Classes_complete(spreadsheet, data, actor) {
     var deduct = false;
     if (att === 'PRESENT' || att === 'ATTENDED') {
       deduct = true;
-    } else if (rawAtt === 'NO_SHOW' || att === 'NO_SHOW' || att === 'ABSENT') {
+    } else if (rawUpper === 'NO_SHOW' || att === 'NO_SHOW' || att === 'ABSENT') {
       deduct = data.deduct_class !== undefined ? Boolean(data.deduct_class) : false;
-    } else if (rawAtt === 'ABSENT_UNEXCUSED' || att === 'ABSENT_UNEXCUSED') {
+    } else if (rawUpper === 'ABSENT_UNEXCUSED' || att === 'ABSENT_UNEXCUSED') {
       deduct = data.deduct_class !== undefined ? Boolean(data.deduct_class) : true;
     } else if (att === 'EXCUSED' || att === 'ABSENT_EXCUSED' || att === 'NOT_MARKED') {
       deduct = false;
@@ -991,8 +1001,8 @@ function Classes_complete(spreadsheet, data, actor) {
       attendance_status: att,
       deduct_class: deduct
     };
-    if (data.session_notes !== undefined) {
-      updatePayload.session_notes = String(data.session_notes).trim();
+    if (rawNotes !== undefined) {
+      updatePayload.session_notes = trimmedNotes;
     }
 
     var updated = _clsRepo.Classes_update(spreadsheet, sid, updatePayload);
@@ -1010,6 +1020,12 @@ function Classes_complete(spreadsheet, data, actor) {
 }
 
 function Classes_cancel(spreadsheet, data, actor) {
+  var rawReason = data ? (data.cancellation_reason !== undefined ? data.cancellation_reason : data.reason) : '';
+  var trimmedReason = rawReason !== undefined && rawReason !== null ? String(rawReason).trim() : '';
+  if (!trimmedReason) {
+    return { success: false, code: 'VALIDATION_ERROR', message: 'Cancellation reason is required.' };
+  }
+
   return _runWithClassLock(function() {
     var sid = data.class_session_id || data.session_id;
     var allMatches = (_clsRepo && typeof _clsRepo.Classes_getAllById === 'function')
@@ -1068,7 +1084,7 @@ function Classes_cancel(spreadsheet, data, actor) {
       } catch (e) {}
     }
 
-    var reason = data.cancellation_reason ? String(data.cancellation_reason).trim() : 'Cancelled by owner';
+    var reason = trimmedReason;
     var isWaived = Boolean(
       data.credit_waiver === true ||
       data.waive_credit === true ||

@@ -207,7 +207,8 @@ describe('Audit Findings Fixes: Migration Safety, Payment Ops, Notes & Class Ded
       // 2. Absent without explicit deduct_class defaults to false (asks owner)
       const res2 = ClassService.Classes_complete(spreadsheet, {
         class_session_id: c2.data.class_session_id,
-        attendance_status: 'ABSENT'
+        attendance_status: 'ABSENT',
+        session_notes: 'Student absent'
       }, actor);
       expect(res2.data.deduct_class).toBe(false);
       expect(res2.data.class_credit_effect).toBe('NO_CONSUME');
