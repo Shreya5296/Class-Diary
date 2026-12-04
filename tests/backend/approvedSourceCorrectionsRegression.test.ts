@@ -191,6 +191,13 @@ describe('APPROVED BACKEND SOURCE CORRECTIONS REGRESSION SUITE', () => {
       }, adminActor);
       const sid = s.data.student_id;
 
+      const fmtRel = (offsetDays: number) =>
+        new Date(Date.now() + offsetDays * 86400000 + 5.5 * 3600000).toISOString().slice(0, 10);
+      const histStart = fmtRel(-90);
+      const histEnd = fmtRel(-60);
+      const actStart = fmtRel(-30);
+      const actEnd = fmtRel(30);
+
       // Historical package (completed/older)
       PackageRepository.Packages_insert(spreadsheet, {
         student_id: sid,
@@ -199,8 +206,8 @@ describe('APPROVED BACKEND SOURCE CORRECTIONS REGRESSION SUITE', () => {
         currency: 'INR',
         package_price: 8000,
         classes_purchased: 8,
-        start_date: '2026-08-01',
-        end_date: '2026-09-01',
+        start_date: histStart,
+        end_date: histEnd,
         class_duration: 60,
         class_schedule: 'Wed - 4:00 PM',
         status: 'COMPLETED'
@@ -214,8 +221,8 @@ describe('APPROVED BACKEND SOURCE CORRECTIONS REGRESSION SUITE', () => {
         currency: 'INR',
         package_price: 12000,
         classes_purchased: 12,
-        start_date: '2026-10-01',
-        end_date: '2026-12-01',
+        start_date: actStart,
+        end_date: actEnd,
         class_duration: 60,
         class_schedule: 'Fri - 5:00 PM',
         status: 'ACTIVE'
@@ -229,8 +236,8 @@ describe('APPROVED BACKEND SOURCE CORRECTIONS REGRESSION SUITE', () => {
       const pkgs = PackageRepository.Packages_getByStudentId(spreadsheet, sid);
       expect(pkgs.length).toBe(2);
 
-      const historical = pkgs.find((p: any) => p.start_date === '2026-08-01');
-      const active = pkgs.find((p: any) => p.start_date === '2026-10-01');
+      const historical = pkgs.find((p: any) => p.start_date === histStart);
+      const active = pkgs.find((p: any) => p.start_date === actStart);
 
       // Historical package must NOT be modified
       expect(historical.class_schedule).toBe('Wed - 4:00 PM');

@@ -181,6 +181,16 @@ describe('Prompt B: Package Classes Generation for Scheduled Students (Rehaan, V
   });
 
   it('5. Change schedule from Wed to Thu: future Wed rows move to Thu once, past rows stay as they were', () => {
+    const fmtIst = (offsetDays: number) =>
+      new Date(Date.now() + offsetDays * 86400000 + 5.5 * 3600000).toISOString().slice(0, 10);
+    const todayIst = fmtIst(0);
+    const pkgStartRel = fmtIst(-21);
+    const pkgEndRel = fmtIst(180);
+    const past1 = fmtIst(-20);
+    const past2 = fmtIst(-19);
+
+    PackageService.Packages_update(spreadsheet, rehaanId, { start_date: pkgStartRel, end_date: pkgEndRel }, actor);
+
     // 1. Generate initial 80 classes (Mon, Tue, Wed, Fri)
     ClassService.Classes_generateForPackage(spreadsheet, { student_id: rehaanId }, actor);
     let all = ClassRepository.Classes_getAll(spreadsheet).filter((s: any) => s.student_id === rehaanId);
@@ -189,20 +199,20 @@ describe('Prompt B: Package Classes Generation for Scheduled Students (Rehaan, V
     // 2. Mark 2 past classes as COMPLETED in the past
     all[0].session_status = 'COMPLETED';
     all[0].attendance_status = 'PRESENT';
-    all[0].scheduled_start = '2026-11-02T13:00:00.000Z'; // Past
-    all[0].schedule_date = '2026-11-02';
+    all[0].scheduled_start = `${past1}T18:30:00+05:30`;
+    all[0].schedule_date = past1;
     all[0].deduct_class = true;
     ClassRepository.Classes_update(spreadsheet, all[0].class_session_id, all[0]);
 
     all[1].session_status = 'COMPLETED';
     all[1].attendance_status = 'PRESENT';
-    all[1].scheduled_start = '2026-11-03T13:00:00.000Z'; // Past
-    all[1].schedule_date = '2026-11-03';
+    all[1].scheduled_start = `${past2}T18:30:00+05:30`;
+    all[1].schedule_date = past2;
     all[1].deduct_class = true;
     ClassRepository.Classes_update(spreadsheet, all[1].class_session_id, all[1]);
 
     // 3. Update student package schedule from Wed to Thu
-    PackageService.Packages_update(spreadsheet, rehaanPkgId, {
+    PackageService.Packages_update(spreadsheet, rehaanId, {
       class_schedule: 'Mon - 6:30 PM, Tue - 6:30 PM, Thu - 6:30 PM, Fri - 6:30 PM'
     }, actor);
 
@@ -221,8 +231,8 @@ describe('Prompt B: Package Classes Generation for Scheduled Students (Rehaan, V
     const completed = updatedSessions.filter((s: any) => s.session_status === 'COMPLETED');
     expect(completed.length).toBe(2);
 
-    // Future scheduled sessions now have Thu (day=4) and NO Wed (day=3)
-    const futureScheduled = updatedSessions.filter((s: any) => s.session_status === 'SCHEDULED' && s.schedule_date >= '2026-11-27');
+    // Future scheduled sessions (>= todayIst) now have Thu (day=4) and NO Wed (day=3)
+    const futureScheduled = updatedSessions.filter((s: any) => s.session_status === 'SCHEDULED' && s.schedule_date >= todayIst);
     const futureDays = futureScheduled.map((s: any) => new Date(s.schedule_date + 'T12:00:00Z').getUTCDay());
 
     expect(futureDays).toContain(4); // Thursday present

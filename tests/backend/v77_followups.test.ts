@@ -466,4 +466,166 @@ describe('v77 Follow-ups', () => {
       expect(postTimes).toEqual(preTimes);
     });
   });
+
+  describe('v78 Follow-ups: plain-text @ on all normal writes & scheduled_end +05:30', () => {
+    function installSheetsCoercionSimulator(csSheet: any) {
+      const colFormats: Record<string, string> = {};
+      const origGetRange = csSheet.getRange.bind(csSheet);
+      const origAppendRow = csSheet.appendRow.bind(csSheet);
+
+      csSheet.appendRow = (rowVals: any[]) => {
+        const nextRow = csSheet.getLastRow() + 1;
+        const coerced = rowVals.map((v, idx) => {
+          const fmt = colFormats[`${nextRow}:${idx + 1}`];
+          if (fmt !== '@' && typeof v === 'string' && /^\d{2}:\d{2}$/.test(v)) {
+            const [hh, mm] = v.split(':').map(Number);
+            return new Date(1899, 11, 30, hh, mm);
+          }
+          return v;
+        });
+        origAppendRow(coerced);
+      };
+
+      csSheet.getRange = (row: number, col: number, numRows = 1, numCols = 1) => {
+        const rng = origGetRange(row, col, numRows, numCols);
+        const origSetValues = rng.setValues.bind(rng);
+        const origSetValue = rng.setValue.bind(rng);
+        rng.setNumberFormat = (fmt: string) => {
+          for (let r = 0; r < numRows; r++) {
+            for (let c = 0; c < numCols; c++) {
+              colFormats[`${row + r}:${col + c}`] = fmt;
+            }
+          }
+        };
+        rng.setValues = (vals: any[][]) => {
+          const coerced = vals.map((rVals, rOff) =>
+            rVals.map((v, cOff) => {
+              const fmt = colFormats[`${row + rOff}:${col + cOff}`];
+              if (fmt !== '@' && typeof v === 'string' && /^\d{2}:\d{2}$/.test(v)) {
+                const [hh, mm] = v.split(':').map(Number);
+                return new Date(1899, 11, 30, hh, mm);
+              }
+              return v;
+            })
+          );
+          origSetValues(coerced);
+        };
+        rng.setValue = (v: any) => {
+          const fmt = colFormats[`${row}:${col}`];
+          if (fmt !== '@' && typeof v === 'string' && /^\d{2}:\d{2}$/.test(v)) {
+            const [hh, mm] = v.split(':').map(Number);
+            origSetValue(new Date(1899, 11, 30, hh, mm));
+            return;
+          }
+          origSetValue(v);
+        };
+        return rng;
+      };
+    }
+
+    it('every normal write path sets @ before writing schedule_time so legacy1899TimeCount stays 0', () => {
+      const api = makeRouter();
+      const csSheet = spreadsheet.getSheetByName('ClassSessions');
+      installSheetsCoercionSimulator(csSheet);
+
+      // Seed student & package so cancel replacement can also trigger
+      const stu = StudentService.Students_create(spreadsheet, {
+        student_name: 'PlainText Stu',
+        parent_name: 'Parent',
+        parent_phone: '9876500001',
+      }, actor);
+      const sid = stu.data.student_id;
+      const pkgSheet = spreadsheet.getSheetByName('Packages');
+      pkgSheet.appendRow([sid, 'PlainText Stu', 'Per Class', 'INR', 1000, 100, 10, '2026-12-01', '', '', 60, 'Mon - 6:30 PM, Wed - 6:30 PM']);
+
+      // 1. classes.create (single write)
+      const c1 = api.call('classes.create', {
+        student_id: sid,
+        schedule_date: '2026-12-28',
+        schedule_time: '18:30',
+        duration_minutes: 60,
+      });
+      expect(c1.success).toBe(true);
+
+      // 2. classes.batchSchedule (batch write)
+      const b1 = api.call('classes.batchSchedule', {
+        student_id: sid,
+        duration_minutes: 60,
+        sessions: [
+          { schedule_date: '2026-12-30', schedule_time: '18:30' },
+          { schedule_date: '2027-01-04', schedule_time: '18:30' },
+        ],
+      });
+      expect(b1.success).toBe(true);
+
+      // 3. classes.update + classes.cancel (update + replacement insert)
+      const u1 = api.call('classes.update', {
+        class_session_id: c1.data.session_id,
+        session_notes: 'Confirmed',
+      });
+      expect(u1.success).toBe(true);
+
+      const can1 = api.call('classes.cancel', {
+        class_session_id: c1.data.session_id,
+        cancellation_time: '2026-12-27T10:00:00+05:30',
+        cancellation_reason: 'Reschedule',
+      });
+      expect(can1.success).toBe(true);
+      expect(can1.data.replacement_session).toBeTruthy();
+
+      // Audit must report 0 legacy 1899 time cells across all written rows!
+      const auditRes = api.call('system.auditData', {});
+      expect(auditRes.success).toBe(true);
+      expect(auditRes.data.legacy1899TimeCount).toBe(0);
+      expect(auditRes.data.timestampDateCount).toBe(0);
+    });
+
+    it('scheduled_end uses +05:30 offset and exact same instant across schedule, batchSchedule, and cancel replacement', () => {
+      const api = makeRouter();
+      const stu = StudentService.Students_create(spreadsheet, {
+        student_name: 'EndTime Stu',
+        parent_name: 'Parent',
+        parent_phone: '9876500002',
+      }, actor);
+      const sid = stu.data.student_id;
+      const pkgSheet = spreadsheet.getSheetByName('Packages');
+      pkgSheet.appendRow([sid, 'EndTime Stu', 'Per Class', 'INR', 1000, 100, 10, '2026-12-01', '', '', 60, 'Mon - 6:30 PM, Wed - 6:30 PM']);
+
+      // 1. classes.create (schedule)
+      const s1 = api.call('classes.create', {
+        student_id: sid,
+        schedule_date: '2026-12-28',
+        schedule_time: '18:30',
+        duration_minutes: 60,
+      });
+      expect(s1.success).toBe(true);
+      expect(s1.data.scheduled_start).toBe('2026-12-28T18:30:00+05:30');
+      expect(s1.data.scheduled_end).toBe('2026-12-28T19:30:00+05:30');
+      expect(new Date(s1.data.scheduled_end).getTime() - new Date(s1.data.scheduled_start).getTime()).toBe(60 * 60000);
+
+      // 2. classes.batchSchedule
+      const b1 = api.call('classes.batchSchedule', {
+        student_id: sid,
+        duration_minutes: 45,
+        sessions: [{ schedule_date: '2026-12-30', schedule_time: '18:30' }],
+      });
+      expect(b1.success).toBe(true);
+      expect(b1.data[0].scheduled_start).toBe('2026-12-30T18:30:00+05:30');
+      expect(b1.data[0].scheduled_end).toBe('2026-12-30T19:15:00+05:30');
+      expect(new Date(b1.data[0].scheduled_end).getTime() - new Date(b1.data[0].scheduled_start).getTime()).toBe(45 * 60000);
+
+      // 3. classes.cancel replacement session
+      const can1 = api.call('classes.cancel', {
+        class_session_id: s1.data.session_id,
+        cancellation_time: '2026-12-27T10:00:00+05:30',
+        cancellation_reason: 'Travel',
+      });
+      expect(can1.success).toBe(true);
+      const rep = can1.data.replacement_session;
+      expect(rep).toBeTruthy();
+      expect(rep.scheduled_start).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00\+05:30$/);
+      expect(rep.scheduled_end).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00\+05:30$/);
+      expect(new Date(rep.scheduled_end).getTime() - new Date(rep.scheduled_start).getTime()).toBe(60 * 60000);
+    });
+  });
 });
