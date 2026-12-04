@@ -16,6 +16,7 @@ export function isSessionDeductibleOrConsumed(session: ClassSession): boolean {
   const sStatus = (session.session_status || session.status || '').toUpperCase();
   const aStatus = (session.attendance_status || '').toUpperCase();
   if (sStatus === 'CANCELLED' || aStatus === 'CANCELLED' || sStatus === 'SCHEDULED' || aStatus === 'NOT_MARKED') return false;
+  if (aStatus === 'NO_SHOW' || aStatus === 'EXCUSED' || aStatus.startsWith('ABSENT')) return false;
   if (sStatus === 'COMPLETED' || aStatus === 'PRESENT' || aStatus === 'ATTENDED') return session.deduct_class !== false;
   return false;
 }

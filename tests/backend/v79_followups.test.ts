@@ -29,6 +29,15 @@ import * as studentApi from '../../src/domains/students/studentApi';
 import * as packageApi from '../../src/domains/packages/packageApi';
 import * as scheduleApi from '../../src/domains/classes/scheduleApi';
 import * as classApi from '../../src/domains/classes/classApi';
+// @ts-ignore
+import PackageService from '../../02-backend/apps-script/packages/PackageService.gs';
+// @ts-ignore
+import PackageRepository from '../../02-backend/apps-script/packages/PackageRepository.gs';
+import { handleMockClassRecordAttendance } from '../../src/api/mockClassOperations';
+import { MOCK_CLASSES } from '../../src/api/mockDataInitial';
+import { isSessionDeductible } from '../../src/domains/classes/sessionProgressCalculator';
+import { isSessionDeductibleOrConsumed } from '../../src/domains/calendar/extraClassAccounting';
+import { isSessionCreditConsumed } from '../../src/domains/packages/packageRenewalTypes';
 
 describe('v79 Follow-ups', () => {
   let spreadsheet: any;
@@ -178,7 +187,7 @@ describe('v79 Follow-ups', () => {
       }
     });
 
-    it('UI No-Show (NO_SHOW) sets deduct_class: false while preserving ABSENT_UNEXCUSED=true and ABSENT_EXCUSED=false', () => {
+    it('No-Show and all Absent/Excused statuses set deduct_class: false (NO_CONSUME); only Attended consumes 1 credit', () => {
       const api = makeRouter();
       const stu = StudentService.Students_create(spreadsheet, {
         student_name: 'Credit Rules Stu',
@@ -187,37 +196,65 @@ describe('v79 Follow-ups', () => {
       }, actor);
       const sid = stu.data.student_id;
 
-      const sNoShow = api.call('classes.create', { student_id: sid, schedule_date: '2026-01-11', schedule_time: '10:00' });
-      const sUnexcused = api.call('classes.create', { student_id: sid, schedule_date: '2026-01-12', schedule_time: '10:00' });
-      const sExcused = api.call('classes.create', { student_id: sid, schedule_date: '2026-01-13', schedule_time: '10:00' });
+      const pkg = PackageService.Packages_create(spreadsheet, {
+        student_id: sid,
+        package_name: '10-Class Pack',
+        purchased_classes: 10,
+      }, actor).data;
 
-      const rNoShow = api.call('classes.recordAttendance', {
-        session_id: sNoShow.data.session_id,
-        outcome: 'NO_SHOW',
-        attendance_status: 'NO_SHOW',
-        session_notes: 'Student did not join call',
-      });
-      expect(rNoShow.success).toBe(true);
-      expect(rNoShow.data.deduct_class).toBe(false);
-      expect(rNoShow.data.class_credit_effect).toBe('NO_CONSUME');
+      const statuses: Array<{ status: string; date: string; note: string }> = [
+        { status: 'NO_SHOW', date: '2026-01-11', note: 'Student did not join call' },
+        { status: 'ABSENT_UNEXCUSED', date: '2026-01-12', note: 'Unexcused absence' },
+        { status: 'ABSENT_EXCUSED', date: '2026-01-13', note: 'Excused absence' },
+        { status: 'EXCUSED', date: '2026-01-14', note: 'Prior notice given' },
+      ];
 
-      const rUnexcused = api.call('classes.complete', {
-        session_id: sUnexcused.data.session_id,
-        attendance_status: 'ABSENT_UNEXCUSED',
-        session_notes: 'Unexcused absence',
-      });
-      expect(rUnexcused.success).toBe(true);
-      expect(rUnexcused.data.deduct_class).toBe(true);
-      expect(rUnexcused.data.class_credit_effect).toBe('CONSUME');
+      for (const item of statuses) {
+        const s = api.call('classes.create', { student_id: sid, schedule_date: item.date, schedule_time: '10:00' });
+        const res = api.call('classes.complete', {
+          class_session_id: s.data.session_id,
+          attendance_status: item.status,
+          outcome: item.status,
+          session_notes: item.note,
+        });
+        expect(res.success).toBe(true);
+        expect(res.data.deduct_class).toBe(false);
+        expect(res.data.class_credit_effect).toBe('NO_CONSUME');
+        expect(isSessionDeductible(res.data)).toBe(false);
+        expect(isSessionDeductibleOrConsumed(res.data)).toBe(false);
+        expect(isSessionCreditConsumed(res.data)).toBe(false);
+      }
 
-      const rExcused = api.call('classes.complete', {
-        session_id: sExcused.data.session_id,
-        attendance_status: 'ABSENT_EXCUSED',
-        session_notes: 'Informed beforehand',
+      // 0 credits deducted across all 4 absent/no-show/excused statuses
+      let bal = PackageService.Packages_enrichWithBalance(spreadsheet, PackageRepository.Packages_getById(spreadsheet, pkg.package_id));
+      expect(bal.consumed_classes).toBe(0);
+      expect(bal.remaining_classes).toBe(10);
+
+      // Attended (PRESENT) deducts 1 credit
+      const sPresent = api.call('classes.create', { student_id: sid, schedule_date: '2026-01-15', schedule_time: '10:00' });
+      const rPresent = api.call('classes.recordAttendance', {
+        session_id: sPresent.data.session_id,
+        outcome: 'PRESENT',
+        session_notes: 'Attended full session',
       });
-      expect(rExcused.success).toBe(true);
-      expect(rExcused.data.deduct_class).toBe(false);
-      expect(rExcused.data.class_credit_effect).toBe('NO_CONSUME');
+      expect(rPresent.success).toBe(true);
+      expect(rPresent.data.deduct_class).toBe(true);
+      expect(rPresent.data.class_credit_effect).toBe('CONSUME');
+
+      bal = PackageService.Packages_enrichWithBalance(spreadsheet, PackageRepository.Packages_getById(spreadsheet, pkg.package_id));
+      expect(bal.consumed_classes).toBe(1);
+      expect(bal.remaining_classes).toBe(9);
+
+      // Mock frontend path also returns deduct_class: false for all 4 absent/no-show statuses
+      for (const outcome of ['ABSENT_UNEXCUSED', 'ABSENT_EXCUSED', 'EXCUSED', 'NO_SHOW']) {
+        const sidMock = `mock_v80_${outcome}`;
+        MOCK_CLASSES.push({ session_id: sidMock, student_id: 'stu_m', scheduled_start: '2026-01-10T10:00:00+05:30', status: 'SCHEDULED', session_status: 'SCHEDULED', attendance_status: 'NOT_MARKED' } as any);
+        const mockRes = handleMockClassRecordAttendance({ session_id: sidMock, outcome, session_notes: 'test note' });
+        expect(mockRes.deduct_class).toBe(false);
+        expect(mockRes.class_credit_effect).toBe('NO_CONSUME');
+        const idx = MOCK_CLASSES.findIndex((c) => c.session_id === sidMock);
+        if (idx !== -1) MOCK_CLASSES.splice(idx, 1);
+      }
     });
   });
 

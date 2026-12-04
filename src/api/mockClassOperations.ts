@@ -52,7 +52,7 @@ export function handleMockClassRecordAttendance(payload: Record<string, unknown>
   const trimmedNotes = String(payload.session_notes ?? payload.notes ?? '').trim();
   if (isAbsent && !trimmedNotes) throw new ApiClientError({ message: 'Notes are required when marking Absent or No-Show.', code: 'VALIDATION_ERROR' });
   const attStatus = (rawOutcome === 'EXCUSED' || rawOutcome === 'ABSENT_EXCUSED') ? 'ABSENT_EXCUSED' : (isAbsent ? 'NO_SHOW' : 'PRESENT');
-  const deduct = rawOutcome === 'ABSENT_UNEXCUSED' ? Boolean(payload.deduct_class ?? true) : (isAbsent ? Boolean(payload.deduct_class ?? false) : true);
+  const deduct = isAbsent ? Boolean(payload.deduct_class ?? false) : true;
   if (!isAbsent && session) {
     const rawStart = session.scheduled_start || session.start_time;
     if (rawStart && new Date(String(rawStart)).getTime() > Date.now()) {

@@ -55,6 +55,7 @@ function calculateChronologicalBalances(studentPkgs, allSessions, studentId, ref
       continue;
     }
     if (notDeducted) continue;
+    if (!isDeducted && (aStat === 'NO_SHOW' || aStat === 'EXCUSED' || aStat.indexOf('ABSENT') === 0)) continue;
     if (stat === 'COMPLETED' || aStat === 'PRESENT' || aStat === 'ATTENDED' || isDeducted || s.class_credit_effect === 'CONSUME') {
       totalConsumed++;
     }

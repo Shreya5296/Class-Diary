@@ -23,6 +23,9 @@ export function isSessionDeductible(session: ClassSession): boolean {
   if (sStatus === 'SCHEDULED' || aStatus === 'NOT_MARKED') {
     return false;
   }
+  if (aStatus === 'NO_SHOW' || aStatus === 'EXCUSED' || aStatus.startsWith('ABSENT')) {
+    return false;
+  }
   if (sStatus === 'COMPLETED' || aStatus === 'PRESENT' || aStatus === 'ATTENDED') {
     return session.deduct_class !== false;
   }

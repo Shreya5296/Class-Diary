@@ -1062,10 +1062,14 @@ function Classes_complete(spreadsheet, data, actor) {
     var deduct = false;
     if (att === 'PRESENT' || att === 'ATTENDED') {
       deduct = true;
-    } else if (rawUpper === 'NO_SHOW' || att === 'NO_SHOW' || att === 'ABSENT') {
+    } else if (
+      rawUpper === 'NO_SHOW' ||
+      att === 'NO_SHOW' ||
+      att === 'ABSENT' ||
+      rawUpper === 'ABSENT_UNEXCUSED' ||
+      att === 'ABSENT_UNEXCUSED'
+    ) {
       deduct = data.deduct_class !== undefined ? Boolean(data.deduct_class) : false;
-    } else if (rawUpper === 'ABSENT_UNEXCUSED' || att === 'ABSENT_UNEXCUSED') {
-      deduct = data.deduct_class !== undefined ? Boolean(data.deduct_class) : true;
     } else if (att === 'EXCUSED' || att === 'ABSENT_EXCUSED' || att === 'NOT_MARKED') {
       deduct = false;
     } else if (data.deduct_class !== undefined) {

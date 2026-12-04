@@ -359,27 +359,27 @@ describe('Isolated Schema Redesign — Multi-Model Billing, Attendance & Safegua
       package_price: 6000
     }, actor).data;
 
-    // 2. Late Cancellation Rule Verification
-    // Session A: Student cancels under 4h without waiver -> ABSENT_UNEXCUSED -> CONSUME (1 credit deducted)
+    // 2. Absent (unexcused/excused) preserves credit under v80 rule
+    // Session A: ABSENT_UNEXCUSED -> NO_CONSUME (credit preserved)
     const clsLateNoWaiver = ClassService.Classes_schedule(spreadsheet, {
       student_id: studentId,
       package_id: pkg.package_id,
-      class_title: 'Math Session A (Late, No Waiver)',
+      class_title: 'Math Session A (Absent Unexcused)',
       scheduled_start: '2026-10-27T10:00:00.000Z',
       scheduled_end: '2026-10-27T11:00:00.000Z'
     }, actor).data;
 
     ClassService.Classes_complete(spreadsheet, {
       class_session_id: clsLateNoWaiver.class_session_id,
-      attendance_status: 'ABSENT_UNEXCUSED', // Tutor waited; student cancelled < 4h
+      attendance_status: 'ABSENT_UNEXCUSED',
       cancellation_reason: 'Cancelled 1 hour prior without emergency',
       session_notes: 'Cancelled 1 hour prior without emergency'
     }, actor);
 
     let bal = PackageService.Packages_enrichWithBalance(spreadsheet, PackageRepository.Packages_getById(spreadsheet, pkg.package_id));
-    expect(bal.remaining_classes).toBe(4); // 1 credit deducted for unexcused no-show under approved policy
+    expect(bal.remaining_classes).toBe(5); // Credit preserved for absent statuses under v80 rule
 
-    // Session B: Student cancels under 4h with tutor explicit waiver -> ABSENT_EXCUSED -> NO_CONSUME (credit preserved)
+    // Session B: Student cancels under 4h with tutor explicit waiver -> NO_CONSUME (credit preserved)
     const clsLateWaived = ClassService.Classes_schedule(spreadsheet, {
       student_id: studentId,
       package_id: pkg.package_id,
@@ -394,7 +394,7 @@ describe('Isolated Schema Redesign — Multi-Model Billing, Attendance & Safegua
     }, actor);
 
     bal = PackageService.Packages_enrichWithBalance(spreadsheet, PackageRepository.Packages_getById(spreadsheet, pkg.package_id));
-    expect(bal.remaining_classes).toBe(4); // Preserved!
+    expect(bal.remaining_classes).toBe(5); // Preserved!
 
     // 3. Overpayment as Unapplied Student Credit
     // Fee 1: ₹5,000
