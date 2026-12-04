@@ -17,6 +17,7 @@ export interface CalendarEventItem {
   startMinute: number;
   dateKey: string;
   isRecurring: boolean;
+  missingTime?: boolean;
   status: string;
   attendanceStatus?: string;
   category?: CalendarDisplayCategory;

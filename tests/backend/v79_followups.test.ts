@@ -17,6 +17,12 @@ import ClassRepository from '../../02-backend/apps-script/classes/ClassRepositor
 import SystemHandlers from '../../02-backend/apps-script/setup/SystemHandlers.gs';
 // @ts-ignore
 import SheetRowColorService from '../../02-backend/apps-script/sheets/SheetRowColorService.gs';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { buildDayColumns } from '../../src/domains/calendar/calendarGridBuilder';
+import { WeeklyTimeGrid, computeEffectiveStartHour } from '../../src/domains/calendar/WeeklyTimeGrid';
+import { DayCalendarView } from '../../src/domains/calendar/DayCalendarView';
+import { MonthCalendarView } from '../../src/domains/calendar/MonthCalendarView';
 
 describe('v79 Follow-ups', () => {
   let spreadsheet: any;
@@ -206,6 +212,99 @@ describe('v79 Follow-ups', () => {
       expect(rExcused.success).toBe(true);
       expect(rExcused.data.deduct_class).toBe(false);
       expect(rExcused.data.class_credit_effect).toBe('NO_CONSUME');
+    });
+  });
+
+  describe('Item 5: untimed class validation & Calendar "No time set" display', () => {
+    it('rejects creating classes without time in classes.create and classes.batchSchedule', () => {
+      const api = makeRouter();
+      const stu = StudentService.Students_create(spreadsheet, {
+        student_name: 'Sidhant',
+        parent_name: 'Parent',
+        parent_phone: '9876500115',
+      }, actor);
+      const sid = stu.data.student_id;
+
+      const noTimeCreate = api.call('classes.create', {
+        student_id: sid,
+        schedule_date: '2026-12-02',
+      });
+      expect(noTimeCreate.success).toBe(false);
+      expect(noTimeCreate.code).toBe('VALIDATION_ERROR');
+
+      const blankTimeCreate = api.call('classes.create', {
+        student_id: sid,
+        schedule_date: '2026-12-02',
+        schedule_time: '   ',
+      });
+      expect(blankTimeCreate.success).toBe(false);
+      expect(blankTimeCreate.code).toBe('VALIDATION_ERROR');
+
+      const noTimeBatch = api.call('classes.batchSchedule', {
+        student_id: sid,
+        sessions: [{ student_id: sid, schedule_date: '2026-12-02' }],
+      });
+      expect(noTimeBatch.success).toBe(false);
+      expect(noTimeBatch.code).toBe('VALIDATION_ERROR');
+    });
+
+    it('reads legacy empty-time row as missing_time and renders "No time set" instead of 12:00 AM across Calendar views', () => {
+      const api = makeRouter();
+      const stu = StudentService.Students_create(spreadsheet, {
+        student_name: 'Sidhant',
+        parent_name: 'Parent',
+        parent_phone: '9876500116',
+      }, actor);
+      const sid = stu.data.student_id;
+
+      // Seed a legacy row with empty schedule_time (Sidhant Wed Dec 2 incident)
+      const sheet = spreadsheet.getSheetByName(SheetRegistry.SHEET_NAMES.CLASS_SESSIONS);
+      sheet.appendRow([sid, 'Sidhant', '2026-12-02', '', 'NOT_MARKED', 'SCHEDULED', false, '', 'Legacy row without time']);
+
+      const listed = api.call('classes.list', { student_id: sid });
+      expect(listed.success).toBe(true);
+      expect(listed.data).toHaveLength(1);
+      expect(listed.data[0].missing_time).toBe(true);
+      expect(listed.data[0].schedule_time).toBe('');
+      expect(listed.data[0].scheduled_start).toBe('');
+
+      const weekDates = ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06'];
+      const cols = buildDayColumns({
+        datedSessions: listed.data,
+        recurringSchedules: [{ schedule_id: 'rs1', student_id: sid, day_of_week: 'WEDNESDAY', start_time: '17:00', end_time: '18:00', is_active: true }],
+        students: [{ student_id: sid, student_name: 'Sidhant', status: 'ACTIVE' }],
+        weekDates,
+        activeTz: 'Asia/Kolkata',
+      });
+
+      const wedEvt = cols[2].events[0];
+      expect(wedEvt.missingTime).toBe(true);
+      expect(wedEvt.startHour).toBe(-1);
+      expect(wedEvt.startTime12).toBe('No time set');
+      expect(computeEffectiveStartHour(cols)).toBe(9);
+
+      const weekMarkup = renderToStaticMarkup(React.createElement(WeeklyTimeGrid, { dayColumns: cols }));
+      expect(weekMarkup).toContain('No time set');
+      expect(weekMarkup).toContain('Sidhant');
+      expect(weekMarkup).not.toContain('12:00 AM');
+
+      const dayMarkup = renderToStaticMarkup(
+        React.createElement(DayCalendarView, { selectedDateStr: '2026-12-02', events: cols[2].events, isToday: false })
+      );
+      expect(dayMarkup).toContain('No time set');
+      expect(dayMarkup).not.toContain('12:00 AM');
+
+      const monthMarkup = renderToStaticMarkup(
+        React.createElement(MonthCalendarView, {
+          yearMonthStr: '2026-12',
+          sessions: listed.data,
+          students: [{ student_id: sid, student_name: 'Sidhant', status: 'ACTIVE' } as any],
+          onSelectDate: () => {},
+          activeTz: 'Asia/Kolkata',
+        })
+      );
+      expect(monthMarkup).toContain('No time set');
+      expect(monthMarkup).not.toContain('12:00 AM');
     });
   });
 });

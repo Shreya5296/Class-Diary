@@ -11,6 +11,11 @@ function validateClassScheduleInput(data) {
 
   var start = data ? (data.scheduled_start || data.start_time) : null;
   var end = data ? data.scheduled_end : null;
+  var hasScheduleTime = Boolean(data && data.schedule_time && String(data.schedule_time).trim());
+  var hasTimedStart = Boolean(start && /\d{1,2}:\d{2}/.test(String(start)));
+  if (!hasScheduleTime && !hasTimedStart) {
+    errors.schedule_time = 'Class time is required';
+  }
   if (!end && start && data.duration_minutes) {
     try {
       end = new Date(new Date(start).getTime() + (Number(data.duration_minutes) || 60) * 60000).toISOString();

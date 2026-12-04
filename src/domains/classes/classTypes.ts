@@ -16,6 +16,7 @@ export interface ClassSession {
   start_time: string;
   scheduled_start?: string;
   scheduled_end?: string;
+  missing_time?: boolean;
   duration_minutes: number;
   status: AttendanceStatus | string;
   session_status?: string;
@@ -46,6 +47,7 @@ export interface ClassSessionInput {
   start_time: string;
   scheduled_start?: string;
   scheduled_end?: string;
+  missing_time?: boolean;
   duration_minutes: number;
   deduct_class?: boolean;
   notes?: string;

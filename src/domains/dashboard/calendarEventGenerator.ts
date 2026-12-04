@@ -85,15 +85,17 @@ export function generateCalendarEvents(params: {
     const dayDated = datedSessions.filter((c) => isSessionOnDate(c, dateStr, activeTz)).map((c) => {
       const pkg = pkgMap.get(c.student_id);
       const matchSched = (recurringSchedules || []).find((s) => s.student_id === c.student_id && s.day_of_week?.toUpperCase() === dayOfWeek);
-      let sTime = getSessionStartTime(c, activeTz) || (matchSched?.start_time ? cleanTime(matchSched.start_time) : '');
+      let sTime = c.missing_time ? '' : getSessionStartTime(c, activeTz);
+      if (!c.missing_time && !sTime && matchSched?.start_time) sTime = cleanTime(matchSched.start_time);
+      const isUntimed = Boolean(c.missing_time || (!sTime && !c.scheduled_start));
       const dur = getSessionDuration(c, pkg) || (matchSched ? Math.max(15, parseTimeToMin(matchSched.end_time) - parseTimeToMin(matchSched.start_time)) : 60);
-      const startIso = sTime ? makeIsoInTz(dateStr, sTime, activeTz) : (c.scheduled_start || makeIsoInTz(dateStr, '18:00', activeTz));
-      const endMins = sTime ? parseTimeToMin(sTime) + dur : 0;
-      const endIso = sTime ? makeIsoInTz(dateStr, `${String(Math.floor(endMins / 60)).padStart(2, '0')}:${String(endMins % 60).padStart(2, '0')}`, activeTz) : c.scheduled_end;
+      const startIso = isUntimed ? '' : (sTime ? makeIsoInTz(dateStr, sTime, activeTz) : (c.scheduled_start || ''));
+      const endMins = !isUntimed && sTime ? parseTimeToMin(sTime) + dur : 0;
+      const endIso = !isUntimed && sTime ? makeIsoInTz(dateStr, `${String(Math.floor(endMins / 60)).padStart(2, '0')}:${String(endMins % 60).padStart(2, '0')}`, activeTz) : (isUntimed ? '' : c.scheduled_end);
       return {
-        ...c, schedule_date: dateStr, schedule_time: sTime || cleanTime(c.schedule_time),
-        start_time: sTime || cleanTime(c.start_time), duration_minutes: dur,
-        scheduled_start: startIso, scheduled_end: endIso,
+        ...c, schedule_date: dateStr, schedule_time: isUntimed ? '' : (sTime || cleanTime(c.schedule_time)),
+        start_time: isUntimed ? '' : (sTime || cleanTime(c.start_time)), missing_time: isUntimed || undefined,
+        duration_minutes: dur, scheduled_start: startIso, scheduled_end: endIso,
         meeting_url: c.meeting_url || stuMap.get(c.student_id)?.primary_meeting_link || '',
       };
     });

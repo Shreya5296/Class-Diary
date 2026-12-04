@@ -158,10 +158,35 @@ function _resolveLocalDateAndTimeFromInput(item) {
   return { date: d, time: t || '00:00' };
 }
 
+function _hasExplicitTimeInput(item) {
+  if (!item) return false;
+  var t = (item.schedule_time !== undefined && item.schedule_time !== null && String(item.schedule_time).trim() !== '')
+    ? item.schedule_time
+    : ((item.start_time !== undefined && item.start_time !== null && String(item.start_time).trim() !== '') ? item.start_time : '');
+  if (t) {
+    if (t instanceof Date) return !isNaN(t.getTime());
+    var s = String(t).trim().replace(/^'/, '');
+    if (/^\d{1,2}:\d{2}(\s*(am|pm))?$/i.test(s)) return true;
+    if (s.indexOf('T') !== -1 && /\d{2}:\d{2}/.test(s)) return true;
+  }
+  if (item.scheduled_start && String(item.scheduled_start).indexOf('T') !== -1 && /\d{2}:\d{2}/.test(String(item.scheduled_start))) {
+    return true;
+  }
+  return false;
+}
+
 function Classes_schedule(spreadsheet, data, actor) {
+  if (!_hasExplicitTimeInput(data)) {
+    return {
+      success: false,
+      code: 'VALIDATION_ERROR',
+      message: 'Class time (schedule_time or timed scheduled_start) is required',
+      details: { schedule_time: 'Class time is required' }
+    };
+  }
   var dateStr = data.schedule_date || data.class_date || '';
-  var rawTimeIn = data.schedule_time || data.start_time || '10:00';
-  var cleanT = _cleanTimeHelper(rawTimeIn, null);
+  var rawTimeIn = data.schedule_time || data.start_time || '';
+  var cleanT = _cleanTimeHelper(rawTimeIn, data.scheduled_start);
   var timeStr = (cleanT && cleanT.length === 5) ? (cleanT + ':00') : (rawTimeIn.length === 5 ? rawTimeIn + ':00' : rawTimeIn);
   var dur = Number(data.duration_minutes) || 60;
   var start = data.scheduled_start || (dateStr ? (dateStr + 'T' + timeStr + '+05:30') : data.start_time);
@@ -440,6 +465,14 @@ function Classes_batchSchedule(spreadsheet, data, actor) {
     var recordsToInsert = [];
     for (var j = 0; j < sessions.length; j++) {
       var item = sessions[j];
+      if (!_hasExplicitTimeInput(item)) {
+        return {
+          success: false,
+          code: 'VALIDATION_ERROR',
+          message: 'Class time is required for each scheduled session',
+          details: { schedule_time: 'Class time is required' }
+        };
+      }
       var itemDT = _resolveLocalDateAndTimeFromInput(item);
       var dateStr = itemDT.date;
       var timeStr = itemDT.time;

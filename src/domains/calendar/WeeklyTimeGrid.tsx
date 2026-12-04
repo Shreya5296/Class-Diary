@@ -2,6 +2,7 @@ import React from 'react';
 import styles from './weeklyTimeGrid.module.css';
 import { DayColumnData, CalendarEventItem } from './calendarTypes';
 import { formatTimeTo12Hour } from '../../lib/time12Format';
+import { UntimedClassesStrip } from './UntimedClassesStrip';
 
 export interface WeeklyTimeGridProps {
   dayColumns: DayColumnData[];
@@ -13,13 +14,13 @@ export const END_HOUR = 22;
 export const HOUR_ROW_HEIGHT = 56;
 
 export function computeEffectiveStartHour(
-  columns: Array<{ events: Array<{ startHour?: number }> }>,
+  columns: Array<{ events: Array<{ startHour?: number; missingTime?: boolean }> }>,
   defaultStart = DEFAULT_START_HOUR
 ): number {
   let earliest: number | null = null;
   for (const col of columns) {
     for (const evt of col.events) {
-      if (typeof evt.startHour === 'number' && evt.startHour < defaultStart) {
+      if (!evt.missingTime && typeof evt.startHour === 'number' && evt.startHour >= 0 && evt.startHour < defaultStart) {
         if (earliest === null || evt.startHour < earliest) earliest = evt.startHour;
       }
     }
@@ -54,9 +55,11 @@ const WeeklyTimeGridComponent: React.FC<WeeklyTimeGridProps> = ({ dayColumns, st
   const effectiveStartHour = propStartHour !== undefined ? propStartHour : computedStart;
   const hours = getCalendarHours(effectiveStartHour);
   const baseMin = effectiveStartHour * 60;
+  const untimedEvents = dayColumns.flatMap((c) => c.events.filter((e) => e.missingTime || e.startHour < 0));
 
   return (
     <div className={styles.calendarOuter}>
+      <UntimedClassesStrip events={untimedEvents} showDay />
       <div className={styles.scrollContainer}>
         <div className={styles.gridTable}>
           <div className={styles.timeAxis}>
@@ -77,7 +80,7 @@ const WeeklyTimeGridComponent: React.FC<WeeklyTimeGridProps> = ({ dayColumns, st
                 </div>
 
                 <div className={`${styles.dayBody} ${col.isToday ? styles.dayBodyToday : ''}`}>
-                  {col.events.map((evt) => {
+                  {col.events.filter((e) => !e.missingTime && e.startHour >= 0).map((evt) => {
                     const cardClass = getEventCardClass(evt);
                     const evtMin = evt.startHour * 60 + evt.startMinute;
                     const diffMin = Math.max(0, evtMin - baseMin);

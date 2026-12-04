@@ -39,7 +39,7 @@ export function getSessionStartTime(
   session?: Partial<ClassSession> | null,
   activeTz = 'Asia/Kolkata'
 ): string {
-  if (!session) return '';
+  if (!session || session.missing_time) return '';
   if (session.schedule_time) {
     const cleaned = cleanTime(session.schedule_time);
     if (cleaned) return cleaned;

@@ -2,6 +2,7 @@ import React from 'react';
 import { CalendarEventItem } from './calendarTypes';
 import { EmptyState } from '../../components/feedback/EmptyState';
 import { formatDateDdMmYyyy } from '../../lib/dateFormat';
+import { UntimedClassesStrip } from './UntimedClassesStrip';
 
 export interface DayCalendarViewProps {
   selectedDateStr: string;
@@ -52,6 +53,9 @@ const DayCalendarViewComponent: React.FC<DayCalendarViewProps> = ({
     );
   }
 
+  const untimedEvents = events.filter((e) => e.missingTime || e.startHour < 0);
+  const timedEvents = events.filter((e) => !e.missingTime && e.startHour >= 0);
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)', maxWidth: '880px', margin: '0 auto' }}>
       {isToday && (
@@ -59,9 +63,9 @@ const DayCalendarViewComponent: React.FC<DayCalendarViewProps> = ({
           <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: 'var(--color-primary)' }} /> Today
         </div>
       )}
-
+      <UntimedClassesStrip events={untimedEvents} />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-        {events.map((evt) => {
+        {timedEvents.map((evt) => {
           const s = getDayEventStyles(evt);
           const borderStyle = evt.isRecurring ? 'dashed' : 'solid';
 

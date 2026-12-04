@@ -38,18 +38,19 @@ export function buildDayColumns(params: {
     const dayRawEvents = allEvents.filter((c) => isSessionOnDate(c, dayKey));
 
     const events: CalendarEventItem[] = dayRawEvents.map((c, idx) => {
-      let sTime = getSessionStartTime(c);
+      let sTime = c.missing_time ? '' : getSessionStartTime(c);
       const sched = recurringSchedules.find((s) => s.student_id === c.student_id && s.day_of_week?.toUpperCase() === dayOfWeek);
-      if (!sTime && sched?.start_time) sTime = cleanTime(sched.start_time);
+      if (!c.missing_time && !sTime && sched?.start_time) sTime = cleanTime(sched.start_time);
 
       const pkg = pkgMap.get(c.student_id);
       const dur = getSessionDuration(c, pkg) || (sched ? Math.max(15, parseTimeToMin(sched.end_time) - parseTimeToMin(sched.start_time)) : 60);
-      let rawStart = c.scheduled_start || '';
-      let rawEnd = c.scheduled_end || '';
-      let startHour = 17;
+      let rawStart = c.missing_time ? '' : (c.scheduled_start || '');
+      let rawEnd = c.missing_time ? '' : (c.scheduled_end || '');
+      const missingTime = Boolean(c.missing_time || (!sTime && !rawStart));
+      let startHour = missingTime ? -1 : 17;
       let startMinute = 0;
 
-      if (sTime) {
+      if (!missingTime && sTime) {
         rawStart = makeIsoInTz(dayKey, sTime, activeTz);
         const [sh, sm] = sTime.split(':').map(Number);
         startHour = sh || 0;
@@ -60,8 +61,8 @@ export function buildDayColumns(params: {
         rawEnd = makeIsoInTz(dayKey, `${eHH}:${eMM}`, activeTz);
       }
 
-      const start12 = formatIsoTo12Hour(rawStart, activeTz);
-      const end12 = rawEnd ? formatIsoTo12Hour(rawEnd, activeTz) : '';
+      const start12 = missingTime ? 'No time set' : formatIsoTo12Hour(rawStart, activeTz);
+      const end12 = !missingTime && rawEnd ? formatIsoTo12Hour(rawEnd, activeTz) : '';
       const isRecurring = Boolean((c as unknown as { is_recurring?: boolean }).is_recurring);
       const stu = students.find((s) => s.student_id === c.student_id);
       const sessStatus = (c as unknown as { session_status?: string }).session_status;
@@ -93,6 +94,7 @@ export function buildDayColumns(params: {
         startMinute,
         dateKey: dayKey,
         isRecurring,
+        missingTime,
         status: sessStatus || c.status || (isRecurring ? 'RECURRING' : 'SCHEDULED'),
         attendanceStatus: (c as unknown as { attendance_status?: string }).attendance_status,
         category,
