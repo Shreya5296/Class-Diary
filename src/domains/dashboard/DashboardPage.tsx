@@ -98,6 +98,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
             activeTz={activeTz}
             selectedDateKey={selectedDateKey}
             onSelectDateKey={setSelectedDateKey}
+            token={token}
+            onRefresh={refreshData}
           />
         </div>
 

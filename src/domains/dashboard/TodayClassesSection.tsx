@@ -7,8 +7,8 @@ import { MeetingLink } from '../meeting-links/meetingLinkTypes';
 import { toInputDateFormat } from '../../lib/dateFormat';
 import { getSessionStartTime, getSessionDuration, formatSessionTimeRange, isSessionOnDate } from '../classes/sessionTimeNormalizer';
 import { formatSelectedDateDisplay, formatEmptyStateDate } from './scheduleDateNavigation';
-import { Button } from '../../components/buttons/Button';
 import { CalendarIcon } from '../../components/icons/NavIcons';
+import { TodayClassActions } from './TodayClassActions';
 
 export interface TodayClassesSectionProps {
   classes: ClassSession[];
@@ -18,11 +18,13 @@ export interface TodayClassesSectionProps {
   activeTz?: string;
   selectedDateKey?: string;
   onSelectDateKey?: (dateKey: string) => void;
+  token?: string | null;
+  onRefresh?: () => Promise<void>;
 }
 
 export const TodayClassesSection: React.FC<TodayClassesSectionProps> = ({
   classes, students = [], packages = [], meetingLinks = [], activeTz = 'Asia/Kolkata',
-  selectedDateKey: propDateKey, onSelectDateKey,
+  selectedDateKey: propDateKey, onSelectDateKey, token, onRefresh,
 }) => {
   const todayKey = toInputDateFormat(new Date(), activeTz);
   const [localDateKey, setLocalDateKey] = useState<string>(todayKey);
@@ -81,13 +83,7 @@ export const TodayClassesSection: React.FC<TodayClassesSectionProps> = ({
               <span className={styles.imminentTitle}>{imminent.student_name || imminent.student_id} — {getSubject(imminent)}</span>
               <span className={styles.imminentMeta}>{formatSessionTimeRange(imminent, imminentPkg, activeTz)} ({getSessionDuration(imminent, imminentPkg)} min)</span>
             </div>
-            {isEligible(imminent) ? (
-              <a href={getMeetingUrl(imminent.student_id, imminent.meeting_url)} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none' }}>
-                <Button variant="primary" size="md">Join Class ↗</Button>
-              </a>
-            ) : (
-              <Button variant="secondary" size="md" disabled style={{ opacity: 0.6, cursor: 'not-allowed' }}>Join Class</Button>
-            )}
+            <TodayClassActions session={imminent} joinUrl={getMeetingUrl(imminent.student_id, imminent.meeting_url)} canJoin={isEligible(imminent)} isImminent activeTz={activeTz} token={token} onRefresh={onRefresh} />
           </div>
 
           {others.length > 0 && (
@@ -102,15 +98,7 @@ export const TodayClassesSection: React.FC<TodayClassesSectionProps> = ({
                       <span className={styles.otherClassName}>{c.student_name || c.student_id} — {getSubject(c)}</span>
                       <span className={styles.otherClassMeta}>{formatSessionTimeRange(c, pkg, activeTz)} • {c.session_status || c.status || 'SCHEDULED'}</span>
                     </div>
-                    {canJoin ? (
-                      <a href={joinUrl} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none' }}>
-                        <Button variant="secondary" size="sm">Join Class ↗</Button>
-                      </a>
-                    ) : (
-                      <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-subtle)', fontStyle: 'italic' }}>
-                        {joinUrl ? 'Scheduled' : 'No meeting link'}
-                      </span>
-                    )}
+                    <TodayClassActions session={c} joinUrl={joinUrl} canJoin={canJoin} activeTz={activeTz} token={token} onRefresh={onRefresh} />
                   </div>
                 );
               })}
