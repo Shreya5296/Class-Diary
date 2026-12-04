@@ -31,6 +31,111 @@ function _clsSafeClear(sheet) {
   }
 }
 
+function _toIstOffsetIso(ms) {
+  if (isNaN(ms)) return '';
+  return new Date(ms + 5.5 * 3600000).toISOString().slice(0, 19) + '+05:30';
+}
+
+function _lookupStudentPkgDuration(spreadsheet, studentId) {
+  if (!spreadsheet || !studentId) return 60;
+  var pkgRepo = typeof Packages_getAll === 'function' ? { Packages_getAll: Packages_getAll } : (typeof require !== 'undefined' ? require('../packages/PackageRepository.gs') : null);
+  if (pkgRepo && pkgRepo.Packages_getAll) {
+    try {
+      var allPkgs = pkgRepo.Packages_getAll(spreadsheet) || [];
+      for (var p = 0; p < allPkgs.length; p++) {
+        if (allPkgs[p].student_id === studentId && allPkgs[p].class_duration) {
+          return Number(allPkgs[p].class_duration) || 60;
+        }
+      }
+    } catch (e) {}
+  }
+  return 60;
+}
+
+function _enrichClassRecord(r, pkgDuration) {
+  var copy = Object.assign({}, r);
+  var dateStr = '';
+  if (r.schedule_date instanceof Date) {
+    var dy = r.schedule_date.getFullYear();
+    var dm = r.schedule_date.getMonth() + 1;
+    var dd = r.schedule_date.getDate();
+    dateStr = dy + '-' + (dm < 10 ? '0' + dm : String(dm)) + '-' + (dd < 10 ? '0' + dd : String(dd));
+  } else if (r.class_date instanceof Date) {
+    var dy2 = r.class_date.getFullYear();
+    var dm2 = r.class_date.getMonth() + 1;
+    var dd2 = r.class_date.getDate();
+    dateStr = dy2 + '-' + (dm2 < 10 ? '0' + dm2 : String(dm2)) + '-' + (dd2 < 10 ? '0' + dd2 : String(dd2));
+  } else if (r.schedule_date || r.class_date) {
+    dateStr = String(r.schedule_date || r.class_date).trim().replace(/^'/, '').slice(0, 10);
+  } else if (r.scheduled_start) {
+    dateStr = String(r.scheduled_start).slice(0, 10);
+  }
+
+  var timeStr = '';
+  var hasExplicitTime = false;
+  if (r.schedule_time instanceof Date) {
+    var th = r.schedule_time.getHours();
+    var tm = r.schedule_time.getMinutes();
+    timeStr = (th < 10 ? '0' + th : String(th)) + ':' + (tm < 10 ? '0' + tm : String(tm));
+    hasExplicitTime = true;
+  } else if (r.start_time instanceof Date) {
+    var th2 = r.start_time.getHours();
+    var tm2 = r.start_time.getMinutes();
+    timeStr = (th2 < 10 ? '0' + th2 : String(th2)) + ':' + (tm2 < 10 ? '0' + tm2 : String(tm2));
+    hasExplicitTime = true;
+  } else if (r.schedule_time || r.start_time) {
+    var rawT = String(r.schedule_time || r.start_time).trim().replace(/^'/, '');
+    if (/^\d{1,2}:\d{2}/.test(rawT)) {
+      var m = rawT.match(/^(\d{1,2}):(\d{2})/);
+      if (m) {
+        timeStr = (m[1].length < 2 ? '0' + m[1] : m[1]) + ':' + m[2];
+        hasExplicitTime = true;
+      }
+    } else if (rawT.indexOf('T') !== -1) {
+      timeStr = rawT.slice(11, 16);
+      hasExplicitTime = /^\d{2}:\d{2}$/.test(timeStr);
+    }
+  } else if (r.scheduled_start && String(r.scheduled_start).indexOf('T') !== -1) {
+    timeStr = String(r.scheduled_start).slice(11, 16);
+    hasExplicitTime = /^\d{2}:\d{2}$/.test(timeStr);
+  }
+
+  var compId = (r.student_id || '') + '__' + dateStr + '__' + timeStr;
+
+  copy.session_id = r.class_session_id || compId;
+  copy.class_session_id = copy.session_id;
+  copy.schedule_date = dateStr;
+  copy.schedule_time = timeStr;
+  copy.start_time = timeStr;
+  copy.class_date = dateStr;
+  copy.topic = (r.student_name || 'Class') + ' - Session';
+  copy.class_title = copy.topic;
+  copy.status = r.session_status || 'SCHEDULED';
+  copy.duration_minutes = pkgDuration || Number(r.duration_minutes) || 60;
+
+  if (!hasExplicitTime || !timeStr) {
+    copy.missing_time = true;
+    copy.scheduled_start = '';
+    copy.scheduled_end = '';
+  } else {
+    var startD;
+    if (dateStr) {
+      startD = new Date(dateStr + 'T' + timeStr + ':00+05:30');
+    }
+    if (!startD || isNaN(startD.getTime())) {
+      startD = r.scheduled_start ? new Date(r.scheduled_start) : new Date(NaN);
+    }
+    copy.scheduled_start = !isNaN(startD.getTime()) ? _toIstOffsetIso(startD.getTime()) : (dateStr ? (dateStr + 'T' + timeStr + ':00+05:30') : '');
+    var durMins = copy.duration_minutes;
+    copy.scheduled_end = !isNaN(startD.getTime()) ? _toIstOffsetIso(startD.getTime() + durMins * 60000) : '';
+  }
+
+  var metaMap = (typeof globalThis !== 'undefined' && globalThis.__sessionMetaMap) ? globalThis.__sessionMetaMap : {};
+  var explicitPkgId = (metaMap[copy.session_id] ? metaMap[copy.session_id].package_id : '') || (metaMap[compId] ? metaMap[compId].package_id : '');
+  copy.package_id = r.package_id || explicitPkgId || ('pkg_' + (r.student_id || 'unknown'));
+  return copy;
+}
+
 function Classes_getAll(spreadsheet) {
   var sheet = spreadsheet.getSheetByName(_clsRegistry.SHEET_NAMES.CLASS_SESSIONS);
   if (!sheet) return [];
@@ -52,73 +157,7 @@ function Classes_getAll(spreadsheet) {
   }
 
   return records.map(function(r) {
-    var copy = Object.assign({}, r);
-    var dateStr = '';
-    if (r.schedule_date instanceof Date) {
-      var dy = r.schedule_date.getFullYear();
-      var dm = r.schedule_date.getMonth() + 1;
-      var dd = r.schedule_date.getDate();
-      dateStr = dy + '-' + (dm < 10 ? '0' + dm : String(dm)) + '-' + (dd < 10 ? '0' + dd : String(dd));
-    } else if (r.class_date instanceof Date) {
-      var dy2 = r.class_date.getFullYear();
-      var dm2 = r.class_date.getMonth() + 1;
-      var dd2 = r.class_date.getDate();
-      dateStr = dy2 + '-' + (dm2 < 10 ? '0' + dm2 : String(dm2)) + '-' + (dd2 < 10 ? '0' + dd2 : String(dd2));
-    } else if (r.schedule_date || r.class_date) {
-      dateStr = String(r.schedule_date || r.class_date).trim().replace(/^'/, '').slice(0, 10);
-    } else if (r.scheduled_start) {
-      dateStr = String(r.scheduled_start).slice(0, 10);
-    }
-
-    var timeStr = '00:00';
-    var hasExplicitTime = false;
-    if (r.schedule_time instanceof Date) {
-      var th = r.schedule_time.getHours();
-      var tm = r.schedule_time.getMinutes();
-      timeStr = (th < 10 ? '0' + th : String(th)) + ':' + (tm < 10 ? '0' + tm : String(tm));
-      hasExplicitTime = true;
-    } else if (r.start_time instanceof Date) {
-      var th2 = r.start_time.getHours();
-      var tm2 = r.start_time.getMinutes();
-      timeStr = (th2 < 10 ? '0' + th2 : String(th2)) + ':' + (tm2 < 10 ? '0' + tm2 : String(tm2));
-      hasExplicitTime = true;
-    } else if (r.schedule_time || r.start_time) {
-      timeStr = String(r.schedule_time || r.start_time).trim().replace(/^'/, '').slice(0, 5);
-      hasExplicitTime = true;
-    } else if (r.scheduled_start) {
-      timeStr = String(r.scheduled_start).slice(11, 16);
-    }
-
-    var compId = (r.student_id || '') + '__' + dateStr + '__' + timeStr;
-
-    copy.session_id = r.class_session_id || compId;
-    copy.class_session_id = copy.session_id;
-    copy.schedule_date = dateStr;
-    copy.schedule_time = timeStr;
-    copy.start_time = timeStr;
-    copy.class_date = dateStr;
-    copy.topic = (r.student_name || 'Class') + ' - Session';
-    copy.class_title = copy.topic;
-    copy.status = r.session_status || 'SCHEDULED';
-    copy.duration_minutes = pkgMap[r.student_id] || Number(r.duration_minutes) || 60;
-
-    // Build scheduled_start using +05:30 so toISOString() gives correct UTC.
-    // If schedule_date/schedule_time are present (authoritative), use them.
-    // Fall back to the stored scheduled_start for rows where date/time columns are empty.
-    var startD;
-    if (dateStr && (hasExplicitTime || (timeStr && timeStr !== '00:00'))) {
-      startD = new Date(dateStr + 'T' + timeStr + ':00+05:30');
-    }
-    if (!startD || isNaN(startD.getTime())) {
-      startD = r.scheduled_start ? new Date(r.scheduled_start) : new Date(NaN);
-    }
-    copy.scheduled_start = !isNaN(startD.getTime()) ? startD.toISOString() : (dateStr + 'T' + timeStr + ':00+05:30');
-    var durMins = copy.duration_minutes;
-    copy.scheduled_end = !isNaN(startD.getTime()) ? new Date(startD.getTime() + durMins * 60000).toISOString() : '';
-    var metaMap = (typeof globalThis !== 'undefined' && globalThis.__sessionMetaMap) ? globalThis.__sessionMetaMap : {};
-    var explicitPkgId = (metaMap[copy.session_id] ? metaMap[copy.session_id].package_id : '') || (metaMap[compId] ? metaMap[compId].package_id : '');
-    copy.package_id = r.package_id || explicitPkgId || ('pkg_' + (r.student_id || 'unknown'));
-    return copy;
+    return _enrichClassRecord(r, pkgMap[r.student_id]);
   });
 }
 
@@ -274,7 +313,7 @@ function Classes_repoUpdate(spreadsheet, id, updates) {
       sheet.getRange(rowNum, 1, 1, updatedRow.length).setValues([updatedRow]);
       _clsSafeClear(sheet);
       rec._rowIndex = rowNum;
-      return rec;
+      return _enrichClassRecord(rec, Number(updates.duration_minutes) || _lookupStudentPkgDuration(spreadsheet, rec.student_id));
     }
   }
 
@@ -337,7 +376,7 @@ function Classes_repoUpdate(spreadsheet, id, updates) {
           sheet.getRange(r + 1, 1, 1, outRow.length).setValues([outRow]);
           _clsSafeClear(sheet);
           currentRec._rowIndex = r + 1;
-          return currentRec;
+          return _enrichClassRecord(currentRec, Number(updates.duration_minutes) || _lookupStudentPkgDuration(spreadsheet, currentRec.student_id));
         }
       }
     }

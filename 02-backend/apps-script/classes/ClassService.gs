@@ -1457,6 +1457,15 @@ function _validateAndSanitizeSessionUpdates(existing, item) {
     }
   }
 
+  if (item.scheduled_start && updates.schedule_date === undefined && updates.schedule_time === undefined) {
+    var derivedDT = _resolveLocalDateAndTimeFromInput({ scheduled_start: item.scheduled_start });
+    if (derivedDT.date) updates.schedule_date = derivedDT.date;
+    if (derivedDT.time) updates.schedule_time = derivedDT.time;
+  }
+  if (updates.schedule_time !== undefined) {
+    updates.schedule_time = _cleanTimeHelper(updates.schedule_time, item.scheduled_start);
+  }
+
   return { updates: updates };
 }
 

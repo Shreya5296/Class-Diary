@@ -29,13 +29,11 @@ function registerClassOperations(router) {
     var filtered = all.filter(function(c) {
       if (studentId && c.student_id !== studentId) return false;
       if (scope === 'upcoming') {
-        var start = c.scheduled_start || (c.schedule_date + 'T' + (c.schedule_time || '00:00:00'));
-        var nowStr = new Date().toISOString();
-        if (start < nowStr && c.session_status !== 'SCHEDULED') return false;
+        var startMs = new Date(c.scheduled_start || (c.schedule_date + 'T' + (c.schedule_time || '00:00') + ':00+05:30')).getTime();
+        if (!isNaN(startMs) && startMs < Date.now() && c.session_status !== 'SCHEDULED') return false;
       } else if (scope === 'past') {
-        var start = c.scheduled_start || (c.schedule_date + 'T' + (c.schedule_time || '00:00:00'));
-        var nowStr = new Date().toISOString();
-        if (start >= nowStr || c.session_status === 'SCHEDULED') return false;
+        var startMsP = new Date(c.scheduled_start || (c.schedule_date + 'T' + (c.schedule_time || '00:00') + ':00+05:30')).getTime();
+        if ((isNaN(startMsP) || startMsP >= Date.now()) || c.session_status === 'SCHEDULED') return false;
       }
       return true;
     }).map(function(c) {
