@@ -19,6 +19,10 @@ import StudentService from '../../02-backend/apps-script/students/StudentService
 import PaymentService from '../../02-backend/apps-script/payments/PaymentService.gs';
 // @ts-ignore
 import { SheetCache_clear } from '../../02-backend/apps-script/sheets/SheetCache.gs';
+// @ts-ignore
+import SystemHandlers from '../../02-backend/apps-script/setup/SystemHandlers.gs';
+// @ts-ignore
+import SheetDataAuditService from '../../02-backend/apps-script/sheets/SheetDataAuditService.gs';
 
 describe('v77 Follow-ups', () => {
   let spreadsheet: any;
@@ -34,6 +38,7 @@ describe('v77 Follow-ups', () => {
       },
     };
     ClassHandlers.registerClassOperations(router);
+    SystemHandlers.registerSystemOperations(router);
     return {
       call: (op: string, payload: any) =>
         ops[op]({
@@ -387,6 +392,78 @@ describe('v77 Follow-ups', () => {
       paySheet.getRange(2, 1, 1, paySheet.getLastColumn()).setBackground('#fee2e2'); // dirty prior color
       SheetRowColorService.recolorPaymentsForStudent(spreadsheet, 'S_NONE');
       expect(paySheet.getRange(2, 1, 1, paySheet.getLastColumn()).getBackgrounds()[0][0]).toBe('#ffffff');
+    });
+  });
+
+  describe('Item 5: system.repairLegacyValues formats @ before writing and returns data.repairedCount', () => {
+    it('sets plain text @ before writing so Sheets does not re-coerce HH:MM to 1899 Date, preserves classes.list times, and returns data.repairedCount', () => {
+      const api = makeRouter();
+      const csSheet = spreadsheet.getSheetByName('ClassSessions');
+      const legacyDate1 = new Date(1899, 11, 30, 14, 30);
+      const legacyDate2 = new Date(1899, 11, 30, 19, 15);
+      csSheet.appendRow(['STU_REP_1', 'Stu Rep 1', '2026-12-01T00:00:00.000Z', legacyDate1, 'NOT_MARKED', 'SCHEDULED', false, '', '']);
+      csSheet.appendRow(['STU_REP_2', 'Stu Rep 2', '2026-12-02', legacyDate2, 'NOT_MARKED', 'SCHEDULED', false, '', '']);
+      csSheet.appendRow(['STU_REP_3', 'Stu Rep 3', '2026-12-03', '10:00', 'NOT_MARKED', 'SCHEDULED', false, '', '']);
+      SheetCache_clear(csSheet);
+
+      // Capture pre-repair classes.list times
+      const preRepairList = api.call('classes.list', {}).data;
+      const preTimes = preRepairList.map((c: any) => ({ sid: c.student_id, date: c.schedule_date, time: c.schedule_time }));
+
+      // Simulate Sheets auto-coercing HH:MM -> 1899 Date unless column numberFormat is '@'
+      const colFormats: Record<string, string> = {};
+      const origGetRange = csSheet.getRange.bind(csSheet);
+      csSheet.getRange = (row: number, col: number, numRows = 1, numCols = 1) => {
+        const rng = origGetRange(row, col, numRows, numCols);
+        const origSetValues = rng.setValues.bind(rng);
+        const origSetValue = rng.setValue.bind(rng);
+        rng.setNumberFormat = (fmt: string) => {
+          for (let r = 0; r < numRows; r++) {
+            for (let c = 0; c < numCols; c++) {
+              colFormats[`${row + r}:${col + c}`] = fmt;
+            }
+          }
+        };
+        rng.setValues = (vals: any[][]) => {
+          const coerced = vals.map((rVals, rOff) =>
+            rVals.map((v, cOff) => {
+              const fmt = colFormats[`${row + rOff}:${col + cOff}`];
+              if (fmt !== '@' && typeof v === 'string' && /^\d{2}:\d{2}$/.test(v)) {
+                const [hh, mm] = v.split(':').map(Number);
+                return new Date(1899, 11, 30, hh, mm);
+              }
+              return v;
+            })
+          );
+          origSetValues(coerced);
+        };
+        rng.setValue = (v: any) => {
+          const fmt = colFormats[`${row}:${col}`];
+          if (fmt !== '@' && typeof v === 'string' && /^\d{2}:\d{2}$/.test(v)) {
+            const [hh, mm] = v.split(':').map(Number);
+            origSetValue(new Date(1899, 11, 30, hh, mm));
+            return;
+          }
+          origSetValue(v);
+        };
+        return rng;
+      };
+
+      const repairRes = api.call('system.repairLegacyValues', {});
+      expect(repairRes.success).toBe(true);
+      expect(repairRes.data.repairedCount).toBe(2);
+
+      // Re-audit must show 0 legacy cells
+      const auditAfter = api.call('system.auditData', {});
+      expect(auditAfter.success).toBe(true);
+      expect(auditAfter.data.legacy1899TimeCount).toBe(0);
+      expect(auditAfter.data.timestampDateCount).toBe(0);
+      expect(auditAfter.data.totalIssuesFound).toBe(0);
+
+      // classes.list times must read identically to pre-repair
+      const postRepairList = api.call('classes.list', {}).data;
+      const postTimes = postRepairList.map((c: any) => ({ sid: c.student_id, date: c.schedule_date, time: c.schedule_time }));
+      expect(postTimes).toEqual(preTimes);
     });
   });
 });

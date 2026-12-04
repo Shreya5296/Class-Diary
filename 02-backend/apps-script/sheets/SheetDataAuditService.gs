@@ -11,6 +11,7 @@
  */
 
 var CANONICAL_TAB_NAMES = ['Students', 'Packages', 'Payments', 'ClassSessions'];
+var _auditClearCache = typeof SheetCache_clear === 'function' ? SheetCache_clear : (typeof require !== 'undefined' ? (function() { try { return require('./SheetCache.gs').SheetCache_clear; } catch(e) { return null; } })() : null);
 
 function auditSpreadsheetData(spreadsheet) {
   if (!spreadsheet) return { success: false, message: 'Spreadsheet is required' };
@@ -114,7 +115,7 @@ function repairClassSessionsLegacyValues(spreadsheet) {
 
   var csSheet = spreadsheet.getSheetByName('ClassSessions');
   if (!csSheet || csSheet.getLastRow() <= 1) {
-    return { success: true, message: 'No ClassSessions data to repair', repairedCount: 0 };
+    return { success: true, message: 'No ClassSessions data to repair', repairedCount: 0, data: { repairedCount: 0 } };
   }
 
   var lastRow = csSheet.getLastRow();
@@ -126,12 +127,17 @@ function repairClassSessionsLegacyValues(spreadsheet) {
   var dateColIdx = headers.indexOf('schedule_date');
   var timeColIdx = headers.indexOf('schedule_time');
   if (dateColIdx === -1 && timeColIdx === -1) {
-    return { success: true, message: 'Columns not found', repairedCount: 0 };
+    return { success: true, message: 'Columns not found', repairedCount: 0, data: { repairedCount: 0 } };
   }
 
-  var dataRange = csSheet.getRange(2, 1, lastRow - 1, lastCol);
+  var numDataRows = lastRow - 1;
+  var dataRange = csSheet.getRange(2, 1, numDataRows, lastCol);
   var values = dataRange.getValues();
   var repairedCount = 0;
+  var timeRepairedCount = 0;
+  var dateRepairedCount = 0;
+  var timeColValues = [];
+  var dateRepairCells = [];
 
   for (var r = 0; r < values.length; r++) {
     var modified = false;
@@ -141,38 +147,70 @@ function repairClassSessionsLegacyValues(spreadsheet) {
       if (tVal instanceof Date && tVal.getFullYear() === 1899) {
         var th = tVal.getHours();
         var tm = tVal.getMinutes();
-        values[r][timeColIdx] = (th < 10 ? '0' + th : String(th)) + ':' + (tm < 10 ? '0' + tm : String(tm));
+        tVal = (th < 10 ? '0' + th : String(th)) + ':' + (tm < 10 ? '0' + tm : String(tm));
+        values[r][timeColIdx] = tVal;
         modified = true;
+        timeRepairedCount++;
       } else if (typeof tVal === 'string' && /^1899-/.test(tVal.trim())) {
         var d = new Date(tVal.trim());
         if (!isNaN(d.getTime())) {
           var th2 = d.getHours();
           var tm2 = d.getMinutes();
-          values[r][timeColIdx] = (th2 < 10 ? '0' + th2 : String(th2)) + ':' + (tm2 < 10 ? '0' + tm2 : String(tm2));
+          tVal = (th2 < 10 ? '0' + th2 : String(th2)) + ':' + (tm2 < 10 ? '0' + tm2 : String(tm2));
+          values[r][timeColIdx] = tVal;
           modified = true;
+          timeRepairedCount++;
         }
       }
+      timeColValues.push([tVal]);
     }
 
     if (dateColIdx !== -1) {
       var dVal = values[r][dateColIdx];
       if (typeof dVal === 'string' && /T\d{2}:\d{2}/.test(dVal)) {
-        values[r][dateColIdx] = dVal.slice(0, 10);
+        var cleanDate = dVal.slice(0, 10);
+        values[r][dateColIdx] = cleanDate;
+        dateRepairCells.push({ row: r + 2, value: cleanDate });
         modified = true;
+        dateRepairedCount++;
       }
     }
 
     if (modified) repairedCount++;
   }
 
+  if (timeColIdx !== -1 && timeRepairedCount > 0) {
+    var timeRange = csSheet.getRange(2, timeColIdx + 1, numDataRows, 1);
+    if (typeof timeRange.setNumberFormat === 'function') {
+      timeRange.setNumberFormat('@');
+    }
+    timeRange.setValues(timeColValues);
+  }
+
+  if (dateColIdx !== -1 && dateRepairedCount > 0) {
+    for (var dc = 0; dc < dateRepairCells.length; dc++) {
+      var cellRange = csSheet.getRange(dateRepairCells[dc].row, dateColIdx + 1, 1, 1);
+      if (typeof cellRange.setNumberFormat === 'function') {
+        cellRange.setNumberFormat('@');
+      }
+      cellRange.setValue(dateRepairCells[dc].value);
+    }
+  }
+
   if (repairedCount > 0) {
-    dataRange.setValues(values);
-    if (typeof SheetCache_clear === 'function') SheetCache_clear(csSheet);
+    delete csSheet._cachedRows;
+    var clearFn = typeof SheetCache_clear === 'function' ? SheetCache_clear : _auditClearCache;
+    if (clearFn) clearFn(csSheet);
   }
 
   return {
     success: true,
-    repairedCount: repairedCount
+    repairedCount: repairedCount,
+    data: {
+      repairedCount: repairedCount,
+      timeRepairedCount: timeRepairedCount,
+      dateRepairedCount: dateRepairedCount
+    }
   };
 }
 
