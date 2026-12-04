@@ -140,12 +140,15 @@ function recolorClassSessionsRow(sheet, rowIndex) {
   return 1;
 }
 
-function recolorClassSessionsSheet(sheet) {
+function recolorClassSessionsRange(sheet, startRow, numRows) {
   if (!sheet) return 0;
+  var sRow = Number(startRow);
+  var count = Number(numRows);
   var lastRow = sheet.getLastRow();
   var lastCol = sheet.getLastColumn();
-  if (lastRow <= 1 || lastCol <= 0) return 0;
+  if (!sRow || !count || sRow < 2 || count < 1 || sRow > lastRow || lastCol <= 0) return 0;
 
+  var actualRows = Math.min(count, lastRow - sRow + 1);
   var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function(h) {
     return String(h || '').trim().toLowerCase();
   });
@@ -155,11 +158,10 @@ function recolorClassSessionsSheet(sheet) {
 
   if (attIdx === -1 && sessIdx === -1) return 0;
 
-  var numDataRows = lastRow - 1;
-  var rangeValues = sheet.getRange(2, 1, numDataRows, lastCol).getValues();
+  var rangeValues = sheet.getRange(sRow, 1, actualRows, lastCol).getValues();
   var colors = [];
 
-  for (var r = 0; r < numDataRows; r++) {
+  for (var r = 0; r < actualRows; r++) {
     var rowData = rangeValues[r];
     var attStatus = attIdx !== -1 ? rowData[attIdx] : '';
     var sessStatus = sessIdx !== -1 ? rowData[sessIdx] : '';
@@ -174,8 +176,15 @@ function recolorClassSessionsSheet(sheet) {
     colors.push(rowCols);
   }
 
-  sheet.getRange(2, 1, numDataRows, lastCol).setBackgrounds(colors);
-  return numDataRows;
+  sheet.getRange(sRow, 1, actualRows, lastCol).setBackgrounds(colors);
+  return actualRows;
+}
+
+function recolorClassSessionsSheet(sheet) {
+  if (!sheet) return 0;
+  var lastRow = sheet.getLastRow();
+  if (lastRow <= 1) return 0;
+  return recolorClassSessionsRange(sheet, 2, lastRow - 1);
 }
 
 function recolorPaymentsForStudent(spreadsheet, studentId) {
@@ -299,6 +308,7 @@ if (typeof module !== 'undefined' && module.exports) {
     recolorStudentsRow: recolorStudentsRow,
     recolorStudentsSheet: recolorStudentsSheet,
     recolorClassSessionsRow: recolorClassSessionsRow,
+    recolorClassSessionsRange: recolorClassSessionsRange,
     recolorClassSessionsSheet: recolorClassSessionsSheet,
     recolorPaymentsForStudent: recolorPaymentsForStudent,
     recolorPaymentsSheet: recolorPaymentsSheet,

@@ -23,6 +23,12 @@ import { buildDayColumns } from '../../src/domains/calendar/calendarGridBuilder'
 import { WeeklyTimeGrid, computeEffectiveStartHour } from '../../src/domains/calendar/WeeklyTimeGrid';
 import { DayCalendarView } from '../../src/domains/calendar/DayCalendarView';
 import { MonthCalendarView } from '../../src/domains/calendar/MonthCalendarView';
+import { vi } from 'vitest';
+import { submitRegistration } from '../../src/domains/students/registrationSubmitter';
+import * as studentApi from '../../src/domains/students/studentApi';
+import * as packageApi from '../../src/domains/packages/packageApi';
+import * as scheduleApi from '../../src/domains/classes/scheduleApi';
+import * as classApi from '../../src/domains/classes/classApi';
 
 describe('v79 Follow-ups', () => {
   let spreadsheet: any;
@@ -305,6 +311,83 @@ describe('v79 Follow-ups', () => {
       );
       expect(monthMarkup).toContain('No time set');
       expect(monthMarkup).not.toContain('12:00 AM');
+    });
+  });
+
+  describe('Item 7: Add Student batching & range-scoped single recolor', () => {
+    it('Classes_batchSchedule inserts via appendRecords and recolors only the newly appended range once', () => {
+      const api = makeRouter();
+      const stu = StudentService.Students_create(spreadsheet, {
+        student_name: 'Fast Student',
+        parent_name: 'Parent',
+        parent_phone: '9876500117',
+      }, actor).data;
+
+      // Seed an existing row with custom sentinel color on row 2 so we verify range recolor does NOT scan/overwrite earlier rows
+      const csSheet = spreadsheet.getSheetByName(SheetRegistry.SHEET_NAMES.CLASS_SESSIONS);
+      csSheet.appendRow(['OLD_STU', 'Old Student', '2026-12-01', '10:00', 'PRESENT', 'COMPLETED', true, '', '']);
+      csSheet.getRange(2, 1, 1, csSheet.getLastColumn()).setBackground('#123456');
+
+      const res = api.call('classes.batchSchedule', {
+        student_id: stu.student_id,
+        sessions: [
+          { student_id: stu.student_id, schedule_date: '2026-12-02', schedule_time: '17:00' },
+          { student_id: stu.student_id, schedule_date: '2026-12-04', schedule_time: '17:00' },
+          { student_id: stu.student_id, schedule_date: '2026-12-07', schedule_time: '17:00' },
+          { student_id: stu.student_id, schedule_date: '2026-12-09', schedule_time: '17:00' },
+        ],
+      });
+      expect(res.success).toBe(true);
+      expect(res.count).toBe(4);
+      expect(csSheet.getLastRow()).toBe(6);
+
+      // Earlier row 2 kept its sentinel background; newly appended rows 3..6 are light yellow (#fef9c3)
+      expect(csSheet.getRange(2, 1, 1, 1).getBackgrounds()[0][0]).toBe('#123456');
+      for (let row = 3; row <= 6; row++) {
+        expect(csSheet.getRange(row, 1, 1, 1).getBackgrounds()[0][0]).toBe('#fef9c3');
+      }
+    });
+
+    it('submitRegistration skips redundant round-trips for brand-new students and schedules 4 classes in one batch', async () => {
+      vi.restoreAllMocks();
+      vi.spyOn(studentApi, 'fetchStudents').mockResolvedValue([]);
+      const createStuSpy = vi.spyOn(studentApi, 'createStudent').mockResolvedValue({
+        student_id: 'STU_FAST',
+        student_name: 'Fast Kid',
+        status: 'ACTIVE',
+      });
+      const fetchPkgSpy = vi.spyOn(packageApi, 'fetchPackages').mockResolvedValue([]);
+      const createPkgSpy = vi.spyOn(packageApi, 'createPackage').mockResolvedValue({ package_id: 'PKG_FAST' } as any);
+      const saveSchedSpy = vi.spyOn(scheduleApi, 'saveSchedules').mockResolvedValue([]);
+      const fetchClsSpy = vi.spyOn(classApi, 'fetchClasses').mockResolvedValue([]);
+      const batchSpy = vi.spyOn(classApi, 'batchScheduleClasses').mockResolvedValue([] as any);
+
+      const res = await submitRegistration({
+        student: { student_name: 'Fast Kid', subject: 'Math', student_phone: '9999988888', student_email: '' },
+        parent: { parent_name: 'Parent', parent_phone: '9999988888', parent_email: '' },
+        pkg: { plan_type: 'Package', currency: 'INR', package_price: '4000', per_class: '1000', classes_purchased: '4', class_duration: '60' },
+        schedules: [
+          { id: '1', day_of_week: 'MONDAY', start_time: '17:00', end_time: '18:00' },
+          { id: '2', day_of_week: 'WEDNESDAY', start_time: '17:00', end_time: '18:00' },
+        ],
+        first_class_date: '2026-12-02',
+      }, null, 'tok');
+
+      expect(res.student.student_id).toBe('STU_FAST');
+      expect(createStuSpy).toHaveBeenCalledTimes(1);
+      expect(createPkgSpy).toHaveBeenCalledTimes(1);
+      expect(fetchPkgSpy).not.toHaveBeenCalled();
+      expect(saveSchedSpy).not.toHaveBeenCalled();
+      expect(fetchClsSpy).not.toHaveBeenCalled();
+      expect(batchSpy).toHaveBeenCalledTimes(1);
+      const batchSessions = batchSpy.mock.calls[0][1];
+      expect(batchSessions.map((s: any) => s.schedule_date)).toEqual([
+        '2026-12-02',
+        '2026-12-07',
+        '2026-12-09',
+        '2026-12-14',
+      ]);
+      vi.restoreAllMocks();
     });
   });
 });

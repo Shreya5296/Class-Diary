@@ -303,6 +303,7 @@ describe('Registration Failure and Recovery Suite (12 Scenarios)', () => {
     });
     vi.spyOn(studentApi, 'fetchStudents').mockResolvedValue([]);
     vi.spyOn(packageApi, 'fetchPackages').mockResolvedValue([{ package_id: 'PKG_001' } as any]);
+    vi.spyOn(packageApi, 'createPackage').mockResolvedValue({ package_id: 'PKG_001' } as any);
     vi.spyOn(scheduleApi, 'saveSchedules').mockResolvedValue([]);
     vi.spyOn(classApi, 'fetchClasses').mockResolvedValue([]);
     vi.spyOn(classApi, 'batchScheduleClasses').mockResolvedValue([]);

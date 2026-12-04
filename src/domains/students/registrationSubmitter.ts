@@ -23,6 +23,7 @@ export async function submitRegistration(
   onStudentResolved?: (student: Student) => void
 ): Promise<SubmitRegistrationResult> {
   let activeStudent = persistedStudent;
+  let isBrandNewStudent = false;
 
   if (!activeStudent) {
     const existing = await fetchStudents({ query: formData.student.student_name }, token).catch(() => []);
@@ -44,6 +45,7 @@ export async function submitRegistration(
         parent_email: formData.parent.parent_email.trim(), status: 'ACTIVE',
         primary_meeting_link: formData.student.primary_meeting_link?.trim() || undefined,
       }, token);
+      isBrandNewStudent = true;
     }
     if (onStudentResolved) onStudentResolved(activeStudent);
   }
@@ -53,9 +55,10 @@ export async function submitRegistration(
   const days = formData.schedules.map((s) => s.day_of_week);
   const pkgDates = calculatePackageDates(formData.first_class_date, days, count);
   const schedStr = formatCanonicalScheduleString(formData.schedules);
+  let createdNewPackage = false;
 
   if (formData.pkg.package_price.trim() || formData.pkg.classes_purchased.trim()) {
-    const existingPkgs = await fetchPackages(activeStudent.student_id, token).catch(() => []);
+    const existingPkgs = isBrandNewStudent ? [] : await fetchPackages(activeStudent.student_id, token).catch(() => []);
     if (existingPkgs.length === 0) {
       await createPackage({
         student_id: activeStudent.student_id, student_name: activeStudent.student_name,
@@ -68,13 +71,16 @@ export async function submitRegistration(
         start_date: pkgDates.startDate || formData.first_class_date || new Date().toISOString().slice(0, 10),
         end_date: pkgDates.endDate || '', next_due_date: pkgDates.nextDueDate || '',
       }, token);
+      createdNewPackage = true;
     }
   }
 
   if (formData.schedules.length > 0) {
-    await saveSchedules(activeStudent.student_id, formData.schedules, token).catch(() => []);
+    if (!createdNewPackage) {
+      await saveSchedules(activeStudent.student_id, formData.schedules, token).catch(() => []);
+    }
     if (count > 0 && formData.first_class_date) {
-      const existingClasses = await fetchClasses(activeStudent.student_id, token).catch(() => []);
+      const existingClasses = isBrandNewStudent ? [] : await fetchClasses(activeStudent.student_id, token).catch(() => []);
       const proposed = generateProposedSessions(formData.schedules, formData.first_class_date, count, existingClasses, activeStudent.student_id, dur);
       const needed = proposed.filter((p) => !p.isDuplicate);
 

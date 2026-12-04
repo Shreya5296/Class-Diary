@@ -33,17 +33,29 @@ var _clsReg = {
 };
 var _clsMap = typeof createHeaderMap === 'function' ? { createHeaderMap: createHeaderMap, rowToRecord: rowToRecord, recordToRow: recordToRow } : (typeof require !== 'undefined' ? require('../sheets/HeaderMapper.gs') : null);
 var _clsSvcClearCache = typeof SheetCache_clear === 'function' ? SheetCache_clear : (typeof require !== 'undefined' ? (function() { try { return require('../sheets/SheetCache.gs').SheetCache_clear; } catch(e) { return null; } })() : null);
-var _clsColorSvc = typeof recolorClassSessionsRow === 'function' ? { recolorClassSessionsRow: recolorClassSessionsRow, recolorClassSessionsSheet: recolorClassSessionsSheet } : (typeof require !== 'undefined' ? (function() { try { return require('../sheets/SheetRowColorService.gs'); } catch(e) { return null; } })() : null);
+var _clsColorSvc = typeof recolorClassSessionsRow === 'function'
+  ? {
+      recolorClassSessionsRow: recolorClassSessionsRow,
+      recolorClassSessionsRange: typeof recolorClassSessionsRange === 'function' ? recolorClassSessionsRange : null,
+      recolorClassSessionsSheet: recolorClassSessionsSheet
+    }
+  : (typeof require !== 'undefined' ? (function() { try { return require('../sheets/SheetRowColorService.gs'); } catch(e) { return null; } })() : null);
 
-function _clsRecolorAfterWrite(spreadsheet, rowIndex) {
+function _clsRecolorAfterWrite(spreadsheet, rowIndex, numRows) {
   try {
     var svc = (typeof recolorClassSessionsRow === 'function')
-      ? { recolorClassSessionsRow: recolorClassSessionsRow, recolorClassSessionsSheet: recolorClassSessionsSheet }
+      ? {
+          recolorClassSessionsRow: recolorClassSessionsRow,
+          recolorClassSessionsRange: typeof recolorClassSessionsRange === 'function' ? recolorClassSessionsRange : null,
+          recolorClassSessionsSheet: recolorClassSessionsSheet
+        }
       : _clsColorSvc;
     if (!svc || !spreadsheet) return;
     var sheet = spreadsheet.getSheetByName(_clsReg.SHEET_NAMES.CLASS_SESSIONS || 'ClassSessions');
     if (!sheet) return;
-    if (rowIndex && typeof svc.recolorClassSessionsRow === 'function') {
+    if (rowIndex && numRows && numRows > 1 && typeof svc.recolorClassSessionsRange === 'function') {
+      svc.recolorClassSessionsRange(sheet, rowIndex, numRows);
+    } else if (rowIndex && typeof svc.recolorClassSessionsRow === 'function') {
       svc.recolorClassSessionsRow(sheet, rowIndex);
     } else if (typeof svc.recolorClassSessionsSheet === 'function') {
       svc.recolorClassSessionsSheet(sheet);
@@ -547,6 +559,8 @@ function Classes_batchSchedule(spreadsheet, data, actor) {
     }
 
     if (recordsToInsert.length > 0) {
+      var csBatchSheet = spreadsheet.getSheetByName(_clsReg.SHEET_NAMES.CLASS_SESSIONS || 'ClassSessions');
+      var preLastRow = csBatchSheet ? csBatchSheet.getLastRow() : 1;
       if (_clsRepo && typeof _clsRepo.Classes_insertMany === 'function') {
         _clsRepo.Classes_insertMany(spreadsheet, recordsToInsert);
       } else {
@@ -554,7 +568,11 @@ function Classes_batchSchedule(spreadsheet, data, actor) {
           _clsRepo.Classes_insert(spreadsheet, recordsToInsert[k]);
         }
       }
-      _clsRecolorAfterWrite(spreadsheet);
+      var postLastRow = csBatchSheet ? csBatchSheet.getLastRow() : preLastRow;
+      var insertedCount = postLastRow - preLastRow;
+      if (insertedCount > 0) {
+        _clsRecolorAfterWrite(spreadsheet, Math.max(2, preLastRow + 1), insertedCount);
+      }
     }
 
     return { success: true, count: created.length, data: created };
