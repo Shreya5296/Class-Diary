@@ -88,8 +88,9 @@ export function handleMockGenerateForPackage(payload: Record<string, unknown>) {
       lastClassDate: null, message: 'All package classes are already generated (0 new classes)',
     };
   }
+  const enforceEnd = isYearly || (!payload.regenerate_future && !payload.start_date);
   const proposed = generateProposedSessions(
-    scheds, startDateStr, classesNeeded, allStudentClasses, sid, Number(pkg.class_duration) || 60, 'Asia/Kolkata', pkgEndDate
+    scheds, startDateStr, classesNeeded, allStudentClasses, sid, Number(pkg.class_duration) || 60, 'Asia/Kolkata', enforceEnd ? pkgEndDate : undefined
   );
 
   const lastClassDate = proposed.length > 0 ? proposed[proposed.length - 1].dateStr : null;
@@ -124,6 +125,10 @@ export function handleMockGenerateForPackage(payload: Record<string, unknown>) {
     };
     classesList.push(newSession);
     created.push(newSession);
+  }
+  if (!isYearly && lastClassDate) {
+    pkg.end_date = lastClassDate;
+    if (payload.start_date) pkg.start_date = startDateStr;
   }
 
   return {

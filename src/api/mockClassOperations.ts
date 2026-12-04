@@ -8,13 +8,11 @@ export function upsertMockMeetingLink(payload: Record<string, unknown>) {
   const l2 = payload.meeting_link_2 !== undefined ? String(payload.meeting_link_2).trim() : undefined;
   if (ex) {
     if (l1 !== undefined) { ex.meeting_link_1 = l1; ex.meeting_url = l1; }
-    if (l2 !== undefined) { ex.meeting_link_2 = l2; }
+    if (l2 !== undefined) ex.meeting_link_2 = l2;
   } else {
     ex = {
-      meeting_link_id: `ml_${Date.now()}`, student_id: sid,
-      student_name: String(payload.student_name || ''), provider: 'GOOGLE_MEET',
-      link_label: 'Class Meeting Link', meeting_url: l1 || '',
-      meeting_link_1: l1 || '', meeting_link_2: l2 || '', is_preferred: true,
+      meeting_link_id: `ml_${Date.now()}`, student_id: sid, student_name: String(payload.student_name || ''),
+      provider: 'GOOGLE_MEET', link_label: 'Class Meeting Link', meeting_url: l1 || '', meeting_link_1: l1 || '', meeting_link_2: l2 || '', is_preferred: true,
     };
     MOCK_LINKS.push(ex);
   }
@@ -24,12 +22,8 @@ export function upsertMockMeetingLink(payload: Record<string, unknown>) {
 export function deleteMockMeetingLink(studentId: string, field: string) {
   const ex = MOCK_LINKS.find((l) => l.student_id === studentId);
   if (ex) {
-    if (field === 'meeting_link_1') {
-      ex.meeting_link_1 = '';
-      ex.meeting_url = ex.meeting_link_2 || '';
-    } else if (field === 'meeting_link_2') {
-      ex.meeting_link_2 = '';
-    }
+    if (field === 'meeting_link_1') { ex.meeting_link_1 = ''; ex.meeting_url = ex.meeting_link_2 || ''; }
+    else if (field === 'meeting_link_2') ex.meeting_link_2 = '';
   }
   return ex || { student_id: studentId, meeting_link_1: '', meeting_link_2: '' };
 }
@@ -60,11 +54,8 @@ export function handleMockClassRecordAttendance(payload: Record<string, unknown>
     }
   }
   if (session) {
-    session.attendance_status = attStatus;
-    session.session_status = 'COMPLETED';
-    session.status = 'COMPLETED';
-    session.deduct_class = deduct;
-    session.class_credit_effect = deduct ? 'CONSUME' : 'NO_CONSUME';
+    session.attendance_status = attStatus; session.session_status = 'COMPLETED'; session.status = 'COMPLETED';
+    session.deduct_class = deduct; session.class_credit_effect = deduct ? 'CONSUME' : 'NO_CONSUME';
     if (payload.session_notes !== undefined) session.session_notes = String(payload.session_notes).trim();
     return session;
   }
@@ -81,13 +72,9 @@ export function handleMockClassCancel(payload: Record<string, unknown>) {
   let replacement = null;
 
   if (session) {
-    session.attendance_status = 'CANCELLED';
-    session.session_status = 'CANCELLED';
-    session.status = 'CANCELLED';
-    session.deduct_class = deduct;
-    session.cancellation_reason = reason;
+    session.attendance_status = 'CANCELLED'; session.session_status = 'CANCELLED'; session.status = 'CANCELLED';
+    session.deduct_class = deduct; session.cancellation_reason = reason;
     session.class_credit_effect = deduct ? 'CONSUME' : 'NO_CONSUME';
-
     if (!deduct && session.student_id) {
       const pkg = MOCK_PACKAGES.find((p) => p.student_id === session.student_id);
       const purchased = Number(pkg?.classes_purchased || pkg?.total_classes || 0);
@@ -97,12 +84,10 @@ export function handleMockClassCancel(payload: Record<string, unknown>) {
         const lastDate = activeSessions.reduce((max, c) => (typeof c.schedule_date === 'string' && c.schedule_date > max ? c.schedule_date : max), '2026-11-20');
         const nextD = new Date(new Date(lastDate).getTime() + 7 * 86400000).toISOString().slice(0, 10);
         replacement = {
-          session_id: nextId, class_session_id: nextId, student_id: session.student_id,
-          student_name: session.student_name, schedule_date: nextD, schedule_time: '10:00',
-          class_date: nextD, start_time: '10:00', scheduled_start: `${nextD}T10:00:00.000Z`,
-          scheduled_end: `${nextD}T10:30:00.000Z`, duration_minutes: Number(session.duration_minutes) || 30,
-          status: 'SCHEDULED', session_status: 'SCHEDULED', attendance_status: 'NOT_MARKED',
-          deduct_class: false, cancellation_reason: '', class_credit_effect: 'PENDING',
+          session_id: nextId, class_session_id: nextId, student_id: session.student_id, student_name: session.student_name,
+          schedule_date: nextD, schedule_time: '10:00', class_date: nextD, start_time: '10:00',
+          scheduled_start: `${nextD}T10:00:00.000Z`, scheduled_end: `${nextD}T10:30:00.000Z`, duration_minutes: Number(session.duration_minutes) || 30,
+          status: 'SCHEDULED', session_status: 'SCHEDULED', attendance_status: 'NOT_MARKED', deduct_class: false, cancellation_reason: '', class_credit_effect: 'PENDING',
         };
         classesList.push(replacement);
         if (pkg) pkg.end_date = nextD;
@@ -126,6 +111,25 @@ export function handleMockClassRestoreCredit(payload: Record<string, unknown>) {
     return session;
   }
   return { session_id: sid, deduct_class: false };
+}
+
+export function handleMockClassDeleteSession(payload: Record<string, unknown>) {
+  const sid = String(payload.session_id || payload.class_session_id || '');
+  const classesList = MOCK_CLASSES as unknown as Record<string, unknown>[];
+  const { session } = getSingleLiveOrRefuse(classesList, sid);
+  if (!session) throw new ApiClientError({ code: 'RECORD_NOT_FOUND', message: `Session not found: ${sid}` });
+  const att = String(session.attendance_status || '').trim().toUpperCase();
+  if (att === 'PRESENT' || att === 'ATTENDED' || session.deduct_class === true) {
+    throw new ApiClientError({ code: 'CONFLICT', message: 'Cannot delete a session that has been attended or had a class credit deducted.' });
+  }
+  const idx = classesList.indexOf(session);
+  if (idx !== -1) classesList.splice(idx, 1);
+  const pkg = MOCK_PACKAGES.find((p) => p.student_id === session.student_id);
+  if (pkg) {
+    const dates = classesList.filter((c) => c.student_id === session.student_id && c.session_status !== 'CANCELLED').map((c) => String(c.schedule_date || '')).filter(Boolean).sort();
+    pkg.end_date = dates[dates.length - 1] || '';
+  }
+  return { deleted: true, deletedCount: 1, session_id: sid };
 }
 
 export function handleMockClassUpdate(payload: Record<string, unknown>) {

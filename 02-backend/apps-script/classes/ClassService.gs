@@ -810,7 +810,7 @@ function Classes_generateForPackage(spreadsheet, data, actor) {
 
           var isFuture = (!isNaN(sStartMs) && sStartMs > nowMs) || (sDate >= todayStr);
           var isScheduled = (sStatus === 'SCHEDULED' || sStatus === '') && (sAtt === 'NOT_MARKED' || sAtt === '');
-          var hasNotes = Boolean(s.session_notes || s.notes || s.cancellation_reason);
+          var hasNotes = Boolean(String(s.session_notes || s.notes || s.cancellation_reason || '').trim());
           var hasPaymentLink = Boolean(s.payment_link);
           var isDeduct = (s.deduct_class === true || s.deduct_class === 'true' || s.deduct_class === 'TRUE');
 
@@ -885,6 +885,7 @@ function Classes_generateForPackage(spreadsheet, data, actor) {
     var iterations = 0;
     var maxDays = 730;
 
+    var enforcePkgEnd = isYearly || (!data.regenerate_future && !data.start_date);
     while (proposed.length < classesNeeded && iterations < maxDays) {
       var y = currDate.getUTCFullYear();
       var m = String(currDate.getUTCMonth() + 1);
@@ -894,7 +895,7 @@ function Classes_generateForPackage(spreadsheet, data, actor) {
       var dateStr = y + '-' + m + '-' + d;
       var dayOfWeek = currDate.getUTCDay();
 
-      if (pkgEnd && dateStr > pkgEnd) {
+      if (enforcePkgEnd && pkgEnd && dateStr > pkgEnd) {
         break;
       }
 
@@ -971,6 +972,14 @@ function Classes_generateForPackage(spreadsheet, data, actor) {
           if (colPerClass !== -1 && rate > 0) pkgSheet.getRange(targetPkg._rowIndex, colPerClass + 1).setValue(rate);
         }
       } catch (pkgErr) {}
+    } else if (!isYearly && lastDate && _clsPkgRepo && typeof _clsPkgRepo.Packages_update === 'function') {
+      try {
+        var updPkgPayload = { _rowIndex: targetPkg._rowIndex, rowIndex: targetPkg._rowIndex, end_date: lastDate };
+        if (data.start_date && _toYyyyMmDdHelper(data.start_date)) {
+          updPkgPayload.start_date = _toYyyyMmDdHelper(data.start_date);
+        }
+        _clsPkgRepo.Packages_update(spreadsheet, targetPkg.package_id || studentId, updPkgPayload);
+      } catch (pkgEndErr) {}
     }
 
     return {
@@ -1779,6 +1788,37 @@ function Classes_deleteSession(spreadsheet, data, actor) {
     }
     _clsSvcSafeClear(sheet);
 
+    var updatedEndDate = null;
+    if (target.student_id && _clsPkgRepo && _clsPkgRepo.Packages_getByStudentId && typeof _clsPkgRepo.Packages_update === 'function') {
+      try {
+        var remSessions = _clsRepo.Classes_getAll(spreadsheet) || [];
+        var liveDates = [];
+        for (var rdi = 0; rdi < remSessions.length; rdi++) {
+          var rs = remSessions[rdi];
+          if (!rs || rs.student_id !== target.student_id) continue;
+          var rst = String(rs.session_status || rs.status || '').trim().toUpperCase();
+          var ratt = String(rs.attendance_status || '').trim().toUpperCase();
+          if (rst === 'CANCELLED' || ratt === 'CANCELLED') continue;
+          var rd = _toYyyyMmDdHelper(rs.schedule_date || rs.class_date || rs.scheduled_start);
+          if (rd) liveDates.push(rd);
+        }
+        liveDates.sort();
+        var sPkgs = _clsPkgRepo.Packages_getByStudentId(spreadsheet, target.student_id) || [];
+        if (sPkgs.length > 0) {
+          var activeP = sPkgs[0];
+          var isYearlyPkg = String(activeP.plan_type || activeP.package_name || '').toUpperCase().indexOf('YEARLY') !== -1;
+          if (!isYearlyPkg) {
+            updatedEndDate = liveDates.length > 0 ? liveDates[liveDates.length - 1] : '';
+            _clsPkgRepo.Packages_update(spreadsheet, activeP.package_id || target.student_id, {
+              _rowIndex: activeP._rowIndex,
+              rowIndex: activeP._rowIndex,
+              end_date: updatedEndDate
+            });
+          }
+        }
+      } catch (delSyncErr) {}
+    }
+
     var resolvedId = target.session_id || target.class_session_id || '';
     return {
       success: true,
@@ -1789,6 +1829,7 @@ function Classes_deleteSession(spreadsheet, data, actor) {
         session_id: resolvedId,
         class_session_id: resolvedId,
         student_id: target.student_id,
+        updated_package_end_date: updatedEndDate,
         _rowIndex: target._rowIndex
       },
       message: 'Deleted session ' + resolvedId

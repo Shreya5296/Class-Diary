@@ -134,3 +134,12 @@ export async function updateSessionNotes(
   );
   return response.data!;
 }
+
+export async function deleteClassSession(sessionId: string, token?: string | null) {
+  const res = await sendApiRequest<{ deleted: boolean; deletedCount: number; session_id: string }>(
+    'classes.deleteSession',
+    { session_id: sessionId },
+    { token }
+  );
+  return res.data!;
+}

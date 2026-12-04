@@ -5,10 +5,8 @@ import {
   updateMockPackage, scheduleMockClass,
 } from './mockDataInitial';
 import {
-  handleMockClassRecordAttendance,
-  handleMockClassCancel,
-  handleMockClassRestoreCredit,
-  handleMockClassUpdate,
+  handleMockClassRecordAttendance, handleMockClassCancel,
+  handleMockClassRestoreCredit, handleMockClassUpdate, handleMockClassDeleteSession,
 } from './mockClassOperations';
 import { handleMockRenewal } from './mockRenewalOperations';
 import { handleMockGenerateForPackage } from './mockPackageClassGenerator';
@@ -92,21 +90,12 @@ export function handleMockApiRequest<T>(operation: string, payload: Record<strin
     return { ok: true, data: list as T, meta };
   }
   if (operation === 'classes.schedule') return { ok: true, data: scheduleMockClass(payload) as T, meta };
-  if (operation === 'classes.recordAttendance' || operation === 'classes.complete') {
-    return { ok: true, data: handleMockClassRecordAttendance(payload) as T, meta };
-  }
-  if (operation === 'classes.cancel') {
-    return { ok: true, data: handleMockClassCancel(payload) as T, meta };
-  }
-  if (operation === 'classes.restoreCredit') {
-    return { ok: true, data: handleMockClassRestoreCredit(payload) as T, meta };
-  }
-  if (operation === 'classes.update') {
-    return { ok: true, data: handleMockClassUpdate(payload) as T, meta };
-  }
-  if (operation === 'classes.generateForPackage') {
-    return { ok: true, data: handleMockGenerateForPackage(payload) as T, meta };
-  }
+  if (operation === 'classes.recordAttendance' || operation === 'classes.complete') return { ok: true, data: handleMockClassRecordAttendance(payload) as T, meta };
+  if (operation === 'classes.cancel') return { ok: true, data: handleMockClassCancel(payload) as T, meta };
+  if (operation === 'classes.restoreCredit') return { ok: true, data: handleMockClassRestoreCredit(payload) as T, meta };
+  if (operation === 'classes.deleteSession') return { ok: true, data: handleMockClassDeleteSession(payload) as T, meta };
+  if (operation === 'classes.update') return { ok: true, data: handleMockClassUpdate(payload) as T, meta };
+  if (operation === 'classes.generateForPackage') return { ok: true, data: handleMockGenerateForPackage(payload) as T, meta };
   if (operation === 'packages.list') return { ok: true, data: MOCK_PACKAGES as T, meta };
   if (operation === 'packages.update') return { ok: true, data: updateMockPackage(payload) as T, meta };
   if (operation === 'packages.create') {

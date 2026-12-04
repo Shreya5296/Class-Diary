@@ -43,6 +43,8 @@ export const EditStudentForm: React.FC<EditStudentFormProps> = ({ student, onSuc
     existingPkg, studentSessions, initialScheduleDays, packageData, setPackageData, schedules, setSchedules
   } = useEditStudentInitialData(student, token);
 
+  const normalizedPkgStart = existingPkg?.start_date ? String(existingPkg.start_date).trim().slice(0, 10) : '';
+  const effectiveFirstClassDate = (firstClassDate || normalizedPkgStart).trim();
   const handlePackageChange = (field: keyof PackageFormData, value: string) => {
     setPackageData((p) => ({ ...p, [field]: value }));
     if (field === 'class_duration' && value) {
@@ -83,7 +85,7 @@ export const EditStudentForm: React.FC<EditStudentFormProps> = ({ student, onSuc
         return;
       }
     }
-    if (autoSchedule && !firstClassDate) {
+    if (autoSchedule && !effectiveFirstClassDate) {
       setServerError('Please select a First Class Date to automatically schedule sessions.');
       return;
     }
@@ -96,14 +98,12 @@ export const EditStudentForm: React.FC<EditStudentFormProps> = ({ student, onSuc
     try {
       const { updatedStudent, successMessage } = await submitEditStudent({
         student, studentData, meetingLink, packageData, existingPkg,
-        schedules, firstClassDate, autoSchedule, dur, token,
+        schedules, firstClassDate: effectiveFirstClassDate, autoSchedule, dur, token,
       });
       await onSuccess(updatedStudent, successMessage);
     } catch (err: unknown) {
       setServerError((err as Error).message || 'Failed to update student details');
-    } finally {
-      setIsSubmitting(false);
-    }
+    } finally { setIsSubmitting(false); }
   };
 
   if (loadingInitial) return <FormSkeleton />;
@@ -118,7 +118,7 @@ export const EditStudentForm: React.FC<EditStudentFormProps> = ({ student, onSuc
         values={packageData}
         errors={errors}
         onChange={handlePackageChange}
-        firstClassDate={firstClassDate || existingPkg?.start_date}
+        firstClassDate={effectiveFirstClassDate}
         schedules={schedules}
         studentSessions={studentSessions}
         initialScheduleDays={initialScheduleDays}
@@ -127,7 +127,7 @@ export const EditStudentForm: React.FC<EditStudentFormProps> = ({ student, onSuc
       <ScheduleDetailsSection
         schedules={schedules}
         classDuration={packageData.class_duration}
-        firstClassDate={firstClassDate || existingPkg?.start_date}
+        firstClassDate={effectiveFirstClassDate}
         autoSchedule={autoSchedule}
         errors={errors}
         onAdd={addSchedule}
