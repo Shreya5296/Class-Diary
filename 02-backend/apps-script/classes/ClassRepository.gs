@@ -54,6 +54,49 @@ function _lookupStudentPkgDuration(spreadsheet, studentId) {
   return 60;
 }
 
+function _isSyntheticClsPkgId(pkgId, studentId) {
+  if (!pkgId) return true;
+  var s = String(pkgId).trim();
+  if (!s) return true;
+  if (s === 'pkg_unknown') return true;
+  if (studentId && s === ('pkg_' + String(studentId).trim())) return true;
+  return false;
+}
+
+function _ensurePackageIdColumn(sheet, records) {
+  if (!sheet || !records || !records.length) return;
+  var hasRealPkgId = false;
+  for (var i = 0; i < records.length; i++) {
+    var rec = records[i];
+    if (rec && rec.package_id && !_isSyntheticClsPkgId(rec.package_id, rec.student_id)) {
+      hasRealPkgId = true;
+      break;
+    }
+  }
+  if (!hasRealPkgId) return;
+
+  var lastCol = typeof sheet.getLastColumn === 'function' ? sheet.getLastColumn() : 0;
+  var lastRow = typeof sheet.getLastRow === 'function' ? sheet.getLastRow() : 0;
+  if (lastRow < 1 || lastCol < 1 || typeof sheet.getRange !== 'function') return;
+
+  var headerRow = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+  for (var h = 0; h < headerRow.length; h++) {
+    if (String(headerRow[h] || '').trim() === 'package_id') {
+      return;
+    }
+  }
+
+  var nextCol = headerRow.length + 1;
+  if (typeof sheet.getMaxColumns === 'function' && typeof sheet.insertColumnAfter === 'function') {
+    var maxCols = sheet.getMaxColumns();
+    if (nextCol > maxCols) {
+      sheet.insertColumnAfter(maxCols);
+    }
+  }
+  sheet.getRange(1, nextCol, 1, 1).setValues([['package_id']]);
+  _clsSafeClear(sheet);
+}
+
 function _enrichClassRecord(r, pkgDuration) {
   var copy = Object.assign({}, r);
   var dateStr = '';
@@ -134,7 +177,8 @@ function _enrichClassRecord(r, pkgDuration) {
 
   var metaMap = (typeof globalThis !== 'undefined' && globalThis.__sessionMetaMap) ? globalThis.__sessionMetaMap : {};
   var explicitPkgId = (metaMap[copy.session_id] ? metaMap[copy.session_id].package_id : '') || (metaMap[compId] ? metaMap[compId].package_id : '');
-  copy.package_id = r.package_id || explicitPkgId || ('pkg_' + (r.student_id || 'unknown'));
+  var sheetPkgId = (r.package_id !== undefined && r.package_id !== null) ? String(r.package_id).trim() : '';
+  copy.package_id = sheetPkgId || explicitPkgId || ('pkg_' + (r.student_id || 'unknown'));
   return copy;
 }
 
@@ -246,6 +290,7 @@ function Classes_insert(spreadsheet, record, preloadedAll) {
   }
   var sheet = spreadsheet.getSheetByName(_clsRegistry.SHEET_NAMES.CLASS_SESSIONS);
   var headers = _clsRegistry.getExpectedHeaders(_clsRegistry.SHEET_NAMES.CLASS_SESSIONS);
+  _ensurePackageIdColumn(sheet, [record]);
   return _clsRowWriter.appendRecord(sheet, _clsMapper, headers, record);
 }
 
@@ -289,6 +334,7 @@ function Classes_insertMany(spreadsheet, records, preloadedAll) {
 
   var sheet = spreadsheet.getSheetByName(_clsRegistry.SHEET_NAMES.CLASS_SESSIONS);
   var headers = _clsRegistry.getExpectedHeaders(_clsRegistry.SHEET_NAMES.CLASS_SESSIONS);
+  _ensurePackageIdColumn(sheet, filtered);
   if (_clsRowWriter && typeof _clsRowWriter.appendRecords === 'function') {
     return _clsRowWriter.appendRecords(sheet, _clsMapper, headers, filtered);
   }
@@ -299,6 +345,9 @@ function Classes_repoUpdate(spreadsheet, id, updates) {
   var sheet = spreadsheet.getSheetByName(_clsRegistry.SHEET_NAMES.CLASS_SESSIONS);
   if (!sheet) return null;
   var headers = _clsRegistry.getExpectedHeaders(_clsRegistry.SHEET_NAMES.CLASS_SESSIONS);
+  if (updates && updates.package_id) {
+    _ensurePackageIdColumn(sheet, [updates]);
+  }
 
   // 1. Direct row index update
   var rIdx = updates && (updates._rowIndex || updates.rowIndex);

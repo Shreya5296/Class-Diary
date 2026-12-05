@@ -473,7 +473,10 @@ function Packages_renew(spreadsheet, data, actor) {
     if (data.schedules && Array.isArray(data.schedules) && data.schedules.length > 0) {
       _renSchedSvc.Schedules_save(spreadsheet, studentId, data.schedules, actor);
       _renTrans._cancelFutureSessionsOnRenewal(spreadsheet, allSessions, studentId, sDate, origOldSchedule, targetSlots);
-      sessionsCreatedCount = _renTrans._generateNewRenewalSessions(spreadsheet, studentId, studentName, data.schedules, sDate, newPurchased, dur, eDate, createdSessionIds, targetSlots);
+      var renPkgId = (pkgRecord && pkgRecord.package_id && pkgRecord.package_id !== ('pkg_' + studentId))
+        ? pkgRecord.package_id
+        : (pkgRecord && pkgRecord._rowIndex ? ('pkgrow_' + pkgRecord._rowIndex) : '');
+      sessionsCreatedCount = _renTrans._generateNewRenewalSessions(spreadsheet, studentId, studentName, data.schedules, sDate, newPurchased, dur, eDate, createdSessionIds, targetSlots, renPkgId);
     }
 
     var resultData = {
