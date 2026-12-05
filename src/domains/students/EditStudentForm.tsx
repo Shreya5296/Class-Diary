@@ -40,7 +40,7 @@ export const EditStudentForm: React.FC<EditStudentFormProps> = ({ student, onSuc
 
   const {
     loadingInitial, meetingLink, setMeetingLink,
-    existingPkg, studentSessions, initialScheduleDays, packageData, setPackageData, schedules, setSchedules
+    existingPkg, studentSessions, initialScheduleDays, initialSchedules, packageData, setPackageData, schedules, setSchedules
   } = useEditStudentInitialData(student, token);
 
   const normalizedPkgStart = existingPkg?.start_date ? String(existingPkg.start_date).trim().slice(0, 10) : '';
@@ -98,7 +98,7 @@ export const EditStudentForm: React.FC<EditStudentFormProps> = ({ student, onSuc
     try {
       const { updatedStudent, successMessage } = await submitEditStudent({
         student, studentData, meetingLink, packageData, existingPkg,
-        schedules, firstClassDate: effectiveFirstClassDate, autoSchedule, dur, token,
+        schedules, initialSchedules, firstClassDate: effectiveFirstClassDate, autoSchedule, dur, token,
       });
       await onSuccess(updatedStudent, successMessage);
     } catch (err: unknown) {
