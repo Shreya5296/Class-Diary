@@ -20,6 +20,7 @@ export interface PackageDetails {
   per_class: string;
   classes_purchased: string;
   class_duration: string;
+  end_date?: string;
 }
 
 export interface ScheduleItem {

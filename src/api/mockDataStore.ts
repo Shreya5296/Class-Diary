@@ -13,6 +13,7 @@ import { handleMockGenerateForPackage } from './mockPackageClassGenerator';
 import { handleMockCreatePackage, handleMockRecordPayment } from './mockFinancialOperations';
 import { handleMockStudentDelete } from './mockStudentOperations';
 import { handleMockMarkAttendedBatch } from './mockBatchAttendance';
+import { handleMockBatchSchedule } from './mockBatchSchedule';
 import { syncMockPackageEndDate } from './mockPackageEndSync';
 
 export function handleMockApiRequest<T>(operation: string, payload: Record<string, unknown>, reqId: string): ApiResponse<T> {
@@ -96,6 +97,7 @@ export function handleMockApiRequest<T>(operation: string, payload: Record<strin
     if (payload.student_id) syncMockPackageEndDate(String(payload.student_id));
     return { ok: true, data: res as T, meta };
   }
+  if (operation === 'classes.batchSchedule') return { ok: true, data: handleMockBatchSchedule(payload) as T, meta };
   if (operation === 'classes.recordAttendance' || operation === 'classes.complete') return { ok: true, data: handleMockClassRecordAttendance(payload) as T, meta };
   if (operation === 'classes.markAttendedBatch') return { ok: true, data: handleMockMarkAttendedBatch(payload) as T, meta };
   if (operation === 'classes.cancel') return { ok: true, data: handleMockClassCancel(payload) as T, meta };

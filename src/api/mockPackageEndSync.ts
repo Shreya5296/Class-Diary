@@ -1,10 +1,11 @@
 import { MOCK_CLASSES, MOCK_PACKAGES } from './mockDataInitial';
+import { isYearlyPackage } from '../domains/packages/yearlyPackageCalculations';
 
 export function syncMockPackageEndDate(studentId: string): string {
   const pkg = MOCK_PACKAGES.find((p) => p.student_id === studentId && String(p.status || 'ACTIVE').toUpperCase() === 'ACTIVE')
     || MOCK_PACKAGES.find((p) => p.student_id === studentId);
   if (!pkg) return '';
-  const isYearly = String(pkg.plan_type || pkg.package_name || '').toUpperCase().includes('YEARLY');
+  const isYearly = isYearlyPackage(String(pkg.plan_type || pkg.package_name || ''));
   if (isYearly) return String(pkg.end_date || '');
 
   const dates = (MOCK_CLASSES as unknown as Record<string, unknown>[])

@@ -283,6 +283,12 @@ function _resolveTargetPkgBySessionDates(studentPkgs, sessions, targetPkgId, hin
   return best;
 }
 
+function _isYearlyPlanStr(planType) {
+  if (!planType) return false;
+  var p = String(planType).toLowerCase().trim();
+  return p.indexOf('annual') !== -1 || p.indexOf('yearly') !== -1 || p.indexOf('early') !== -1;
+}
+
 function _syncStudentPackageEndDateDetail(spreadsheet, studentId, sessionsHint, targetPkgId, extraUpdates, hintDate) {
   if (!spreadsheet || !studentId) {
     return { endDate: null, warning: null };
@@ -309,7 +315,7 @@ function _syncStudentPackageEndDateDetail(spreadsheet, studentId, sessionsHint, 
       activePkg = _selectTargetPackageForEndSync(studentPkgs, hasRealTargetId ? targetPkgId : null);
     }
     if (!activePkg) return { endDate: null, warning: null };
-    var isYearlyPkg = String(activePkg.plan_type || activePkg.package_name || '').toUpperCase().indexOf('YEARLY') !== -1;
+    var isYearlyPkg = _isYearlyPlanStr(activePkg.plan_type || activePkg.package_name);
     if (isYearlyPkg) {
       return { endDate: _toYyyyMmDdHelper(activePkg.end_date || activePkg.expiry_date) || null, warning: null };
     }
@@ -878,7 +884,13 @@ function _batchScheduleExecute(spreadsheet, data, studentId, studentName, target
     var csBatchSheet = spreadsheet.getSheetByName(_clsReg.SHEET_NAMES.CLASS_SESSIONS || 'ClassSessions');
     var preLastRow = csBatchSheet ? csBatchSheet.getLastRow() : 1;
     if (_clsRepo && typeof _clsRepo.Classes_insertMany === 'function') {
-      _clsRepo.Classes_insertMany(spreadsheet, recordsToInsert, allSessions);
+      var BATCH_CHUNK = 60;
+      var runningSessions = allSessions.slice();
+      for (var ci = 0; ci < recordsToInsert.length; ci += BATCH_CHUNK) {
+        var chunkRecs = recordsToInsert.slice(ci, ci + BATCH_CHUNK);
+        _clsRepo.Classes_insertMany(spreadsheet, chunkRecs, runningSessions);
+        runningSessions = runningSessions.concat(chunkRecs);
+      }
     } else {
       for (var k = 0; k < recordsToInsert.length; k++) {
         _clsRepo.Classes_insert(spreadsheet, recordsToInsert[k], allSessions);
@@ -1062,7 +1074,7 @@ function Classes_generateForPackage(spreadsheet, data, actor) {
     ? String(targetPkg.package_id).trim()
     : ((targetPkgId && !_isSyntheticPackageId(targetPkgId, studentId)) ? targetPkgId : _getCanonicalPackageId(targetPkg));
 
-  var isYearly = String(targetPkg.plan_type || targetPkg.package_name || '').toUpperCase().indexOf('YEARLY') !== -1;
+  var isYearly = _isYearlyPlanStr(targetPkg.plan_type || targetPkg.package_name);
   var classesPurchased = Number(targetPkg.classes_purchased !== undefined ? targetPkg.classes_purchased : targetPkg.total_classes) || 0;
   var dur = Number(data.duration_minutes || targetPkg.class_duration || 60) || 60;
   var pkgStart = _toYyyyMmDdHelper(data.start_date || targetPkg.start_date);

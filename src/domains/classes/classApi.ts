@@ -38,12 +38,18 @@ export async function batchScheduleClasses(
   options?: { fallback?: boolean }
 ): Promise<ClassSession[]> {
   try {
-    const response = await sendApiRequest<ClassSession[]>(
-      'classes.batchSchedule',
-      { student_id: studentId, sessions } as unknown as Record<string, unknown>,
-      { token }
-    );
-    return response.data || [];
+    const CHUNK_SIZE = 60;
+    const allScheduled: ClassSession[] = [];
+    for (let i = 0; i < sessions.length; i += CHUNK_SIZE) {
+      const chunk = sessions.slice(i, i + CHUNK_SIZE);
+      const response = await sendApiRequest<ClassSession[]>(
+        'classes.batchSchedule',
+        { student_id: studentId, sessions: chunk } as unknown as Record<string, unknown>,
+        { token }
+      );
+      if (Array.isArray(response.data)) allScheduled.push(...response.data);
+    }
+    return allScheduled;
   } catch (err: unknown) {
     const isUnsupported =
       (err instanceof ApiClientError && err.code === 'UNKNOWN_OPERATION') ||
