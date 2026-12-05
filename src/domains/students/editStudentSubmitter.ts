@@ -9,6 +9,7 @@ import { calculateEndTime } from '../classes/scheduleDurationCalculator';
 import { formatCanonicalScheduleString } from './scheduleFormatter';
 import { generatePackageClasses } from '../classes/packageClassGeneratorApi';
 import { invalidateAppData } from '../../context/AppDataContext';
+import { shouldAutoGenerateOnEditSave } from './editStudentChangeDetector';
 
 export interface SubmitEditStudentParams {
   student: Student;
@@ -18,6 +19,7 @@ export interface SubmitEditStudentParams {
   packageData: PackageFormData;
   existingPkg: Package | null;
   schedules: ScheduleItem[];
+  initialSchedules?: ScheduleItem[];
   firstClassDate?: string;
   autoSchedule?: boolean;
   dur?: number;
@@ -30,7 +32,7 @@ export async function submitEditStudent(params: SubmitEditStudentParams): Promis
 }> {
   const {
     student, studentData, packageData, existingPkg,
-    schedules, firstClassDate, autoSchedule, dur, token,
+    schedules, initialSchedules, firstClassDate, autoSchedule, dur, token,
   } = params;
 
   const linkToSave = params.meetingLink !== undefined
@@ -116,8 +118,19 @@ export async function submitEditStudent(params: SubmitEditStudentParams): Promis
     } catch (e) {
       console.warn('Auto-generation of future package classes:', e);
     }
-  } else if (schedsToSave.length > 0) {
-    // Automatically regenerate future package classes when schedule is added or edited
+  } else if (
+    schedsToSave.length > 0 &&
+    shouldAutoGenerateOnEditSave({
+      status: preservedData.status,
+      schedStr,
+      packageData,
+      existingPkg,
+      initialSchedules,
+      firstClassDate,
+      dur,
+    })
+  ) {
+    // Automatically regenerate future package classes only when schedule or package fields changed for active students
     try {
       await generatePackageClasses(student.student_id, token, {
         regenerateFuture: true,
