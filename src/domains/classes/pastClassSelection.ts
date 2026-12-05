@@ -62,10 +62,12 @@ export async function executeClassStatusUpdate(params: {
   token?: string | null;
   patchSessionsById?: (ids: string[], updates: Partial<ClassSession>) => void;
   refetch: (silent?: boolean) => Promise<void>;
-}) {
+}): Promise<{ warning?: string }> {
   const { sessionId, outcome, cancellationReason, notes, token, patchSessionsById, refetch } = params;
+  let warning: string | undefined;
   if (outcome === 'CANCELLED' && cancellationReason) {
-    await cancelClass(sessionId, cancellationReason, token);
+    const cancelRes = await cancelClass(sessionId, cancellationReason, token);
+    warning = cancelRes?.warning;
     patchSessionsById?.([sessionId], { ...buildAttendancePatch('CANCELLED'), cancellation_reason: cancellationReason });
   } else {
     const updated = await recordAttendance(sessionId, outcome as AttendanceStatus, token, cancellationReason, notes);
@@ -73,6 +75,7 @@ export async function executeClassStatusUpdate(params: {
   }
   invalidateAppData('all');
   void refetch(true);
+  return { warning };
 }
 
 export async function executeRestoreCredit(params: {

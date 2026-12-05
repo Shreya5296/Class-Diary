@@ -112,7 +112,9 @@ export async function cancelClass(
     { session_id: sessionId, cancellation_reason: cancellationReason },
     { token }
   );
-  return response.data!;
+  const data = response.data!;
+  const warn = response.warning || data?.warning;
+  return warn ? { ...data, warning: warn } : data;
 }
 
 export async function restoreCredit(

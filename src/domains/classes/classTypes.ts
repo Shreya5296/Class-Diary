@@ -31,6 +31,7 @@ export interface ClassSession {
   created_at?: string;
   updated_at?: string;
   completed_at?: string;
+  warning?: string;
 }
 
 export interface ClassSessionInput {

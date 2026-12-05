@@ -1,6 +1,7 @@
 import { MOCK_CLASSES, MOCK_PACKAGES, MOCK_LINKS } from './mockDataInitial';
 import { ApiClientError } from './apiErrors';
 import { syncMockPackageEndDate } from './mockPackageEndSync';
+import { handleMockReplacementCancel } from './mockYearlyCancel';
 
 export function upsertMockMeetingLink(payload: Record<string, unknown>) {
   const sid = String(payload.student_id || '');
@@ -70,7 +71,8 @@ export function handleMockClassCancel(payload: Record<string, unknown>) {
   const classesList = MOCK_CLASSES as unknown as Record<string, unknown>[];
   const { session } = getSingleLiveOrRefuse(classesList, sid);
   const deduct = Boolean(payload.deduct_class);
-  let replacement = null;
+  let replacement: Record<string, unknown> | null = null;
+  let warning: string | undefined;
 
   if (session) {
     session.attendance_status = 'CANCELLED'; session.session_status = 'CANCELLED'; session.status = 'CANCELLED';
@@ -78,23 +80,11 @@ export function handleMockClassCancel(payload: Record<string, unknown>) {
     session.class_credit_effect = deduct ? 'CONSUME' : 'NO_CONSUME';
     if (!deduct && session.student_id) {
       const pkg = MOCK_PACKAGES.find((p) => p.student_id === session.student_id);
-      const purchased = Number(pkg?.classes_purchased || pkg?.total_classes || 0);
-      const activeSessions = classesList.filter((c) => c.student_id === session.student_id && c.session_status !== 'CANCELLED');
-      if (purchased > 0 && activeSessions.length < purchased) {
-        const nextId = `cls_${Date.now()}_rep`;
-        const lastDate = activeSessions.reduce((max, c) => (typeof c.schedule_date === 'string' && c.schedule_date > max ? c.schedule_date : max), '2026-11-20');
-        const nextD = new Date(new Date(lastDate).getTime() + 7 * 86400000).toISOString().slice(0, 10);
-        replacement = {
-          session_id: nextId, class_session_id: nextId, student_id: session.student_id, student_name: session.student_name,
-          schedule_date: nextD, schedule_time: '10:00', class_date: nextD, start_time: '10:00',
-          scheduled_start: `${nextD}T10:00:00.000Z`, scheduled_end: `${nextD}T10:30:00.000Z`, duration_minutes: Number(session.duration_minutes) || 30,
-          status: 'SCHEDULED', session_status: 'SCHEDULED', attendance_status: 'NOT_MARKED', deduct_class: false, cancellation_reason: '', class_credit_effect: 'PENDING',
-        };
-        classesList.push(replacement);
-      }
+      const res = handleMockReplacementCancel(session, pkg as unknown as Record<string, unknown> | undefined, classesList, payload);
+      replacement = res.replacement; warning = res.warning;
     }
     if (session.student_id) syncMockPackageEndDate(String(session.student_id));
-    return { ...session, replacement_session: replacement };
+    return { ...session, replacement_session: replacement, ...(warning ? { warning } : {}) };
   }
   return { session_id: sid, session_status: 'CANCELLED', deduct_class: deduct };
 }

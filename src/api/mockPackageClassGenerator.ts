@@ -4,7 +4,7 @@ import { WeeklyScheduleEntry } from '../domains/classes/scheduleApi';
 import { parseCanonicalScheduleString } from '../domains/students/scheduleFormatter';
 import { generateProposedSessions } from '../domains/classes/classGenerator';
 import { getSessionStartTimestamp } from '../domains/classes/sessionFutureValidator';
-import { isYearlyPackage, calculateYearlyOccurrencesCount } from '../domains/packages/yearlyPackageCalculations';
+import { isYearlyPackage, calculateYearlyOccurrencesCount, yearlyExtraClassCount } from '../domains/packages/yearlyPackageCalculations';
 import { syncMockPackageEndDate } from './mockPackageEndSync';
 
 export function handleMockGenerateForPackage(payload: Record<string, unknown>) {
@@ -69,15 +69,15 @@ export function handleMockGenerateForPackage(payload: Record<string, unknown>) {
   let totalPurchased: number;
   let classesNeeded: number;
 
+  let totalOcc = 0;
   if (isYearly && pkgEndDate) {
-    const totalOcc = calculateYearlyOccurrencesCount(pkgStartDate || startDateStr, pkgEndDate, scheds);
-    totalPurchased = totalOcc > 0 ? totalOcc : Number(pkg.classes_purchased || pkg.total_classes || 0);
+    totalOcc = calculateYearlyOccurrencesCount(pkgStartDate || startDateStr, pkgEndDate, scheds);
+    const extraInit = yearlyExtraClassCount(allStudentClasses, { ...pkg, start_date: pkgStartDate || startDateStr, end_date: pkgEndDate, schedules: scheds });
+    totalPurchased = totalOcc > 0 ? totalOcc + extraInit : Number(pkg.classes_purchased || pkg.total_classes || 0);
     classesNeeded = 9999;
     pkg.classes_purchased = totalPurchased;
     pkg.total_classes = totalPurchased;
-    if (pkg.package_price || pkg.price) {
-      pkg.per_class = Math.round((Number(pkg.package_price || pkg.price) / totalPurchased) * 10000) / 10000;
-    }
+    if (pkg.package_price || pkg.price) pkg.per_class = Math.round((Number(pkg.package_price || pkg.price) / totalPurchased) * 10000) / 10000;
   } else {
     totalPurchased = Number(pkg.classes_purchased || pkg.total_classes || 0);
     classesNeeded = Math.max(0, totalPurchased - consumingStudentClasses.length);
@@ -130,7 +130,13 @@ export function handleMockGenerateForPackage(payload: Record<string, unknown>) {
     created.push(newSession);
   }
   let syncedLastDate = lastClassDate;
-  if (!isYearly) {
+  if (isYearly && pkgEndDate && totalOcc > 0) {
+    const extraAfter = yearlyExtraClassCount(allStudentClasses.concat(created), { ...pkg, start_date: pkgStartDate || startDateStr, end_date: pkgEndDate, schedules: scheds });
+    totalPurchased = totalOcc + extraAfter;
+    pkg.classes_purchased = totalPurchased;
+    pkg.total_classes = totalPurchased;
+    if (pkg.package_price || pkg.price) pkg.per_class = Math.round((Number(pkg.package_price || pkg.price) / totalPurchased) * 10000) / 10000;
+  } else if (!isYearly) {
     syncedLastDate = syncMockPackageEndDate(sid) || lastClassDate;
     if (payload.start_date) pkg.start_date = startDateStr;
   }

@@ -289,6 +289,141 @@ function _isYearlyPlanStr(planType) {
   return p.indexOf('annual') !== -1 || p.indexOf('yearly') !== -1 || p.indexOf('early') !== -1;
 }
 
+function _yearlyExtraCountInClassSvc(sessions, pkg, studentPkgs) {
+  if (typeof yearlyExtraClassCount === 'function') {
+    return yearlyExtraClassCount(sessions, pkg, studentPkgs);
+  }
+  if (typeof require !== 'undefined') {
+    var ps = require('../packages/PackageService.gs');
+    if (ps && typeof ps.yearlyExtraClassCount === 'function') {
+      return ps.yearlyExtraClassCount(sessions, pkg, studentPkgs);
+    }
+  }
+  return 0;
+}
+
+function _calcYearlyOccInClassSvc(startDateStr, endDateStr, schedEntries) {
+  if (typeof _calcYearlyOccurrences === 'function') {
+    return _calcYearlyOccurrences(startDateStr, endDateStr, schedEntries);
+  }
+  if (typeof require !== 'undefined') {
+    var ps = require('../packages/PackageService.gs');
+    if (ps && typeof ps._calcYearlyOccurrences === 'function') {
+      return ps._calcYearlyOccurrences(startDateStr, endDateStr, schedEntries);
+    }
+  }
+  return 0;
+}
+
+function _syncYearlyPackageTotal(spreadsheet, stuPkg, sessions, schedEntries, pkgRepo, studentPkgs) {
+  if (!spreadsheet || !stuPkg || !pkgRepo || typeof pkgRepo.Packages_update !== 'function') return;
+  var pkgStart = _toYyyyMmDdHelper(stuPkg.start_date);
+  var pkgEnd = _toYyyyMmDdHelper(stuPkg.end_date || stuPkg.expiry_date);
+  if (!pkgStart || !pkgEnd) return;
+  var dur = Number(stuPkg.class_duration || stuPkg.duration_minutes) || 60;
+  var scheds = (schedEntries && schedEntries.length > 0) ? schedEntries : (stuPkg.schedules && stuPkg.schedules.length > 0 ? stuPkg.schedules : _parseSchedStringHelper(stuPkg.class_schedule || '', dur));
+  if (!scheds || scheds.length === 0) return;
+  var occ = _calcYearlyOccInClassSvc(pkgStart, pkgEnd, scheds);
+  if (occ <= 0) return;
+  var extra = _yearlyExtraCountInClassSvc(sessions || [], Object.assign({}, stuPkg, { schedules: scheds }), studentPkgs);
+  var newTotal = occ + extra;
+  var curPurchased = Number(stuPkg.classes_purchased !== undefined ? stuPkg.classes_purchased : stuPkg.total_classes) || 0;
+  var curTotal = Number(stuPkg.total_classes !== undefined ? stuPkg.total_classes : stuPkg.classes_purchased) || 0;
+  var pPrice = Number(stuPkg.package_price !== undefined ? stuPkg.package_price : stuPkg.price) || 0;
+  var newRate = pPrice > 0 ? (Math.round((pPrice / newTotal) * 10000) / 10000) : 0;
+  var curRate = Number(stuPkg.per_class) || 0;
+  if (curPurchased === newTotal && curTotal === newTotal && (!newRate || Math.abs(curRate - newRate) < 0.0001)) return;
+  var upd = {
+    _rowIndex: stuPkg._rowIndex,
+    rowIndex: stuPkg._rowIndex,
+    student_id: stuPkg.student_id,
+    classes_purchased: newTotal,
+    total_classes: newTotal
+  };
+  if (newRate > 0) upd.per_class = newRate;
+  pkgRepo.Packages_update(spreadsheet, stuPkg.student_id, upd);
+}
+
+function _addDaysYyyyMmDd(dateStr, days) {
+  if (!dateStr) return '';
+  var parts = String(dateStr).split('-').map(Number);
+  if (!parts[0] || !parts[1] || !parts[2]) return '';
+  var dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] + days, 12, 0, 0));
+  var y = dt.getUTCFullYear();
+  var m = String(dt.getUTCMonth() + 1); if (m.length < 2) m = '0' + m;
+  var d = String(dt.getUTCDate()); if (d.length < 2) d = '0' + d;
+  return y + '-' + m + '-' + d;
+}
+
+function _findYearlyMakeupSlot(allSessions, studentId, schedEntries, tomorrowStr, endDateStr, cancelledDateStr, cancelledTimeStr) {
+  if (!endDateStr || !tomorrowStr || tomorrowStr > endDateStr) return null;
+  var nonCancelledDateTimeKeys = {};
+  var nonCancelledDates = {};
+  var cFmtY = _getClsSvcFmt();
+  for (var ek = 0; ek < allSessions.length; ek++) {
+    var se = allSessions[ek];
+    if (!se || se.student_id !== studentId) continue;
+    var stE = String(se.session_status || se.status || '').trim().toUpperCase();
+    var attE = String(se.attendance_status || '').trim().toUpperCase();
+    if (stE === 'CANCELLED' || attE === 'CANCELLED' || attE === 'CANCELLED_LATE') continue;
+    var ekDate = _toYyyyMmDdHelper(se.schedule_date || se.class_date || se.scheduled_start);
+    var ekTime = (cFmtY && cFmtY.normalizeTime)
+      ? cFmtY.normalizeTime(se.schedule_time || se.start_time || se.scheduled_start)
+      : String(se.schedule_time || se.start_time || '').slice(0, 5);
+    if (ekDate) {
+      nonCancelledDates[ekDate] = true;
+      if (ekTime) nonCancelledDateTimeKeys[ekDate + '__' + ekTime] = true;
+    }
+  }
+  var DAY_MAP_Y = { SUNDAY: 0, MONDAY: 1, TUESDAY: 2, WEDNESDAY: 3, THURSDAY: 4, FRIDAY: 5, SATURDAY: 6 };
+  var sortedPattern = (schedEntries || []).slice().sort(function(a, b) {
+    return String(a.start_time || '00:00').localeCompare(String(b.start_time || '00:00'));
+  });
+  if (sortedPattern.length > 0) {
+    var cur = tomorrowStr;
+    var safA = 0;
+    while (cur && cur <= endDateStr && safA < 800) {
+      var curDow = new Date(cur + 'T12:00:00Z').getUTCDay();
+      for (var si = 0; si < sortedPattern.length; si++) {
+        var pe = sortedPattern[si];
+        if (DAY_MAP_Y[String(pe.day_of_week || '').trim().toUpperCase()] !== curDow) continue;
+        var pTime = (cFmtY && cFmtY.normalizeTime) ? cFmtY.normalizeTime(pe.start_time) : String(pe.start_time || '10:00').slice(0, 5);
+        if (!pTime) pTime = '10:00';
+        if (cur === cancelledDateStr && pTime === cancelledTimeStr) continue;
+        if (!nonCancelledDateTimeKeys[cur + '__' + pTime]) {
+          return { dateStr: cur, timeStr: pTime };
+        }
+      }
+      cur = _addDaysYyyyMmDd(cur, 1);
+      safA++;
+    }
+  }
+  var afterStart = (cancelledDateStr && cancelledDateStr >= tomorrowStr) ? _addDaysYyyyMmDd(cancelledDateStr, 1) : tomorrowStr;
+  var curB1 = afterStart;
+  var safB1 = 0;
+  while (curB1 && curB1 <= endDateStr && safB1 < 800) {
+    if (curB1 !== cancelledDateStr && !nonCancelledDates[curB1]) {
+      return { dateStr: curB1, timeStr: cancelledTimeStr };
+    }
+    curB1 = _addDaysYyyyMmDd(curB1, 1);
+    safB1++;
+  }
+  if (cancelledDateStr && cancelledDateStr > tomorrowStr) {
+    var beforeEnd = _addDaysYyyyMmDd(cancelledDateStr, -1);
+    if (beforeEnd > endDateStr) beforeEnd = endDateStr;
+    var curB2 = tomorrowStr;
+    var safB2 = 0;
+    while (curB2 && curB2 <= beforeEnd && safB2 < 800) {
+      if (curB2 !== cancelledDateStr && !nonCancelledDates[curB2]) {
+        return { dateStr: curB2, timeStr: cancelledTimeStr };
+      }
+      curB2 = _addDaysYyyyMmDd(curB2, 1);
+      safB2++;
+    }
+  }
+  return null;
+}
+
 function _syncStudentPackageEndDateDetail(spreadsheet, studentId, sessionsHint, targetPkgId, extraUpdates, hintDate) {
   if (!spreadsheet || !studentId) {
     return { endDate: null, warning: null };
@@ -317,6 +452,9 @@ function _syncStudentPackageEndDateDetail(spreadsheet, studentId, sessionsHint, 
     if (!activePkg) return { endDate: null, warning: null };
     var isYearlyPkg = _isYearlyPlanStr(activePkg.plan_type || activePkg.package_name);
     if (isYearlyPkg) {
+      if (!(extraUpdates && extraUpdates.skipYearlyTotalSync)) {
+        _syncYearlyPackageTotal(spreadsheet, activePkg, sessions, null, pkgRepo, studentPkgs);
+      }
       return { endDate: _toYyyyMmDdHelper(activePkg.end_date || activePkg.expiry_date) || null, warning: null };
     }
 
@@ -1296,12 +1434,16 @@ function Classes_generateForPackage(spreadsheet, data, actor) {
     }
 
     if (data.dry_run) {
+      var dryTotalPurchased = classesPurchased;
+      if (isYearly && totalPlanClasses > 0) {
+        dryTotalPurchased = totalPlanClasses + _yearlyExtraCountInClassSvc(allSessions.concat(proposed), Object.assign({}, targetPkg, { schedules: schedEntries, start_date: pkgStart, end_date: pkgEnd }), pkgs);
+      }
       return {
         success: true,
         dry_run: true,
         count: proposed.length,
         createdCount: proposed.length,
-        totalPurchased: classesPurchased,
+        totalPurchased: dryTotalPurchased,
         existingCount: existingCount,
         lastClassDate: lastDate,
         sessions: proposed
@@ -1323,6 +1465,9 @@ function Classes_generateForPackage(spreadsheet, data, actor) {
     var syncedEndDate = lastDate;
     var genSyncInfo = null;
     if (isYearly && totalPlanClasses > 0) {
+      var liveYearlySessions = allSessions.concat(batchRes.data || []);
+      totalPlanClasses = totalPlanClasses + _yearlyExtraCountInClassSvc(liveYearlySessions, Object.assign({}, targetPkg, { schedules: schedEntries, start_date: pkgStart, end_date: pkgEnd }), pkgs);
+      classesPurchased = totalPlanClasses;
       try {
         var pkgSheet = spreadsheet.getSheetByName('Packages');
         if (pkgSheet && targetPkg._rowIndex) {
@@ -1583,6 +1728,8 @@ function Classes_cancel(spreadsheet, data, actor) {
 
     var replacementSession = null;
     var cachedSessionsForSync = null;
+    var yearlyCancelWarning = null;
+    var isYearlyCancel = false;
     var cancelPkgId = (session.package_id && !_isSyntheticPackageId(session.package_id, session.student_id))
       ? String(session.package_id).trim()
       : '';
@@ -1599,127 +1746,211 @@ function Classes_cancel(spreadsheet, data, actor) {
           if (!cancelPkgId && stuPkg) {
             cancelPkgId = _getCanonicalPackageId(stuPkg);
           }
-          var classesPurchased = 0;
-          for (var p = 0; p < stuPkgs.length; p++) {
-            var pst = String(stuPkgs[p].status || stuPkgs[p].package_status || 'ACTIVE').trim().toUpperCase();
-            if (pst === 'VOID' || pst === 'CANCELLED') continue;
-            classesPurchased += (Number(stuPkgs[p].classes_purchased) || Number(stuPkgs[p].total_classes) || 0);
+          isYearlyCancel = Boolean(stuPkg && _isYearlyPlanStr(stuPkg.plan_type || stuPkg.package_name));
+          var allSessions = _clsRepo.Classes_getAll(spreadsheet) || [];
+          cachedSessionsForSync = allSessions;
+
+          var schedSvc = typeof Schedules_list === 'function' ? { Schedules_list: Schedules_list } : (typeof require !== 'undefined' ? require('./ClassScheduleService.gs') : null);
+          var schedRes = schedSvc && schedSvc.Schedules_list ? schedSvc.Schedules_list(spreadsheet, session.student_id) : null;
+          var schedEntries = (schedRes && schedRes.success && schedRes.data && schedRes.data.length > 0) ? schedRes.data : [];
+          if (!schedEntries.length && stuPkg && stuPkg.class_schedule) {
+            var pkgSvc = typeof _parseScheduleString === 'function' ? { _parseScheduleString: _parseScheduleString } : (typeof require !== 'undefined' ? require('../packages/PackageService.gs') : null);
+            if (pkgSvc && pkgSvc._parseScheduleString) {
+              schedEntries = pkgSvc._parseScheduleString(stuPkg.class_schedule, stuPkg.class_duration);
+            }
           }
 
-          if (classesPurchased > 0) {
-            var allSessions = _clsRepo.Classes_getAll(spreadsheet) || [];
-            cachedSessionsForSync = allSessions;
-            var activeSessions = allSessions.filter(function(s) {
-              return s.student_id === session.student_id && s.session_status !== 'CANCELLED';
-            });
+          if (isYearlyCancel) {
+            var pkgStartY = _toYyyyMmDdHelper(stuPkg.start_date);
+            var pkgEndY = _toYyyyMmDdHelper(stuPkg.end_date || stuPkg.expiry_date);
+            var occCountY = (pkgStartY && pkgEndY && schedEntries.length > 0) ? _calcYearlyOccInClassSvc(pkgStartY, pkgEndY, schedEntries) : 0;
+            var storedYearly = Number(stuPkg.classes_purchased) || Number(stuPkg.total_classes) || 0;
+            var targetYearly = occCountY > 0 ? Math.max(occCountY, storedYearly) : storedYearly;
 
-            if (activeSessions.length < classesPurchased) {
-              var schedSvc = typeof Schedules_list === 'function' ? { Schedules_list: Schedules_list } : (typeof require !== 'undefined' ? require('./ClassScheduleService.gs') : null);
-              var schedRes = schedSvc && schedSvc.Schedules_list ? schedSvc.Schedules_list(spreadsheet, session.student_id) : null;
-              var schedEntries = (schedRes && schedRes.success && schedRes.data && schedRes.data.length > 0) ? schedRes.data : [];
-
-              if (!schedEntries.length && stuPkg && stuPkg.class_schedule) {
-                var pkgSvc = typeof _parseScheduleString === 'function' ? { _parseScheduleString: _parseScheduleString } : (typeof require !== 'undefined' ? require('../packages/PackageService.gs') : null);
-                if (pkgSvc && pkgSvc._parseScheduleString) {
-                  schedEntries = pkgSvc._parseScheduleString(stuPkg.class_schedule, stuPkg.class_duration);
-                }
+            var nonVoidY = 0;
+            for (var nvy = 0; nvy < stuPkgs.length; nvy++) {
+              var nvySt = String(stuPkgs[nvy].status || stuPkgs[nvy].package_status || 'ACTIVE').trim().toUpperCase();
+              if (nvySt !== 'VOID' && nvySt !== 'CANCELLED') nonVoidY++;
+            }
+            var pkgActiveCount = 0;
+            for (var aci = 0; aci < allSessions.length; aci++) {
+              var acs = allSessions[aci];
+              if (!acs || acs.student_id !== session.student_id) continue;
+              var acSt = String(acs.session_status || acs.status || '').trim().toUpperCase();
+              var acAtt = String(acs.attendance_status || '').trim().toUpperCase();
+              if (acSt === 'CANCELLED' || acAtt === 'CANCELLED' || acAtt === 'CANCELLED_LATE') continue;
+              if (cancelPkgId) {
+                var acPkg = acs.package_id ? String(acs.package_id).trim() : '';
+                var matchesPkg = Boolean(acPkg && (acPkg === cancelPkgId || (stuPkg._rowIndex && acPkg === ('pkgrow_' + stuPkg._rowIndex))));
+                if (!matchesPkg && !(nonVoidY <= 1 && _isSyntheticPackageId(acPkg, session.student_id))) continue;
               }
+              pkgActiveCount++;
+            }
 
-              if (schedEntries.length > 0) {
-                var DAY_MAP = { SUNDAY: 0, MONDAY: 1, TUESDAY: 2, WEDNESDAY: 3, THURSDAY: 4, FRIDAY: 5, SATURDAY: 6 };
-                var pkgLatestDateStr = '';
-                var allLatestDateStr = '';
-                for (var s = 0; s < allSessions.length; s++) {
-                  if (allSessions[s].student_id === session.student_id) {
-                    var sdStr = _toYyyyMmDdHelper(allSessions[s].schedule_date || allSessions[s].class_date);
-                    if (sdStr && sdStr > allLatestDateStr) {
-                      allLatestDateStr = sdStr;
-                    }
-                    if (cancelPkgId && allSessions[s].package_id && String(allSessions[s].package_id).trim() === cancelPkgId) {
-                      if (sdStr && sdStr > pkgLatestDateStr) {
-                        pkgLatestDateStr = sdStr;
+            if (targetYearly > 0 && pkgActiveCount < targetYearly) {
+              var refNowMs = data.current_time ? new Date(data.current_time).getTime() : cancelTime.getTime();
+              var todayStrY = '';
+              try {
+                todayStrY = Utilities.formatDate(new Date(refNowMs), 'Asia/Kolkata', 'yyyy-MM-dd');
+              } catch (tzErr) {
+                todayStrY = new Date(refNowMs + 5.5 * 3600000).toISOString().slice(0, 10);
+              }
+              var tomorrowStrY = _addDaysYyyyMmDd(todayStrY, 1);
+              var cancelledDateStr = _toYyyyMmDdHelper(session.schedule_date || session.class_date || session.scheduled_start);
+              var cFmtY = _getClsSvcFmt();
+              var cancelledTimeStr = (cFmtY && cFmtY.normalizeTime)
+                ? cFmtY.normalizeTime(session.schedule_time || session.start_time || session.scheduled_start)
+                : String(session.schedule_time || session.start_time || '10:00').slice(0, 5);
+              if (!cancelledTimeStr) cancelledTimeStr = '10:00';
+              var durY = Number(session.duration_minutes) || Number(stuPkg && stuPkg.class_duration) || 60;
+
+              var ySlot = _findYearlyMakeupSlot(allSessions, session.student_id, schedEntries, tomorrowStrY, pkgEndY, cancelledDateStr, cancelledTimeStr);
+              if (ySlot) {
+                var yStartIso = ySlot.dateStr + 'T' + ySlot.timeStr + ':00+05:30';
+                var yEndIso = _formatIstIso(new Date(yStartIso).getTime() + durY * 60000);
+                var ySession = {
+                  student_id: session.student_id,
+                  student_name: session.student_name || '',
+                  schedule_date: ySlot.dateStr,
+                  schedule_time: ySlot.timeStr,
+                  class_session_id: session.student_id + '__' + ySlot.dateStr + '__' + ySlot.timeStr,
+                  class_date: ySlot.dateStr,
+                  start_time: ySlot.timeStr,
+                  scheduled_start: yStartIso,
+                  scheduled_end: yEndIso,
+                  duration_minutes: durY,
+                  attendance_status: 'NOT_MARKED',
+                  session_status: 'SCHEDULED',
+                  cancellation_reason: '',
+                  deduct_class: false
+                };
+                if (cancelPkgId) {
+                  ySession.package_id = cancelPkgId;
+                  if (typeof globalThis !== 'undefined') {
+                    globalThis.__sessionMetaMap = globalThis.__sessionMetaMap || {};
+                    globalThis.__sessionMetaMap[ySession.class_session_id] = { package_id: cancelPkgId };
+                  }
+                }
+                _clsRepo.Classes_insert(spreadsheet, ySession, allSessions);
+                replacementSession = ySession;
+                cachedSessionsForSync = allSessions.concat([ySession]);
+                var csSheetY = spreadsheet.getSheetByName(_clsReg.SHEET_NAMES.CLASS_SESSIONS || 'ClassSessions');
+                if (csSheetY) _clsRecolorAfterWrite(spreadsheet, csSheetY.getLastRow());
+                _syncYearlyPackageTotal(spreadsheet, stuPkg, cachedSessionsForSync, schedEntries, pkgRepo, stuPkgs);
+              } else {
+                yearlyCancelWarning = 'No free day before end date, add the make-up manually or extend the end date';
+              }
+            }
+          } else {
+            var classesPurchased = 0;
+            for (var p = 0; p < stuPkgs.length; p++) {
+              var pst = String(stuPkgs[p].status || stuPkgs[p].package_status || 'ACTIVE').trim().toUpperCase();
+              if (pst === 'VOID' || pst === 'CANCELLED') continue;
+              classesPurchased += (Number(stuPkgs[p].classes_purchased) || Number(stuPkgs[p].total_classes) || 0);
+            }
+
+            if (classesPurchased > 0) {
+              var activeSessions = allSessions.filter(function(s) {
+                return s.student_id === session.student_id && s.session_status !== 'CANCELLED';
+              });
+
+              if (activeSessions.length < classesPurchased) {
+                if (schedEntries.length > 0) {
+                  var DAY_MAP = { SUNDAY: 0, MONDAY: 1, TUESDAY: 2, WEDNESDAY: 3, THURSDAY: 4, FRIDAY: 5, SATURDAY: 6 };
+                  var pkgLatestDateStr = '';
+                  var allLatestDateStr = '';
+                  for (var s = 0; s < allSessions.length; s++) {
+                    if (allSessions[s].student_id === session.student_id) {
+                      var sdStr = _toYyyyMmDdHelper(allSessions[s].schedule_date || allSessions[s].class_date);
+                      if (sdStr && sdStr > allLatestDateStr) {
+                        allLatestDateStr = sdStr;
+                      }
+                      if (cancelPkgId && allSessions[s].package_id && String(allSessions[s].package_id).trim() === cancelPkgId) {
+                        if (sdStr && sdStr > pkgLatestDateStr) {
+                          pkgLatestDateStr = sdStr;
+                        }
                       }
                     }
                   }
-                }
-                var latestDateStr = pkgLatestDateStr || allLatestDateStr;
+                  var latestDateStr = pkgLatestDateStr || allLatestDateStr;
 
-                var baseDate = latestDateStr ? new Date(latestDateStr + 'T12:00:00Z') : new Date();
-                var existingKeys = {};
-                var cFmt2 = _getClsSvcFmt();
-                for (var ek = 0; ek < allSessions.length; ek++) {
-                  if (allSessions[ek].student_id === session.student_id) {
-                    var ekDate = _toYyyyMmDdHelper(allSessions[ek].schedule_date || allSessions[ek].class_date);
-                    var ekTime = (cFmt2 && cFmt2.normalizeTime) ? cFmt2.normalizeTime(allSessions[ek].schedule_time || allSessions[ek].start_time) : '';
-                    if (ekDate && ekTime) {
-                      existingKeys[ekDate + '__' + ekTime] = true;
-                    }
-                  }
-                }
-
-                var candidateDate = new Date(baseDate.getTime() + 86400000);
-                var nextSlot = null;
-                var safety = 0;
-                while (!nextSlot && safety < 120) {
-                  var dayNum = candidateDate.getUTCDay();
-                  for (var se = 0; se < schedEntries.length; se++) {
-                    var entry = schedEntries[se];
-                    var entryDay = DAY_MAP[String(entry.day_of_week || '').toUpperCase()];
-                    if (entryDay === dayNum) {
-                      var cYear = candidateDate.getUTCFullYear();
-                      var cMonth = String(candidateDate.getUTCMonth() + 1); if (cMonth.length < 2) cMonth = '0' + cMonth;
-                      var cDay = String(candidateDate.getUTCDate()); if (cDay.length < 2) cDay = '0' + cDay;
-                      var dStr = cYear + '-' + cMonth + '-' + cDay;
-                      var tStr = String(entry.start_time || '10:00').slice(0, 5);
-                      if (!existingKeys[dStr + '__' + tStr]) {
-                        nextSlot = {
-                          dateStr: dStr,
-                          timeStr: tStr,
-                          endStr: String(entry.end_time || '').slice(0, 5)
-                        };
-                        break;
+                  var baseDate = latestDateStr ? new Date(latestDateStr + 'T12:00:00Z') : new Date();
+                  var existingKeys = {};
+                  var cFmt2 = _getClsSvcFmt();
+                  for (var ek = 0; ek < allSessions.length; ek++) {
+                    if (allSessions[ek].student_id === session.student_id) {
+                      var ekDate = _toYyyyMmDdHelper(allSessions[ek].schedule_date || allSessions[ek].class_date);
+                      var ekTime = (cFmt2 && cFmt2.normalizeTime) ? cFmt2.normalizeTime(allSessions[ek].schedule_time || allSessions[ek].start_time) : '';
+                      if (ekDate && ekTime) {
+                        existingKeys[ekDate + '__' + ekTime] = true;
                       }
                     }
                   }
-                  if (!nextSlot) {
-                    candidateDate.setUTCDate(candidateDate.getUTCDate() + 1);
-                    safety++;
-                  }
-                }
 
-                if (nextSlot) {
-                  var dur = Number(stuPkg && stuPkg.class_duration) || Number(session.duration_minutes) || 60;
-                  var startIso = nextSlot.dateStr + 'T' + nextSlot.timeStr + ':00+05:30';
-                  var endIso = (nextSlot.endStr && nextSlot.endStr > nextSlot.timeStr)
-                    ? (nextSlot.dateStr + 'T' + nextSlot.endStr + ':00+05:30')
-                    : _formatIstIso(new Date(startIso).getTime() + dur * 60000);
-                  var newSession = {
-                    student_id: session.student_id,
-                    student_name: session.student_name || '',
-                    schedule_date: nextSlot.dateStr,
-                    schedule_time: nextSlot.timeStr,
-                    class_session_id: session.student_id + '__' + nextSlot.dateStr + '__' + nextSlot.timeStr,
-                    class_date: nextSlot.dateStr,
-                    start_time: nextSlot.timeStr,
-                    scheduled_start: startIso,
-                    scheduled_end: endIso,
-                    attendance_status: 'NOT_MARKED',
-                    session_status: 'SCHEDULED',
-                    cancellation_reason: '',
-                    deduct_class: false
-                  };
-                  if (cancelPkgId) {
-                    newSession.package_id = cancelPkgId;
-                    if (typeof globalThis !== 'undefined') {
-                      globalThis.__sessionMetaMap = globalThis.__sessionMetaMap || {};
-                      globalThis.__sessionMetaMap[newSession.class_session_id] = { package_id: cancelPkgId };
+                  var candidateDate = new Date(baseDate.getTime() + 86400000);
+                  var nextSlot = null;
+                  var safety = 0;
+                  while (!nextSlot && safety < 120) {
+                    var dayNum = candidateDate.getUTCDay();
+                    for (var se = 0; se < schedEntries.length; se++) {
+                      var entry = schedEntries[se];
+                      var entryDay = DAY_MAP[String(entry.day_of_week || '').toUpperCase()];
+                      if (entryDay === dayNum) {
+                        var cYear = candidateDate.getUTCFullYear();
+                        var cMonth = String(candidateDate.getUTCMonth() + 1); if (cMonth.length < 2) cMonth = '0' + cMonth;
+                        var cDay = String(candidateDate.getUTCDate()); if (cDay.length < 2) cDay = '0' + cDay;
+                        var dStr = cYear + '-' + cMonth + '-' + cDay;
+                        var tStr = String(entry.start_time || '10:00').slice(0, 5);
+                        if (!existingKeys[dStr + '__' + tStr]) {
+                          nextSlot = {
+                            dateStr: dStr,
+                            timeStr: tStr,
+                            endStr: String(entry.end_time || '').slice(0, 5)
+                          };
+                          break;
+                        }
+                      }
+                    }
+                    if (!nextSlot) {
+                      candidateDate.setUTCDate(candidateDate.getUTCDate() + 1);
+                      safety++;
                     }
                   }
-                  _clsRepo.Classes_insert(spreadsheet, newSession, allSessions);
-                  replacementSession = newSession;
-                  cachedSessionsForSync = allSessions.concat([newSession]);
-                  var csSheetRep = spreadsheet.getSheetByName(_clsReg.SHEET_NAMES.CLASS_SESSIONS || 'ClassSessions');
-                  if (csSheetRep) _clsRecolorAfterWrite(spreadsheet, csSheetRep.getLastRow());
+
+                  if (nextSlot) {
+                    var dur = Number(stuPkg && stuPkg.class_duration) || Number(session.duration_minutes) || 60;
+                    var startIso = nextSlot.dateStr + 'T' + nextSlot.timeStr + ':00+05:30';
+                    var endIso = (nextSlot.endStr && nextSlot.endStr > nextSlot.timeStr)
+                      ? (nextSlot.dateStr + 'T' + nextSlot.endStr + ':00+05:30')
+                      : _formatIstIso(new Date(startIso).getTime() + dur * 60000);
+                    var newSession = {
+                      student_id: session.student_id,
+                      student_name: session.student_name || '',
+                      schedule_date: nextSlot.dateStr,
+                      schedule_time: nextSlot.timeStr,
+                      class_session_id: session.student_id + '__' + nextSlot.dateStr + '__' + nextSlot.timeStr,
+                      class_date: nextSlot.dateStr,
+                      start_time: nextSlot.timeStr,
+                      scheduled_start: startIso,
+                      scheduled_end: endIso,
+                      attendance_status: 'NOT_MARKED',
+                      session_status: 'SCHEDULED',
+                      cancellation_reason: '',
+                      deduct_class: false
+                    };
+                    if (cancelPkgId) {
+                      newSession.package_id = cancelPkgId;
+                      if (typeof globalThis !== 'undefined') {
+                        globalThis.__sessionMetaMap = globalThis.__sessionMetaMap || {};
+                        globalThis.__sessionMetaMap[newSession.class_session_id] = { package_id: cancelPkgId };
+                      }
+                    }
+                    _clsRepo.Classes_insert(spreadsheet, newSession, allSessions);
+                    replacementSession = newSession;
+                    cachedSessionsForSync = allSessions.concat([newSession]);
+                    var csSheetRep = spreadsheet.getSheetByName(_clsReg.SHEET_NAMES.CLASS_SESSIONS || 'ClassSessions');
+                    if (csSheetRep) _clsRecolorAfterWrite(spreadsheet, csSheetRep.getLastRow());
+                  }
                 }
               }
             }
@@ -1730,7 +1961,13 @@ function Classes_cancel(spreadsheet, data, actor) {
 
     var cancelSyncInfo = null;
     if (session.student_id) {
-      cancelSyncInfo = _syncStudentPackageEndDateDetail(spreadsheet, session.student_id, cachedSessionsForSync, cancelPkgId || session.package_id);
+      cancelSyncInfo = _syncStudentPackageEndDateDetail(
+        spreadsheet,
+        session.student_id,
+        cachedSessionsForSync,
+        cancelPkgId || session.package_id,
+        yearlyCancelWarning ? { skipYearlyTotalSync: true } : null
+      );
     }
 
     var returnData = Object.assign({}, updated, {
@@ -1741,6 +1978,9 @@ function Classes_cancel(spreadsheet, data, actor) {
       class_credit_effect: deduct ? 'CONSUME' : 'NO_CONSUME',
       replacement_session: replacementSession
     });
+    if (yearlyCancelWarning) {
+      returnData.warning = yearlyCancelWarning;
+    }
     _attachSyncWarning(returnData, cancelSyncInfo);
 
     return returnData;

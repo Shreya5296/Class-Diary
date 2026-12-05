@@ -24,6 +24,90 @@ var _pkgMap = typeof createHeaderMap === 'function' ? { createHeaderMap: createH
 var _pkgSvcRowReader = typeof readAllRecords === 'function' ? { readAllRecords: readAllRecords, findRecordById: findRecordById } : (typeof require !== 'undefined' ? require('../sheets/RowReader.gs') : null);
 var _pkgLock = typeof withLock === 'function' ? { withLock: withLock } : (typeof require !== 'undefined' ? require('../sheets/LockManager.gs') : null);
 var _pkgEntitlement = typeof calculateChronologicalBalances === 'function' ? { calculateChronologicalBalances: calculateChronologicalBalances } : (typeof require !== 'undefined' ? require('../classes/ClassEntitlementService.gs') : null);
+var _pkgDateFmt = typeof normalizeDate === 'function' ? { normalizeDate: normalizeDate } : (typeof require !== 'undefined' ? require('../shared/ClassDateTimeFormat.gs') : null);
+
+function _pkgToYyyyMmDd(val) {
+  if (!val) return '';
+  if (typeof _toYyyyMmDdHelper === 'function') return _toYyyyMmDdHelper(val);
+  if (_pkgDateFmt && typeof _pkgDateFmt.normalizeDate === 'function') return _pkgDateFmt.normalizeDate(val);
+  return String(val).trim().slice(0, 10);
+}
+
+function _pkgIsSyntheticId(pkgId, studentId) {
+  if (!pkgId) return true;
+  var s = String(pkgId).trim();
+  if (!s || s === 'pkg_unknown') return true;
+  if (studentId && s === ('pkg_' + String(studentId).trim())) return true;
+  return false;
+}
+
+function _pkgCanonicalId(pkg) {
+  if (!pkg) return '';
+  if (pkg.package_id && !_pkgIsSyntheticId(pkg.package_id, pkg.student_id)) {
+    return String(pkg.package_id).trim();
+  }
+  if (pkg._rowIndex) return 'pkgrow_' + pkg._rowIndex;
+  return '';
+}
+
+function yearlyExtraClassCount(sessions, pkg, studentPkgs) {
+  if (!pkg || !Array.isArray(sessions)) return 0;
+  if (!_isYearlyPlanType(pkg.plan_type || pkg.package_name)) return 0;
+  var sDt = _pkgToYyyyMmDd(pkg.start_date);
+  var eDt = _pkgToYyyyMmDd(pkg.end_date || pkg.expiry_date);
+  if (!sDt || !eDt || eDt < sDt) return 0;
+
+  var schedList = (pkg.schedules && pkg.schedules.length > 0)
+    ? pkg.schedules
+    : _parseScheduleString(pkg.class_schedule || '', pkg.class_duration || pkg.duration_minutes);
+  if (!schedList || schedList.length === 0) return 0;
+
+  var occurrences = _calcYearlyOccurrences(sDt, eDt, schedList);
+  if (occurrences <= 0) return 0;
+
+  var stuId = pkg.student_id ? String(pkg.student_id).trim() : '';
+  if (!stuId) return 0;
+
+  var pkgsPool = (Array.isArray(studentPkgs) && studentPkgs.length > 0) ? studentPkgs : [pkg];
+  var nonVoidCount = 0;
+  for (var np = 0; np < pkgsPool.length; np++) {
+    var nst = String(pkgsPool[np].status || pkgsPool[np].package_status || 'ACTIVE').trim().toUpperCase();
+    if (nst !== 'VOID' && nst !== 'CANCELLED') nonVoidCount++;
+  }
+  var canonicalId = _pkgCanonicalId(pkg);
+  var hasRealId = Boolean(pkg.package_id && !_pkgIsSyntheticId(pkg.package_id, stuId));
+  var reqTid = hasRealId ? String(pkg.package_id).trim() : '';
+  var memIds = {};
+  if (pkg._rowIndex && typeof globalThis !== 'undefined' && globalThis.__pkgMemoryMap) {
+    for (var mk in globalThis.__pkgMemoryMap) {
+      var mv = globalThis.__pkgMemoryMap[mk];
+      if (mv && mv.student_id === stuId && Number(mv._rowIndex) === Number(pkg._rowIndex)) {
+        memIds[mk] = true;
+      }
+    }
+  }
+
+  var nonCancelled = 0;
+  for (var i = 0; i < sessions.length; i++) {
+    var s = sessions[i];
+    if (!s || s.student_id !== stuId) continue;
+    if (hasRealId || nonVoidCount > 1) {
+      var sPkg = s.package_id ? String(s.package_id).trim() : '';
+      var matchesTarget = Boolean(sPkg && ((reqTid && sPkg === reqTid) || (canonicalId && sPkg === canonicalId) || memIds[sPkg]));
+      if (!matchesTarget && !(nonVoidCount <= 1 && _pkgIsSyntheticId(sPkg, stuId))) {
+        continue;
+      }
+    }
+    var st = String(s.session_status || s.status || '').trim().toUpperCase();
+    var att = String(s.attendance_status || '').trim().toUpperCase();
+    if (st === 'CANCELLED' || att === 'CANCELLED' || att === 'CANCELLED_LATE') continue;
+    var sd = _pkgToYyyyMmDd(s.schedule_date || s.class_date || s.scheduled_start);
+    if (sd && sd >= sDt && sd <= eDt) {
+      nonCancelled++;
+    }
+  }
+  return Math.max(0, nonCancelled - occurrences);
+}
 
 var _DAY_ABBRS = { MONDAY: 'Mon', TUESDAY: 'Tue', WEDNESDAY: 'Wed', THURSDAY: 'Thu', FRIDAY: 'Fri', SATURDAY: 'Sat', SUNDAY: 'Sun' };
 var _ABBR_TO_DAY = { MON: 'MONDAY', TUE: 'TUESDAY', WED: 'WEDNESDAY', THU: 'THURSDAY', FRI: 'FRIDAY', SAT: 'SATURDAY', SUN: 'SUNDAY' };
@@ -373,11 +457,11 @@ function Packages_enrichWithBalance(spreadsheet, pkgRecord, preloaded) {
     if (isYearlyPlan && pkgRecord.start_date && (pkgRecord.end_date || pkgRecord.expiry_date)) {
       var schedList = pkgRecord.schedules || _parseScheduleString(pkgRecord.class_schedule, pkgRecord.class_duration);
       if (schedList && schedList.length > 0) {
-        var sDt = typeof _toYyyyMmDdHelper === 'function' ? _toYyyyMmDdHelper(pkgRecord.start_date) : String(pkgRecord.start_date).slice(0, 10);
-        var eDt = typeof _toYyyyMmDdHelper === 'function' ? _toYyyyMmDdHelper(pkgRecord.end_date || pkgRecord.expiry_date) : String(pkgRecord.end_date || pkgRecord.expiry_date).slice(0, 10);
+        var sDt = _pkgToYyyyMmDd(pkgRecord.start_date);
+        var eDt = _pkgToYyyyMmDd(pkgRecord.end_date || pkgRecord.expiry_date);
         var yOcc = _calcYearlyOccurrences(sDt, eDt, schedList);
         if (yOcc > 0) {
-          basePurchased = yOcc;
+          basePurchased = yOcc + yearlyExtraClassCount(sessions, Object.assign({}, pkgRecord, { schedules: schedList }), studentPackages);
         }
       }
     }
@@ -389,11 +473,11 @@ function Packages_enrichWithBalance(spreadsheet, pkgRecord, preloaded) {
   if (isYearlyPlan && pkgRecord.start_date && (pkgRecord.end_date || pkgRecord.expiry_date)) {
     var schedList = pkgRecord.schedules || _parseScheduleString(pkgRecord.class_schedule, pkgRecord.class_duration);
     if (schedList && schedList.length > 0) {
-      var sDt = typeof _toYyyyMmDdHelper === 'function' ? _toYyyyMmDdHelper(pkgRecord.start_date) : String(pkgRecord.start_date).slice(0, 10);
-      var eDt = typeof _toYyyyMmDdHelper === 'function' ? _toYyyyMmDdHelper(pkgRecord.end_date || pkgRecord.expiry_date) : String(pkgRecord.end_date || pkgRecord.expiry_date).slice(0, 10);
+      var sDt = _pkgToYyyyMmDd(pkgRecord.start_date);
+      var eDt = _pkgToYyyyMmDd(pkgRecord.end_date || pkgRecord.expiry_date);
       var yOcc = _calcYearlyOccurrences(sDt, eDt, schedList);
       if (yOcc > 0) {
-        purchased = yOcc;
+        purchased = yOcc + yearlyExtraClassCount(sessions, Object.assign({}, pkgRecord, { schedules: schedList }), studentPackages);
       }
     }
   }
@@ -474,8 +558,16 @@ function Packages_update(spreadsheet, targetId, data, actor) {
       var dur = updates.class_duration || existing.class_duration || 60;
       var parsedSched = _parseScheduleString(sStr, dur);
       if (sDate && eDate && parsedSched.length > 0 && updates.classes_purchased === undefined) {
-        var yCount = _calcYearlyOccurrences(sDate, eDate, parsedSched);
-        if (yCount > 0) updates.classes_purchased = yCount;
+        var yCount = _calcYearlyOccurrences(_pkgToYyyyMmDd(sDate), _pkgToYyyyMmDd(eDate), parsedSched);
+        if (yCount > 0) {
+          var clsSheetUpd = spreadsheet && spreadsheet.getSheetByName ? spreadsheet.getSheetByName(_pkgReg.SHEET_NAMES.CLASS_SESSIONS) : null;
+          var sessForUpd = clsSheetUpd ? _pkgSvcRowReader.readAllRecords(clsSheetUpd, _pkgMap) : [];
+          var stuPkgsUpd = (_pkgRepo.Packages_getByStudentId && existing.student_id)
+            ? (_pkgRepo.Packages_getByStudentId(spreadsheet, existing.student_id) || [existing])
+            : [existing];
+          var mergedPkg = Object.assign({}, existing, updates, { schedules: parsedSched });
+          updates.classes_purchased = yCount + yearlyExtraClassCount(sessForUpd, mergedPkg, stuPkgsUpd);
+        }
       }
     }
 
@@ -502,6 +594,7 @@ if (typeof module !== 'undefined' && module.exports) {
     _isYearlyPlanType: _isYearlyPlanType,
     _formatScheduleString: _formatScheduleString,
     _parseScheduleString: _parseScheduleString,
+    yearlyExtraClassCount: yearlyExtraClassCount,
     _setLockManager: function(lm) { _pkgLock = lm; }
   };
 }

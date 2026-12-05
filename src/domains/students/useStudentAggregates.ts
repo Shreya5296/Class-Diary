@@ -7,6 +7,7 @@ import { fetchClasses } from '../classes/classApi';
 import { ClassSession } from '../classes/classTypes';
 import { WeeklyScheduleEntry } from '../classes/scheduleApi';
 import { parseCanonicalScheduleString } from './scheduleFormatter';
+import { getPackageTotalClasses } from '../packages/packagePlanCalculations';
 import { getLatestCompletedClassDate } from './studentStatusClassifier';
 import { calculateStudentFinancialBalances, CurrencyFinancialBalance } from '../finances/studentFinancialAccounting';
 
@@ -79,7 +80,7 @@ export function useStudentAggregates(studentIds: string[], token?: string | null
     let totalPurchased = 0;
     let totalConsumed = 0;
     for (const p of studentPkgs) {
-      totalPurchased += Number(p.classes_purchased !== undefined ? p.classes_purchased : p.total_classes) || 0;
+      totalPurchased += getPackageTotalClasses(p, undefined, classes);
       totalConsumed += Number(p.consumed_classes !== undefined ? p.consumed_classes : p.classes_consumed) || 0;
     }
     return { totalPurchased, totalConsumed, packages: studentPkgs };

@@ -15,6 +15,7 @@ import { executeClassStatusUpdate, executeRestoreCredit, getSessionSelectionKey 
 import { usePastClassBatchSelection } from './usePastClassBatchSelection';
 import { PastClassesBatchBar } from './PastClassesBatchBar';
 import { ClassScheduleTabBar } from './ClassScheduleTabBar';
+import { CancelWarningToast } from './CancelWarningToast';
 import styles from './classSchedule.module.css';
 
 export interface ClassScheduleProps {
@@ -35,6 +36,7 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({
   const [activeTab, setActiveTab] = useState<'upcoming' | 'past'>(initialTab || 'upcoming');
   const [pastPage, setPastPage] = useState(1);
   const [notesSession, setNotesSession] = useState<ClassSession | null>(null);
+  const [cancelWarning, setCancelWarning] = useState<string | null>(null);
   const {
     sessions, packages, loading, refetch, patchSessionNotes, patchSessionsById, getStudentConsumedClasses, getStudentMeetingLink,
   } = useClassScheduleData(studentId, token, activeTab);
@@ -59,8 +61,11 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({
     displayedPastSessions: pagedPast, nowMs, activeTz, token, patchSessionsById, refetch,
   });
 
-  const handleUpdateStatus = (sessionId: string, outcome: string, cancellationReason?: string, notes?: string) =>
-    executeClassStatusUpdate({ sessionId, outcome, cancellationReason, notes, token, patchSessionsById, refetch });
+  const handleUpdateStatus = async (sessionId: string, outcome: string, cancellationReason?: string, notes?: string) => {
+    setCancelWarning(null);
+    const res = await executeClassStatusUpdate({ sessionId, outcome, cancellationReason, notes, token, patchSessionsById, refetch });
+    if (res?.warning) setCancelWarning(res.warning);
+  };
 
   const handleRestore = (sessionId: string) =>
     executeRestoreCredit({ sessionId, token, patchSessionsById, refetch });
@@ -137,6 +142,7 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({
           onSaved={async (sid, text) => { if (sid !== undefined && text !== undefined) patchSessionNotes?.(sid, text); await refetch(); }}
         />
       )}
+      <CancelWarningToast warning={cancelWarning} onDismiss={() => setCancelWarning(null)} />
     </div>
   );
 };

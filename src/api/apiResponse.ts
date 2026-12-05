@@ -18,6 +18,7 @@ export interface ApiErrorPayload {
 export interface ApiResponse<T = unknown> {
   ok: boolean;
   data?: T;
+  warning?: string;
   error?: ApiErrorPayload;
   meta: ApiMeta;
 }
