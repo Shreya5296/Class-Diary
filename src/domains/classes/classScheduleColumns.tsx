@@ -23,10 +23,9 @@ export function buildClassScheduleColumns(params: {
   getProgress?: (session: ClassSession) => SessionProgress | undefined;
   handleUpdateStatus: (sessionId: string, outcome: string, cancellationReason?: string, notes?: string) => Promise<void>;
   handleRestore: (sessionId: string) => Promise<void>;
-  handleDelete?: (sessionId: string) => Promise<void>;
   onEditNotes?: (session: ClassSession) => void;
 }): Column<ClassSession>[] {
-  const { getStudentConsumedClasses, getProgress, handleUpdateStatus, handleRestore, handleDelete, onEditNotes } = params;
+  const { getStudentConsumedClasses, getProgress, handleUpdateStatus, handleRestore, onEditNotes } = params;
 
   return [
     {
@@ -81,7 +80,6 @@ export function buildClassScheduleColumns(params: {
           session={c}
           onUpdateStatus={(outcome, reason, notes) => handleUpdateStatus(c.session_id, outcome, reason, notes)}
           onRestoreCredit={() => handleRestore(c.session_id)}
-          onDeleteSession={handleDelete ? () => handleDelete(c.session_id) : undefined}
         />
       ),
     },

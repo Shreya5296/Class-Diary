@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useAuth } from '../../auth/AuthProvider';
 import { AttendanceStatus, ClassSession } from './classTypes';
-import { recordAttendance, restoreCredit, cancelClass, deleteClassSession } from './classApi';
+import { recordAttendance, restoreCredit, cancelClass } from './classApi';
 import { DataTable } from '../../components/tables/DataTable';
 import { ClassScheduleSkeleton } from '../../components/feedback/Skeleton';
 import { EmptyState } from '../../components/feedback/EmptyState';
@@ -66,14 +66,9 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({
     invalidateAppData('all');
     await refetch();
   };
-  const handleDelete = async (sessionId: string) => {
-    await deleteClassSession(sessionId, token);
-    invalidateAppData('all');
-    await refetch();
-  };
   const columns = buildClassScheduleColumns({
     todayKey, nowMs, getStudentConsumedClasses, getStudentMeetingLink, getProgress,
-    handleUpdateStatus, handleRestore, handleDelete, onEditNotes: (s) => setNotesSession(s),
+    handleUpdateStatus, handleRestore, onEditNotes: (s) => setNotesSession(s),
   });
 
   const rowStyle = (session: ClassSession) => {

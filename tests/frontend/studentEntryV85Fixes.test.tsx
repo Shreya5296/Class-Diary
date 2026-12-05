@@ -235,4 +235,53 @@ describe('v85 Student Entry & Schedule Fixes', () => {
       expect(emptyHtml).toContain('title="No session notes"');
     });
   });
+
+  describe('Item 6: No Delete class button in Class Schedule rows', () => {
+    it('renders Scheduled and Cancelled rows without any Delete class button while preserving actions, reason, and notes pencil', () => {
+      const cols = buildClassScheduleColumns({
+        getStudentConsumedClasses: () => ({ consumed: 1, purchased: 10 }),
+        handleUpdateStatus: async () => {},
+        handleRestore: async () => {},
+        onEditNotes: () => {},
+      });
+
+      const rows: ClassSession[] = [
+        {
+          session_id: 'SES_SCHED',
+          student_id: 'STU_001',
+          student_name: 'Aarav',
+          schedule_date: '2099-01-10',
+          schedule_time: '17:00',
+          start_time: '17:00',
+          duration_minutes: 60,
+          status: 'SCHEDULED',
+          attendance_status: 'NOT_MARKED',
+          session_notes: 'Bring workbook',
+        },
+        {
+          session_id: 'SES_CANC',
+          student_id: 'STU_002',
+          student_name: 'Diya',
+          schedule_date: '2026-09-05',
+          schedule_time: '18:00',
+          start_time: '18:00',
+          duration_minutes: 60,
+          status: 'CANCELLED',
+          attendance_status: 'CANCELLED',
+          cancellation_reason: 'Rescheduled, class taken on 05/09/2026',
+        },
+      ];
+
+      const html = renderToStaticMarkup(
+        <DataTable columns={cols} data={rows} keyExtractor={(s) => s.session_id} />
+      );
+      expect(html).not.toContain('Delete class');
+      expect(html).toContain('Attended');
+      expect(html).toContain('No-Show');
+      expect(html).toContain('Cancel');
+      expect(html).toContain('CANCELLED');
+      expect(html).toContain('Rescheduled, class taken on 05/09/2026');
+      expect(html).toContain('aria-label="Edit session notes"');
+    });
+  });
 });
