@@ -28,7 +28,7 @@ export const TodayClassActions: React.FC<TodayClassActionsProps> = ({
 
   const effStatus = localOutcome ? 'COMPLETED' : String(session.session_status || session.status || 'SCHEDULED').toUpperCase();
   const effAtt = String(localOutcome || session.attendance_status || '').toUpperCase();
-  const isDone = effStatus === 'COMPLETED' || effStatus === 'CANCELLED' ||
+  const isDone = effStatus === 'COMPLETED' || effStatus === 'CANCELLED' || effAtt === 'CANCELLED' ||
     effAtt === 'PRESENT' || effAtt === 'ATTENDED' || effAtt === 'NO_SHOW' || effAtt.startsWith('ABSENT');
 
   const handleOpen = (outcome: AttendanceStatus) => {
@@ -89,17 +89,17 @@ export const TodayClassActions: React.FC<TodayClassActionsProps> = ({
             {badgeText}
           </span>
         )}
-        {canJoin && joinUrl ? (
+        {!isDone && (canJoin && joinUrl ? (
           <a href={joinUrl} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none' }}>
             <Button variant={isImminent ? 'primary' : 'secondary'} size={isImminent ? 'md' : 'sm'}>Join Class ↗</Button>
           </a>
         ) : isImminent ? (
           <Button variant="secondary" size="md" disabled style={{ opacity: 0.6, cursor: 'not-allowed' }}>Join Class</Button>
-        ) : !isDone ? (
+        ) : (
           <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-subtle)', fontStyle: 'italic' }}>
             {joinUrl ? 'Scheduled' : 'No meeting link'}
           </span>
-        ) : null}
+        ))}
       </div>
       {errorMsg && <div role="alert" style={{ color: 'var(--color-danger, #ef4444)', fontSize: '11px', maxWidth: '280px', textAlign: 'right' }}>{errorMsg}</div>}
       <AttendanceNotesModal isOpen={Boolean(notesTarget)} outcome={notesTarget} isLoading={loading} onConfirm={handleConfirm} onCancel={() => setNotesTarget(null)} />

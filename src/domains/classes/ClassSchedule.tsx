@@ -19,6 +19,7 @@ import styles from './classSchedule.module.css';
 
 export interface ClassScheduleProps {
   studentId?: string;
+  initialTab?: 'upcoming' | 'past';
   onRefreshTrigger?: number;
   toolbarRight?: React.ReactNode;
   scheduleForm?: React.ReactNode;
@@ -26,11 +27,12 @@ export interface ClassScheduleProps {
 
 export const ClassSchedule: React.FC<ClassScheduleProps> = ({
   studentId,
+  initialTab,
   toolbarRight,
   scheduleForm,
 }) => {
   const { token } = useAuth();
-  const [activeTab, setActiveTab] = useState<'upcoming' | 'past'>('upcoming');
+  const [activeTab, setActiveTab] = useState<'upcoming' | 'past'>(initialTab || 'upcoming');
   const [pastPage, setPastPage] = useState(1);
   const [notesSession, setNotesSession] = useState<ClassSession | null>(null);
   const {

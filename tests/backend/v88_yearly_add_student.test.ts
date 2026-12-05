@@ -376,7 +376,7 @@ describe('v88 Item 2: Yearly past start date, end date validation, and backend A
     const refreshedPkg = PackageRepository.Packages_getByStudentId(spreadsheet, sid)[0];
     expect(refreshedPkg.end_date).toBe('2027-02-28');
 
-    // Observe Dashboard attention alerts count for past unmarked sessions (reported to user; rules untouched)
+    // Dashboard attention alerts groups >3 past unmarked sessions into 1 summary alert
     const alerts = generateAttentionAlerts({
       students: [stu.data],
       packages: [pkgRes.data],
@@ -385,6 +385,8 @@ describe('v88 Item 2: Yearly past start date, end date validation, and backend A
       currentTimestampMs: new Date('2026-12-05T21:00:00+05:30').getTime(),
     });
     const attAlerts = alerts.filter((a) => a.category === 'attendance');
-    expect(attAlerts.length).toBeGreaterThan(100);
+    expect(attAlerts).toHaveLength(1);
+    expect(attAlerts[0].isGroupedAttendanceSummary).toBe(true);
+    expect(attAlerts[0].unmarkedCount).toBeGreaterThan(100);
   });
 });

@@ -2,10 +2,10 @@ import { Student } from '../students/studentTypes';
 import { toInputDateFormat } from '../../lib/dateFormat';
 import { getLatestCompletedClassDate, isStudentActive } from '../students/studentStatusClassifier';
 import {
-  isSessionAttendanceOverdue, checkFeeAlert, formatAlertClassDate, checkPackageFeeAlert,
+  checkFeeAlert, checkPackageFeeAlert,
 } from './attentionAlertsHelpers';
+import { buildAttendanceAttentionAlerts } from './attentionAttendanceGrouping';
 import { calculateStudentOutstanding } from '../finances/studentOutstanding';
-import { getSessionDate, getSessionDuration, resolveStudentPackage } from '../classes/sessionTimeNormalizer';
 import { AttentionAlert, AttentionAlertParams, AttentionCategory, AttentionUrgency } from './attentionAlertTypes';
 
 export type { AttentionAlert, AttentionAlertParams, AttentionCategory, AttentionUrgency };
@@ -36,22 +36,14 @@ export function generateAttentionAlerts(params: AttentionAlertParams): Attention
   const packageFeeStudentIds = new Set<string>();
 
   // 1. Unmarked Attendance (Category C)
-  for (const sess of sessions) {
-    const sid = sess.student_id;
-    const sessPkg = resolveStudentPackage(packages, sid, sess.package_id);
-    const sessDur = getSessionDuration(sess, sessPkg);
-    if (isSessionAttendanceOverdue(sess, currentTimestampMs, activeTz, sessDur)) {
-      const sName = sess.student_name || studentMap.get(sid)?.student_name || sid;
-      const sessId = sess.session_id || sess.class_session_id || `${sid}__${sess.schedule_date || ''}__${sess.schedule_time || ''}`;
-      const rawDate = getSessionDate(sess, activeTz);
-      alertsMap.set(`alert_att_${sessId}`, {
-        id: `alert_att_${sessId}`, studentId: sid, studentName: sName,
-        reason: 'Attendance not marked', severity: 'warning',
-        actionLabel: 'Mark Attendance', targetSection: 'classes',
-        student: studentMap.get(sid), category: 'attendance', urgency: 'pending',
-        sessionId: sessId, session: { ...sess, duration_minutes: sessDur }, classDate: rawDate, formattedClassDate: formatAlertClassDate(rawDate),
-      });
-    }
+  for (const attAlert of buildAttendanceAttentionAlerts({
+    sessions,
+    packages,
+    studentMap,
+    currentTimestampMs,
+    activeTz,
+  })) {
+    alertsMap.set(attAlert.id, attAlert);
   }
 
   // 2. Fee Reminders: Active student package outstanding check

@@ -24,6 +24,11 @@ export interface AttentionAlert {
   session?: ClassSession;
   classDate?: string;
   formattedClassDate?: string;
+  isGroupedAttendanceSummary?: boolean;
+  unmarkedCount?: number;
+  oldestDate?: string;
+  newestDate?: string;
+  formattedDateRange?: string;
 }
 
 export interface AttentionAlertParams {
