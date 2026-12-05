@@ -42,7 +42,7 @@ export function validatePhoneField(
   }
 
   if (!isValidPhoneNumber(phone, isRequired)) {
-    return 'Enter a valid phone number';
+    return 'Enter phone as + country code and number (e.g. +91 98765 43210), or exactly 10 digits.';
   }
 
   return undefined;

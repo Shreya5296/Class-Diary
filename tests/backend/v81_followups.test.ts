@@ -133,20 +133,25 @@ describe('ClassDiary v81', () => {
       expect(s2.data.session_status).toBe('SCHEDULED');
     });
 
-    it('AttendanceControl renders Delete class for Scheduled/No-Show/Cancelled and omits it for Attended', () => {
+    it('AttendanceControl omits Delete class for Scheduled, No-Show, Cancelled, and Attended', () => {
       const dummyCb = async () => {};
       const schedHtml = renderToStaticMarkup(
-        React.createElement(AttendanceControl, { status: 'SCHEDULED', creditEffect: 'PENDING', session: { session_id: 's1', attendance_status: 'NOT_MARKED' }, onUpdateStatus: dummyCb, onRestoreCredit: dummyCb, onDeleteSession: dummyCb })
+        React.createElement(AttendanceControl, { status: 'SCHEDULED', creditEffect: 'PENDING', session: { session_id: 's1', attendance_status: 'NOT_MARKED' }, onUpdateStatus: dummyCb, onRestoreCredit: dummyCb })
       );
-      expect(schedHtml).toContain('Delete class');
+      expect(schedHtml).not.toContain('Delete class');
 
       const noShowHtml = renderToStaticMarkup(
-        React.createElement(AttendanceControl, { status: 'COMPLETED', creditEffect: 'NO_CONSUME', session: { session_id: 's2', attendance_status: 'ABSENT_UNEXCUSED', deduct_class: false }, onUpdateStatus: dummyCb, onRestoreCredit: dummyCb, onDeleteSession: dummyCb })
+        React.createElement(AttendanceControl, { status: 'COMPLETED', creditEffect: 'NO_CONSUME', session: { session_id: 's2', attendance_status: 'ABSENT_UNEXCUSED', deduct_class: false }, onUpdateStatus: dummyCb, onRestoreCredit: dummyCb })
       );
-      expect(noShowHtml).toContain('Delete class');
+      expect(noShowHtml).not.toContain('Delete class');
+
+      const cancelledHtml = renderToStaticMarkup(
+        React.createElement(AttendanceControl, { status: 'CANCELLED', creditEffect: 'NO_CONSUME', session: { session_id: 's3', attendance_status: 'CANCELLED', deduct_class: false }, onUpdateStatus: dummyCb, onRestoreCredit: dummyCb })
+      );
+      expect(cancelledHtml).not.toContain('Delete class');
 
       const attendedHtml = renderToStaticMarkup(
-        React.createElement(AttendanceControl, { status: 'COMPLETED', creditEffect: 'CONSUME', session: { session_id: 's3', attendance_status: 'PRESENT', deduct_class: true }, onUpdateStatus: dummyCb, onRestoreCredit: dummyCb, onDeleteSession: dummyCb })
+        React.createElement(AttendanceControl, { status: 'COMPLETED', creditEffect: 'CONSUME', session: { session_id: 's4', attendance_status: 'PRESENT', deduct_class: true }, onUpdateStatus: dummyCb, onRestoreCredit: dummyCb })
       );
       expect(attendedHtml).not.toContain('Delete class');
     });

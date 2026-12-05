@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Student } from './studentTypes';
 import { StudentDetailsSection } from './StudentDetailsSection';
 import { ParentDetailsSection } from './ParentDetailsSection';
@@ -20,6 +20,7 @@ export const StudentRegistrationForm: React.FC<StudentRegistrationFormProps> = (
     setFormData,
     errors,
     serverError,
+    errorRevision,
     persistedStudent,
     isSubmitting,
     handlePackageChange,
@@ -28,11 +29,22 @@ export const StudentRegistrationForm: React.FC<StudentRegistrationFormProps> = (
     updateSchedule,
     handleSubmit,
   } = useStudentRegistrationForm(token, onSuccess);
+  const errorBannerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (serverError) {
+      errorBannerRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [serverError, errorRevision]);
 
   return (
     <form onSubmit={handleSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
       {serverError && (
-        <div style={{ padding: '0.75rem 1rem', backgroundColor: 'var(--color-danger-bg)', border: '1px solid var(--color-danger-border)', borderRadius: 'var(--radius-md)', color: 'var(--color-danger-text)', fontSize: 'var(--font-size-sm)' }}>
+        <div
+          ref={errorBannerRef}
+          role="alert"
+          style={{ padding: '0.75rem 1rem', backgroundColor: 'var(--color-danger-bg)', border: '1px solid var(--color-danger-border)', borderRadius: 'var(--radius-md)', color: 'var(--color-danger-text)', fontSize: 'var(--font-size-sm)' }}
+        >
           ⚠️ {serverError}
         </div>
       )}

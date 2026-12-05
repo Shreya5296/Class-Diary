@@ -42,8 +42,8 @@ export function useEditStudentInitialData(student: Student, token?: string | nul
         setPackageData({
           mode: 'EDIT_EXISTING',
           package_id: p.package_id,
-          plan_type: p.plan_type || 'Package',
-          currency: p.currency || 'INR',
+          plan_type: p.plan_type ? String(p.plan_type).trim() || 'Package' : 'Package',
+          currency: p.currency ? String(p.currency).trim() || 'INR' : 'INR',
           package_price: p.package_price !== undefined ? String(p.package_price) : (p.price !== undefined ? String(p.price) : ''),
           per_class: p.per_class !== undefined ? String(p.per_class) : '',
           classes_purchased: p.classes_purchased !== undefined ? String(p.classes_purchased) : (p.total_classes !== undefined ? String(p.total_classes) : ''),

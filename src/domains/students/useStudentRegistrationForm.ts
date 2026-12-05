@@ -5,6 +5,17 @@ import { validateRegistrationForm } from './registrationValidation';
 import { calculateEndTime } from '../classes/scheduleDurationCalculator';
 import { submitRegistration } from './registrationSubmitter';
 
+export function getFirstRegistrationError(errors: RegistrationErrors): string {
+  const buckets = [errors.student, errors.parent, errors.pkg, errors.schedules];
+  for (const bucket of buckets) {
+    if (bucket) {
+      const first = Object.values(bucket).find(Boolean);
+      if (first) return first;
+    }
+  }
+  return errors.first_class_date || 'Please fix validation errors.';
+}
+
 export function useStudentRegistrationForm(
   token: string | null,
   onSuccess: (student: Student, message: string) => Promise<void>
@@ -19,6 +30,7 @@ export function useStudentRegistrationForm(
 
   const [errors, setErrors] = useState<RegistrationErrors>({});
   const [serverError, setServerError] = useState<string | null>(null);
+  const [errorRevision, setErrorRevision] = useState(0);
   const [persistedStudent, setPersistedStudent] = useState<Student | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const dur = Number(formData.pkg.class_duration) || 60;
@@ -48,8 +60,11 @@ export function useStudentRegistrationForm(
     const { isValid, errors: valErrors } = validateRegistrationForm(formData);
     if (!isValid) {
       setErrors(valErrors);
+      setServerError(getFirstRegistrationError(valErrors));
+      setErrorRevision((c) => c + 1);
       return;
     }
+    setErrors({});
 
     setIsSubmitting(true);
     let currentStudent = persistedStudent;
@@ -70,7 +85,7 @@ export function useStudentRegistrationForm(
   };
 
   return {
-    formData, setFormData, errors, serverError, persistedStudent, isSubmitting,
+    formData, setFormData, errors, serverError, errorRevision, persistedStudent, isSubmitting,
     handlePackageChange, addSchedule, removeSchedule, updateSchedule, handleSubmit,
   };
 }

@@ -14,10 +14,22 @@ import { getPackagePlanDetails } from './packagePlanCalculations';
 
 export interface PackageListProps {
   studentId: string;
+  studentStatus?: string;
   onRenew?: () => void;
 }
 
-export const PackageList: React.FC<PackageListProps> = ({ studentId, onRenew }) => {
+export function resolvePackageDisplayStatus(
+  pkg: Pick<Package, 'status' | 'package_status'>,
+  studentStatus?: string
+): string {
+  const stuStatus = String(studentStatus || '').trim().toUpperCase();
+  if (stuStatus === 'INACTIVE' || stuStatus === 'ARCHIVED') {
+    return 'INACTIVE';
+  }
+  return String(pkg.status || pkg.package_status || 'ACTIVE').trim().toUpperCase();
+}
+
+export const PackageList: React.FC<PackageListProps> = ({ studentId, studentStatus, onRenew }) => {
   const { token } = useAuth();
   const [packages, setPackages] = useState<Package[]>([]);
   const [balance, setBalance] = useState<PackageBalanceData | null>(null);
@@ -78,11 +90,26 @@ export const PackageList: React.FC<PackageListProps> = ({ studentId, onRenew }) 
       key: 'status',
       header: 'Status',
       width: '14%',
-      render: (p) => (
-        <span style={{ fontSize: 'var(--font-size-xs)', fontWeight: 600, padding: '2px 8px', borderRadius: 'var(--radius-full)', backgroundColor: p.status === 'ACTIVE' ? 'var(--color-success-bg)' : 'var(--color-bg-subtle)', color: p.status === 'ACTIVE' ? 'var(--color-success-text)' : 'var(--color-text-muted)', border: `1px solid ${p.status === 'ACTIVE' ? 'var(--color-success-border)' : 'var(--color-border)'}` }}>
-          {p.status}
-        </span>
-      ),
+      render: (p) => {
+        const displayStatus = resolvePackageDisplayStatus(p, studentStatus);
+        const isActive = displayStatus === 'ACTIVE';
+        const isInactive = displayStatus === 'INACTIVE';
+        return (
+          <span
+            style={{
+              fontSize: 'var(--font-size-xs)',
+              fontWeight: 600,
+              padding: '2px 8px',
+              borderRadius: 'var(--radius-full)',
+              backgroundColor: isActive ? 'var(--color-success-bg)' : isInactive ? 'var(--color-danger-bg)' : 'var(--color-bg-subtle)',
+              color: isActive ? 'var(--color-success-text)' : isInactive ? 'var(--color-danger-text)' : 'var(--color-text-muted)',
+              border: `1px solid ${isActive ? 'var(--color-success-border)' : isInactive ? 'var(--color-danger-border)' : 'var(--color-border)'}`,
+            }}
+          >
+            {displayStatus}
+          </span>
+        );
+      },
     },
   ];
 

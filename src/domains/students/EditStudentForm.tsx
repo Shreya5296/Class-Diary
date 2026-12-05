@@ -31,9 +31,9 @@ export const EditStudentForm: React.FC<EditStudentFormProps> = ({ student, onSuc
     subject: student.subject || '',
     parent_name: student.parent_name || '',
     parent_phone: student.parent_phone || student.phone || '',
-    parent_email: student.parent_email || '',
+    parent_email: student.parent_email || student.email || '',
     student_phone: student.student_phone || '',
-    student_email: student.student_email || student.email || '',
+    student_email: student.student_email || '',
     status: student.status ? String(student.status).trim().toUpperCase() : 'ACTIVE',
     notes: student.notes || '',
   });

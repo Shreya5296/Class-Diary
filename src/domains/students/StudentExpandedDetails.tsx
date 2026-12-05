@@ -51,7 +51,7 @@ export const StudentExpandedDetails: React.FC<StudentExpandedDetailsProps> = ({
           <div className={styles.heading}>Parent / Guardian</div>
           <div style={{ color: 'var(--color-text-main)', fontWeight: 600 }}>{student.parent_name || '—'}</div>
           <div className={styles.textWrap}>Phone: {student.parent_phone || student.phone || '—'}</div>
-          <div className={styles.textWrap}>Email: {student.parent_email || '—'}</div>
+          <div className={styles.textWrap}>Email: {student.parent_email || student.email || '—'}</div>
         </div>
 
         <div className={styles.section}>

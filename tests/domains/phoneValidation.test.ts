@@ -1,15 +1,22 @@
 import { describe, it, expect } from 'vitest';
 import { isValidPhoneNumber, validatePhoneField } from '../../src/domains/students/phoneValidation';
 
+const EXPECTED_FORMAT_ERROR = 'Enter phone as + country code and number (e.g. +91 98765 43210), or exactly 10 digits.';
+
 describe('Fix L2: phoneValidation', () => {
   it('rejects plain text like "abc"', () => {
     expect(isValidPhoneNumber('abc')).toBe(false);
-    expect(validatePhoneField('abc')).toBe('Enter a valid phone number');
+    expect(validatePhoneField('abc')).toBe(EXPECTED_FORMAT_ERROR);
   });
 
   it('rejects short numbers like "123"', () => {
     expect(isValidPhoneNumber('123')).toBe(false);
-    expect(validatePhoneField('123')).toBe('Enter a valid phone number');
+    expect(validatePhoneField('123')).toBe(EXPECTED_FORMAT_ERROR);
+  });
+
+  it('rejects >10 digit numbers without leading + like "919999730698"', () => {
+    expect(isValidPhoneNumber('919999730698')).toBe(false);
+    expect(validatePhoneField('919999730698')).toBe(EXPECTED_FORMAT_ERROR);
   });
 
   it('accepts 10-digit India numbers like "9000000000"', () => {

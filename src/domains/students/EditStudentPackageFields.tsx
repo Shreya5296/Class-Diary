@@ -3,6 +3,50 @@ import { FormField } from '../../components/forms/FormField';
 import formStyles from '../../components/forms/forms.module.css';
 import { PackageFormData } from './EditStudentPackageSection';
 import { formatDate } from '../../lib/dateFormat';
+import { isYearlyPackage } from '../packages/yearlyPackageCalculations';
+
+const BASE_CURRENCIES = [
+  { value: 'INR', label: 'INR (₹)' },
+  { value: 'USD', label: 'USD ($)' },
+  { value: 'EUR', label: 'EUR (€)' },
+  { value: 'GBP', label: 'GBP (£)' },
+  { value: 'AUD', label: 'AUD (A$)' },
+  { value: 'CAD', label: 'CAD (C$)' },
+  { value: 'SGD', label: 'SGD (S$)' },
+  { value: 'AED', label: 'AED' },
+];
+
+function buildPlanTypeOptions(savedPlanType: string): Array<{ value: string; label: string }> {
+  const saved = savedPlanType.trim();
+  const options = [
+    { value: /^package$/i.test(saved) ? saved : 'Package', label: 'Package (Class Block)' },
+    { value: isYearlyPackage(saved) ? saved : 'Annual / Early Childhood', label: 'Annual / Early Childhood Package' },
+    { value: /^monthly$/i.test(saved) ? saved : 'Monthly', label: 'Monthly Retainer' },
+    { value: /^per[\s_-]*class$/i.test(saved) ? saved : 'Per-Class', label: 'Per-Class Billing' },
+    { value: /^hourly$/i.test(saved) ? saved : 'Hourly', label: 'Hourly' },
+  ];
+  if (saved && !options.some((opt) => opt.value === saved)) {
+    options.push({ value: saved, label: saved });
+  }
+  return options;
+}
+
+function buildCurrencyOptions(savedCurrency: string): Array<{ value: string; label: string }> {
+  const saved = savedCurrency.trim();
+  const upper = saved.toUpperCase();
+  let matched = false;
+  const options = BASE_CURRENCIES.map((opt) => {
+    if (saved && opt.value.toUpperCase() === upper) {
+      matched = true;
+      return { ...opt, value: saved };
+    }
+    return opt;
+  });
+  if (saved && !matched) {
+    options.push({ value: saved, label: saved });
+  }
+  return options;
+}
 
 export interface EditStudentPackageFieldsProps {
   values: PackageFormData;
@@ -18,23 +62,24 @@ export interface EditStudentPackageFieldsProps {
 export const EditStudentPackageFields: React.FC<EditStudentPackageFieldsProps> = ({
   values, errors = {}, isYearly, yearlyCount, projectedLastDate, disabled = false, onChange, onManualRateOverride,
 }) => {
+  const planTypeOptions = buildPlanTypeOptions(values.plan_type || '');
+  const currencyOptions = buildCurrencyOptions(values.currency || '');
+
   return (
     <>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 'var(--space-3)' }}>
         <FormField label="Plan Type" error={errors.plan_type}>
           <select className={formStyles.select} value={values.plan_type} onChange={(e) => onChange('plan_type', e.target.value)} disabled={disabled}>
-            <option value="Package">Package (Class Block)</option>
-            <option value="Annual / Early Childhood">Annual / Early Childhood Package</option>
-            <option value="Monthly">Monthly Retainer</option>
-            <option value="Per-Class">Per-Class Billing</option>
+            {planTypeOptions.map((opt) => (
+              <option key={opt.value} value={opt.value}>{opt.label}</option>
+            ))}
           </select>
         </FormField>
         <FormField label="Currency" error={errors.currency}>
           <select className={formStyles.select} value={values.currency} onChange={(e) => onChange('currency', e.target.value)} disabled={disabled}>
-            <option value="INR">INR (₹)</option>
-            <option value="USD">USD ($)</option>
-            <option value="EUR">EUR (€)</option>
-            <option value="GBP">GBP (£)</option>
+            {currencyOptions.map((opt) => (
+              <option key={opt.value} value={opt.value}>{opt.label}</option>
+            ))}
           </select>
         </FormField>
         <FormField label="Class Duration" error={errors.class_duration}>

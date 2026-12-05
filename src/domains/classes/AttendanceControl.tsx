@@ -6,7 +6,6 @@ import { CancelClassModal } from './CancelClassModal';
 import { AttendanceNotesModal } from './AttendanceNotesModal';
 import { getSessionStatusStyle } from './sessionStatusStyles';
 import { isFutureSession } from './sessionFutureValidator';
-import { DeleteClassControl } from './DeleteClassControl';
 
 export interface AttendanceControlProps {
   status: string;
@@ -14,11 +13,10 @@ export interface AttendanceControlProps {
   session?: Partial<ClassSession>;
   onUpdateStatus: (outcome: AttendanceStatus, cancellationReason?: string, notes?: string) => Promise<void>;
   onRestoreCredit: () => Promise<void>;
-  onDeleteSession?: () => Promise<void>;
 }
 
 export const AttendanceControl: React.FC<AttendanceControlProps> = ({
-  status, creditEffect, session, onUpdateStatus, onRestoreCredit, onDeleteSession,
+  status, creditEffect, session, onUpdateStatus, onRestoreCredit,
 }) => {
   const [loading, setLoading] = useState(false);
   const [showRestoreConfirm, setShowRestoreConfirm] = useState(false);
@@ -87,9 +85,6 @@ export const AttendanceControl: React.FC<AttendanceControlProps> = ({
     </div>
   ) : null;
 
-  const attU = String(session?.attendance_status || '').trim().toUpperCase();
-  const canDelete = Boolean(onDeleteSession) && attU !== 'PRESENT' && attU !== 'ATTENDED' && session?.deduct_class !== true && creditEffect !== 'CONSUME';
-
   if (status === 'SCHEDULED' || status === 'NOT_MARKED') {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
@@ -97,9 +92,6 @@ export const AttendanceControl: React.FC<AttendanceControlProps> = ({
           <Button variant="primary" size="sm" onClick={() => handleOpenNotes('PRESENT')} disabled={loading}>Attended</Button>
           <Button variant="outline" size="sm" onClick={() => handleOpenNotes('NO_SHOW')} disabled={loading}>No-Show</Button>
           <Button variant="ghost" size="sm" onClick={() => { setErrorMessage(null); setShowCancelModal(true); }} disabled={loading} data-testid="cancel-class-button">Cancel</Button>
-          {canDelete && onDeleteSession && (
-            <DeleteClassControl disabled={loading} onDelete={onDeleteSession} onError={setErrorMessage} />
-          )}
           <AttendanceNotesModal isOpen={Boolean(notesTargetOutcome)} outcome={notesTargetOutcome} isLoading={loading} onConfirm={handleConfirmNotes} onCancel={() => setNotesTargetOutcome(null)} />
           <CancelClassModal isOpen={showCancelModal} isLoading={loading} onConfirm={handleConfirmCancel} onCancel={() => setShowCancelModal(false)} />
         </div>
@@ -126,9 +118,6 @@ export const AttendanceControl: React.FC<AttendanceControlProps> = ({
         <span style={statusStyle.badgeStyle}>{badgeLabel}</span>
         {creditEffect === 'CONSUME' && (
           <Button variant="outline" size="sm" onClick={() => setShowRestoreConfirm(true)} disabled={loading}>Restore Credit</Button>
-        )}
-        {canDelete && onDeleteSession && (
-          <DeleteClassControl disabled={loading} onDelete={onDeleteSession} onError={setErrorMessage} />
         )}
         <ConfirmDialog isOpen={showRestoreConfirm} title="Restore 1 Class Credit?" message="Restore 1 package credit for this session? The student's remaining package balance will increase by 1." confirmLabel="Restore Credit" isLoading={loading} onConfirm={handleConfirmRestore} onCancel={() => setShowRestoreConfirm(false)} />
       </div>

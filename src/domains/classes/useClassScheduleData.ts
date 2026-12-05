@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { ClassSession } from './classTypes';
 import { fetchClasses } from './classApi';
 import { WeeklyScheduleEntry } from './scheduleApi';
@@ -25,6 +25,8 @@ export function useClassScheduleData(
   const [packages, setPackages] = useState<Package[]>(() => cached?.packages || []);
   const [students, setStudents] = useState<Student[]>(() => cached?.students || []);
   const [loading, setLoading] = useState(() => !cached);
+  const initialCachedRef = useRef(Boolean(cached));
+  const hasLoadedRef = useRef(Boolean(cached));
 
   const loadBaseData = useCallback(async (isBg = false) => {
     if (!isBg) setLoading(true);
@@ -41,6 +43,7 @@ export function useClassScheduleData(
       setPastSessions(pastCls);
       setPastCount(pastCls.length);
       setPastLoaded(true);
+      hasLoadedRef.current = true;
     } finally {
       setLoading(false);
     }
@@ -59,16 +62,22 @@ export function useClassScheduleData(
     }
   }, [studentId, token, pastLoaded, pastLoading]);
 
-  useEffect(() => { loadBaseData(Boolean(cached)); }, [loadBaseData, Boolean(cached)]);
+  useEffect(() => { loadBaseData(initialCachedRef.current); }, [loadBaseData]);
 
   useEffect(() => {
     if (activeTab === 'past' && !pastLoaded && !pastLoading) loadPastData();
   }, [activeTab, pastLoaded, pastLoading, loadPastData]);
 
   const refetch = useCallback(async () => {
-    setPastLoaded(false);
-    await loadBaseData(false);
+    await loadBaseData(hasLoadedRef.current);
   }, [loadBaseData]);
+
+  const patchSessionNotes = useCallback((sessionId: string, newNotes: string) => {
+    const patch = (list: ClassSession[]) =>
+      list.map((s) => ((s.session_id === sessionId || s.class_session_id === sessionId) ? { ...s, session_notes: newNotes, notes: newNotes } : s));
+    setUpcomingSessions(patch);
+    setPastSessions(patch);
+  }, []);
 
   const sessions = useMemo(() => [...upcomingSessions, ...pastSessions], [upcomingSessions, pastSessions]);
 
@@ -101,6 +110,6 @@ export function useClassScheduleData(
   return {
     sessions, upcomingSessions, pastSessions, pastLoaded, pastLoading, pastCount,
     packages, students, loading: loading || (activeTab === 'past' && pastLoading && pastSessions.length === 0),
-    refetch, getStudentConsumedClasses, getStudentSchedule, getStudentMeetingLink,
+    refetch, patchSessionNotes, getStudentConsumedClasses, getStudentSchedule, getStudentMeetingLink,
   };
 }
