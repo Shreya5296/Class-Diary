@@ -16,7 +16,7 @@ describe('Next Fix Batch Regression Tests', () => {
   describe('1 & 2. Package Calculations & Automatic Derivations', () => {
     it('calculates effective per-class price automatically', () => {
       expect(calculatePerClassRate(30000, 20)).toBe(1500);
-      expect(calculatePerClassRate(10000, 3)).toBe(3333.33);
+      expect(calculatePerClassRate(10000, 3)).toBe(3333.3333);
       expect(calculatePerClassRate(0, 10)).toBe(0);
       expect(calculatePerClassRate(10000, 0)).toBe(0);
     });

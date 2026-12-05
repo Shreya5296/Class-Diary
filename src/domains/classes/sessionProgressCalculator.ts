@@ -103,9 +103,9 @@ export function buildSessionProgressMap(
         ? (counts ? `${padNum} / ${pkgTotal}` : `— / ${pkgTotal}`)
         : (counts ? `${padNum} / —` : `— / —`);
 
-      const remainingDisplay = pkgTotal > 0
-        ? `${remaining} remaining${isCancelledNonDeduct ? ' (not deducted)' : ''}`
-        : 'No package';
+      const remainingDisplay = isCancelledNonDeduct
+        ? 'Cancelled, not counted'
+        : (pkgTotal > 0 ? `${remaining} remaining` : 'No package');
 
       const key = s.session_id || `${s.student_id}__${s.schedule_date}__${s.schedule_time}`;
       map.set(key, {

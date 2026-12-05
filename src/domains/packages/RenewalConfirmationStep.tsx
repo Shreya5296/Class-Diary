@@ -1,6 +1,6 @@
 import React from 'react';
 import { RenewalFormData, RenewalStudentSummary } from './packageRenewalTypes';
-import { formatCurrency } from '../../lib/currencyFormat';
+import { formatCurrency, formatRateAmount } from '../../lib/currencyFormat';
 import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 import { formatWeeklySchedule } from '../students/scheduleFormatter';
 
@@ -63,7 +63,7 @@ export const RenewalConfirmationStep: React.FC<RenewalConfirmationStepProps> = (
           <div style={{ fontWeight: 600, marginBottom: '2px' }}>New Package Terms</div>
           <div>{data.plan_type} ({data.class_duration} min/session)</div>
           <div>Price: <strong>{formatCurrency(Number(data.package_price || 0), true, curr)}</strong></div>
-          {data.per_class ? <div>Rate: {formatCurrency(Number(data.per_class), true, curr)}/class</div> : null}
+          {data.per_class ? <div>Rate: {formatRateAmount(Number(data.per_class), true, curr)}/class</div> : null}
         </div>
 
         <div style={{ padding: '8px', borderRadius: '4px', border: '1px solid var(--color-border-subtle)', backgroundColor: 'var(--color-bg-subtle)' }}>

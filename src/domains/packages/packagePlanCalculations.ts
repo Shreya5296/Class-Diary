@@ -52,7 +52,7 @@ export function getPackagePerClassRate(
   const totalClasses = getPackageTotalClasses(pkg, schedules);
   if (totalClasses <= 0) return 0;
 
-  return Math.round((price / totalClasses) * 100) / 100;
+  return Math.round((price / totalClasses) * 10000) / 10000;
 }
 
 export function getPackagePlanDetails(

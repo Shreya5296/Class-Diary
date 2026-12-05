@@ -3,6 +3,7 @@ import { FormField } from '../../components/forms/FormField';
 import formStyles from '../../components/forms/forms.module.css';
 import { PackageFormData } from './EditStudentPackageSection';
 import { formatDateDdMmYyyy } from '../../lib/dateFormat';
+import { formatRateAmount } from '../../lib/currencyFormat';
 import { isYearlyPackage } from '../packages/yearlyPackageCalculations';
 
 const BASE_CURRENCIES = [
@@ -112,6 +113,7 @@ export const EditStudentPackageFields: React.FC<EditStudentPackageFieldsProps> =
         </FormField>
         <FormField label="Per-Class Rate" error={errors.per_class}>
           <input className={formStyles.input} type="number" min="0" step="any" value={values.per_class} onChange={(e) => { onManualRateOverride(); onChange('per_class', e.target.value); }} placeholder="Calculated automatically" disabled={disabled} />
+          {Number(values.per_class) > 0 && <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>Rate: {formatRateAmount(Number(values.per_class), true, values.currency)} / class</span>}
         </FormField>
         <FormField label={isYearly ? 'Package End Date' : 'Projected Last Class Date'} required={isYearly}>
           {isYearly ? (

@@ -5,7 +5,7 @@ import { fetchPackages, createPackage, fetchPackageBalance } from './packageApi'
 import { PackageBalance } from './PackageBalance';
 import { PackageForm } from './PackageForm';
 import { DataTable, Column } from '../../components/tables/DataTable';
-import { formatCurrency } from '../../lib/currencyFormat';
+import { formatCurrency, formatRateAmount } from '../../lib/currencyFormat';
 import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 import { Button } from '../../components/buttons/Button';
 import { StudentsTableSkeleton } from '../../components/feedback/Skeleton';
@@ -81,7 +81,7 @@ export const PackageList: React.FC<PackageListProps> = ({ studentId, studentStat
       width: '14%',
       render: (p) => {
         const d = getPackagePlanDetails(p);
-        return <span style={{ fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>{d.ratePerClass > 0 ? formatCurrency(d.ratePerClass, true, p.currency) : '—'}</span>;
+        return <span style={{ fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>{d.ratePerClass > 0 ? formatRateAmount(d.ratePerClass, true, p.currency) : '—'}</span>;
       },
     },
     { key: 'price', header: 'Package Price', width: '14%', render: (p) => <span style={{ fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>{formatCurrency(p.price, true, p.currency)}</span> },

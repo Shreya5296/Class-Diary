@@ -398,7 +398,7 @@ function Packages_enrichWithBalance(spreadsheet, pkgRecord, preloaded) {
   var pkgPrice = enriched.price || 0;
   var perClassRate = (pkgRecord.per_class !== '' && pkgRecord.per_class !== undefined) ? Number(pkgRecord.per_class) : 0;
   if (isYearlyPlan && pkgPrice > 0 && purchased > 0) {
-    perClassRate = Math.round((pkgPrice / purchased) * 100) / 100;
+    perClassRate = Math.round((pkgPrice / purchased) * 10000) / 10000;
   }
   enriched.per_class = perClassRate;
 

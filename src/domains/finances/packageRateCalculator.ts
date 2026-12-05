@@ -1,7 +1,7 @@
 import { Package } from '../packages/packageTypes';
 import { Payment } from '../payments/paymentTypes';
-import { getCurrencySymbol } from '../../lib/userPreferences';
 import { getPackageTotalClasses } from '../packages/packagePlanCalculations';
+import { formatRateAmount } from '../../lib/currencyFormat';
 
 export interface StudentPerClassRateResult {
   hasRate: boolean;
@@ -13,13 +13,7 @@ export interface StudentPerClassRateResult {
 }
 
 export function formatRateWithCurrency(amount: number, currency: string): string {
-  const symbol = getCurrencySymbol(currency);
-  const locale = currency === 'INR' ? 'en-IN' : 'en-US';
-  const formatted = new Intl.NumberFormat(locale, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(amount);
-  return `${symbol}${formatted} / class`;
+  return `${formatRateAmount(amount, true, currency)} / class`;
 }
 
 export function calculateStudentPerClassRate(
@@ -48,7 +42,7 @@ export function calculateStudentPerClassRate(
     return { hasRate: false, inrDisplay: null, localDisplay: null };
   }
 
-  const baseRate = Math.round((price / count) * 100) / 100;
+  const baseRate = Math.round((price / count) * 10000) / 10000;
   const pkgCurrency = (pkg.currency || 'INR').trim().toUpperCase();
 
   const studentPayments = payments.filter((p) => p.student_id === studentId && p.status !== 'VOID' && p.status !== 'VOIDED');
@@ -74,7 +68,7 @@ export function calculateStudentPerClassRate(
 
     if (studentLocalCurrency && studentLocalCurrency !== 'INR') {
       if (exchangeRate && exchangeRate > 0) {
-        const localRate = Math.round((inrRate / exchangeRate) * 100) / 100;
+        const localRate = Math.round((inrRate / exchangeRate) * 10000) / 10000;
         return {
           hasRate: true,
           inrDisplay,
@@ -106,7 +100,7 @@ export function calculateStudentPerClassRate(
   const localDisplay = formatRateWithCurrency(localRate, pkgCurrency);
 
   if (exchangeRate && exchangeRate > 0) {
-    const inrRate = Math.round(localRate * exchangeRate * 100) / 100;
+    const inrRate = Math.round(localRate * exchangeRate * 10000) / 10000;
     return {
       hasRate: true,
       inrDisplay: formatRateWithCurrency(inrRate, 'INR'),

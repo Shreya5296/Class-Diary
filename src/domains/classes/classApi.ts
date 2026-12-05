@@ -134,3 +134,6 @@ export async function updateSessionNotes(
   );
   return response.data!;
 }
+
+export { markAttendedBatch } from './batchAttendanceApi';
+export type { MarkAttendedBatchItemResult, MarkAttendedBatchResponse } from './batchAttendanceApi';

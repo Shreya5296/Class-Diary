@@ -12,7 +12,7 @@ describe('packageCalculations', () => {
     it('calculates effective rate automatically', () => {
       expect(calculatePerClassRate(20000, 20)).toBe(1000);
       expect(calculatePerClassRate(15000, 10)).toBe(1500);
-      expect(calculatePerClassRate(25000, 30)).toBe(833.33);
+      expect(calculatePerClassRate(25000, 30)).toBe(833.3333);
     });
 
     it('safely handles zero or missing class counts', () => {

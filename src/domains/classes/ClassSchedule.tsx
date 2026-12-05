@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useAuth } from '../../auth/AuthProvider';
-import { AttendanceStatus, ClassSession } from './classTypes';
-import { recordAttendance, restoreCredit, cancelClass } from './classApi';
+import { ClassSession } from './classTypes';
 import { DataTable } from '../../components/tables/DataTable';
 import { ClassScheduleSkeleton } from '../../components/feedback/Skeleton';
 import { EmptyState } from '../../components/feedback/EmptyState';
@@ -12,7 +11,10 @@ import { buildSessionProgressMap } from './sessionProgressCalculator';
 import { getSessionStatusStyle } from './sessionStatusStyles';
 import { EditSessionNotesModal } from './EditSessionNotesModal';
 import { splitAndSortSessions } from './classSorting';
-import { invalidateAppData } from '../../context/AppDataContext';
+import { executeClassStatusUpdate, executeRestoreCredit, getSessionSelectionKey } from './pastClassSelection';
+import { usePastClassBatchSelection } from './usePastClassBatchSelection';
+import { PastClassesBatchBar } from './PastClassesBatchBar';
+import { ClassScheduleTabBar } from './ClassScheduleTabBar';
 import styles from './classSchedule.module.css';
 
 export interface ClassScheduleProps {
@@ -32,7 +34,7 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({
   const [pastPage, setPastPage] = useState(1);
   const [notesSession, setNotesSession] = useState<ClassSession | null>(null);
   const {
-    sessions, packages, loading, refetch, patchSessionNotes, getStudentConsumedClasses, getStudentMeetingLink,
+    sessions, packages, loading, refetch, patchSessionNotes, patchSessionsById, getStudentConsumedClasses, getStudentMeetingLink,
   } = useClassScheduleData(studentId, token, activeTab);
 
   const activeTz = 'Asia/Kolkata';
@@ -51,24 +53,22 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({
   const getProgress = (s: ClassSession) =>
     progressMap.get(s.session_id) || progressMap.get(`${s.student_id}__${s.schedule_date}__${s.schedule_time}`);
 
-  const handleUpdateStatus = async (sessionId: string, outcome: string, cancellationReason?: string, notes?: string) => {
-    if (outcome === 'CANCELLED' && cancellationReason) {
-      await cancelClass(sessionId, cancellationReason, token);
-    } else {
-      await recordAttendance(sessionId, outcome as AttendanceStatus, token, cancellationReason, notes);
-    }
-    invalidateAppData('all');
-    await refetch();
-  };
+  const batch = usePastClassBatchSelection({
+    displayedPastSessions: pagedPast, nowMs, activeTz, token, patchSessionsById, refetch,
+  });
 
-  const handleRestore = async (sessionId: string) => {
-    await restoreCredit(sessionId, 'Admin manual credit restoration', token);
-    invalidateAppData('all');
-    await refetch();
-  };
+  const handleUpdateStatus = (sessionId: string, outcome: string, cancellationReason?: string, notes?: string) =>
+    executeClassStatusUpdate({ sessionId, outcome, cancellationReason, notes, token, patchSessionsById, refetch });
+
+  const handleRestore = (sessionId: string) =>
+    executeRestoreCredit({ sessionId, token, patchSessionsById, refetch });
+
   const columns = buildClassScheduleColumns({
     todayKey, nowMs, getStudentConsumedClasses, getStudentMeetingLink, getProgress,
     handleUpdateStatus, handleRestore, onEditNotes: (s) => setNotesSession(s),
+    batchSelection: activeTab === 'past'
+      ? { isSelectable: batch.isSelectable, isSelected: batch.isSelected, onToggle: batch.toggleOne, disabled: batch.isBatchSaving }
+      : undefined,
   });
 
   const rowStyle = (session: ClassSession) => {
@@ -78,31 +78,28 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({
 
   return (
     <div className={styles.container}>
-      <div className={styles.singleToolbar}>
-        <div className={styles.tabBar} role="tablist" aria-label="Class schedule views">
-          <button
-            type="button" role="tab" aria-selected={activeTab === 'upcoming'}
-            className={`${styles.tabButton} ${activeTab === 'upcoming' ? styles.tabButtonActive : ''}`}
-            onClick={() => setActiveTab('upcoming')}
-          >
-            <span>Upcoming Classes</span>
-            <span className={styles.badge}>{loading ? '-' : upcoming.length}</span>
-          </button>
-          <button
-            type="button" role="tab" aria-selected={activeTab === 'past'}
-            className={`${styles.tabButton} ${activeTab === 'past' ? styles.tabButtonActive : ''}`}
-            onClick={() => setActiveTab('past')}
-          >
-            <span>Past Classes</span>
-            <span className={styles.badge}>{loading && past.length === 0 ? '-' : past.length}</span>
-          </button>
-        </div>
-
-        <div className={styles.flexibleSpacer} />
-        {toolbarRight && <div className={styles.toolbarControls}>{toolbarRight}</div>}
-      </div>
+      <ClassScheduleTabBar
+        activeTab={activeTab}
+        loading={loading}
+        upcomingCount={upcoming.length}
+        pastCount={past.length}
+        hasPastLoaded={past.length > 0}
+        toolbarRight={toolbarRight}
+        onTabChange={setActiveTab}
+      />
 
       {scheduleForm}
+      {activeTab === 'past' && !loading && displayedSessions.length > 0 && (
+        <PastClassesBatchBar
+          selectableCount={batch.selectableCount}
+          selectedCount={batch.selectedCount}
+          allPageSelected={batch.allPageSelected}
+          isSubmitting={batch.isBatchSaving}
+          feedback={batch.batchFeedback}
+          onToggleSelectAll={batch.toggleAll}
+          onConfirmBatchMark={batch.runBatchMark}
+        />
+      )}
       {loading && displayedSessions.length === 0 && <ClassScheduleSkeleton />}
 
       {!loading && invalid.length > 0 && (
@@ -120,7 +117,7 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({
 
       {displayedSessions.length > 0 && (
         <>
-          <DataTable fixedLayout minWidth="800px" columns={columns} data={displayedSessions} keyExtractor={(c, idx) => c.session_id || c.class_session_id || `${c.student_id}_${c.schedule_date}_${idx}`} rowStyle={rowStyle} />
+          <DataTable fixedLayout minWidth="800px" columns={columns} data={displayedSessions} keyExtractor={(c, idx) => getSessionSelectionKey(c) || `${c.student_id}_${c.schedule_date}_${idx}`} rowStyle={rowStyle} />
           {activeTab === 'past' && pagedPast.length < past.length && (
             <div style={{ textAlign: 'center', margin: '16px 0' }}>
               <button type="button" className={styles.tabButton} onClick={() => setPastPage((p) => p + 1)}>

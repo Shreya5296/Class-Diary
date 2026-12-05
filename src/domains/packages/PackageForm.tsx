@@ -5,6 +5,7 @@ import { Button } from '../../components/buttons/Button';
 import { toInputDateFormat } from '../../lib/dateFormat';
 import formStyles from '../../components/forms/forms.module.css';
 import { calculatePerClassRate } from './packageCalculations';
+import { formatRateAmount } from '../../lib/currencyFormat';
 
 export interface PackageFormProps {
   studentId: string;
@@ -94,7 +95,7 @@ export const PackageForm: React.FC<PackageFormProps> = ({
             className={formStyles.input}
             type="text"
             readOnly
-            value={autoRate > 0 ? `₹ ${autoRate}` : 'Calculated automatically'}
+            value={autoRate > 0 ? formatRateAmount(autoRate, true, 'INR') : 'Calculated automatically'}
             disabled
             style={{ backgroundColor: 'var(--color-bg-subtle)', cursor: 'not-allowed' }}
           />
