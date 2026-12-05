@@ -21,7 +21,7 @@
   color: var(--color-text-muted); box-sizing: border-box;
 }
 .dayColumnsWrapper { display: flex; flex: 1; }
-.dayColumn { flex: 1; min-width: 110px; border-right: 1px solid rgba(220, 227, 240, 0.75); display: flex; flex-direction: column; }
+.dayColumn { flex: 1 1 0; min-width: 110px; border-right: 1px solid rgba(220, 227, 240, 0.75); display: flex; flex-direction: column; }
 .dayColumn:last-child { border-right: none; }
 .dayHeader {
   height: 52px; border-bottom: 1px solid rgba(220, 227, 240, 0.85);

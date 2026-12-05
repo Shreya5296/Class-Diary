@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { CalendarPage } from '../../src/domains/calendar/CalendarPage';
+import { MonthCalendarView } from '../../src/domains/calendar/MonthCalendarView';
 
 vi.mock('../../src/auth/AuthProvider', () => ({
   useAuth: () => ({ token: 'mock_token', user: { email: 'admin@example.com' } }),
@@ -76,5 +77,29 @@ describe('Fix 4 — Calendar Views & Navigation', () => {
     expect(html).toContain('This Month');
     expect(html).toContain('Prev Month');
     expect(html).toContain('Next Month');
+  });
+
+  it('uses even 7-column grid (minmax(0, 1fr)) and shows all student classes instead of +N more in MonthCalendarView', () => {
+    const html = renderToStaticMarkup(
+      React.createElement(MonthCalendarView, {
+        yearMonthStr: '2026-12',
+        students: [
+          { student_id: 'S1', student_name: 'Saieesh', status: 'ACTIVE' } as any,
+          { student_id: 'S2', student_name: 'Rehaan', status: 'ACTIVE' } as any,
+          { student_id: 'S3', student_name: 'Viwaan', status: 'ACTIVE' } as any,
+        ],
+        sessions: [
+          { session_id: 'c1', student_id: 'S1', schedule_date: '2026-12-08', schedule_time: '16:00', start_time: '16:00', duration_minutes: 60, status: 'SCHEDULED' } as any,
+          { session_id: 'c2', student_id: 'S2', schedule_date: '2026-12-08', schedule_time: '18:30', start_time: '18:30', duration_minutes: 60, status: 'SCHEDULED' } as any,
+          { session_id: 'c3', student_id: 'S3', schedule_date: '2026-12-08', schedule_time: '19:30', start_time: '19:30', duration_minutes: 60, status: 'SCHEDULED' } as any,
+        ],
+        onSelectDate: () => {},
+      })
+    );
+    expect(html).toContain('repeat(7, minmax(0, 1fr))');
+    expect(html).toContain('Saieesh');
+    expect(html).toContain('Rehaan');
+    expect(html).toContain('Viwaan');
+    expect(html).not.toContain('more');
   });
 });

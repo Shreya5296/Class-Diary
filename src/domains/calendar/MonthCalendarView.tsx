@@ -39,6 +39,9 @@ const MonthCalendarViewComponent: React.FC<MonthCalendarViewProps> = ({
         map.set(dKey, arr);
       }
     }
+    for (const [, list] of map.entries()) {
+      list.sort((a, b) => (cleanTime(a.schedule_time || a.start_time) || '99:99').localeCompare(cleanTime(b.schedule_time || b.start_time) || '99:99'));
+    }
     return map;
   }, [sessions]);
 
@@ -46,19 +49,18 @@ const MonthCalendarViewComponent: React.FC<MonthCalendarViewProps> = ({
     <div style={{ background: 'var(--glass-bg, rgba(255, 255, 255, 0.78))', backdropFilter: 'var(--glass-blur, blur(16px))', WebkitBackdropFilter: 'var(--glass-blur, blur(16px))', border: '1px solid var(--glass-border-subtle, rgba(220, 227, 240, 0.85))', borderRadius: 'var(--radius-xl)', boxShadow: 'var(--glass-shadow)', overflow: 'hidden' }}>
       <div style={{ overflowX: 'auto' }}>
         <div style={{ minWidth: '700px' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', background: 'rgba(248, 250, 252, 0.85)', borderBottom: '1px solid rgba(220, 227, 240, 0.85)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', background: 'rgba(248, 250, 252, 0.85)', borderBottom: '1px solid rgba(220, 227, 240, 0.85)' }}>
             {WEEKDAY_NAMES.map((name) => (
               <div key={name} style={{ padding: '8px 4px', textAlign: 'center', fontSize: '11px', fontWeight: 700, color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>
                 {name}
               </div>
             ))}
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gridAutoRows: 'minmax(96px, 1fr)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gridAutoRows: 'minmax(96px, 1fr)' }}>
             {gridDates.map((dateStr) => {
               const isCurrentMonth = dateStr.startsWith(currentMonthPrefix), isToday = dateStr === todayStr;
               const dayNum = parseInt(dateStr.slice(8), 10);
               const daySessions = sessionsByDate.get(dateStr) || [];
-              const visibleSessions = daySessions.slice(0, 2), overflowCount = daySessions.length - visibleSessions.length;
 
               return (
                 <div
@@ -70,7 +72,7 @@ const MonthCalendarViewComponent: React.FC<MonthCalendarViewProps> = ({
                   title={`Click to view day view for ${dateStr}`}
                   style={{
                     borderRight: '1px solid rgba(220, 227, 240, 0.7)', borderBottom: '1px solid rgba(220, 227, 240, 0.7)',
-                    padding: '6px 8px', background: isToday ? 'rgba(239, 246, 255, 0.7)' : isCurrentMonth ? 'rgba(255, 255, 255, 0.6)' : 'rgba(248, 250, 252, 0.4)',
+                    padding: '6px 8px', minWidth: 0, background: isToday ? 'rgba(239, 246, 255, 0.7)' : isCurrentMonth ? 'rgba(255, 255, 255, 0.6)' : 'rgba(248, 250, 252, 0.4)',
                     opacity: isCurrentMonth ? 1 : 0.5, cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '4px',
                     transition: 'background var(--transition-fast, 120ms ease)',
                   }}
@@ -92,8 +94,8 @@ const MonthCalendarViewComponent: React.FC<MonthCalendarViewProps> = ({
                     )}
                   </div>
 
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', overflow: 'hidden' }}>
-                    {visibleSessions.map((sess, idx) => {
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', overflow: 'hidden', minWidth: 0 }}>
+                    {daySessions.map((sess, idx) => {
                       const studentName = studentMap.get(sess.student_id) || sess.student_id;
                       const sTime = sess.missing_time ? '' : cleanTime(sess.schedule_time || sess.start_time);
                       const time12 = sTime ? formatTimeTo12Hour(sTime) : (!sess.missing_time && sess.scheduled_start ? formatIsoTo12Hour(sess.scheduled_start, activeTz) : 'No time set');
@@ -112,9 +114,11 @@ const MonthCalendarViewComponent: React.FC<MonthCalendarViewProps> = ({
                         cardBg = '#fffbeb'; cardBorder = '1px solid #fde68a'; cardLeft = '3px solid #d97706'; cardColor = '#92400e';
                       }
 
+                      const pillText = `${time12 ? `${time12} ` : ''}${studentName}${isCancelled ? ' (Cancelled)' : ''}`;
                       return (
                         <div
                           key={sess.session_id || idx}
+                          title={pillText}
                           style={{
                             fontSize: '10px', padding: '2px 5px', borderRadius: 'var(--radius-sm)',
                             background: cardBg, border: cardBorder, borderLeft: cardLeft,
@@ -122,15 +126,10 @@ const MonthCalendarViewComponent: React.FC<MonthCalendarViewProps> = ({
                             whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontWeight: 600,
                           }}
                         >
-                          {time12 ? `${time12} ` : ''}{studentName}{isCancelled ? ' (Cancelled)' : ''}
+                          {pillText}
                         </div>
                       );
                     })}
-                    {overflowCount > 0 && (
-                      <div style={{ fontSize: '10px', color: 'var(--color-primary)', fontWeight: 600 }}>
-                        +{overflowCount} more
-                      </div>
-                    )}
                   </div>
                 </div>
               );
