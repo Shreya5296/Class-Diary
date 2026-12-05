@@ -88,20 +88,28 @@ export function buildClassScheduleColumns(params: {
     {
       key: 'notes', header: CLASS_TABLE_COLUMNS.notes.header, width: CLASS_TABLE_COLUMNS.notes.width,
       render: (c) => {
-        const text = c.session_notes || c.notes || '';
+        const notesText = String(c.session_notes || c.notes || '').trim();
+        const reasonText = String(c.cancellation_reason || '').trim();
+        const displayText = notesText || reasonText || 'No notes';
+        const titleText = notesText && reasonText
+          ? `${notesText} (Cancellation reason: ${reasonText})`
+          : (notesText || reasonText || 'No session notes');
+        const hasNotes = Boolean(notesText);
         return (
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
             <span
               style={{
-                fontSize: 'var(--font-size-xs)', color: text ? 'var(--color-text-main)' : 'var(--color-text-muted)',
-                fontStyle: text ? 'normal' : 'italic', maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                fontSize: 'var(--font-size-xs)',
+                color: hasNotes ? 'var(--color-text-main)' : 'var(--color-text-muted)',
+                fontStyle: hasNotes ? 'normal' : 'italic',
+                maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
               }}
-              title={text || 'No session notes'}
+              title={titleText}
             >
-              {text || 'No notes'}
+              {displayText}
             </span>
             {onEditNotes && (
-              <Button variant="ghost" size="sm" onClick={() => onEditNotes(c)} aria-label="Edit session notes">✎</Button>
+              <Button variant="ghost" size="sm" type="button" onClick={(e) => { e.stopPropagation(); onEditNotes(c); }} aria-label="Edit session notes">✎</Button>
             )}
           </div>
         );

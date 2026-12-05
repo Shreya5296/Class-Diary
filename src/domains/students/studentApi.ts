@@ -30,8 +30,8 @@ export function adaptStudentInput(input: Partial<StudentInput>): Record<string, 
   const parentName = String(input.parent_name || '').trim();
   const parentPhone = String(input.parent_phone || input.phone || '').trim();
   const studentPhone = String(input.student_phone || '').trim();
-  const parentEmail = String(input.parent_email || '').trim();
-  const studentEmail = String(input.student_email || input.email || '').trim();
+  const parentEmail = String(input.parent_email || input.email || '').trim();
+  const studentEmail = String(input.student_email || '').trim();
   let subjectStr = '';
   if (Array.isArray(input.subjects)) {
     subjectStr = input.subjects.join(', ');

@@ -10,7 +10,7 @@ export interface EditSessionNotesModalProps {
   token?: string | null;
   isOpen: boolean;
   onClose: () => void;
-  onSaved: () => Promise<void>;
+  onSaved: (sessionId?: string, updatedNotes?: string) => Promise<void> | void;
 }
 
 export const EditSessionNotesModal: React.FC<EditSessionNotesModalProps> = ({
@@ -32,8 +32,9 @@ export const EditSessionNotesModal: React.FC<EditSessionNotesModalProps> = ({
     setIsSaving(true);
     setError(null);
     try {
-      await updateSessionNotes(session.session_id, notes.trim(), token);
-      await onSaved();
+      const trimmed = notes.trim();
+      await updateSessionNotes(session.session_id, trimmed, token);
+      await onSaved(session.session_id, trimmed);
       onClose();
     } catch (err: unknown) {
       setError((err as Error).message || 'Failed to save session notes');
@@ -61,7 +62,7 @@ export const EditSessionNotesModal: React.FC<EditSessionNotesModalProps> = ({
         zIndex: 1000,
         padding: '1rem',
       }}
-      onClick={onClose}
+      onClick={() => { if (!isSaving) onClose(); }}
     >
       <div
         style={{
@@ -84,7 +85,7 @@ export const EditSessionNotesModal: React.FC<EditSessionNotesModalProps> = ({
               {session.student_name || session.student_id} • {dateStr} {timeStr}
             </p>
           </div>
-          <Button variant="ghost" size="sm" onClick={onClose} aria-label="Close modal">✕</Button>
+          <Button variant="ghost" size="sm" type="button" onClick={onClose} disabled={isSaving} aria-label="Close modal">✕</Button>
         </div>
 
         {error && (

@@ -88,7 +88,7 @@ export const StudentSummary: React.FC<StudentSummaryProps> = ({ student }) => {
         <div style={{ minWidth: 0 }}>
           <span style={labelStyle}>Student Email</span>
           <strong style={{ ...valueStyle, overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
-            {student.student_email || student.email || '—'}
+            {student.student_email || '—'}
           </strong>
         </div>
         <div style={{ minWidth: 0 }}>
@@ -100,7 +100,7 @@ export const StudentSummary: React.FC<StudentSummaryProps> = ({ student }) => {
         <div style={{ minWidth: 0 }}>
           <span style={labelStyle}>Parent Email</span>
           <strong style={{ ...valueStyle, overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
-            {student.parent_email || '—'}
+            {student.parent_email || student.email || '—'}
           </strong>
         </div>
         <div style={{ minWidth: 0 }}>

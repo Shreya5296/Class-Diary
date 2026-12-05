@@ -75,7 +75,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
       </div>
 
       <div>
-        {activeTab === 'packages' && <PackageList studentId={student.student_id} onRenew={onRenew} />}
+        {activeTab === 'packages' && <PackageList studentId={student.student_id} studentStatus={student.status} onRenew={onRenew} />}
         {activeTab === 'payments' && <PaymentList studentId={student.student_id} />}
         {activeTab === 'classes' && (
           <ClassSchedule

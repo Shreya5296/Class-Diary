@@ -32,12 +32,12 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({
   const [pastPage, setPastPage] = useState(1);
   const [notesSession, setNotesSession] = useState<ClassSession | null>(null);
   const {
-    sessions, packages, loading, refetch, getStudentConsumedClasses, getStudentMeetingLink,
+    sessions, packages, loading, refetch, patchSessionNotes, getStudentConsumedClasses, getStudentMeetingLink,
   } = useClassScheduleData(studentId, token, activeTab);
 
   const activeTz = 'Asia/Kolkata';
   const todayKey = toInputDateFormat(new Date(), activeTz);
-  const nowMs = Date.now();
+  const nowMs = useMemo(() => Date.now(), [sessions]);
 
   const progressMap = useMemo(() => buildSessionProgressMap(sessions, packages), [sessions, packages]);
 
@@ -123,9 +123,9 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({
         />
       )}
 
-      {!loading && displayedSessions.length > 0 && (
+      {displayedSessions.length > 0 && (
         <>
-          <DataTable fixedLayout minWidth="800px" columns={columns} data={displayedSessions} keyExtractor={(c) => c.session_id} rowStyle={rowStyle} />
+          <DataTable fixedLayout minWidth="800px" columns={columns} data={displayedSessions} keyExtractor={(c, idx) => c.session_id || c.class_session_id || `${c.student_id}_${c.schedule_date}_${idx}`} rowStyle={rowStyle} />
           {activeTab === 'past' && pagedPast.length < past.length && (
             <div style={{ textAlign: 'center', margin: '16px 0' }}>
               <button type="button" className={styles.tabButton} onClick={() => setPastPage((p) => p + 1)}>
@@ -139,7 +139,8 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({
       {notesSession && (
         <EditSessionNotesModal
           session={notesSession} token={token} isOpen={Boolean(notesSession)}
-          onClose={() => setNotesSession(null)} onSaved={refetch}
+          onClose={() => setNotesSession(null)}
+          onSaved={async (sid, text) => { if (sid !== undefined && text !== undefined) patchSessionNotes?.(sid, text); await refetch(); }}
         />
       )}
     </div>
