@@ -130,9 +130,9 @@ describe('ClassSessions Sheet Display Format, Workflows & One-Time Repair', () =
     expect(csSheet.rows[1][8]).toBe('note 1');
     expect(csSheet.getRange(2, 1, 3, 1).getBackgrounds().map((r: string[]) => r[0])).toEqual(['#dcfce7', '#ffffff', '#fef3c7']);
 
-    // Second run changes nothing
+    // Second run via system.standardizeClassSessionsDateTimeDisplay alias changes nothing
     const callsBefore = tracker.calls.setValuesCount;
-    const res2 = callOp('system.standardizeClassSessionsDateTime', {});
+    const res2 = callOp('system.standardizeClassSessionsDateTimeDisplay', {});
     expect(res2.success).toBe(true);
     expect(res2.data.updatedRows).toBe(0);
     expect(tracker.calls.setValuesCount).toBe(callsBefore);
