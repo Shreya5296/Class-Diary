@@ -1,4 +1,11 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { CalendarPage } from '../../src/domains/calendar/CalendarPage';
+
+vi.mock('../../src/auth/AuthProvider', () => ({
+  useAuth: () => ({ token: 'mock_token', user: { email: 'admin@example.com' } }),
+}));
 import {
   parseYearMonth,
   shiftDateStr,
@@ -62,5 +69,12 @@ describe('Fix 4 — Calendar Views & Navigation', () => {
     expect(aug2026Grid).toHaveLength(42);
     expect(aug2026Grid[0]).toBe('2026-07-27'); // Monday
     expect(aug2026Grid[aug2026Grid.length - 1]).toBe('2026-09-06'); // Sunday
+  });
+
+  it('defaults CalendarPage viewMode to month', () => {
+    const html = renderToStaticMarkup(React.createElement(CalendarPage));
+    expect(html).toContain('This Month');
+    expect(html).toContain('Prev Month');
+    expect(html).toContain('Next Month');
   });
 });
