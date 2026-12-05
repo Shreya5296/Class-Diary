@@ -161,7 +161,7 @@ describe('Fix Batch 2 Comprehensive Verification', () => {
     it('configures all active date-bearing sheets and columns', () => {
       expect(DATE_COLUMNS_CONFIG['Packages']).toEqual(['start_date', 'end_date', 'next_due_date']);
       expect(DATE_COLUMNS_CONFIG['Payments']).toEqual(['payment_date']);
-      expect(DATE_COLUMNS_CONFIG['ClassSessions']).toEqual(['schedule_date']);
+      expect(DATE_COLUMNS_CONFIG['ClassSessions']).toBeUndefined();
       expect(DATE_COLUMNS_CONFIG['StudentNotes']).toBeUndefined();
     });
 

@@ -5,7 +5,17 @@
  */
 
 var _clsRowReader = typeof readAllRecords === 'function' ? { readAllRecords: readAllRecords, findRecordById: findRecordById } : (typeof require !== 'undefined' ? require('../sheets/RowReader.gs') : null);
-var _clsRowWriter = typeof appendRecord === 'function' ? { appendRecord: appendRecord, appendRecords: (typeof appendRecords === 'function' ? appendRecords : null), updateRecordById: updateRecordById, ensurePlainTextColumns: (typeof ensurePlainTextColumns === 'function' ? ensurePlainTextColumns : null) } : (typeof require !== 'undefined' ? require('../sheets/RowWriter.gs') : null);
+var _clsRowWriter = typeof appendRecord === 'function' ? { appendRecord: appendRecord, appendRecords: (typeof appendRecords === 'function' ? appendRecords : null), updateRecordById: updateRecordById, ensurePlainTextColumns: (typeof ensurePlainTextColumns === 'function' ? ensurePlainTextColumns : null), formatClassSessionRow: (typeof formatClassSessionRow === 'function' ? formatClassSessionRow : null) } : (typeof require !== 'undefined' ? require('../sheets/RowWriter.gs') : null);
+var _clsFmtCache = null;
+function _getClsFmt() {
+  if (_clsFmtCache) return _clsFmtCache;
+  if (typeof normalizeDate === 'function' && typeof normalizeTime === 'function' && typeof formatClassSessionRowForSheet === 'function') {
+    _clsFmtCache = { normalizeDate: normalizeDate, normalizeTime: normalizeTime, formatDateForSheet: formatDateForSheet, formatTimeForSheet: formatTimeForSheet, formatClassSessionRowForSheet: formatClassSessionRowForSheet };
+  } else if (typeof require !== 'undefined') {
+    _clsFmtCache = require('../shared/ClassDateTimeFormat.gs');
+  }
+  return _clsFmtCache;
+}
 function _resolveClsRepoSheetNames() {
   if (typeof SHEET_NAMES !== 'undefined' && SHEET_NAMES) return SHEET_NAMES;
   if (typeof require !== 'undefined') return require('../sheets/SheetRegistry.gs').SHEET_NAMES;
@@ -99,51 +109,14 @@ function _ensurePackageIdColumn(sheet, records) {
 
 function _enrichClassRecord(r, pkgDuration) {
   var copy = Object.assign({}, r);
-  var dateStr = '';
-  if (r.schedule_date instanceof Date) {
-    var dy = r.schedule_date.getFullYear();
-    var dm = r.schedule_date.getMonth() + 1;
-    var dd = r.schedule_date.getDate();
-    dateStr = dy + '-' + (dm < 10 ? '0' + dm : String(dm)) + '-' + (dd < 10 ? '0' + dd : String(dd));
-  } else if (r.class_date instanceof Date) {
-    var dy2 = r.class_date.getFullYear();
-    var dm2 = r.class_date.getMonth() + 1;
-    var dd2 = r.class_date.getDate();
-    dateStr = dy2 + '-' + (dm2 < 10 ? '0' + dm2 : String(dm2)) + '-' + (dd2 < 10 ? '0' + dd2 : String(dd2));
-  } else if (r.schedule_date || r.class_date) {
-    dateStr = String(r.schedule_date || r.class_date).trim().replace(/^'/, '').slice(0, 10);
-  } else if (r.scheduled_start) {
-    dateStr = String(r.scheduled_start).slice(0, 10);
-  }
-
-  var timeStr = '';
-  var hasExplicitTime = false;
-  if (r.schedule_time instanceof Date) {
-    var th = r.schedule_time.getHours();
-    var tm = r.schedule_time.getMinutes();
-    timeStr = (th < 10 ? '0' + th : String(th)) + ':' + (tm < 10 ? '0' + tm : String(tm));
-    hasExplicitTime = true;
-  } else if (r.start_time instanceof Date) {
-    var th2 = r.start_time.getHours();
-    var tm2 = r.start_time.getMinutes();
-    timeStr = (th2 < 10 ? '0' + th2 : String(th2)) + ':' + (tm2 < 10 ? '0' + tm2 : String(tm2));
-    hasExplicitTime = true;
-  } else if (r.schedule_time || r.start_time) {
-    var rawT = String(r.schedule_time || r.start_time).trim().replace(/^'/, '');
-    if (/^\d{1,2}:\d{2}/.test(rawT)) {
-      var m = rawT.match(/^(\d{1,2}):(\d{2})/);
-      if (m) {
-        timeStr = (m[1].length < 2 ? '0' + m[1] : m[1]) + ':' + m[2];
-        hasExplicitTime = true;
-      }
-    } else if (rawT.indexOf('T') !== -1) {
-      timeStr = rawT.slice(11, 16);
-      hasExplicitTime = /^\d{2}:\d{2}$/.test(timeStr);
-    }
-  } else if (r.scheduled_start && String(r.scheduled_start).indexOf('T') !== -1) {
-    timeStr = String(r.scheduled_start).slice(11, 16);
-    hasExplicitTime = /^\d{2}:\d{2}$/.test(timeStr);
-  }
+  var fmt = _getClsFmt();
+  var dateStr = (fmt && fmt.normalizeDate)
+    ? (fmt.normalizeDate(r.schedule_date) || fmt.normalizeDate(r.class_date) || fmt.normalizeDate(r.scheduled_start) || '')
+    : '';
+  var timeStr = (fmt && fmt.normalizeTime)
+    ? (fmt.normalizeTime(r.schedule_time) || fmt.normalizeTime(r.start_time) || fmt.normalizeTime(r.scheduled_start) || '')
+    : '';
+  var hasExplicitTime = Boolean(timeStr);
 
   var compId = (r.student_id || '') + '__' + dateStr + '__' + timeStr;
 
@@ -232,9 +205,12 @@ function Classes_getAllById(spreadsheet, id) {
   if (matches.length === 0) {
     var parts = idStr.split('__');
     if (parts.length === 3) {
+      var fmtId = _getClsFmt();
+      var pDate = (fmtId && fmtId.normalizeDate ? fmtId.normalizeDate(parts[1]) : '') || parts[1];
+      var pTime = (fmtId && fmtId.normalizeTime ? fmtId.normalizeTime(parts[2]) : '') || parts[2];
       for (var j = 0; j < all.length; j++) {
         var c = all[j];
-        if (c.student_id === parts[0] && c.schedule_date === parts[1] && c.schedule_time === parts[2]) {
+        if (c.student_id === parts[0] && c.schedule_date === pDate && c.schedule_time === pTime) {
           matches.push(c);
         }
       }
@@ -267,20 +243,21 @@ function Classes_getById(spreadsheet, id) {
 
 function Classes_insert(spreadsheet, record, preloadedAll) {
   if (!record || typeof record !== 'object') return null;
+  var fmt = _getClsFmt();
   var sId = record.student_id ? String(record.student_id).trim() : '';
   var sDate = record.schedule_date || record.class_date || '';
   var sTime = record.schedule_time || record.start_time || '';
   if (sId && sDate && sTime) {
-    var normDate = String(sDate).trim().replace(/^'/, '').slice(0, 10);
-    var normTime = String(sTime).trim().replace(/^'/, '').slice(0, 5);
+    var normDate = fmt && fmt.normalizeDate ? fmt.normalizeDate(sDate) : String(sDate).trim().replace(/^'/, '').slice(0, 10);
+    var normTime = fmt && fmt.normalizeTime ? fmt.normalizeTime(sTime) : String(sTime).trim().replace(/^'/, '').slice(0, 5);
     var all = Array.isArray(preloadedAll) ? preloadedAll : (Classes_getAll(spreadsheet) || []);
     for (var i = 0; i < all.length; i++) {
       var ex = all[i];
       if (ex && ex.student_id === sId) {
         var exStat = String(ex.session_status || ex.status || '').toUpperCase();
         if (exStat !== 'CANCELLED') {
-          var exDate = String(ex.schedule_date || ex.class_date || '').trim().replace(/^'/, '').slice(0, 10);
-          var exTime = String(ex.schedule_time || ex.start_time || '').trim().replace(/^'/, '').slice(0, 5);
+          var exDate = fmt && fmt.normalizeDate ? fmt.normalizeDate(ex.schedule_date || ex.class_date) : String(ex.schedule_date || ex.class_date || '').trim().replace(/^'/, '').slice(0, 10);
+          var exTime = fmt && fmt.normalizeTime ? fmt.normalizeTime(ex.schedule_time || ex.start_time) : String(ex.schedule_time || ex.start_time || '').trim().replace(/^'/, '').slice(0, 5);
           if (exDate === normDate && exTime === normTime) {
             return ex;
           }
@@ -296,6 +273,7 @@ function Classes_insert(spreadsheet, record, preloadedAll) {
 
 function Classes_insertMany(spreadsheet, records, preloadedAll) {
   if (!records || !Array.isArray(records) || records.length === 0) return [];
+  var fmt = _getClsFmt();
   var all = Array.isArray(preloadedAll) ? preloadedAll : (Classes_getAll(spreadsheet) || []);
   var existingMap = {};
   for (var i = 0; i < all.length; i++) {
@@ -303,8 +281,8 @@ function Classes_insertMany(spreadsheet, records, preloadedAll) {
     if (ex && ex.student_id) {
       var exStat = String(ex.session_status || ex.status || '').toUpperCase();
       if (exStat !== 'CANCELLED') {
-        var exDate = String(ex.schedule_date || ex.class_date || '').trim().replace(/^'/, '').slice(0, 10);
-        var exTime = String(ex.schedule_time || ex.start_time || '').trim().replace(/^'/, '').slice(0, 5);
+        var exDate = fmt && fmt.normalizeDate ? fmt.normalizeDate(ex.schedule_date || ex.class_date) : String(ex.schedule_date || ex.class_date || '').trim().replace(/^'/, '').slice(0, 10);
+        var exTime = fmt && fmt.normalizeTime ? fmt.normalizeTime(ex.schedule_time || ex.start_time) : String(ex.schedule_time || ex.start_time || '').trim().replace(/^'/, '').slice(0, 5);
         if (exDate && exTime) {
           existingMap[ex.student_id + '__' + exDate + '__' + exTime] = true;
         }
@@ -318,8 +296,8 @@ function Classes_insertMany(spreadsheet, records, preloadedAll) {
     var sId = r.student_id ? String(r.student_id).trim() : '';
     var sDate = r.schedule_date || r.class_date || '';
     var sTime = r.schedule_time || r.start_time || '';
-    var normDate = String(sDate).trim().replace(/^'/, '').slice(0, 10);
-    var normTime = String(sTime).trim().replace(/^'/, '').slice(0, 5);
+    var normDate = fmt && fmt.normalizeDate ? fmt.normalizeDate(sDate) : String(sDate).trim().replace(/^'/, '').slice(0, 10);
+    var normTime = fmt && fmt.normalizeTime ? fmt.normalizeTime(sTime) : String(sTime).trim().replace(/^'/, '').slice(0, 5);
     var key = sId + '__' + normDate + '__' + normTime;
     if (sId && normDate && normTime && existingMap[key]) {
       continue;
@@ -368,7 +346,11 @@ function Classes_repoUpdate(spreadsheet, id, updates) {
           rec[k] = updates[k];
         }
       }
+      var fmtU1 = _getClsFmt();
       var updatedRow = _clsMapper.recordToRow(map, headerRow, rec);
+      if (fmtU1 && fmtU1.formatClassSessionRowForSheet) {
+        fmtU1.formatClassSessionRowForSheet(map, updatedRow);
+      }
       if (_clsRowWriter && typeof _clsRowWriter.ensurePlainTextColumns === 'function') {
         _clsRowWriter.ensurePlainTextColumns(sheet, map, rowNum, 1);
       }
@@ -379,32 +361,13 @@ function Classes_repoUpdate(spreadsheet, id, updates) {
     }
   }
 
-  function _normalizeDateVal(val) {
-    if (!val) return '';
-    if (val instanceof Date) {
-      var dy = val.getFullYear();
-      var dm = val.getMonth() + 1;
-      var dd = val.getDate();
-      return dy + '-' + (dm < 10 ? '0' + dm : String(dm)) + '-' + (dd < 10 ? '0' + dd : String(dd));
-    }
-    var str = String(val).trim().replace(/^'/, '');
-    if (/^\d{4}-\d{2}-\d{2}/.test(str)) return str.slice(0, 10);
-    if (/^\d{1,2}\/\d{1,2}\/\d{4}/.test(str)) {
-      var dp = str.split('/');
-      var dYear = dp[2];
-      var dMonth = dp[1].length < 2 ? '0' + dp[1] : dp[1];
-      var dDay = dp[0].length < 2 ? '0' + dp[0] : dp[0];
-      return dYear + '-' + dMonth + '-' + dDay;
-    }
-    return str.slice(0, 10);
-  }
-
+  var fmtU2 = _getClsFmt();
   // 2. Composite key matching (student_id__schedule_date__schedule_time)
   var targetId = String(id || (updates && updates.session_id) || '').trim();
   var parts = targetId.split('__');
   var sId = parts[0] || (updates && updates.student_id);
-  var sDate = _normalizeDateVal(parts[1] || (updates && (updates.schedule_date || updates.class_date)));
-  var sTime = parts[2] || (updates && (updates.schedule_time || updates.start_time));
+  var sDate = fmtU2 && fmtU2.normalizeDate ? fmtU2.normalizeDate(parts[1] || (updates && (updates.schedule_date || updates.class_date))) : '';
+  var sTime = fmtU2 && fmtU2.normalizeTime ? fmtU2.normalizeTime(parts[2] || (updates && (updates.schedule_time || updates.start_time))) : '';
 
   if (sId && sDate && sTime) {
     var rawData2 = sheet.getRange(1, 1, sheet.getLastRow(), sheet.getLastColumn()).getValues();
@@ -417,14 +380,9 @@ function Classes_repoUpdate(spreadsheet, id, updates) {
 
       for (var r = 1; r < rawData2.length; r++) {
         var rVal = rawData2[r];
-        var rowDate = _normalizeDateVal(rVal[dateIdx]);
-        var rowTime = (rVal[timeIdx] instanceof Date)
-          ? ((rVal[timeIdx].getHours() < 10 ? '0' + rVal[timeIdx].getHours() : String(rVal[timeIdx].getHours())) + ':' + (rVal[timeIdx].getMinutes() < 10 ? '0' + rVal[timeIdx].getMinutes() : String(rVal[timeIdx].getMinutes())))
-          : String(rVal[timeIdx] || '').slice(0, 5);
-        var targetTime = (sTime instanceof Date)
-          ? ((sTime.getHours() < 10 ? '0' + sTime.getHours() : String(sTime.getHours())) + ':' + (sTime.getMinutes() < 10 ? '0' + sTime.getMinutes() : String(sTime.getMinutes())))
-          : String(sTime || '').slice(0, 5);
-        if (rVal[stuIdx] === sId && rowDate === sDate && rowTime === targetTime) {
+        var rowDate = fmtU2 && fmtU2.normalizeDate ? fmtU2.normalizeDate(rVal[dateIdx]) : '';
+        var rowTime = fmtU2 && fmtU2.normalizeTime ? fmtU2.normalizeTime(rVal[timeIdx]) : '';
+        if (String(rVal[stuIdx] || '').trim() === String(sId).trim() && rowDate === sDate && rowTime === sTime) {
           var currentRec = _clsMapper.rowToRecord(map2, rVal);
           for (var key in updates) {
             if (updates.hasOwnProperty(key) && key !== '_rowIndex' && key !== 'rowIndex' && key !== 'student_id') {
@@ -432,6 +390,9 @@ function Classes_repoUpdate(spreadsheet, id, updates) {
             }
           }
           var outRow = _clsMapper.recordToRow(map2, headerRow2, currentRec);
+          if (fmtU2 && fmtU2.formatClassSessionRowForSheet) {
+            fmtU2.formatClassSessionRowForSheet(map2, outRow);
+          }
           if (_clsRowWriter && typeof _clsRowWriter.ensurePlainTextColumns === 'function') {
             _clsRowWriter.ensurePlainTextColumns(sheet, map2, r + 1, 1);
           }

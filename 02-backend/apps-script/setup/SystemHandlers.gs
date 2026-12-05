@@ -128,6 +128,16 @@ function registerSystemOperations(router) {
     if (!fn) return { success: false, code: 'NOT_FOUND', message: 'repairClassSessionsLegacyValues function not found' };
     return fn(ss);
   });
+
+  var standardizeClassSessionsHandler = function(ctx) {
+    var ss = ctx.spreadsheet;
+    if (!ss) return { success: false, code: 'UNAVAILABLE', message: 'Spreadsheet unavailable' };
+    var fn = typeof standardizeClassSessionsDateTimeDisplay === 'function' ? standardizeClassSessionsDateTimeDisplay : (typeof require !== 'undefined' ? require('../sheets/ClassSessionsFormatRepair.gs').standardizeClassSessionsDateTimeDisplay : null);
+    if (!fn) return { success: false, code: 'NOT_FOUND', message: 'standardizeClassSessionsDateTimeDisplay function not found' };
+    return fn(ss);
+  };
+  reg('system.standardizeClassSessionsDateTime', standardizeClassSessionsHandler);
+  reg('system.standardizeClassSessionsDateTimeDisplay', standardizeClassSessionsHandler);
 }
 
 if (typeof registerOperation === 'function') {

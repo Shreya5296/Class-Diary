@@ -12,6 +12,16 @@ var _repReg = {
 };
 var _repMap = typeof createHeaderMap === 'function' ? { createHeaderMap: createHeaderMap, rowToRecord: rowToRecord } : (typeof require !== 'undefined' ? require('../sheets/HeaderMapper.gs') : null);
 var _repPkgSvc = typeof Packages_enrichWithBalance === 'function' ? { Packages_enrichWithBalance: Packages_enrichWithBalance } : (typeof require !== 'undefined' ? require('../packages/PackageService.gs') : null);
+var _repFmtCache = null;
+function _getRepFmt() {
+  if (_repFmtCache) return _repFmtCache;
+  if (typeof normalizeDate === 'function' && typeof normalizeTime === 'function') {
+    _repFmtCache = { normalizeDate: normalizeDate, normalizeTime: normalizeTime };
+  } else if (typeof require !== 'undefined') {
+    _repFmtCache = require('../shared/ClassDateTimeFormat.gs');
+  }
+  return _repFmtCache;
+}
 
 function Reports_getDashboardOverview(spreadsheet, preloaded) {
   var pre = preloaded || {};
@@ -28,10 +38,13 @@ function Reports_getDashboardOverview(spreadsheet, preloaded) {
   var next7DaysIso = next7Days.toISOString();
 
   var upcomingCount = 0;
+  var repFmt = _getRepFmt();
   for (var i = 0; i < sessions.length; i++) {
     var sess = sessions[i];
     if (sess.session_status === 'SCHEDULED' && sess.class_credit_effect !== 'CREDIT_BACK') {
-      var sessStart = sess.scheduled_start || (sess.schedule_date ? (sess.schedule_date + 'T' + (sess.schedule_time || '00:00') + ':00.000Z') : '');
+      var sDate = (repFmt && repFmt.normalizeDate ? repFmt.normalizeDate(sess.schedule_date || sess.class_date) : '') || sess.schedule_date;
+      var sTime = (repFmt && repFmt.normalizeTime ? repFmt.normalizeTime(sess.schedule_time || sess.start_time) : '') || sess.schedule_time || '00:00';
+      var sessStart = sess.scheduled_start || (sDate ? (sDate + 'T' + sTime + ':00.000Z') : '');
       if (sessStart >= nowIso && sessStart <= next7DaysIso) {
         upcomingCount++;
       }
@@ -297,12 +310,17 @@ function Reports_getDashboardCombined(spreadsheet, payload) {
   });
   var overview = (overviewRes && overviewRes.data) ? overviewRes.data : overviewRes;
 
+  var repFmtC = _getRepFmt();
   var classes = rawClasses.map(function(c) {
     var copy = Object.assign({}, c);
-    copy.session_id = c.session_id || (c.student_id + '__' + c.schedule_date + '__' + c.schedule_time);
+    var sDate = (repFmtC && repFmtC.normalizeDate ? repFmtC.normalizeDate(c.schedule_date || c.class_date) : '') || c.schedule_date || '';
+    var sTime = (repFmtC && repFmtC.normalizeTime ? repFmtC.normalizeTime(c.schedule_time || c.start_time) : '') || c.schedule_time || '';
+    if (sDate) copy.schedule_date = sDate;
+    if (sTime) copy.schedule_time = sTime;
+    copy.session_id = c.session_id || (c.student_id + '__' + sDate + '__' + sTime);
     copy.topic = (c.student_name || 'Class') + ' - Session';
     copy.class_title = copy.topic;
-    copy.start_time = c.schedule_time || c.start_time;
+    copy.start_time = sTime || c.start_time;
     copy.status = c.session_status || 'SCHEDULED';
     copy.duration_minutes = Number(c.duration_minutes) || 60;
     copy.session_notes = c.session_notes || '';
