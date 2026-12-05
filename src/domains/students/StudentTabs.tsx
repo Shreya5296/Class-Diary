@@ -6,6 +6,7 @@ export interface StudentTabsProps {
   allCount: number;
   activeCount: number;
   inactiveCount: number;
+  holdCount?: number;
   onTabChange: (tab: StudentStatusTab) => void;
   style?: React.CSSProperties;
 }
@@ -50,6 +51,7 @@ export const StudentTabs: React.FC<StudentTabsProps> = ({
   allCount,
   activeCount,
   inactiveCount,
+  holdCount = 0,
   onTabChange,
   style,
 }) => {
@@ -93,6 +95,15 @@ export const StudentTabs: React.FC<StudentTabsProps> = ({
       >
         All Students <span style={countBadgeStyle}>{allCount}</span>
       </button>
+
+      {holdCount > 0 && (
+        <span
+          data-testid="student-hold-count"
+          style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)', marginLeft: '6px', whiteSpace: 'nowrap' }}
+        >
+          {holdCount} on hold
+        </span>
+      )}
     </div>
   );
 };

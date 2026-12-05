@@ -66,6 +66,7 @@ export const EditStudentPersonalSection: React.FC<EditStudentPersonalSectionProp
         <FormField label="Status" error={errors.status}>
           <select className={formStyles.select} value={values.status ? String(values.status).trim().toUpperCase() : 'ACTIVE'} onChange={(e) => onChange('status', e.target.value.toUpperCase())} disabled={disabled}>
             <option value="ACTIVE">Active</option>
+            <option value="HOLD">On Hold</option>
             <option value="INACTIVE">Inactive / Archived</option>
           </select>
         </FormField>

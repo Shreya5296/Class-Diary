@@ -34,7 +34,9 @@ export const StudentRow: React.FC<StudentRowProps> = ({
   const classBalanceText = formatClassBalance(balance.totalConsumed, balance.totalPurchased);
   const remainingCount = Math.max(0, (balance.totalPurchased || 0) - (balance.totalConsumed || 0));
   const remainingText = formatRemainingClasses(balance.totalConsumed, balance.totalPurchased);
-  const effectiveActive = isActive !== undefined ? isActive : (student.status || '').trim().toUpperCase() === 'ACTIVE';
+  const statusUpper = (student.status || '').trim().toUpperCase();
+  const effectiveActive = isActive !== undefined ? isActive : statusUpper === 'ACTIVE';
+  const dataStatus = statusUpper === 'HOLD' || statusUpper === 'PAUSED' ? 'hold' : (effectiveActive ? 'active' : 'inactive');
   const primaryLink = (student.primary_meeting_link || meetingLink?.meeting_link_1 || meetingLink?.meeting_url || '').trim();
   const rowClass = `${rowStyles.row} ${isExpanded ? rowStyles.rowExpanded : ''}`.trim();
 
@@ -57,7 +59,7 @@ export const StudentRow: React.FC<StudentRowProps> = ({
 
   return (
     <>
-      <tr onClick={() => onToggleExpand(student.student_id)} className={rowClass} style={gridRowStyle} data-status={effectiveActive ? 'active' : 'inactive'} aria-expanded={isExpanded}>
+      <tr onClick={() => onToggleExpand(student.student_id)} className={rowClass} style={gridRowStyle} data-status={dataStatus} aria-expanded={isExpanded}>
         <td style={{ ...STUDENT_TABLE_COLUMNS.student, ...cellBaseStyle }}>
           <StudentCell student={student} onSelect={onSelectStudent} />
         </td>

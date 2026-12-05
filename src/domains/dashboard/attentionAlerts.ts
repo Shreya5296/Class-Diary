@@ -23,13 +23,11 @@ export function generateAttentionAlerts(params: AttentionAlertParams): Attention
   const studentMap = new Map<string, Student>(students.map((s) => [s.student_id, s]));
 
   const activeStudents = students.filter((stu) => {
-    const st = (stu.status || '').trim().toUpperCase();
-    if (st === 'ARCHIVED' || st === 'INACTIVE') return false;
     if (sessions.length > 0) {
       const last = getLatestCompletedClassDate(sessions, stu.student_id, activeTz);
-      if (!isStudentActive(stu, { lastCompletedDate: last, referenceDateStr: todayKey })) return false;
+      return isStudentActive(stu, { lastCompletedDate: last, referenceDateStr: todayKey });
     }
-    return true;
+    return isStudentActive(stu);
   });
 
   const alertsMap = new Map<string, AttentionAlert>();
@@ -76,8 +74,7 @@ export function generateAttentionAlerts(params: AttentionAlertParams): Attention
     const sid = fee.student_id || 'unknown';
     if (packageFeeStudentIds.has(sid)) continue;
     const student = studentMap.get(sid);
-    const st = (student?.status || '').trim().toUpperCase();
-    if (st === 'ARCHIVED' || st === 'INACTIVE') continue;
+    if (student && !isStudentActive(student)) continue;
     const res = checkFeeAlert(fee, todayKey);
     if (res) {
       const sName = student?.student_name || fee.student_name || sid;

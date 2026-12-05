@@ -41,7 +41,11 @@ export const StudentExpandedDetails: React.FC<StudentExpandedDetailsProps> = ({
           <span className={styles.idBadge}>{student.student_id}</span>
           {student.subject && <span className={styles.subjectBadge}>{student.subject}</span>}
         </div>
-        <span style={{ fontSize: '11px', fontWeight: 700, padding: '2px 8px', borderRadius: 'var(--radius-full)', backgroundColor: student.status === 'ACTIVE' ? '#dcfce7' : '#fee2e2', color: student.status === 'ACTIVE' ? '#15803d' : '#b91c1c' }}>
+        <span style={{
+          fontSize: '11px', fontWeight: 700, padding: '2px 8px', borderRadius: 'var(--radius-full)',
+          backgroundColor: student.status === 'ACTIVE' ? '#dcfce7' : (student.status === 'HOLD' || student.status === 'PAUSED' ? '#fef3c7' : '#fee2e2'),
+          color: student.status === 'ACTIVE' ? '#15803d' : (student.status === 'HOLD' || student.status === 'PAUSED' ? '#b45309' : '#b91c1c'),
+        }}>
           {student.status || 'ACTIVE'}
         </span>
       </div>

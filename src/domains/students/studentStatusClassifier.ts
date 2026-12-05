@@ -2,7 +2,12 @@ import { Student } from './studentTypes';
 import { ClassSession } from '../classes/classTypes';
 import { getDateKeyInTz } from '../dashboard/calendarEventGenerator';
 
-export type StudentStatusTab = 'ALL' | 'ACTIVE' | 'INACTIVE';
+export type StudentStatusTab = 'ALL' | 'ACTIVE' | 'INACTIVE' | 'HOLD';
+
+export function isStudentOnHold(student: Pick<Student, 'status'>): boolean {
+  const statusUpper = (student.status || '').trim().toUpperCase();
+  return statusUpper === 'HOLD' || statusUpper === 'PAUSED';
+}
 
 export interface StudentBalanceClassification {
   totalPurchased: number;
@@ -59,7 +64,7 @@ export function getLatestCompletedClassDate(
 
 /**
  * Classifies whether a student is Active:
- * 1. Explicit ARCHIVED or INACTIVE -> false.
+ * 1. Explicit ARCHIVED, INACTIVE, HOLD, or PAUSED -> false.
  * 2. 0 remaining classes (if balance provided) -> false.
  * 3. Last completed class >= 1 calendar month ago -> false.
  * 4. Students with 0 completed classes remain active.
@@ -69,7 +74,7 @@ export function isStudentActive(
   options?: StudentBalanceClassification | StudentStatusOptions
 ): boolean {
   const statusUpper = (student.status || '').trim().toUpperCase();
-  if (statusUpper === 'ARCHIVED' || statusUpper === 'INACTIVE') {
+  if (statusUpper === 'ARCHIVED' || statusUpper === 'INACTIVE' || statusUpper === 'HOLD' || statusUpper === 'PAUSED') {
     return false;
   }
 
@@ -103,7 +108,9 @@ export function filterStudentsByTab(
   _getLastCompleted?: (studentId: string) => string | null
 ): Student[] {
   if (tab === 'ALL') return students;
+  if (tab === 'HOLD') return students.filter((s) => isStudentOnHold(s));
   return students.filter((s) => {
+    if (isStudentOnHold(s)) return false;
     const bal = getBalance ? getBalance(s.student_id) : undefined;
     // Canonical ACTIVE students remain in Active; never moved to Inactive due to last-class age
     const active = isStudentActive(s, bal ? { balance: bal } : undefined);

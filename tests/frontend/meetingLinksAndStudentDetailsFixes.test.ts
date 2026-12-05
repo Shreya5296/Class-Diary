@@ -80,18 +80,20 @@ describe('Meeting Links and Student Details UI Fixes', () => {
       expect(formatClassBalance(5, NaN)).toBe('05/00');
     });
 
-    it('formats remaining classes subtitle matching business rules', () => {
+    it('formats remaining classes subtitle without leading zeros', () => {
       // 9 consumed / 24 purchased displays 09/24 and 15 left
       expect(formatClassBalance(9, 24)).toBe('09/24');
       expect(formatRemainingClasses(9, 24)).toBe('15 left');
 
-      // Zero remaining displays 00 left
-      expect(formatRemainingClasses(24, 24)).toBe('00 left');
-      expect(formatRemainingClasses(12, 12)).toBe('00 left');
-      expect(formatRemainingClasses(0, 0)).toBe('00 left');
+      // Zero remaining displays 0 left
+      expect(formatRemainingClasses(24, 24)).toBe('0 left');
+      expect(formatRemainingClasses(12, 12)).toBe('0 left');
+      expect(formatRemainingClasses(0, 0)).toBe('0 left');
 
-      // Partial remaining displays with leading zero
-      expect(formatRemainingClasses(9, 12)).toBe('03 left');
+      // Single-digit and double-digit remaining have no leading zero
+      expect(formatRemainingClasses(9, 12)).toBe('3 left');
+      expect(formatRemainingClasses(0, 48)).toBe('48 left');
+      expect(formatRemainingClasses(43, 48)).toBe('5 left');
     });
   });
 

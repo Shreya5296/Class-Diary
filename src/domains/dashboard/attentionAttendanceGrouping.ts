@@ -1,4 +1,5 @@
 import { Student } from '../students/studentTypes';
+import { isStudentOnHold } from '../students/studentStatusClassifier';
 import { Package } from '../packages/packageTypes';
 import { ClassSession } from '../classes/classTypes';
 import { getSessionDate, getSessionDuration, resolveStudentPackage } from '../classes/sessionTimeNormalizer';
@@ -30,6 +31,8 @@ export function buildAttendanceAttentionAlerts(params: {
 
   for (const sess of sessions) {
     const sid = sess.student_id;
+    const stu = studentMap.get(sid);
+    if (stu && isStudentOnHold(stu)) continue;
     const sessPkg = resolveStudentPackage(packages, sid, sess.package_id);
     const sessDur = getSessionDuration(sess, sessPkg);
     if (!isSessionAttendanceOverdue(sess, currentTimestampMs, activeTz, sessDur)) continue;
