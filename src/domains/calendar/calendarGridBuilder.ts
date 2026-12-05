@@ -8,7 +8,7 @@ import { formatIsoTo12Hour } from '../../lib/time12Format';
 import { toInputDateFormat } from '../../lib/dateFormat';
 import { classifyCalendarEvent, isEventPast } from './calendarClassification';
 import { isValidHttpOrHttpsUrl } from '../../lib/urlSafety';
-import { isSessionOnDate, getSessionStartTime, getSessionDuration } from '../classes/sessionTimeNormalizer';
+import { isSessionOnDate, getSessionStartTime, getSessionDuration, resolveStudentPackage } from '../classes/sessionTimeNormalizer';
 
 export function buildDayColumns(params: {
   datedSessions: ClassSession[];
@@ -20,7 +20,7 @@ export function buildDayColumns(params: {
 }): DayColumnData[] {
   const { datedSessions, recurringSchedules, students, weekDates, activeTz, packages } = params;
   const todayKey = toInputDateFormat(new Date(), activeTz);
-  const pkgMap = new Map((packages || []).map((p) => [p.student_id, p]));
+  const getPkg = (sid?: string, pid?: string) => resolveStudentPackage(packages, sid, pid);
 
   const allEvents = generateCalendarEvents({
     datedSessions, recurringSchedules, students, weekDates, activeTz, packages,
@@ -42,7 +42,7 @@ export function buildDayColumns(params: {
       const sched = recurringSchedules.find((s) => s.student_id === c.student_id && s.day_of_week?.toUpperCase() === dayOfWeek);
       if (!c.missing_time && !sTime && sched?.start_time) sTime = cleanTime(sched.start_time);
 
-      const pkg = pkgMap.get(c.student_id);
+      const pkg = getPkg(c.student_id, c.package_id);
       const dur = getSessionDuration(c, pkg) || (sched ? Math.max(15, parseTimeToMin(sched.end_time) - parseTimeToMin(sched.start_time)) : 60);
       let rawStart = c.missing_time ? '' : (c.scheduled_start || '');
       let rawEnd = c.missing_time ? '' : (c.scheduled_end || '');

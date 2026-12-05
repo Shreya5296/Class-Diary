@@ -1,6 +1,6 @@
 import React from 'react';
 import { Package } from '../packages/packageTypes';
-import { formatDate } from '../../lib/dateFormat';
+import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 
 export interface EditStudentPackageModeCardProps {
   existingPackage?: Package | null;
@@ -28,7 +28,7 @@ export const EditStudentPackageModeCard: React.FC<EditStudentPackageModeCardProp
   const pkgTitle = existingPackage.package_name || existingPackage.plan_type || 'Package';
   const detailParts = [
     existingPackage.package_id ? existingPackage.package_id.trim() : '',
-    existingPackage.start_date ? `Started ${formatDate(existingPackage.start_date)}` : '',
+    existingPackage.start_date ? `Started ${formatDateDdMmYyyy(existingPackage.start_date)}` : '',
   ].filter(Boolean);
 
   return (

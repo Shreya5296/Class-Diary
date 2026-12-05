@@ -1,6 +1,7 @@
 import React from 'react';
 import { RenewalFormData, RenewalStudentSummary } from './packageRenewalTypes';
 import { formatCurrency } from '../../lib/currencyFormat';
+import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 import { formatWeeklySchedule } from '../students/scheduleFormatter';
 
 export interface RenewalConfirmationStepProps {
@@ -68,7 +69,7 @@ export const RenewalConfirmationStep: React.FC<RenewalConfirmationStepProps> = (
         <div style={{ padding: '8px', borderRadius: '4px', border: '1px solid var(--color-border-subtle)', backgroundColor: 'var(--color-bg-subtle)' }}>
           <div style={{ fontWeight: 600, marginBottom: '2px' }}>New Weekly Schedule</div>
           <div>{formatWeeklySchedule(data.schedules)}</div>
-          <div style={{ color: 'var(--color-text-muted)', fontSize: '11px' }}>Effective from: {data.start_date || 'immediate'}</div>
+          <div style={{ color: 'var(--color-text-muted)', fontSize: '11px' }}>Effective from: {data.start_date ? formatDateDdMmYyyy(data.start_date) : 'immediate'}</div>
         </div>
 
         <div style={{ padding: '8px', borderRadius: '4px', border: '1px solid var(--color-border-subtle)', backgroundColor: 'var(--color-bg-subtle)' }}>
@@ -76,7 +77,7 @@ export const RenewalConfirmationStep: React.FC<RenewalConfirmationStepProps> = (
           {data.payment.record_payment && Number(data.payment.amount) > 0 ? (
             <div>
               <strong style={{ color: '#059669' }}>{formatCurrency(Number(data.payment.amount), true, data.payment.currency || curr)}</strong>
-              <div style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>Date: {data.payment.payment_date}</div>
+              <div style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>Date: {formatDateDdMmYyyy(data.payment.payment_date)}</div>
               {data.payment.in_inr ? <div style={{ fontSize: '11px' }}>INR: ₹{data.payment.in_inr}</div> : null}
             </div>
           ) : (

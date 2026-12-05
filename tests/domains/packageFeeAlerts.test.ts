@@ -84,9 +84,9 @@ describe('Point 2: Package Fee Alerts & Outstanding Money', () => {
   });
 
   describe('2. Date Formatter Helper', () => {
-    it('formats YYYY-MM-DD to DD-MM-YYYY', () => {
-      expect(formatAlertDdMmYyyy('2026-11-19')).toBe('19-11-2026');
-      expect(formatAlertDdMmYyyy('2026-12-01')).toBe('01-12-2026');
+    it('formats YYYY-MM-DD to DD/MM/YYYY', () => {
+      expect(formatAlertDdMmYyyy('2026-11-19')).toBe('19/11/2026');
+      expect(formatAlertDdMmYyyy('2026-12-01')).toBe('01/12/2026');
     });
   });
 
@@ -146,7 +146,7 @@ describe('Point 2: Package Fee Alerts & Outstanding Money', () => {
       expect(feeAlert).toBeUndefined();
     });
 
-    it('due yesterday = overdue critical ("Fee overdue: Rs X (was due DD-MM-YYYY)")', () => {
+    it('due yesterday = overdue critical ("Fee overdue: Rs X (was due DD/MM/YYYY)")', () => {
       // 2026-11-20 yesterday = 2026-11-19
       const student = createActiveStudent('s_yest', 'Test Yesterday');
       const packages: Package[] = [{
@@ -171,7 +171,7 @@ describe('Point 2: Package Fee Alerts & Outstanding Money', () => {
       expect(feeAlert).toBeDefined();
       expect(feeAlert?.severity).toBe('danger');
       expect(feeAlert?.urgency).toBe('critical');
-      expect(feeAlert?.reason).toBe('Fee overdue: ₹30,000 (was due 19-11-2026)');
+      expect(feeAlert?.reason).toBe('Fee overdue: ₹30,000 (was due 19/11/2026)');
     });
 
     it('outstanding 0 = no alert', () => {

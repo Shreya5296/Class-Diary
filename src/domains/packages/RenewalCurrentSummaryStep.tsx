@@ -1,7 +1,7 @@
 import React from 'react';
 import { RenewalStudentSummary } from './packageRenewalTypes';
 import { formatCurrency } from '../../lib/currencyFormat';
-import { formatDate } from '../../lib/dateFormat';
+import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 import { formatWeeklySchedule } from '../students/scheduleFormatter';
 
 export interface RenewalCurrentSummaryStepProps {
@@ -52,7 +52,7 @@ export const RenewalCurrentSummaryStep: React.FC<RenewalCurrentSummaryStepProps>
         <div style={{ color: 'var(--color-text-muted)', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px' }}>
           <div>Price: <strong>{formatCurrency(Number(pkg?.package_price || pkg?.price || 0), true, curr)}</strong></div>
           <div>Per Class: <strong>{pkg?.per_class ? formatCurrency(Number(pkg.per_class), true, curr) : '—'}</strong></div>
-          <div>Dates: {pkg?.start_date ? formatDate(pkg.start_date) : '—'} to {pkg?.end_date ? formatDate(pkg.end_date) : '—'}</div>
+          <div>Dates: {pkg?.start_date ? formatDateDdMmYyyy(pkg.start_date) : '—'} to {(pkg?.end_date || pkg?.expiry_date) ? formatDateDdMmYyyy(pkg?.end_date || pkg?.expiry_date) : '—'}</div>
           <div>Status: <strong style={{ color: availableBalance > 0 ? '#15803d' : '#b91c1c' }}>{availableBalance > 0 ? 'Active Credits' : 'Exhausted'}</strong></div>
         </div>
         <div style={{ marginTop: '6px', fontSize: '11px', color: '#0369a1', backgroundColor: '#f0f9ff', padding: '4px 8px', borderRadius: '4px' }}>
@@ -79,7 +79,7 @@ export const RenewalCurrentSummaryStep: React.FC<RenewalCurrentSummaryStepProps>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', maxHeight: '100px', overflowY: 'auto' }}>
             {payments.map((p, idx) => (
               <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--color-text-muted)' }}>
-                <span>{p.payment_date ? formatDate(p.payment_date) : '—'}</span>
+                <span>{p.payment_date ? formatDateDdMmYyyy(p.payment_date) : '—'}</span>
                 <strong style={{ color: '#059669' }}>{formatCurrency(Number(p.amount), true, p.currency || curr)}</strong>
                 {p.in_inr ? <span style={{ fontSize: '10px' }}>(₹{p.in_inr})</span> : null}
               </div>

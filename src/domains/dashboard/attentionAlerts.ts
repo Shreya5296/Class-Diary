@@ -5,7 +5,7 @@ import {
   isSessionAttendanceOverdue, checkFeeAlert, formatAlertClassDate, checkPackageFeeAlert,
 } from './attentionAlertsHelpers';
 import { calculateStudentOutstanding } from '../finances/studentOutstanding';
-import { getSessionDate } from '../classes/sessionTimeNormalizer';
+import { getSessionDate, getSessionDuration, resolveStudentPackage } from '../classes/sessionTimeNormalizer';
 import { AttentionAlert, AttentionAlertParams, AttentionCategory, AttentionUrgency } from './attentionAlertTypes';
 
 export type { AttentionAlert, AttentionAlertParams, AttentionCategory, AttentionUrgency };
@@ -37,8 +37,10 @@ export function generateAttentionAlerts(params: AttentionAlertParams): Attention
 
   // 1. Unmarked Attendance (Category C)
   for (const sess of sessions) {
-    if (isSessionAttendanceOverdue(sess, currentTimestampMs, activeTz)) {
-      const sid = sess.student_id;
+    const sid = sess.student_id;
+    const sessPkg = resolveStudentPackage(packages, sid, sess.package_id);
+    const sessDur = getSessionDuration(sess, sessPkg);
+    if (isSessionAttendanceOverdue(sess, currentTimestampMs, activeTz, sessDur)) {
       const sName = sess.student_name || studentMap.get(sid)?.student_name || sid;
       const sessId = sess.session_id || sess.class_session_id || `${sid}__${sess.schedule_date || ''}__${sess.schedule_time || ''}`;
       const rawDate = getSessionDate(sess, activeTz);
@@ -47,7 +49,7 @@ export function generateAttentionAlerts(params: AttentionAlertParams): Attention
         reason: 'Attendance not marked', severity: 'warning',
         actionLabel: 'Mark Attendance', targetSection: 'classes',
         student: studentMap.get(sid), category: 'attendance', urgency: 'pending',
-        sessionId: sessId, session: sess, classDate: rawDate, formattedClassDate: formatAlertClassDate(rawDate),
+        sessionId: sessId, session: { ...sess, duration_minutes: sessDur }, classDate: rawDate, formattedClassDate: formatAlertClassDate(rawDate),
       });
     }
   }

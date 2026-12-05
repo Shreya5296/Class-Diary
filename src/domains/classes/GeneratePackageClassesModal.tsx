@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import styles from '../../components/overlays/confirmDialog.module.css';
 import { Button } from '../../components/buttons/Button';
-import { formatDate } from '../../lib/dateFormat';
+import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 import { generatePackageClasses, GeneratePackageClassesResult } from './packageClassGeneratorApi';
 import { invalidateAppData } from '../../context/AppDataContext';
 
@@ -105,7 +105,7 @@ export const GeneratePackageClassesModal: React.FC<GeneratePackageClassesModalPr
               <div>Classes to create: <strong style={{ color: 'var(--color-primary)' }}>{count} classes</strong></div>
               {lastDate && (
                 <div style={{ marginTop: '4px' }}>
-                  Last class date: <strong>{formatDate(lastDate)}</strong>
+                  Last class date: <strong>{formatDateDdMmYyyy(lastDate)}</strong>
                 </div>
               )}
             </div>

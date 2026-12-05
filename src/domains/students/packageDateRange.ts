@@ -1,5 +1,5 @@
 import { Package } from '../packages/packageTypes';
-import { formatDate } from '../../lib/dateFormat';
+import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 
 export interface ActivePackageDateRange {
   earliestStart: string;
@@ -22,7 +22,7 @@ export function computeActivePackageDateRange(packages: Package[]): ActivePackag
   if (activePkgs.length === 0) return null;
 
   const startDates = activePkgs.map((p) => p.start_date).filter((d): d is string => Boolean(d && d.trim()));
-  const endDates = activePkgs.map((p) => p.end_date).filter((d): d is string => Boolean(d && d.trim()));
+  const endDates = activePkgs.map((p) => p.end_date || p.expiry_date).filter((d): d is string => Boolean(d && d.trim()));
 
   if (startDates.length === 0 && endDates.length === 0) return null;
 
@@ -32,8 +32,8 @@ export function computeActivePackageDateRange(packages: Package[]): ActivePackag
   const earliestStart = startDates[0] || '';
   const latestEnd = endDates[endDates.length - 1] || '';
 
-  const startFormatted = earliestStart ? formatDate(earliestStart) : '—';
-  const endFormatted = latestEnd ? formatDate(latestEnd) : '—';
+  const startFormatted = earliestStart ? formatDateDdMmYyyy(earliestStart) : '—';
+  const endFormatted = latestEnd ? formatDateDdMmYyyy(latestEnd) : '—';
 
   return {
     earliestStart,

@@ -109,9 +109,12 @@ describe('Fix Batch 3 — Attendance, Rescheduling, Student Details & Global Tab
     expect(repRow[3]).toBe('10:00 AM');
     expect(repRow[5]).toBe('SCHEDULED');
 
-    // Verify package end_date was extended
+    // Verify package end_date was extended (stored as real Date object for dd/MM/yyyy sheet format)
     const pkgRow = mockSpreadsheet._data.packages[1];
-    expect(pkgRow[8]).toBe('2026-11-15');
+    expect(pkgRow[8]).toBeInstanceOf(Date);
+    expect(pkgRow[8].getFullYear()).toBe(2026);
+    expect(pkgRow[8].getMonth()).toBe(10);
+    expect(pkgRow[8].getDate()).toBe(15);
 
     // Test idempotency: calling cancel again must not add duplicate replacement sessions
     const retryRes = Classes_cancel(mockSpreadsheet, {

@@ -48,17 +48,45 @@ function _toIstOffsetIso(ms) {
   return new Date(ms + 5.5 * 3600000).toISOString().slice(0, 19) + '+05:30';
 }
 
+function _pickPreferredPkgDurationMap(allPkgs) {
+  var grouped = {};
+  for (var p = 0; p < (allPkgs ? allPkgs.length : 0); p++) {
+    var pk = allPkgs[p];
+    if (pk && pk.student_id && Number(pk.class_duration) > 0) {
+      if (!grouped[pk.student_id]) grouped[pk.student_id] = [];
+      grouped[pk.student_id].push(pk);
+    }
+  }
+  var map = {};
+  for (var sid in grouped) {
+    var list = grouped[sid];
+    list.sort(function(a, b) {
+      var stA = String(a.status || a.package_status || 'ACTIVE').trim().toUpperCase();
+      var stB = String(b.status || b.package_status || 'ACTIVE').trim().toUpperCase();
+      var vA = (stA === 'VOID' || stA === 'CANCELLED') ? 1 : 0;
+      var vB = (stB === 'VOID' || stB === 'CANCELLED') ? 1 : 0;
+      if (vA !== vB) return vA - vB;
+      var actA = stA === 'ACTIVE' ? 0 : 1;
+      var actB = stB === 'ACTIVE' ? 0 : 1;
+      if (actA !== actB) return actA - actB;
+      var dA = String(a.start_date || '');
+      var dB = String(b.start_date || '');
+      if (dA !== dB) return dA < dB ? 1 : -1;
+      return (Number(b._rowIndex) || 0) - (Number(a._rowIndex) || 0);
+    });
+    map[sid] = Number(list[0].class_duration) || 60;
+  }
+  return map;
+}
+
 function _lookupStudentPkgDuration(spreadsheet, studentId) {
   if (!spreadsheet || !studentId) return 60;
   var pkgRepo = typeof Packages_getAll === 'function' ? { Packages_getAll: Packages_getAll } : (typeof require !== 'undefined' ? require('../packages/PackageRepository.gs') : null);
   if (pkgRepo && pkgRepo.Packages_getAll) {
     try {
       var allPkgs = pkgRepo.Packages_getAll(spreadsheet) || [];
-      for (var p = 0; p < allPkgs.length; p++) {
-        if (allPkgs[p].student_id === studentId && allPkgs[p].class_duration) {
-          return Number(allPkgs[p].class_duration) || 60;
-        }
-      }
+      var durMap = _pickPreferredPkgDurationMap(allPkgs);
+      if (durMap[studentId]) return durMap[studentId];
     } catch (e) {}
   }
   return 60;
@@ -176,12 +204,7 @@ function Classes_getAll(spreadsheet) {
   if (pkgRepo && pkgRepo.Packages_getAll) {
     try {
       var allPkgs = pkgRepo.Packages_getAll(spreadsheet) || [];
-      for (var p = 0; p < allPkgs.length; p++) {
-        var pk = allPkgs[p];
-        if (pk.student_id && !pkgMap[pk.student_id]) {
-          pkgMap[pk.student_id] = Number(pk.class_duration) || 60;
-        }
-      }
+      pkgMap = _pickPreferredPkgDurationMap(allPkgs);
     } catch (e) {}
   }
 
@@ -427,6 +450,7 @@ if (typeof module !== 'undefined' && module.exports) {
     Classes_insert: Classes_insert,
     Classes_insertMany: Classes_insertMany,
     Classes_update: Classes_repoUpdate,
-    Classes_repoUpdate: Classes_repoUpdate
+    Classes_repoUpdate: Classes_repoUpdate,
+    _lookupStudentPkgDuration: _lookupStudentPkgDuration
   };
 }

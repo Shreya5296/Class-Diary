@@ -6,7 +6,7 @@ import { PackageBalance } from './PackageBalance';
 import { PackageForm } from './PackageForm';
 import { DataTable, Column } from '../../components/tables/DataTable';
 import { formatCurrency } from '../../lib/currencyFormat';
-import { formatDate } from '../../lib/dateFormat';
+import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 import { Button } from '../../components/buttons/Button';
 import { StudentsTableSkeleton } from '../../components/feedback/Skeleton';
 import { EmptyState } from '../../components/feedback/EmptyState';
@@ -65,11 +65,11 @@ export const PackageList: React.FC<PackageListProps> = ({ studentId, studentStat
   };
 
   const columns: Column<Package>[] = [
-    { key: 'package_name', header: 'Package Name', width: '22%', render: (p) => <span style={{ fontWeight: 600 }}>{p.package_name}</span> },
+    { key: 'package_name', header: 'Package Name', width: '20%', render: (p) => <span style={{ fontWeight: 600 }}>{p.package_name}</span> },
     {
       key: 'total_classes',
       header: 'Total Classes in Plan',
-      width: '18%',
+      width: '14%',
       render: (p) => {
         const d = getPackagePlanDetails(p);
         return <span style={{ fontVariantNumeric: 'tabular-nums' }}>{d.totalClasses} classes</span>;
@@ -78,18 +78,19 @@ export const PackageList: React.FC<PackageListProps> = ({ studentId, studentStat
     {
       key: 'per_class',
       header: 'Rate per class',
-      width: '16%',
+      width: '14%',
       render: (p) => {
         const d = getPackagePlanDetails(p);
         return <span style={{ fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>{d.ratePerClass > 0 ? formatCurrency(d.ratePerClass, true, p.currency) : '—'}</span>;
       },
     },
-    { key: 'price', header: 'Package Price', width: '16%', render: (p) => <span style={{ fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>{formatCurrency(p.price, true, p.currency)}</span> },
-    { key: 'start_date', header: 'Start Date', width: '14%', render: (p) => formatDate(p.start_date) },
+    { key: 'price', header: 'Package Price', width: '14%', render: (p) => <span style={{ fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>{formatCurrency(p.price, true, p.currency)}</span> },
+    { key: 'start_date', header: 'Start Date', width: '13%', render: (p) => formatDateDdMmYyyy(p.start_date) },
+    { key: 'end_date', header: 'End Date', width: '13%', render: (p) => formatDateDdMmYyyy(p.end_date || p.expiry_date) },
     {
       key: 'status',
       header: 'Status',
-      width: '14%',
+      width: '12%',
       render: (p) => {
         const displayStatus = resolvePackageDisplayStatus(p, studentStatus);
         const isActive = displayStatus === 'ACTIVE';

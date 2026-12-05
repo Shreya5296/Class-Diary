@@ -5,7 +5,12 @@
  */
 
 var _pkgRowReader = typeof readAllRecords === 'function' ? { readAllRecords: readAllRecords, findRecordById: findRecordById } : (typeof require !== 'undefined' ? require('../sheets/RowReader.gs') : null);
-var _pkgRowWriter = typeof appendRecord === 'function' ? { appendRecord: appendRecord, updateRecordById: updateRecordById } : (typeof require !== 'undefined' ? require('../sheets/RowWriter.gs') : null);
+var _pkgRowWriter = typeof appendRecord === 'function' ? {
+  appendRecord: appendRecord,
+  updateRecordById: updateRecordById,
+  formatPackageDateRow: typeof formatPackageDateRow === 'function' ? formatPackageDateRow : null,
+  ensurePackageDateColumns: typeof ensurePackageDateColumns === 'function' ? ensurePackageDateColumns : null
+} : (typeof require !== 'undefined' ? require('../sheets/RowWriter.gs') : null);
 
 function _resolvePkgRepoSheetNames() {
   if (typeof SHEET_NAMES !== 'undefined' && SHEET_NAMES) return SHEET_NAMES;
@@ -141,6 +146,12 @@ function Packages_repoUpdate(spreadsheet, studentId, updates) {
         }
       }
       var updatedRow = _pkgMapper.recordToRow(map, headerRow, rec);
+      if (_pkgRowWriter && typeof _pkgRowWriter.formatPackageDateRow === 'function') {
+        updatedRow = _pkgRowWriter.formatPackageDateRow(map, updatedRow);
+      }
+      if (_pkgRowWriter && typeof _pkgRowWriter.ensurePackageDateColumns === 'function') {
+        _pkgRowWriter.ensurePackageDateColumns(sheet, map, rowNum, 1);
+      }
       sheet.getRange(rowNum, 1, 1, updatedRow.length).setValues([updatedRow]);
       _pkgSafeClear(sheet);
       rec._rowIndex = rowNum;

@@ -1,5 +1,6 @@
 import React from 'react';
 import { AnnualPackageMetrics } from './packageCalculations';
+import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 
 export interface AnnualPackageMetricsCardProps {
   metrics: AnnualPackageMetrics;
@@ -25,11 +26,11 @@ export const AnnualPackageMetricsCard: React.FC<AnnualPackageMetricsCardProps> =
     >
       <div>
         <span style={{ color: '#1e40af', fontWeight: 600 }}>First Class Date:</span>
-        <div>{metrics.firstScheduledDate}</div>
+        <div>{formatDateDdMmYyyy(metrics.firstScheduledDate)}</div>
       </div>
       <div>
         <span style={{ color: '#1e40af', fontWeight: 600 }}>Projected Last Date:</span>
-        <div>{metrics.projectedLastDate}</div>
+        <div>{formatDateDdMmYyyy(metrics.projectedLastDate)}</div>
       </div>
       <div>
         <span style={{ color: '#1e40af', fontWeight: 600 }}>Expected in Year:</span>
