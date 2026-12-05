@@ -28,7 +28,8 @@ var _pkgCacheClear = typeof SheetCache_clear === 'function' ? SheetCache_clear :
 function _pkgSafeClear(sheet) {
   if (sheet) {
     delete sheet._cachedRows;
-    if (_pkgCacheClear) _pkgCacheClear(sheet);
+    var clearFn = typeof SheetCache_clear === 'function' ? SheetCache_clear : _pkgCacheClear;
+    if (clearFn) clearFn(sheet);
   }
 }
 

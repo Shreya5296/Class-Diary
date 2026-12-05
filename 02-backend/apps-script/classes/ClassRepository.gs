@@ -28,7 +28,8 @@ var _clsCacheGetRows = typeof SheetCache_getRows === 'function' ? SheetCache_get
 function _clsSafeClear(sheet) {
   if (sheet) {
     delete sheet._cachedRows;
-    if (_clsCacheClear) _clsCacheClear(sheet);
+    var clearFn = typeof SheetCache_clear === 'function' ? SheetCache_clear : _clsCacheClear;
+    if (clearFn) clearFn(sheet);
   }
 }
 

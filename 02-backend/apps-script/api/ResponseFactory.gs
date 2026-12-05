@@ -16,6 +16,9 @@ function createSuccessResponse(requestId, data, meta) {
     error: null,
     meta: responseMeta
   };
+  if (meta && meta.warning) {
+    envelope.warning = meta.warning;
+  }
   return createJsonResponse(envelope);
 }
 

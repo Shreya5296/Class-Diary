@@ -20,7 +20,37 @@ var _clsRepo = typeof Classes_repoUpdate === 'function' ? {
   Classes_update: (typeof Classes_update === 'function' ? Classes_update : null)
 } : (typeof require !== 'undefined' ? require('./ClassRepository.gs') : null));
 var _clsStuRepo = typeof Students_getById === 'function' ? { Students_getById: Students_getById } : (typeof require !== 'undefined' ? require('../students/StudentRepository.gs') : null);
-var _clsPkgRepo = typeof Packages_getById === 'function' ? { Packages_getById: Packages_getById, Packages_getByStudentId: Packages_getByStudentId } : (typeof require !== 'undefined' ? require('../packages/PackageRepository.gs') : null);
+function _getClsStuRepo() {
+  if (_clsStuRepo && typeof _clsStuRepo.Students_getById === 'function') {
+    return _clsStuRepo;
+  }
+  if (typeof Students_getById === 'function') {
+    return { Students_getById: Students_getById };
+  }
+  return _clsStuRepo;
+}
+var _clsPkgRepo = typeof Packages_getById === 'function' ? {
+  Packages_getById: Packages_getById,
+  Packages_getByStudentId: Packages_getByStudentId,
+  Packages_update: (typeof Packages_repoUpdate === 'function') ? Packages_repoUpdate : (typeof Packages_update === 'function' ? Packages_update : null)
+} : (typeof require !== 'undefined' ? require('../packages/PackageRepository.gs') : null);
+
+function _getClsPkgRepo() {
+  if (_clsPkgRepo && typeof _clsPkgRepo.Packages_update === 'function') {
+    return _clsPkgRepo;
+  }
+  if (typeof Packages_getById === 'function' || typeof Packages_getByStudentId === 'function') {
+    var pkgUpd = (typeof Packages_repoUpdate === 'function')
+      ? Packages_repoUpdate
+      : (typeof Packages_update === 'function' ? Packages_update : ((_clsPkgRepo && _clsPkgRepo.Packages_update) || null));
+    return {
+      Packages_getById: typeof Packages_getById === 'function' ? Packages_getById : (_clsPkgRepo && _clsPkgRepo.Packages_getById) || null,
+      Packages_getByStudentId: typeof Packages_getByStudentId === 'function' ? Packages_getByStudentId : (_clsPkgRepo && _clsPkgRepo.Packages_getByStudentId) || null,
+      Packages_update: pkgUpd
+    };
+  }
+  return _clsPkgRepo;
+}
 var _clsEntitlement = typeof checkBookingEntitlement === 'function' ? { checkBookingEntitlement: checkBookingEntitlement, isPackageEligible: isPackageEligible, calculatePendingReservations: calculatePendingReservations } : (typeof require !== 'undefined' ? require('./ClassEntitlementService.gs') : null);
 var _clsLock = typeof withLock === 'function' ? { withLock: withLock } : (typeof require !== 'undefined' ? require('../sheets/LockManager.gs') : null);
 var _clsReg = {
@@ -70,8 +100,9 @@ function _clsRecolorAfterWrite(spreadsheet, rowIndex, numRows) {
 function _clsSvcSafeClear(sheet) {
   if (sheet) {
     delete sheet._cachedRows;
-    if (_clsSvcClearCache) {
-      _clsSvcClearCache(sheet);
+    var clearFn = typeof SheetCache_clear === 'function' ? SheetCache_clear : _clsSvcClearCache;
+    if (clearFn) {
+      clearFn(sheet);
     }
   }
 }
@@ -132,20 +163,37 @@ function _selectTargetPackageForEndSync(studentPkgs, targetPkgId) {
   return pool[0];
 }
 
-function _syncStudentPackageEndDate(spreadsheet, studentId, sessionsHint, targetPkgId, extraUpdates) {
-  if (!spreadsheet || !studentId || !_clsPkgRepo || !_clsPkgRepo.Packages_getByStudentId || typeof _clsPkgRepo.Packages_update !== 'function') {
-    return null;
+function _attachSyncWarning(target, syncInfo) {
+  if (!syncInfo || !syncInfo.warning || !target || typeof target !== 'object') return;
+  var warn = syncInfo.warning;
+  target.warning = target.warning ? (target.warning + '; ' + warn) : warn;
+  if (target.data && typeof target.data === 'object' && !Array.isArray(target.data)) {
+    target.data.warning = target.data.warning ? (target.data.warning + '; ' + warn) : warn;
+  }
+}
+
+function _syncStudentPackageEndDateDetail(spreadsheet, studentId, sessionsHint, targetPkgId, extraUpdates) {
+  if (!spreadsheet || !studentId) {
+    return { endDate: null, warning: null };
+  }
+  var pkgRepo = _getClsPkgRepo();
+  if (!pkgRepo || typeof pkgRepo.Packages_getByStudentId !== 'function' || typeof pkgRepo.Packages_update !== 'function') {
+    var unavailMsg = 'Package end_date sync skipped: Packages_update is unavailable.';
+    if (typeof Logger !== 'undefined' && Logger && typeof Logger.log === 'function') Logger.log('[ClassService] ' + unavailMsg);
+    else if (typeof console !== 'undefined' && typeof console.warn === 'function') console.warn('[ClassService] ' + unavailMsg);
+    return { endDate: null, warning: unavailMsg };
   }
   try {
-    var studentPkgs = _clsPkgRepo.Packages_getByStudentId(spreadsheet, studentId) || [];
-    if (studentPkgs.length === 0) return null;
+    var studentPkgs = pkgRepo.Packages_getByStudentId(spreadsheet, studentId) || [];
+    if (studentPkgs.length === 0) return { endDate: null, warning: null };
     var activePkg = _selectTargetPackageForEndSync(studentPkgs, targetPkgId);
-    if (!activePkg) return null;
+    if (!activePkg) return { endDate: null, warning: null };
     var isYearlyPkg = String(activePkg.plan_type || activePkg.package_name || '').toUpperCase().indexOf('YEARLY') !== -1;
     if (isYearlyPkg) {
-      return _toYyyyMmDdHelper(activePkg.end_date || activePkg.expiry_date) || null;
+      return { endDate: _toYyyyMmDdHelper(activePkg.end_date || activePkg.expiry_date) || null, warning: null };
     }
-    var sessions = Array.isArray(sessionsHint) ? sessionsHint : (_clsRepo.Classes_getAll(spreadsheet) || []);
+    var clsRepo = (typeof Classes_getAll === 'function') ? { Classes_getAll: Classes_getAll } : _clsRepo;
+    var sessions = Array.isArray(sessionsHint) ? sessionsHint : ((clsRepo && clsRepo.Classes_getAll) ? (clsRepo.Classes_getAll(spreadsheet) || []) : []);
     var maxDate = '';
     for (var i = 0; i < sessions.length; i++) {
       var s = sessions[i];
@@ -166,12 +214,26 @@ function _syncStudentPackageEndDate(spreadsheet, studentId, sessionsHint, target
       payload.rowIndex = activePkg._rowIndex;
       payload.student_id = studentId;
       payload.end_date = maxDate;
-      _clsPkgRepo.Packages_update(spreadsheet, studentId, payload);
+      var updRes = pkgRepo.Packages_update(spreadsheet, studentId, payload);
+      if (!updRes) {
+        var updFailMsg = 'Package end_date sync failed: Packages_update did not update row for student ' + studentId + '.';
+        if (typeof Logger !== 'undefined' && Logger && typeof Logger.log === 'function') Logger.log('[ClassService] ' + updFailMsg);
+        else if (typeof console !== 'undefined' && typeof console.warn === 'function') console.warn('[ClassService] ' + updFailMsg);
+        return { endDate: null, warning: updFailMsg };
+      }
     }
-    return maxDate;
+    return { endDate: maxDate, warning: null };
   } catch (e) {
-    return null;
+    var errMsg = 'Package end_date sync failed: ' + (e && e.message ? e.message : String(e));
+    if (typeof Logger !== 'undefined' && Logger && typeof Logger.log === 'function') Logger.log('[ClassService] ' + errMsg);
+    else if (typeof console !== 'undefined' && typeof console.warn === 'function') console.warn('[ClassService] ' + errMsg);
+    return { endDate: null, warning: errMsg };
   }
+}
+
+function _syncStudentPackageEndDate(spreadsheet, studentId, sessionsHint, targetPkgId, extraUpdates) {
+  var res = _syncStudentPackageEndDateDetail(spreadsheet, studentId, sessionsHint, targetPkgId, extraUpdates);
+  return res ? res.endDate : null;
 }
 
 var _sessionMetaMap = (typeof globalThis !== 'undefined' && globalThis.__sessionMetaMap)
@@ -230,7 +292,11 @@ function _runWithClassLock(fn, timeoutMs) {
       return lockRes.result;
     }
   }
-  return { success: true, data: lockRes.result };
+  var wrappedOut = { success: true, data: lockRes.result };
+  if (lockRes.result && typeof lockRes.result === 'object' && lockRes.result.warning) {
+    wrappedOut.warning = lockRes.result.warning;
+  }
+  return wrappedOut;
 }
 
 function _formatIstIso(ms) {
@@ -317,7 +383,8 @@ function Classes_schedule(spreadsheet, data, actor) {
   var v = _clsVal.validateClassScheduleInput(normalized);
   if (!v.valid) return { success: false, code: 'VALIDATION_ERROR', message: 'Validation failed', details: v.errors };
 
-  var student = _clsStuRepo ? _clsStuRepo.Students_getById(spreadsheet, normalized.student_id) : null;
+  var stuRepoSched = _getClsStuRepo();
+  var student = stuRepoSched ? stuRepoSched.Students_getById(spreadsheet, normalized.student_id) : null;
   var studentName = student ? (student.student_name || student.full_name || '') : (normalized.student_name || '');
   var resolvedDT = _resolveLocalDateAndTimeFromInput(normalized);
   var classDate = resolvedDT.date;
@@ -506,7 +573,7 @@ function Classes_schedule(spreadsheet, data, actor) {
     var csSheetNew = spreadsheet.getSheetByName(_clsReg.SHEET_NAMES.CLASS_SESSIONS || 'ClassSessions');
     if (csSheetNew) _clsRecolorAfterWrite(spreadsheet, csSheetNew.getLastRow());
 
-    _syncStudentPackageEndDate(spreadsheet, record.student_id, allSessions.concat([record]), normalized.package_id);
+    var syncInfo = _syncStudentPackageEndDateDetail(spreadsheet, record.student_id, allSessions.concat([record]), normalized.package_id);
 
     if (normalized.package_id) {
       if (typeof globalThis !== 'undefined') {
@@ -518,7 +585,7 @@ function Classes_schedule(spreadsheet, data, actor) {
       }
     }
 
-    return Object.assign({}, record, {
+    var schedOut = Object.assign({}, record, {
       class_session_id: compId,
       session_id: compId,
       class_title: title,
@@ -528,6 +595,8 @@ function Classes_schedule(spreadsheet, data, actor) {
       scheduled_end: endIso,
       class_credit_effect: 'PENDING'
     });
+    _attachSyncWarning(schedOut, syncInfo);
+    return schedOut;
   });
 }
 
@@ -601,6 +670,7 @@ function _batchScheduleExecute(spreadsheet, data, studentId, studentName, target
     created.push(outRecord);
   }
 
+  var batchSyncInfo = null;
   if (recordsToInsert.length > 0) {
     var csBatchSheet = spreadsheet.getSheetByName(_clsReg.SHEET_NAMES.CLASS_SESSIONS || 'ClassSessions');
     var preLastRow = csBatchSheet ? csBatchSheet.getLastRow() : 1;
@@ -617,11 +687,13 @@ function _batchScheduleExecute(spreadsheet, data, studentId, studentName, target
       _clsRecolorAfterWrite(spreadsheet, Math.max(2, preLastRow + 1), insertedCount);
     }
     if (!skipPackageEndSync) {
-      _syncStudentPackageEndDate(spreadsheet, studentId, allSessions.concat(created), targetPkgId);
+      batchSyncInfo = _syncStudentPackageEndDateDetail(spreadsheet, studentId, allSessions.concat(created), targetPkgId);
     }
   }
 
-  return { success: true, count: created.length, data: created };
+  var batchExecOut = { success: true, count: created.length, data: created };
+  _attachSyncWarning(batchExecOut, batchSyncInfo);
+  return batchExecOut;
 }
 
 function Classes_batchSchedule(spreadsheet, data, actor) {
@@ -634,7 +706,8 @@ function Classes_batchSchedule(spreadsheet, data, actor) {
     return { success: false, code: 'VALIDATION_ERROR', message: 'No sessions provided for batch scheduling' };
   }
 
-  var student = _clsStuRepo.Students_getById(spreadsheet, studentId);
+  var stuRepo = _getClsStuRepo();
+  var student = stuRepo ? stuRepo.Students_getById(spreadsheet, studentId) : null;
   if (!student) {
     return { success: false, code: 'RECORD_NOT_FOUND', message: 'Student not found: ' + studentId };
   }
@@ -644,8 +717,9 @@ function Classes_batchSchedule(spreadsheet, data, actor) {
   if (!targetPkgId && sessions.length > 0 && sessions[0].package_id) {
     targetPkgId = String(sessions[0].package_id).trim();
   }
-  if (targetPkgId && _clsPkgRepo && _clsPkgRepo.Packages_getByStudentId) {
-    var studentPkgs = _clsPkgRepo.Packages_getByStudentId(spreadsheet, studentId) || [];
+  var pkgRepoForBatch = _getClsPkgRepo();
+  if (targetPkgId && pkgRepoForBatch && pkgRepoForBatch.Packages_getByStudentId) {
+    var studentPkgs = pkgRepoForBatch.Packages_getByStudentId(spreadsheet, studentId) || [];
     var belongsToStudent = (targetPkgId === studentId) ||
       (targetPkgId.indexOf('pkg_') === 0 && studentPkgs.length > 0) ||
       studentPkgs.some(function(p) { return p.package_id === targetPkgId; });
@@ -793,13 +867,15 @@ function Classes_generateForPackage(spreadsheet, data, actor) {
   if (!studentId) {
     return { success: false, code: 'VALIDATION_ERROR', message: 'Student ID is required' };
   }
-  var student = _clsStuRepo.Students_getById(spreadsheet, studentId);
+  var stuRepo = _getClsStuRepo();
+  var student = stuRepo ? stuRepo.Students_getById(spreadsheet, studentId) : null;
   if (!student) {
     return { success: false, code: 'RECORD_NOT_FOUND', message: 'Student not found: ' + studentId };
   }
   var studentName = student.student_name || student.full_name || '';
 
-  var pkgs = _clsPkgRepo && _clsPkgRepo.Packages_getByStudentId ? _clsPkgRepo.Packages_getByStudentId(spreadsheet, studentId) : [];
+  var pkgRepoForGen = _getClsPkgRepo();
+  var pkgs = pkgRepoForGen && pkgRepoForGen.Packages_getByStudentId ? pkgRepoForGen.Packages_getByStudentId(spreadsheet, studentId) : [];
   var targetPkgId = data.package_id ? String(data.package_id).trim() : '';
   var targetPkg = null;
   if (targetPkgId) {
@@ -943,11 +1019,13 @@ function Classes_generateForPackage(spreadsheet, data, actor) {
 
     if (classesNeeded <= 0 && !isYearly) {
       var noNewEndDate = null;
+      var noNewSyncInfo = null;
       if (!data.dry_run) {
         var extraNoNew = (data.start_date && _toYyyyMmDdHelper(data.start_date)) ? { start_date: _toYyyyMmDdHelper(data.start_date) } : null;
-        noNewEndDate = _syncStudentPackageEndDate(spreadsheet, studentId, allSessions, targetPkg.package_id, extraNoNew);
+        noNewSyncInfo = _syncStudentPackageEndDateDetail(spreadsheet, studentId, allSessions, targetPkg.package_id, extraNoNew);
+        noNewEndDate = noNewSyncInfo ? noNewSyncInfo.endDate : null;
       }
-      return {
+      var noNewOut = {
         success: true,
         count: 0,
         createdCount: 0,
@@ -956,6 +1034,8 @@ function Classes_generateForPackage(spreadsheet, data, actor) {
         lastClassDate: noNewEndDate,
         message: 'All package classes are already generated (0 new classes)'
       };
+      _attachSyncWarning(noNewOut, noNewSyncInfo);
+      return noNewOut;
     }
 
     var DAY_MAP = { SUNDAY: 0, MONDAY: 1, TUESDAY: 2, WEDNESDAY: 3, THURSDAY: 4, FRIDAY: 5, SATURDAY: 6 };
@@ -1050,6 +1130,7 @@ function Classes_generateForPackage(spreadsheet, data, actor) {
     }
 
     var syncedEndDate = lastDate;
+    var genSyncInfo = null;
     if (isYearly && totalPlanClasses > 0) {
       try {
         var pkgSheet = spreadsheet.getSheetByName('Packages');
@@ -1077,10 +1158,11 @@ function Classes_generateForPackage(spreadsheet, data, actor) {
         ? { start_date: _toYyyyMmDdHelper(data.start_date) }
         : null;
       var liveSessionsAfter = allSessions.concat(batchRes.data || []);
-      syncedEndDate = _syncStudentPackageEndDate(spreadsheet, studentId, liveSessionsAfter, targetPkg.package_id, extraPkgUpd) || lastDate;
+      genSyncInfo = _syncStudentPackageEndDateDetail(spreadsheet, studentId, liveSessionsAfter, targetPkg.package_id, extraPkgUpd);
+      syncedEndDate = (genSyncInfo && genSyncInfo.endDate) || lastDate;
     }
 
-    return {
+    var genOut = {
       success: true,
       count: batchRes.count !== undefined ? batchRes.count : proposed.length,
       createdCount: batchRes.count !== undefined ? batchRes.count : proposed.length,
@@ -1089,6 +1171,8 @@ function Classes_generateForPackage(spreadsheet, data, actor) {
       lastClassDate: syncedEndDate,
       data: batchRes.data || proposed
     };
+    _attachSyncWarning(genOut, genSyncInfo);
+    return genOut;
   }, 30000);
 }
 
@@ -1310,18 +1394,19 @@ function Classes_cancel(spreadsheet, data, actor) {
     var cachedSessionsForSync = null;
     if (!deduct && session.student_id) {
       try {
-        var pkgRepo = typeof Packages_getAll === 'function' ? { Packages_getAll: Packages_getAll, Packages_update: Packages_update } : (typeof require !== 'undefined' ? require('../packages/PackageRepository.gs') : null);
-        if (pkgRepo && pkgRepo.Packages_getAll) {
-          var pkgs = pkgRepo.Packages_getAll(spreadsheet) || [];
-          var stuPkg = null;
-          for (var p = 0; p < pkgs.length; p++) {
-            if (pkgs[p].student_id === session.student_id) {
-              stuPkg = pkgs[p];
-              break;
-            }
+        var pkgRepo = _getClsPkgRepo();
+        var stuPkgs = (pkgRepo && typeof pkgRepo.Packages_getByStudentId === 'function')
+          ? (pkgRepo.Packages_getByStudentId(spreadsheet, session.student_id) || [])
+          : ((pkgRepo && typeof pkgRepo.Packages_getAll === 'function') ? (pkgRepo.Packages_getAll(spreadsheet) || []) : (typeof Packages_getAll === 'function' ? (Packages_getAll(spreadsheet) || []) : [])).filter(function(pk) { return pk && pk.student_id === session.student_id; });
+        if (stuPkgs.length > 0) {
+          var stuPkg = _selectTargetPackageForEndSync(stuPkgs);
+          var classesPurchased = 0;
+          for (var p = 0; p < stuPkgs.length; p++) {
+            var pst = String(stuPkgs[p].status || stuPkgs[p].package_status || 'ACTIVE').trim().toUpperCase();
+            if (pst === 'VOID' || pst === 'CANCELLED') continue;
+            classesPurchased += (Number(stuPkgs[p].classes_purchased) || Number(stuPkgs[p].total_classes) || 0);
           }
 
-          var classesPurchased = stuPkg ? (Number(stuPkg.classes_purchased) || Number(stuPkg.total_classes) || 0) : 0;
           if (classesPurchased > 0) {
             var allSessions = _clsRepo.Classes_getAll(spreadsheet) || [];
             cachedSessionsForSync = allSessions;
@@ -1429,8 +1514,9 @@ function Classes_cancel(spreadsheet, data, actor) {
       } catch (e) {}
     }
 
+    var cancelSyncInfo = null;
     if (session.student_id) {
-      _syncStudentPackageEndDate(spreadsheet, session.student_id, cachedSessionsForSync);
+      cancelSyncInfo = _syncStudentPackageEndDateDetail(spreadsheet, session.student_id, cachedSessionsForSync);
     }
 
     var returnData = Object.assign({}, updated, {
@@ -1441,6 +1527,7 @@ function Classes_cancel(spreadsheet, data, actor) {
       class_credit_effect: deduct ? 'CONSUME' : 'NO_CONSUME',
       replacement_session: replacementSession
     });
+    _attachSyncWarning(returnData, cancelSyncInfo);
 
     return returnData;
   });
@@ -1666,10 +1753,10 @@ function _validateAndSanitizeSessionUpdates(existing, item) {
     }
   }
 
-  if (item.scheduled_start && updates.schedule_date === undefined && updates.schedule_time === undefined) {
+  if (item.scheduled_start && (updates.schedule_date === undefined || updates.schedule_time === undefined)) {
     var derivedDT = _resolveLocalDateAndTimeFromInput({ scheduled_start: item.scheduled_start });
-    if (derivedDT.date) updates.schedule_date = derivedDT.date;
-    if (derivedDT.time) updates.schedule_time = derivedDT.time;
+    if (updates.schedule_date === undefined && derivedDT.date) updates.schedule_date = derivedDT.date;
+    if (updates.schedule_time === undefined && derivedDT.time) updates.schedule_time = derivedDT.time;
   }
   if (updates.schedule_time !== undefined) {
     updates.schedule_time = _cleanTimeHelper(updates.schedule_time, item.scheduled_start);
@@ -1710,6 +1797,7 @@ function Classes_update(spreadsheet, data, actor) {
       updated.class_session_id = resolved.record.class_session_id || resolved.record.session_id || sid;
       updated.session_id = updated.class_session_id;
     }
+    var updSyncInfo = null;
     if (
       sanitized.updates.schedule_date !== undefined ||
       sanitized.updates.class_date !== undefined ||
@@ -1717,9 +1805,10 @@ function Classes_update(spreadsheet, data, actor) {
     ) {
       Object.assign(resolved.record, sanitized.updates, updated);
       if (resolved.record.student_id) {
-        _syncStudentPackageEndDate(spreadsheet, resolved.record.student_id, all);
+        updSyncInfo = _syncStudentPackageEndDateDetail(spreadsheet, resolved.record.student_id, all);
       }
     }
+    _attachSyncWarning(updated, updSyncInfo);
     return updated;
   });
 }
@@ -1857,13 +1946,21 @@ function Classes_batchUpdate(spreadsheet, data, actor) {
       }
     }
 
+    var batchWarnings = [];
     for (var dStu in dateChangedStudents) {
       if (dateChangedStudents.hasOwnProperty(dStu)) {
-        _syncStudentPackageEndDate(spreadsheet, dStu, all);
+        var bSyncInfo = _syncStudentPackageEndDateDetail(spreadsheet, dStu, all);
+        if (bSyncInfo && bSyncInfo.warning) {
+          batchWarnings.push(bSyncInfo.warning);
+        }
       }
     }
 
-    return { success: true, count: succeeded.length, data: succeeded };
+    var batchUpdOut = { success: true, count: succeeded.length, data: succeeded };
+    if (batchWarnings.length > 0) {
+      batchUpdOut.warning = batchWarnings.join('; ');
+    }
+    return batchUpdOut;
   }, 15000);
 }
 
@@ -1915,12 +2012,13 @@ function Classes_deleteSession(spreadsheet, data, actor) {
     var remSessions = allSessions.filter(function(rs) {
       return rs && rs._rowIndex !== target._rowIndex;
     });
-    var updatedEndDate = target.student_id
-      ? _syncStudentPackageEndDate(spreadsheet, target.student_id, remSessions)
+    var delSyncInfo = target.student_id
+      ? _syncStudentPackageEndDateDetail(spreadsheet, target.student_id, remSessions)
       : null;
+    var updatedEndDate = delSyncInfo ? delSyncInfo.endDate : null;
 
     var resolvedId = target.session_id || target.class_session_id || '';
-    return {
+    var delOut = {
       success: true,
       deletedCount: 1,
       data: {
@@ -1934,6 +2032,8 @@ function Classes_deleteSession(spreadsheet, data, actor) {
       },
       message: 'Deleted session ' + resolvedId
     };
+    _attachSyncWarning(delOut, delSyncInfo);
+    return delOut;
   }, 15000);
 }
 
@@ -1999,9 +2099,9 @@ function Classes_deleteUntouched(spreadsheet, data, actor) {
     var remUntouched = allSessions.filter(function(sess) {
       return !sess._rowIndex || !delRowSet[sess._rowIndex];
     });
-    _syncStudentPackageEndDate(spreadsheet, studentId, remUntouched);
+    var delUntSyncInfo = _syncStudentPackageEndDateDetail(spreadsheet, studentId, remUntouched);
 
-    return {
+    var delUntOut = {
       success: true,
       deletedCount: rowsToDelete.length,
       skippedCount: skippedCount,
@@ -2012,6 +2112,8 @@ function Classes_deleteUntouched(spreadsheet, data, actor) {
       },
       message: 'Deleted ' + rowsToDelete.length + ' untouched classes for student ' + studentId
     };
+    _attachSyncWarning(delUntOut, delUntSyncInfo);
+    return delUntOut;
   }, 30000);
 }
 
@@ -2130,6 +2232,7 @@ if (typeof module !== 'undefined' && module.exports) {
     Classes_deleteSession: Classes_deleteSession,
     Classes_deleteUntouched: Classes_deleteUntouched,
     Classes_markPastAttended: Classes_markPastAttended,
-    _setLockManager: function(lm) { _clsLock = lm; }
+    _setLockManager: function(lm) { _clsLock = lm; },
+    _setPackageRepository: function(repo) { _clsPkgRepo = repo; }
   };
 }

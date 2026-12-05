@@ -72,10 +72,14 @@ function registerClassOperations(router) {
       actorId: ctx.actorId, email: ctx.verifiedEmail, requestId: ctx.requestId
     });
     if (!res || !res.success) return res;
-    return {
+    var genHandlerOut = {
       success: true,
       data: res
     };
+    if (res.warning) {
+      genHandlerOut.warning = res.warning;
+    }
+    return genHandlerOut;
   });
 
   var completeHandler = function(ctx) {
