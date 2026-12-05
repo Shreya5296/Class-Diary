@@ -1,5 +1,6 @@
 import { Package } from './packageTypes';
-import { isYearlyPackage, calculateYearlyOccurrencesCount } from './yearlyPackageCalculations';
+import { ClassSession } from '../classes/classTypes';
+import { isYearlyPackage, calculateYearlyOccurrencesCount, yearlyExtraClassCount } from './yearlyPackageCalculations';
 import { parseCanonicalScheduleString } from '../students/scheduleFormatter';
 import { WeeklyScheduleEntry } from '../classes/scheduleApi';
 
@@ -13,9 +14,15 @@ export interface PackagePlanDetails {
 
 export function getPackageTotalClasses(
   pkg?: Partial<Package> | null,
-  schedules?: WeeklyScheduleEntry[] | null
+  schedules?: WeeklyScheduleEntry[] | null,
+  sessions?: ClassSession[] | null
 ): number {
   if (!pkg) return 0;
+  const rawStored = pkg.classes_purchased !== undefined && pkg.classes_purchased !== null
+    ? pkg.classes_purchased
+    : (pkg.total_classes !== undefined && pkg.total_classes !== null ? pkg.total_classes : (pkg as any).purchased_classes);
+  const stored = Number(rawStored) || 0;
+
   const isYearly = isYearlyPackage(pkg.plan_type || pkg.package_name);
   if (isYearly && pkg.start_date && (pkg.end_date || pkg.expiry_date)) {
     const sDt = String(pkg.start_date).slice(0, 10);
@@ -28,19 +35,22 @@ export function getPackageTotalClasses(
 
     if (scheds.length > 0) {
       const yearlyCount = calculateYearlyOccurrencesCount(sDt, eDt, scheds);
-      if (yearlyCount > 0) return yearlyCount;
+      if (yearlyCount > 0) {
+        const extra = sessions
+          ? yearlyExtraClassCount(sessions, { ...pkg, schedules: scheds })
+          : Math.max(0, stored - yearlyCount);
+        return yearlyCount + extra;
+      }
     }
   }
 
-  const raw = pkg.classes_purchased !== undefined && pkg.classes_purchased !== null
-    ? pkg.classes_purchased
-    : (pkg.total_classes !== undefined && pkg.total_classes !== null ? pkg.total_classes : (pkg as any).purchased_classes);
-  return Number(raw) || 0;
+  return stored;
 }
 
 export function getPackagePerClassRate(
   pkg?: Partial<Package> | null,
-  schedules?: WeeklyScheduleEntry[] | null
+  schedules?: WeeklyScheduleEntry[] | null,
+  sessions?: ClassSession[] | null
 ): number {
   if (!pkg) return 0;
   const rawPrice = pkg.package_price !== undefined && pkg.package_price !== null && (pkg.package_price as unknown) !== ''
@@ -49,7 +59,7 @@ export function getPackagePerClassRate(
   const price = Number(rawPrice);
   if (isNaN(price) || price <= 0) return 0;
 
-  const totalClasses = getPackageTotalClasses(pkg, schedules);
+  const totalClasses = getPackageTotalClasses(pkg, schedules, sessions);
   if (totalClasses <= 0) return 0;
 
   return Math.round((price / totalClasses) * 10000) / 10000;
@@ -57,11 +67,12 @@ export function getPackagePerClassRate(
 
 export function getPackagePlanDetails(
   pkg?: Partial<Package> | null,
-  schedules?: WeeklyScheduleEntry[] | null
+  schedules?: WeeklyScheduleEntry[] | null,
+  sessions?: ClassSession[] | null
 ): PackagePlanDetails {
   const isYearly = isYearlyPackage(pkg?.plan_type || pkg?.package_name);
-  const totalClasses = getPackageTotalClasses(pkg, schedules);
-  const ratePerClass = getPackagePerClassRate(pkg, schedules);
+  const totalClasses = getPackageTotalClasses(pkg, schedules, sessions);
+  const ratePerClass = getPackagePerClassRate(pkg, schedules, sessions);
 
   return {
     isYearly,

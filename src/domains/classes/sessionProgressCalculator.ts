@@ -73,10 +73,10 @@ export function buildSessionProgressMap(
     let primaryPkg = stuPkgs[0];
     let totalPurchased = 0;
     for (const p of stuPkgs) {
-      const count = getPackageTotalClasses(p);
+      const count = getPackageTotalClasses(p, undefined, studentSessions);
       totalPurchased += count;
     }
-    const pkgTotal = totalPurchased || (primaryPkg ? getPackageTotalClasses(primaryPkg) : 0);
+    const pkgTotal = totalPurchased || (primaryPkg ? getPackageTotalClasses(primaryPkg, undefined, studentSessions) : 0);
 
     let runningPosition = 0;
 

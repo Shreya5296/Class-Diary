@@ -104,3 +104,5 @@ export function getYearlyOccurrenceDates(
 
   return results;
 }
+
+export { yearlyExtraClassCount } from './yearlyExtraClassCount';

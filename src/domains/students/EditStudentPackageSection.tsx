@@ -3,7 +3,7 @@ import { Package } from '../packages/packageTypes';
 import { ClassSession } from '../classes/classTypes';
 import { calculatePerClassRate, calculateAnnualPackageMetrics } from '../packages/packageCalculations';
 import { computeEffectiveProjectedLastDate } from './projectedLastClassDate';
-import { isYearlyPackage, calculateYearlyOccurrencesCount } from '../packages/yearlyPackageCalculations';
+import { isYearlyPackage, calculateYearlyOccurrencesCount, yearlyExtraClassCount } from '../packages/yearlyPackageCalculations';
 import { AnnualPackageMetricsCard } from '../packages/AnnualPackageMetricsCard';
 import { EditStudentPackageModeCard } from './EditStudentPackageModeCard';
 import { EditStudentPackageFields } from './EditStudentPackageFields';
@@ -48,8 +48,26 @@ export const EditStudentPackageSection: React.FC<EditStudentPackageSectionProps>
   const startDate = firstClassDate || existingPackage?.start_date || '';
   const recurringDays = schedules.map((s) => s.day_of_week);
   const isYearly = isYearlyPackage(values.plan_type);
-  const yearlyCount = isYearly && startDate && values.end_date
+  const yearlyOccurrences = isYearly && startDate && values.end_date
     ? calculateYearlyOccurrencesCount(startDate, values.end_date, schedules)
+    : 0;
+  const yearlyExtra = isYearly && yearlyOccurrences > 0 && studentSessions.length > 0
+    ? yearlyExtraClassCount(studentSessions, {
+        ...(existingPackage || {}),
+        student_id: existingPackage?.student_id || '',
+        plan_type: values.plan_type,
+        start_date: startDate,
+        end_date: values.end_date,
+        schedules: schedules.map((s: { day_of_week: string; start_time?: string; end_time?: string }) => ({
+          day_of_week: s.day_of_week,
+          start_time: s.start_time || '',
+          end_time: s.end_time || '',
+        })),
+      })
+    : 0;
+  const storedCount = Number(values.classes_purchased || existingPackage?.classes_purchased || existingPackage?.total_classes || 0);
+  const yearlyCount = isYearly && yearlyOccurrences > 0
+    ? (studentSessions.length > 0 ? yearlyOccurrences + yearlyExtra : Math.max(yearlyOccurrences, storedCount))
     : 0;
 
   useEffect(() => {

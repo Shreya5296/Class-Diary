@@ -101,16 +101,14 @@ export function handleMockApiRequest<T>(operation: string, payload: Record<strin
   if (operation === 'classes.batchSchedule') return { ok: true, data: handleMockBatchSchedule(payload) as T, meta };
   if (operation === 'classes.recordAttendance' || operation === 'classes.complete') return { ok: true, data: handleMockClassRecordAttendance(payload) as T, meta };
   if (operation === 'classes.markAttendedBatch') return { ok: true, data: handleMockMarkAttendedBatch(payload) as T, meta };
-  if (operation === 'classes.cancel') return { ok: true, data: handleMockClassCancel(payload) as T, meta };
+  if (operation === 'classes.cancel') { const r = handleMockClassCancel(payload) as Record<string, unknown>; return { ok: true, data: r as T, ...(r.warning ? { warning: String(r.warning) } : {}), meta }; }
   if (operation === 'classes.restoreCredit') return { ok: true, data: handleMockClassRestoreCredit(payload) as T, meta };
   if (operation === 'classes.deleteSession') return { ok: true, data: handleMockClassDeleteSession(payload) as T, meta };
   if (operation === 'classes.update') return { ok: true, data: handleMockClassUpdate(payload) as T, meta };
   if (operation === 'classes.generateForPackage') return { ok: true, data: handleMockGenerateForPackage(payload) as T, meta };
   if (operation === 'packages.list') return { ok: true, data: MOCK_PACKAGES as T, meta };
   if (operation === 'packages.update') return { ok: true, data: updateMockPackage(payload) as T, meta };
-  if (operation === 'packages.create') {
-    return { ok: true, data: handleMockCreatePackage(payload) as T, meta };
-  }
+  if (operation === 'packages.create') return { ok: true, data: handleMockCreatePackage(payload) as T, meta };
   if (operation === 'packages.getBalance') return { ok: true, data: { totalPurchased: 12, totalConsumed: 4, remainingBalance: 8 } as T, meta };
   if (operation === 'schedules.list') {
     const sid = String(payload.student_id || payload.studentId || '');
