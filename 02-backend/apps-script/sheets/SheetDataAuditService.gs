@@ -12,6 +12,16 @@
 
 var CANONICAL_TAB_NAMES = ['Students', 'Packages', 'Payments', 'ClassSessions'];
 var _auditClearCache = typeof SheetCache_clear === 'function' ? SheetCache_clear : (typeof require !== 'undefined' ? (function() { try { return require('./SheetCache.gs').SheetCache_clear; } catch(e) { return null; } })() : null);
+var _auditFmtCache = null;
+function _getAuditFmt() {
+  if (_auditFmtCache) return _auditFmtCache;
+  if (typeof normalizeDate === 'function' && typeof normalizeTime === 'function') {
+    _auditFmtCache = { normalizeDate: normalizeDate, normalizeTime: normalizeTime };
+  } else if (typeof require !== 'undefined') {
+    _auditFmtCache = require('../shared/ClassDateTimeFormat.gs');
+  }
+  return _auditFmtCache;
+}
 
 function auditSpreadsheetData(spreadsheet) {
   if (!spreadsheet) return { success: false, message: 'Spreadsheet is required' };
@@ -141,22 +151,15 @@ function repairClassSessionsLegacyValues(spreadsheet) {
 
   for (var r = 0; r < values.length; r++) {
     var modified = false;
+    var aFmt = _getAuditFmt();
 
     if (timeColIdx !== -1) {
       var tVal = values[r][timeColIdx];
-      if (tVal instanceof Date && tVal.getFullYear() === 1899) {
-        var th = tVal.getHours();
-        var tm = tVal.getMinutes();
-        tVal = (th < 10 ? '0' + th : String(th)) + ':' + (tm < 10 ? '0' + tm : String(tm));
-        values[r][timeColIdx] = tVal;
-        modified = true;
-        timeRepairedCount++;
-      } else if (typeof tVal === 'string' && /^1899-/.test(tVal.trim())) {
-        var d = new Date(tVal.trim());
-        if (!isNaN(d.getTime())) {
-          var th2 = d.getHours();
-          var tm2 = d.getMinutes();
-          tVal = (th2 < 10 ? '0' + th2 : String(th2)) + ':' + (tm2 < 10 ? '0' + tm2 : String(tm2));
+      var isLegacyTime = (tVal instanceof Date && tVal.getFullYear() === 1899) || (typeof tVal === 'string' && /^1899-/.test(tVal.trim()));
+      if (isLegacyTime) {
+        var normT = aFmt && aFmt.normalizeTime ? aFmt.normalizeTime(tVal) : '';
+        if (normT) {
+          tVal = normT;
           values[r][timeColIdx] = tVal;
           modified = true;
           timeRepairedCount++;
@@ -168,7 +171,7 @@ function repairClassSessionsLegacyValues(spreadsheet) {
     if (dateColIdx !== -1) {
       var dVal = values[r][dateColIdx];
       if (typeof dVal === 'string' && /T\d{2}:\d{2}/.test(dVal)) {
-        var cleanDate = dVal.slice(0, 10);
+        var cleanDate = (aFmt && aFmt.normalizeDate ? aFmt.normalizeDate(dVal) : '') || dVal.slice(0, 10);
         values[r][dateColIdx] = cleanDate;
         dateRepairCells.push({ row: r + 2, value: cleanDate });
         modified = true;

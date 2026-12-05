@@ -105,8 +105,8 @@ describe('Fix Batch 3 — Attendance, Rescheduling, Student Details & Global Tab
     expect(allRows.length).toBe(4); // header + original 2 + 1 replacement
     const repRow = allRows[3];
     expect(repRow[0]).toBe('STU_TEST');
-    expect(repRow[2]).toBe('2026-11-15');
-    expect(repRow[3]).toBe('10:00');
+    expect(repRow[2]).toBe('15/11/2026');
+    expect(repRow[3]).toBe('10:00 AM');
     expect(repRow[5]).toBe('SCHEDULED');
 
     // Verify package end_date was extended

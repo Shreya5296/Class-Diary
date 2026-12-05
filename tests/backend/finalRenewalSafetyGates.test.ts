@@ -70,8 +70,8 @@ describe('Final Targeted Verification: Student Package Renewal Safety Gates', ()
     expect(lastRow.length).toBe(9);
     expect(lastRow[0]).toBe('STU_SCHEMA_TEST');
     expect(lastRow[1]).toBe('Schema Student');
-    expect(lastRow[2]).toBe('2026-11-20');
-    expect(lastRow[3]).toBe('16:00');
+    expect(lastRow[2]).toBe('20/11/2026');
+    expect(lastRow[3]).toBe('4:00 PM');
     expect(lastRow[6]).toBe(false);
     expect(lastRow[8]).toBe('Initial test note');
   });

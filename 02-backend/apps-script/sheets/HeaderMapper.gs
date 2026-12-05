@@ -3,6 +3,17 @@
  * Never relies on hard-coded column letters.
  */
 
+var _hmFmtCache = null;
+function _getHmFmt() {
+  if (_hmFmtCache) return _hmFmtCache;
+  if (typeof normalizeDate === 'function' && typeof normalizeTime === 'function') {
+    _hmFmtCache = { normalizeDate: normalizeDate, normalizeTime: normalizeTime };
+  } else if (typeof require !== 'undefined') {
+    _hmFmtCache = require('../shared/ClassDateTimeFormat.gs');
+  }
+  return _hmFmtCache;
+}
+
 function createHeaderMap(headerRow) {
   if (!headerRow || !Array.isArray(headerRow)) {
     throw new Error('Header row must be an array');
@@ -51,7 +62,14 @@ function rowToRecord(headerMap, rowValues) {
       if (typeof val === 'string' && val.charAt(0) === "'") {
         val = val.substring(1);
       }
-      if (typeof val === 'string' && (headerName.indexOf('_date') !== -1 || headerName === 'class_date' || headerName === 'expiry_date')) {
+      var hmFmt = _getHmFmt();
+      if (headerName === 'schedule_date' || headerName === 'class_date') {
+        var normD = hmFmt && hmFmt.normalizeDate ? hmFmt.normalizeDate(val) : '';
+        if (normD) val = normD;
+      } else if (headerName === 'schedule_time' || headerName === 'start_time') {
+        var normT = hmFmt && hmFmt.normalizeTime ? hmFmt.normalizeTime(val) : '';
+        if (normT) val = normT;
+      } else if (typeof val === 'string' && (headerName.indexOf('_date') !== -1 || headerName === 'expiry_date')) {
         var ddmmyyyyMatch = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(val.trim());
         if (ddmmyyyyMatch) {
           var dayPart = ddmmyyyyMatch[1].length < 2 ? '0' + ddmmyyyyMatch[1] : ddmmyyyyMatch[1];
@@ -59,11 +77,7 @@ function rowToRecord(headerMap, rowValues) {
           val = ddmmyyyyMatch[3] + '-' + monPart + '-' + dayPart;
         }
       } else if (val instanceof Date) {
-        if (headerName === 'schedule_time' || headerName === 'start_time') {
-          var hh = val.getHours();
-          var mm = val.getMinutes();
-          val = (hh < 10 ? '0' + hh : '' + hh) + ':' + (mm < 10 ? '0' + mm : '' + mm);
-        } else if (headerName.indexOf('_date') !== -1 || headerName === 'class_date' || headerName === 'expiry_date') {
+        if (headerName.indexOf('_date') !== -1 || headerName === 'expiry_date') {
           var y = val.getFullYear();
           var m = val.getMonth() + 1;
           var d = val.getDate();

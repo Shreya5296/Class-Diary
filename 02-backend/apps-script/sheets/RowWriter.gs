@@ -35,6 +35,25 @@ function _safeClearCache(sheet) {
   }
 }
 
+var _rwFmtCache = null;
+function _getRwFmt() {
+  if (_rwFmtCache) return _rwFmtCache;
+  if (typeof formatClassSessionRowForSheet === 'function') {
+    _rwFmtCache = { formatClassSessionRowForSheet: formatClassSessionRowForSheet };
+  } else if (typeof require !== 'undefined') {
+    _rwFmtCache = require('../shared/ClassDateTimeFormat.gs');
+  }
+  return _rwFmtCache;
+}
+
+function formatClassSessionRow(headerMap, rowValues) {
+  var fmt = _getRwFmt();
+  if (fmt && typeof fmt.formatClassSessionRowForSheet === 'function') {
+    return fmt.formatClassSessionRowForSheet(headerMap, rowValues);
+  }
+  return rowValues;
+}
+
 var _PLAIN_TEXT_COLS = ['schedule_time', 'start_time', 'schedule_date', 'class_date'];
 
 function ensurePlainTextColumns(sheet, headerMap, startRow, numRows) {
@@ -67,7 +86,7 @@ function appendRecord(sheet, headerMapper, headerList, record) {
   var headerRow = rawData[0];
   var map = headerMapper.createHeaderMap(headerRow);
   var targetHeaders = (headerRow && headerRow.length) ? headerRow : headerList;
-  var row = headerMapper.recordToRow(map, targetHeaders, record);
+  var row = formatClassSessionRow(map, headerMapper.recordToRow(map, targetHeaders, record));
 
   var lastRow = typeof sheet.getLastRow === 'function' ? sheet.getLastRow() : (sheet.rows ? sheet.rows.length : 1);
   var nextRow = lastRow + 1;
@@ -99,7 +118,7 @@ function appendRecords(sheet, headerMapper, headerList, records) {
 
   var rows = [];
   for (var i = 0; i < records.length; i++) {
-    rows.push(headerMapper.recordToRow(map, targetHeaders, records[i]));
+    rows.push(formatClassSessionRow(map, headerMapper.recordToRow(map, targetHeaders, records[i])));
   }
 
   var lastRow = sheet.getLastRow ? sheet.getLastRow() : (sheet.rows ? sheet.rows.length : 1);
@@ -140,7 +159,7 @@ function updateRecordById(sheet, headerMapper, headerList, idField, idValue, upd
         }
       }
       var targetHeaders = (headerRow && headerRow.length) ? headerRow : headerList;
-      var updatedRow = headerMapper.recordToRow(map, targetHeaders, currentRecord);
+      var updatedRow = formatClassSessionRow(map, headerMapper.recordToRow(map, targetHeaders, currentRecord));
       ensurePlainTextColumns(sheet, map, i + 1, 1);
       if (typeof sheet.setRow === 'function') {
         sheet.setRow(i, updatedRow); // Mock support
@@ -159,6 +178,7 @@ function updateRecordById(sheet, headerMapper, headerList, idField, idValue, upd
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     ensurePlainTextColumns: ensurePlainTextColumns,
+    formatClassSessionRow: formatClassSessionRow,
     appendRecord: appendRecord,
     appendRecords: appendRecords,
     updateRecordById: updateRecordById

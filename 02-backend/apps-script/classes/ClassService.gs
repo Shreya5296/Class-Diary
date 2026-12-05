@@ -4,6 +4,16 @@
 
 var _clsIdGen = typeof generateClassSessionId === 'function' ? { generateClassSessionId: generateClassSessionId } : (typeof require !== 'undefined' ? require('../shared/IdGenerator.gs') : null);
 var _clsVal = typeof validateClassScheduleInput === 'function' ? { validateClassScheduleInput: validateClassScheduleInput, validateClassCompleteInput: validateClassCompleteInput } : (typeof require !== 'undefined' ? require('./ClassValidation.gs') : null);
+var _clsSvcFmtCache = null;
+function _getClsSvcFmt() {
+  if (_clsSvcFmtCache) return _clsSvcFmtCache;
+  if (typeof normalizeDate === 'function' && typeof normalizeTime === 'function' && typeof formatClassSessionRowForSheet === 'function') {
+    _clsSvcFmtCache = { normalizeDate: normalizeDate, normalizeTime: normalizeTime, formatDateForSheet: formatDateForSheet, formatTimeForSheet: formatTimeForSheet, formatClassSessionRowForSheet: formatClassSessionRowForSheet };
+  } else if (typeof require !== 'undefined') {
+    _clsSvcFmtCache = require('../shared/ClassDateTimeFormat.gs');
+  }
+  return _clsSvcFmtCache;
+}
 var _clsRepo = typeof Classes_repoUpdate === 'function' ? {
   Classes_getAll: Classes_getAll,
   Classes_getById: Classes_getById,
@@ -442,7 +452,8 @@ function _formatEndMatchingStart(startStr, endMs) {
 }
 
 function _resolveLocalDateAndTimeFromInput(item) {
-  var d = item.schedule_date || item.class_date || '';
+  var fmt = _getClsSvcFmt();
+  var d = (fmt && fmt.normalizeDate) ? fmt.normalizeDate(item.schedule_date || item.class_date) : (item.schedule_date || item.class_date || '');
   var t = (item.schedule_time || item.start_time)
     ? _cleanTimeHelper(item.schedule_time || item.start_time, item.scheduled_start)
     : '';
@@ -456,7 +467,7 @@ function _resolveLocalDateAndTimeFromInput(item) {
         if (!t) t = istS.toISOString().slice(11, 16);
       }
     }
-    if (!d) d = rawS.slice(0, 10);
+    if (!d && fmt && fmt.normalizeDate) d = fmt.normalizeDate(rawS);
     if (!t) t = _cleanTimeHelper(null, rawS);
   }
   return { date: d, time: t || '00:00' };
@@ -488,7 +499,9 @@ function Classes_schedule(spreadsheet, data, actor) {
       details: { schedule_time: 'Class time is required' }
     };
   }
-  var dateStr = data.schedule_date || data.class_date || '';
+  var fmtSched = _getClsSvcFmt();
+  var rawDateIn = data.schedule_date || data.class_date || '';
+  var dateStr = (fmtSched && fmtSched.normalizeDate ? fmtSched.normalizeDate(rawDateIn) : '') || rawDateIn;
   var rawTimeIn = data.schedule_time || data.start_time || '';
   var cleanT = _cleanTimeHelper(rawTimeIn, data.scheduled_start);
   var timeStr = (cleanT && cleanT.length === 5) ? (cleanT + ':00') : (rawTimeIn.length === 5 ? rawTimeIn + ':00' : rawTimeIn);
@@ -622,7 +635,10 @@ function Classes_schedule(spreadsheet, data, actor) {
             }
 
             var bumpReason = 'Extra class provided on ' + classDate + ', this class removed from schedule';
-            var bumpSid = lastRow.class_session_id || lastRow.session_id || (lastRow.student_id + '__' + (lastRow.schedule_date || lastRow.class_date) + '__' + (lastRow.schedule_time || lastRow.start_time));
+            var bFmt = _getClsSvcFmt();
+            var bDate = bFmt && bFmt.normalizeDate ? bFmt.normalizeDate(lastRow.schedule_date || lastRow.class_date) : (lastRow.schedule_date || lastRow.class_date);
+            var bTime = bFmt && bFmt.normalizeTime ? bFmt.normalizeTime(lastRow.schedule_time || lastRow.start_time) : (lastRow.schedule_time || lastRow.start_time);
+            var bumpSid = lastRow.class_session_id || lastRow.session_id || (lastRow.student_id + '__' + bDate + '__' + bTime);
             var bumpUpdates = {
               _rowIndex: lastRow._rowIndex,
               rowIndex: lastRow._rowIndex,
@@ -680,7 +696,8 @@ function Classes_schedule(spreadsheet, data, actor) {
       if (sStatus === 'CANCELLED') continue;
 
       if (s.student_id === record.student_id) {
-        var exDate = s.schedule_date || s.class_date || (s.scheduled_start ? String(s.scheduled_start).slice(0, 10) : '');
+        var cFmt = _getClsSvcFmt();
+        var exDate = (cFmt && cFmt.normalizeDate) ? cFmt.normalizeDate(s.schedule_date || s.class_date || s.scheduled_start) : (s.schedule_date || s.class_date || '');
         var exTime = _cleanTimeHelper(s.schedule_time || s.start_time, s.scheduled_start);
         if (exDate === classDate && exTime.slice(0, 5) === classTime.slice(0, 5)) {
           var displayName = studentName || record.student_name || record.student_id;
@@ -760,10 +777,11 @@ function _batchScheduleExecute(spreadsheet, data, studentId, studentName, target
     var s = allSessions[i];
     var sStatus = s.session_status || s.status;
     if (sStatus !== 'CANCELLED' && s.student_id === studentId) {
-      var sDate = s.schedule_date || s.class_date || (s.scheduled_start ? String(s.scheduled_start).slice(0, 10) : '');
-      var sTime = s.schedule_time || s.start_time || (s.scheduled_start ? String(s.scheduled_start).slice(11, 16) : '');
+      var bFmt = _getClsSvcFmt();
+      var sDate = (bFmt && bFmt.normalizeDate) ? bFmt.normalizeDate(s.schedule_date || s.class_date || s.scheduled_start) : '';
+      var sTime = (bFmt && bFmt.normalizeTime) ? bFmt.normalizeTime(s.schedule_time || s.start_time || s.scheduled_start) : '';
       if (sDate && sTime) {
-        existingKeys[sDate + '__' + sTime.slice(0, 5)] = true;
+        existingKeys[sDate + '__' + sTime] = true;
       }
     }
   }
@@ -955,11 +973,10 @@ function _getSessionStartMs(s) {
       }
     }
   }
-  var dStr = s.schedule_date || s.class_date || '';
+  var msFmt = _getClsSvcFmt();
+  var dStr = (msFmt && msFmt.normalizeDate) ? msFmt.normalizeDate(s.schedule_date || s.class_date) : '';
   if (dStr) {
-    dStr = String(dStr).slice(0, 10);
-    var rawT = String(s.schedule_time || s.start_time || '10:00').trim().slice(0, 5);
-    var tStr = /^\d{2}:\d{2}$/.test(rawT) ? rawT : '10:00';
+    var tStr = (msFmt && msFmt.normalizeTime ? msFmt.normalizeTime(s.schedule_time || s.start_time) : '') || '10:00';
     var ms3 = new Date(dStr + 'T' + tStr + ':00+05:30').getTime();
     if (!isNaN(ms3)) return ms3;
   }
@@ -967,68 +984,18 @@ function _getSessionStartMs(s) {
 }
 
 function _toYyyyMmDdHelper(val) {
-  if (!val) return '';
-  if (typeof val === 'string') {
-    var str = val.trim();
-    if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
-    var isoMatch = /^(\d{4})-(\d{2})-(\d{2})/.exec(str);
-    if (isoMatch) {
-      if (str.indexOf('T') !== -1) {
-        var d = new Date(str);
-        if (!isNaN(d.getTime())) {
-          try {
-            return Utilities.formatDate(d, 'Asia/Kolkata', 'yyyy-MM-dd');
-          } catch (e) {
-            var istOffset = 5.5 * 60 * 60 * 1000;
-            return new Date(d.getTime() + istOffset).toISOString().slice(0, 10);
-          }
-        }
-      }
-      return isoMatch[1] + '-' + isoMatch[2] + '-' + isoMatch[3];
-    }
-    var ddmmyyyyMatch = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(str);
-    if (ddmmyyyyMatch) {
-      var d2 = ddmmyyyyMatch[1].length === 1 ? '0' + ddmmyyyyMatch[1] : ddmmyyyyMatch[1];
-      var m2 = ddmmyyyyMatch[2].length === 1 ? '0' + ddmmyyyyMatch[2] : ddmmyyyyMatch[2];
-      return ddmmyyyyMatch[3] + '-' + m2 + '-' + d2;
-    }
-  }
-  if (val instanceof Date) {
-    if (isNaN(val.getTime())) return '';
-    try {
-      return Utilities.formatDate(val, 'Asia/Kolkata', 'yyyy-MM-dd');
-    } catch (e) {
-      var istOffset = 5.5 * 60 * 60 * 1000;
-      return new Date(val.getTime() + istOffset).toISOString().slice(0, 10);
-    }
-  }
+  var fmt = _getClsSvcFmt();
+  if (fmt && fmt.normalizeDate) return fmt.normalizeDate(val);
   return '';
 }
 
 function _cleanTimeHelper(timeVal, isoVal) {
-  if (timeVal) {
-    if (timeVal instanceof Date) {
-      var hh = timeVal.getHours();
-      var mm = timeVal.getMinutes();
-      return (hh < 10 ? '0' + hh : String(hh)) + ':' + (mm < 10 ? '0' + mm : String(mm));
-    }
-    var str = String(timeVal).trim().replace(/^'/, '');
-    if (/^\d{2}:\d{2}$/.test(str)) return str;
-    var matchHhMm = str.match(/^(\d{1,2}):(\d{2})\s*(am|pm)?$/i);
-    if (matchHhMm) {
-      var h = parseInt(matchHhMm[1], 10);
-      var m = matchHhMm[2];
-      var mer = matchHhMm[3] ? matchHhMm[3].toUpperCase() : '';
-      if (mer === 'PM' && h < 12) h += 12;
-      else if (mer === 'AM' && h === 12) h = 0;
-      return (h < 10 ? '0' + h : String(h)) + ':' + m;
-    }
-    if (str.indexOf('T') !== -1) {
-      return str.slice(11, 16);
-    }
-  }
-  if (isoVal && String(isoVal).indexOf('T') !== -1) {
-    return String(isoVal).slice(11, 16);
+  var fmt = _getClsSvcFmt();
+  if (fmt && fmt.normalizeTime) {
+    var t = timeVal ? fmt.normalizeTime(timeVal) : '';
+    if (t) return t;
+    var tIso = isoVal ? fmt.normalizeTime(isoVal) : '';
+    if (tIso) return tIso;
   }
   return '00:00';
 }
@@ -1133,7 +1100,7 @@ function Classes_generateForPackage(spreadsheet, data, actor) {
           var sStatus = String(s.session_status || s.status || '').toUpperCase();
           var sAtt = String(s.attendance_status || '').toUpperCase();
           var sStartMs = _getSessionStartMs(s);
-          var sDate = s.schedule_date || s.class_date || (s.scheduled_start ? String(s.scheduled_start).slice(0, 10) : '');
+          var sDate = _toYyyyMmDdHelper(s.schedule_date || s.class_date || s.scheduled_start);
 
           var isFuture = (!isNaN(sStartMs) && sStartMs > nowMs) || (sDate >= todayStr);
           var isScheduled = (sStatus === 'SCHEDULED' || sStatus === '') && (sAtt === 'NOT_MARKED' || sAtt === '');
@@ -1171,8 +1138,9 @@ function Classes_generateForPackage(spreadsheet, data, actor) {
         var sStatus = String(s.session_status || s.status || '').toUpperCase();
         var isDeduct = s.deduct_class === true || s.deduct_class === 'true' || s.deduct_class === 'TRUE';
 
-        var sDate = s.schedule_date || s.class_date || (s.scheduled_start ? String(s.scheduled_start).slice(0, 10) : '');
-        var sTime = s.schedule_time || s.start_time || (s.scheduled_start ? String(s.scheduled_start).slice(11, 16) : '');
+        var sDate = _toYyyyMmDdHelper(s.schedule_date || s.class_date || s.scheduled_start);
+        var gFmt = _getClsSvcFmt();
+        var sTime = (gFmt && gFmt.normalizeTime) ? gFmt.normalizeTime(s.schedule_time || s.start_time || s.scheduled_start) : '';
         var sStartMs = _getSessionStartMs(s);
         var isFuture = !isNaN(sStartMs) && (sStartMs > nowMs);
 
@@ -1195,7 +1163,7 @@ function Classes_generateForPackage(spreadsheet, data, actor) {
         }
 
         if (sDate && sTime) {
-          existingKeys[sDate + '__' + sTime.slice(0, 5)] = true;
+          existingKeys[sDate + '__' + sTime] = true;
         }
       }
     }
@@ -1423,8 +1391,8 @@ function Classes_complete(spreadsheet, data, actor) {
           ? session.scheduled_start.getTime()
           : new Date(session.scheduled_start).getTime();
       } else if (session.schedule_date || session.class_date) {
-        var dStr = String(session.schedule_date || session.class_date).slice(0, 10);
-        var tStr = String(session.schedule_time || session.start_time || '00:00').slice(0, 5);
+        var dStr = _toYyyyMmDdHelper(session.schedule_date || session.class_date);
+        var tStr = _cleanTimeHelper(session.schedule_time || session.start_time, null);
         startMs = new Date(dStr + 'T' + tStr + ':00+05:30').getTime();
         if (isNaN(startMs)) {
           startMs = new Date(dStr + 'T' + tStr + ':00.000Z').getTime();
@@ -1626,8 +1594,7 @@ function Classes_cancel(spreadsheet, data, actor) {
                 var allLatestDateStr = '';
                 for (var s = 0; s < allSessions.length; s++) {
                   if (allSessions[s].student_id === session.student_id) {
-                    var sd = allSessions[s].schedule_date || allSessions[s].class_date;
-                    var sdStr = sd ? String(sd).slice(0, 10) : '';
+                    var sdStr = _toYyyyMmDdHelper(allSessions[s].schedule_date || allSessions[s].class_date);
                     if (sdStr && sdStr > allLatestDateStr) {
                       allLatestDateStr = sdStr;
                     }
@@ -1642,12 +1609,13 @@ function Classes_cancel(spreadsheet, data, actor) {
 
                 var baseDate = latestDateStr ? new Date(latestDateStr + 'T12:00:00Z') : new Date();
                 var existingKeys = {};
+                var cFmt2 = _getClsSvcFmt();
                 for (var ek = 0; ek < allSessions.length; ek++) {
                   if (allSessions[ek].student_id === session.student_id) {
-                    var ekDate = allSessions[ek].schedule_date || allSessions[ek].class_date;
-                    var ekTime = allSessions[ek].schedule_time || allSessions[ek].start_time;
+                    var ekDate = _toYyyyMmDdHelper(allSessions[ek].schedule_date || allSessions[ek].class_date);
+                    var ekTime = (cFmt2 && cFmt2.normalizeTime) ? cFmt2.normalizeTime(allSessions[ek].schedule_time || allSessions[ek].start_time) : '';
                     if (ekDate && ekTime) {
-                      existingKeys[String(ekDate).slice(0, 10) + '__' + String(ekTime).slice(0, 5)] = true;
+                      existingKeys[ekDate + '__' + ekTime] = true;
                     }
                   }
                 }
@@ -1859,7 +1827,12 @@ function _resolveTargetSession(allSessions, item) {
       var s = allSessions[i];
       var isDirectMatch = (s.class_session_id === sidStr || s.session_id === sidStr);
       var parts = sidStr.split('__');
-      var isCompositeMatch = (parts.length === 3 && s.student_id === parts[0] && s.schedule_date === parts[1] && s.schedule_time === parts[2]);
+      var rFmt = _getClsSvcFmt();
+      var pDate = parts.length === 3 ? ((rFmt && rFmt.normalizeDate ? rFmt.normalizeDate(parts[1]) : '') || parts[1]) : '';
+      var pTime = parts.length === 3 ? ((rFmt && rFmt.normalizeTime ? rFmt.normalizeTime(parts[2]) : '') || parts[2]) : '';
+      var isCompositeMatch = (parts.length === 3 && s.student_id === parts[0] &&
+        _toYyyyMmDdHelper(s.schedule_date || s.class_date) === pDate &&
+        (rFmt && rFmt.normalizeTime ? rFmt.normalizeTime(s.schedule_time || s.start_time) : s.schedule_time) === pTime);
       if (isDirectMatch || isCompositeMatch) {
         matchesBySid.push(s);
       }
@@ -1966,6 +1939,10 @@ function _validateAndSanitizeSessionUpdates(existing, item) {
     var derivedDT = _resolveLocalDateAndTimeFromInput({ scheduled_start: item.scheduled_start });
     if (updates.schedule_date === undefined && derivedDT.date) updates.schedule_date = derivedDT.date;
     if (updates.schedule_time === undefined && derivedDT.time) updates.schedule_time = derivedDT.time;
+  }
+  if (updates.schedule_date !== undefined) {
+    var normUpdDate = _toYyyyMmDdHelper(updates.schedule_date);
+    if (normUpdDate) updates.schedule_date = normUpdDate;
   }
   if (updates.schedule_time !== undefined) {
     updates.schedule_time = _cleanTimeHelper(updates.schedule_time, item.scheduled_start);
@@ -2385,6 +2362,8 @@ function Classes_markPastAttended(spreadsheet, data, actor) {
     var colSid = headers.indexOf('student_id');
     var colDate = headers.indexOf('schedule_date');
     if (colDate === -1) colDate = headers.indexOf('class_date');
+    var colTime = headers.indexOf('schedule_time');
+    if (colTime === -1) colTime = headers.indexOf('start_time');
     var colStart = headers.indexOf('scheduled_start');
     var colStatus = headers.indexOf('session_status');
     if (colStatus === -1) colStatus = headers.indexOf('status');
@@ -2423,6 +2402,12 @@ function Classes_markPastAttended(spreadsheet, data, actor) {
 
     if (modifiedRowIndices.length > 0) {
       var numCols = rows[0].length;
+      var mpFmt = _getClsSvcFmt();
+      var mpMap = {};
+      for (var hi = 0; hi < headers.length; hi++) {
+        if (headers[hi]) mpMap[headers[hi]] = hi;
+      }
+      var ensurePlainFn = typeof ensurePlainTextColumns === 'function' ? ensurePlainTextColumns : (typeof require !== 'undefined' ? require('../sheets/RowWriter.gs').ensurePlainTextColumns : null);
       var mIdx = 0;
       var blocks = [];
       while (mIdx < modifiedRowIndices.length) {
@@ -2434,7 +2419,14 @@ function Classes_markPastAttended(spreadsheet, data, actor) {
         }
         var blockVals = [];
         for (var br = bStart; br <= bEnd; br++) {
-          blockVals.push(rows[br - 1]);
+          var rowCopy = rows[br - 1].slice();
+          if (mpFmt && mpFmt.formatClassSessionRowForSheet) {
+            mpFmt.formatClassSessionRowForSheet(mpMap, rowCopy);
+          }
+          blockVals.push(rowCopy);
+        }
+        if (ensurePlainFn) {
+          ensurePlainFn(sheet, mpMap, bStart, blockVals.length);
         }
         sheet.getRange(bStart, 1, blockVals.length, numCols).setValues(blockVals);
         blocks.push({ start: bStart, count: blockVals.length });

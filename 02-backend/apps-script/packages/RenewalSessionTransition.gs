@@ -4,6 +4,16 @@
  */
 
 var _rstClsRepo = typeof Classes_repoUpdate === 'function' ? { Classes_getAll: Classes_getAll, Classes_insert: Classes_insert, Classes_update: Classes_repoUpdate } : (typeof Classes_getAll === 'function' ? { Classes_getAll: Classes_getAll, Classes_insert: Classes_insert, Classes_update: Classes_update } : (typeof require !== 'undefined' ? require('../classes/ClassRepository.gs') : null));
+var _rstFmtCache = null;
+function _getRstFmt() {
+  if (_rstFmtCache) return _rstFmtCache;
+  if (typeof normalizeDate === 'function' && typeof normalizeTime === 'function') {
+    _rstFmtCache = { normalizeDate: normalizeDate, normalizeTime: normalizeTime };
+  } else if (typeof require !== 'undefined') {
+    _rstFmtCache = require('../shared/ClassDateTimeFormat.gs');
+  }
+  return _rstFmtCache;
+}
 
 function _countConsumedCredits(sessions, studentId) {
   var count = 0;
@@ -46,10 +56,14 @@ function _cancelFutureSessionsOnRenewal(spreadsheet, sessions, studentId, effect
   }
 
   var excludeMap = {};
+  var fmt = _getRstFmt();
   if (targetSlots && Array.isArray(targetSlots)) {
     for (var x = 0; x < targetSlots.length; x++) {
-      var ts = targetSlots[x], td = ts.schedule_date || (typeof ts === 'string' ? ts.split('__')[1] : '');
-      var tt = String(ts.schedule_time || (typeof ts === 'string' ? ts.split('__')[2] : '')).slice(0, 5);
+      var ts = targetSlots[x];
+      var tdRaw = ts.schedule_date || (typeof ts === 'string' ? ts.split('__')[1] : '');
+      var ttRaw = ts.schedule_time || (typeof ts === 'string' ? ts.split('__')[2] : '');
+      var td = (fmt && fmt.normalizeDate ? fmt.normalizeDate(tdRaw) : '') || tdRaw;
+      var tt = (fmt && fmt.normalizeTime ? fmt.normalizeTime(ttRaw) : '') || String(ttRaw || '').slice(0, 5);
       if (td && tt) excludeMap[td + '__' + tt] = true;
     }
   }
@@ -57,14 +71,9 @@ function _cancelFutureSessionsOnRenewal(spreadsheet, sessions, studentId, effect
   for (var i = 0; i < sessions.length; i++) {
     var s = sessions[i];
     if (!s || s.student_id !== studentId || (s.session_status || s.status) !== 'SCHEDULED') continue;
-    var sDate = String(s.schedule_date || s.class_date || '').trim().replace(/^'/, '');
+    var sDate = (fmt && fmt.normalizeDate ? fmt.normalizeDate(s.schedule_date || s.class_date) : '') || String(s.schedule_date || s.class_date || '').trim().replace(/^'/, '');
     if (!effectiveStartDate || sDate >= effectiveStartDate) {
-      var sTimeRaw = String(s.schedule_time || s.start_time || '').trim(), sm = sTimeRaw.match(/(\d{1,2}):(\d{2})(?:\s*(AM|PM))?/i);
-      var sNorm = sm ? (function() {
-        var sh = Number(sm[1]), smn = Number(sm[2]), smer = sm[3] ? sm[3].toUpperCase() : '';
-        if (smer === 'PM' && sh < 12) sh += 12; else if (smer === 'AM' && sh === 12) sh = 0;
-        return (sh < 10 ? '0' + sh : String(sh)) + ':' + (smn < 10 ? '0' + smn : String(smn));
-      })() : sTimeRaw.slice(0, 5);
+      var sNorm = (fmt && fmt.normalizeTime ? fmt.normalizeTime(s.schedule_time || s.start_time) : '') || String(s.schedule_time || s.start_time || '').trim().slice(0, 5);
 
       if (excludeMap[sDate + '__' + sNorm]) continue;
       var sParts = sDate.split('-').map(Number);
@@ -84,11 +93,13 @@ function _planRenewalSlots(existingSessions, studentId, schedules, startDate, co
   };
   var sortedScheds = schedules.slice().sort(function(a, b) { return String(a.start_time || '').localeCompare(String(b.start_time || '')); });
   var occMap = {};
+  var fmtP = _getRstFmt();
   for (var i = 0; i < (existingSessions || []).length; i++) {
     var ex = existingSessions[i];
     if (ex && ex.student_id === studentId && (ex.session_status || ex.status) !== 'CANCELLED') {
-      var ed = String(ex.schedule_date || ex.class_date || '').trim().replace(/^'/, '');
-      occMap[ed + '__' + String(ex.schedule_time || ex.start_time || '').slice(0, 5)] = true;
+      var ed = (fmtP && fmtP.normalizeDate ? fmtP.normalizeDate(ex.schedule_date || ex.class_date) : '') || String(ex.schedule_date || ex.class_date || '').trim().replace(/^'/, '');
+      var et = (fmtP && fmtP.normalizeTime ? fmtP.normalizeTime(ex.schedule_time || ex.start_time) : '') || String(ex.schedule_time || ex.start_time || '').slice(0, 5);
+      occMap[ed + '__' + et] = true;
     }
   }
 
@@ -128,18 +139,23 @@ function _planRenewalSlots(existingSessions, studentId, schedules, startDate, co
 
 function _generateNewRenewalSessions(spreadsheet, studentId, studentName, schedules, startDate, count, duration, endDate, alreadyCreatedIds, targetSlots, packageId) {
   var allSessions = _rstClsRepo.Classes_getAll(spreadsheet) || [], existingMap = {};
+  var fmtG = _getRstFmt();
   for (var e = 0; e < allSessions.length; e++) {
     var ex = allSessions[e];
     if (ex && ex.student_id === studentId && (ex.session_status || ex.status) !== 'CANCELLED') {
-      var ed = String(ex.schedule_date || ex.class_date || '').trim().replace(/^'/, '');
-      existingMap[studentId + '__' + ed + '__' + String(ex.schedule_time || ex.start_time || '').slice(0, 5)] = true;
+      var ed = (fmtG && fmtG.normalizeDate ? fmtG.normalizeDate(ex.schedule_date || ex.class_date) : '') || String(ex.schedule_date || ex.class_date || '').trim().replace(/^'/, '');
+      var et = (fmtG && fmtG.normalizeTime ? fmtG.normalizeTime(ex.schedule_time || ex.start_time) : '') || String(ex.schedule_time || ex.start_time || '').slice(0, 5);
+      existingMap[studentId + '__' + ed + '__' + et] = true;
     }
   }
   if (targetSlots && targetSlots.length > 0) {
     var created = 0, existing = 0;
     for (var i = 0; i < targetSlots.length; i++) {
-      var slot = targetSlots[i], sDate = slot.schedule_date || (typeof slot === 'string' ? slot.split('__')[1] : '');
-      var sTime = slot.schedule_time || (typeof slot === 'string' ? slot.split('__')[2] : '');
+      var slot = targetSlots[i];
+      var sDateRaw = slot.schedule_date || (typeof slot === 'string' ? slot.split('__')[1] : '');
+      var sTimeRaw = slot.schedule_time || (typeof slot === 'string' ? slot.split('__')[2] : '');
+      var sDate = (fmtG && fmtG.normalizeDate ? fmtG.normalizeDate(sDateRaw) : '') || sDateRaw;
+      var sTime = (fmtG && fmtG.normalizeTime ? fmtG.normalizeTime(sTimeRaw) : '') || sTimeRaw;
       var compKey = studentId + '__' + sDate + '__' + sTime;
       if (existingMap[compKey]) { existing++; } else {
         var renRec = { student_id: studentId, student_name: studentName, schedule_date: sDate, schedule_time: sTime, attendance_status: 'NOT_MARKED', session_status: 'SCHEDULED', cancellation_reason: '', deduct_class: false };
