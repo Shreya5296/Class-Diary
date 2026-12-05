@@ -24,10 +24,16 @@ export function buildClassScheduleColumns(params: {
   handleUpdateStatus: (sessionId: string, outcome: string, cancellationReason?: string, notes?: string) => Promise<void>;
   handleRestore: (sessionId: string) => Promise<void>;
   onEditNotes?: (session: ClassSession) => void;
+  batchSelection?: {
+    isSelectable: (session: ClassSession) => boolean;
+    isSelected: (session: ClassSession) => boolean;
+    onToggle: (session: ClassSession) => void;
+    disabled?: boolean;
+  };
 }): Column<ClassSession>[] {
-  const { getStudentConsumedClasses, getProgress, handleUpdateStatus, handleRestore, onEditNotes } = params;
+  const { getStudentConsumedClasses, getProgress, handleUpdateStatus, handleRestore, onEditNotes, batchSelection } = params;
 
-  return [
+  const baseColumns: Column<ClassSession>[] = [
     {
       key: 'student', header: CLASS_TABLE_COLUMNS.student.header, width: CLASS_TABLE_COLUMNS.student.width,
       render: (c) => (
@@ -113,5 +119,27 @@ export function buildClassScheduleColumns(params: {
         );
       },
     },
+  ];
+
+  if (!batchSelection) return baseColumns;
+
+  return [
+    {
+      key: 'select',
+      header: '',
+      width: '4%',
+      render: (c) =>
+        batchSelection.isSelectable(c) ? (
+          <input
+            type="checkbox"
+            aria-label={`Select class for ${c.student_name || c.student_id} on ${c.schedule_date || ''}`}
+            checked={batchSelection.isSelected(c)}
+            disabled={batchSelection.disabled}
+            onChange={() => batchSelection.onToggle(c)}
+            onClick={(e) => e.stopPropagation()}
+          />
+        ) : null,
+    },
+    ...baseColumns,
   ];
 }

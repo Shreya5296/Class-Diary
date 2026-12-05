@@ -157,6 +157,9 @@ function _enrichClassRecord(r, pkgDuration) {
   copy.topic = (r.student_name || 'Class') + ' - Session';
   copy.class_title = copy.topic;
   copy.status = r.session_status || 'SCHEDULED';
+  if (String(copy.status).toUpperCase() === 'CANCELLED' && (!copy.attendance_status || String(copy.attendance_status).toUpperCase() === 'NOT_MARKED')) {
+    copy.attendance_status = 'CANCELLED';
+  }
   copy.duration_minutes = pkgDuration || Number(r.duration_minutes) || 60;
 
   if (!hasExplicitTime || !timeStr) {

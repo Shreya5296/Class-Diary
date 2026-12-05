@@ -52,13 +52,13 @@ describe('Prompt G Fixes: G1, G2, G3', () => {
       expect(total).toBe(188);
 
       const rate = getPackagePerClassRate(yearlyPkg);
-      // 100000 / 188 = 531.91
-      expect(rate).toBe(531.91);
+      // 100000 / 188 = 531.9149
+      expect(rate).toBe(531.9149);
 
       const details = getPackagePlanDetails(yearlyPkg);
       expect(details.isYearly).toBe(true);
       expect(details.totalClasses).toBe(188);
-      expect(details.ratePerClass).toBe(531.91);
+      expect(details.ratePerClass).toBe(531.9149);
       expect(details.totalClassesLabel).toBe('Total classes in plan');
       expect(details.rateLabel).toBe('Rate per class');
     });

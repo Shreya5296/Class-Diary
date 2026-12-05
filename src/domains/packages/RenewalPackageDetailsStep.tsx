@@ -1,6 +1,7 @@
 import React from 'react';
 import { RenewalFormData } from './packageRenewalTypes';
 import { calculatePerClassRate } from './packageCalculations';
+import { formatRateAmount } from '../../lib/currencyFormat';
 
 export interface RenewalPackageDetailsStepProps {
   data: RenewalFormData;
@@ -85,7 +86,8 @@ export const RenewalPackageDetailsStep: React.FC<RenewalPackageDetailsStepProps>
         </div>
         <div>
           <label style={{ fontSize: '12px', fontWeight: 600 }}>Per-Class Fee ({data.currency})</label>
-          <input type="number" step="0.01" value={data.per_class} onChange={(e) => handlePerClassChange(e.target.value)} placeholder="e.g. 10.50" style={inputStyle} />
+          <input type="number" step="any" value={data.per_class} onChange={(e) => handlePerClassChange(e.target.value)} placeholder="e.g. 10.50" style={inputStyle} />
+          {Number(data.per_class) > 0 && <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>Rate: {formatRateAmount(Number(data.per_class), true, data.currency)} / class</span>}
         </div>
         <div>
           <label style={{ fontSize: '12px', fontWeight: 600 }}>Total Package Price ({data.currency})</label>

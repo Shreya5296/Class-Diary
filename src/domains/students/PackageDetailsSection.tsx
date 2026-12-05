@@ -3,6 +3,7 @@ import { PackageDetails } from './registrationTypes';
 import { FormField } from '../../components/forms/FormField';
 import formStyles from '../../components/forms/forms.module.css';
 import { calculatePerClassRate } from '../packages/packageCalculations';
+import { formatRateAmount } from '../../lib/currencyFormat';
 
 const PLAN_TYPES = ['Package', 'Annual / Early Childhood', 'Per Class', 'Hourly', 'Monthly'];
 const CURRENCIES = ['INR', 'USD', 'GBP', 'EUR', 'CAD', 'AUD', 'SGD', 'AED'];
@@ -132,6 +133,7 @@ export const PackageDetailsSection: React.FC<PackageDetailsSectionProps> = ({
             onChange={(e) => handlePerClassChange(e.target.value)}
             disabled={disabled}
           />
+          {Number(values.per_class) > 0 && <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>Rate: {formatRateAmount(Number(values.per_class), true, values.currency)} / class</span>}
         </FormField>
       </div>
     </div>

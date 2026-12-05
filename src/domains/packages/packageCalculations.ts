@@ -10,7 +10,7 @@ export function calculatePerClassRate(price: number | string, classes: number | 
   const p = Number(price);
   const c = Number(classes);
   if (!p || !c || c <= 0 || p <= 0 || isNaN(p) || isNaN(c)) return 0;
-  return Math.round((p / c) * 100) / 100;
+  return Math.round((p / c) * 10000) / 10000;
 }
 
 export interface PackageCalculatedDates {

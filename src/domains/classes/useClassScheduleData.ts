@@ -68,13 +68,24 @@ export function useClassScheduleData(
     if (activeTab === 'past' && !pastLoaded && !pastLoading) loadPastData();
   }, [activeTab, pastLoaded, pastLoading, loadPastData]);
 
-  const refetch = useCallback(async () => {
-    await loadBaseData(hasLoadedRef.current);
+  const refetch = useCallback(async (silent = false) => {
+    await loadBaseData(silent || hasLoadedRef.current);
   }, [loadBaseData]);
 
   const patchSessionNotes = useCallback((sessionId: string, newNotes: string) => {
     const patch = (list: ClassSession[]) =>
       list.map((s) => ((s.session_id === sessionId || s.class_session_id === sessionId) ? { ...s, session_notes: newNotes, notes: newNotes } : s));
+    setUpcomingSessions(patch);
+    setPastSessions(patch);
+  }, []);
+
+  const patchSessionsById = useCallback((sessionIds: string[], updates: Partial<ClassSession>) => {
+    const targetSet = new Set(sessionIds);
+    const patch = (list: ClassSession[]) =>
+      list.map((s) => {
+        const sid = s.session_id || s.class_session_id || `${s.student_id}__${s.schedule_date}__${s.schedule_time}`;
+        return targetSet.has(sid) ? { ...s, ...updates } : s;
+      });
     setUpcomingSessions(patch);
     setPastSessions(patch);
   }, []);
@@ -110,6 +121,6 @@ export function useClassScheduleData(
   return {
     sessions, upcomingSessions, pastSessions, pastLoaded, pastLoading, pastCount,
     packages, students, loading: loading || (activeTab === 'past' && pastLoading && pastSessions.length === 0),
-    refetch, patchSessionNotes, getStudentConsumedClasses, getStudentSchedule, getStudentMeetingLink,
+    refetch, patchSessionNotes, patchSessionsById, getStudentConsumedClasses, getStudentSchedule, getStudentMeetingLink,
   };
 }

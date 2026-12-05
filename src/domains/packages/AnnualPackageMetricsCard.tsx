@@ -1,6 +1,7 @@
 import React from 'react';
 import { AnnualPackageMetrics } from './packageCalculations';
 import { formatDateDdMmYyyy } from '../../lib/dateFormat';
+import { formatRateAmount } from '../../lib/currencyFormat';
 
 export interface AnnualPackageMetricsCardProps {
   metrics: AnnualPackageMetrics;
@@ -42,7 +43,7 @@ export const AnnualPackageMetricsCard: React.FC<AnnualPackageMetricsCardProps> =
       </div>
       <div>
         <span style={{ color: '#1e40af', fontWeight: 600 }}>Effective Rate:</span>
-        <div>{currency} {metrics.effectivePerClassRate}/class</div>
+        <div>{formatRateAmount(metrics.effectivePerClassRate, true, currency)}/class</div>
       </div>
     </div>
   );

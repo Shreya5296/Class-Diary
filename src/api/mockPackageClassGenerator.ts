@@ -76,7 +76,7 @@ export function handleMockGenerateForPackage(payload: Record<string, unknown>) {
     pkg.classes_purchased = totalPurchased;
     pkg.total_classes = totalPurchased;
     if (pkg.package_price || pkg.price) {
-      pkg.per_class = Math.round((Number(pkg.package_price || pkg.price) / totalPurchased) * 100) / 100;
+      pkg.per_class = Math.round((Number(pkg.package_price || pkg.price) / totalPurchased) * 10000) / 10000;
     }
   } else {
     totalPurchased = Number(pkg.classes_purchased || pkg.total_classes || 0);

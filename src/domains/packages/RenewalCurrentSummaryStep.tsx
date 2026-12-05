@@ -1,6 +1,6 @@
 import React from 'react';
 import { RenewalStudentSummary } from './packageRenewalTypes';
-import { formatCurrency } from '../../lib/currencyFormat';
+import { formatCurrency, formatRateAmount } from '../../lib/currencyFormat';
 import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 import { formatWeeklySchedule } from '../students/scheduleFormatter';
 
@@ -51,7 +51,7 @@ export const RenewalCurrentSummaryStep: React.FC<RenewalCurrentSummaryStepProps>
         </div>
         <div style={{ color: 'var(--color-text-muted)', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px' }}>
           <div>Price: <strong>{formatCurrency(Number(pkg?.package_price || pkg?.price || 0), true, curr)}</strong></div>
-          <div>Per Class: <strong>{pkg?.per_class ? formatCurrency(Number(pkg.per_class), true, curr) : '—'}</strong></div>
+          <div>Per Class: <strong>{pkg?.per_class ? formatRateAmount(Number(pkg.per_class), true, curr) : '—'}</strong></div>
           <div>Dates: {pkg?.start_date ? formatDateDdMmYyyy(pkg.start_date) : '—'} to {(pkg?.end_date || pkg?.expiry_date) ? formatDateDdMmYyyy(pkg?.end_date || pkg?.expiry_date) : '—'}</div>
           <div>Status: <strong style={{ color: availableBalance > 0 ? '#15803d' : '#b91c1c' }}>{availableBalance > 0 ? 'Active Credits' : 'Exhausted'}</strong></div>
         </div>

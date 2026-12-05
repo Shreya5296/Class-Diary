@@ -1321,7 +1321,7 @@ function Classes_generateForPackage(spreadsheet, data, actor) {
           var colTotal = pHeaders.indexOf('total_classes');
           var colPerClass = pHeaders.indexOf('per_class');
           var pPrice = Number(targetPkg.package_price !== undefined ? targetPkg.package_price : targetPkg.price) || 0;
-          var rate = pPrice > 0 ? (Math.round((pPrice / totalPlanClasses) * 100) / 100) : 0;
+          var rate = pPrice > 0 ? (Math.round((pPrice / totalPlanClasses) * 10000) / 10000) : 0;
           var rowVals = pData[targetPkg._rowIndex - 1] ? pData[targetPkg._rowIndex - 1].slice() : null;
           if (rowVals) {
             if (colPurchased !== -1) rowVals[colPurchased] = totalPlanClasses;
@@ -2476,6 +2476,211 @@ function Classes_markPastAttended(spreadsheet, data, actor) {
   }, 30000);
 }
 
+function _resolveBatchSessionKey(rawId) {
+  var sid = String(rawId || '').trim();
+  if (!sid) return '';
+  var parts = sid.split('__');
+  if (parts.length === 3) {
+    var dPart = _toYyyyMmDdHelper(parts[1]) || parts[1];
+    var tPart = _cleanTimeHelper(parts[2], null) || parts[2];
+    return String(parts[0]).trim() + '__' + dPart + '__' + tPart;
+  }
+  return sid;
+}
+
+function Classes_markAttendedBatch(spreadsheet, data, actor) {
+  var rawIds = data && (data.session_ids || data.sessionIds);
+  if (!Array.isArray(rawIds) || rawIds.length === 0) {
+    return { success: false, code: 'VALIDATION_ERROR', message: 'session_ids array is required' };
+  }
+  if (rawIds.length > 60) {
+    return { success: false, code: 'VALIDATION_ERROR', message: 'At most 60 sessions can be marked per batch call' };
+  }
+
+  return _runWithClassLock(function() {
+    var sheet = spreadsheet.getSheetByName(_clsReg.SHEET_NAMES.CLASS_SESSIONS || 'ClassSessions');
+    if (!sheet) {
+      return { success: false, code: 'SHEET_NOT_FOUND', message: 'ClassSessions sheet not found' };
+    }
+    var rows = sheet.getDataRange().getValues();
+    if (!rows || rows.length <= 1) {
+      var emptyRes = [];
+      for (var ei = 0; ei < rawIds.length; ei++) {
+        emptyRes.push({ session_id: String(rawIds[ei] || '').trim(), status: 'skipped', reason: 'not found' });
+      }
+      return { success: true, data: { markedCount: 0, skippedCount: emptyRes.length, results: emptyRes } };
+    }
+
+    var headers = rows[0].map(function(h) { return String(h || '').trim(); });
+    var colSid = headers.indexOf('student_id');
+    var colSessId = headers.indexOf('class_session_id');
+    var colDate = headers.indexOf('schedule_date') !== -1 ? headers.indexOf('schedule_date') : headers.indexOf('class_date');
+    var colTime = headers.indexOf('schedule_time') !== -1 ? headers.indexOf('schedule_time') : headers.indexOf('start_time');
+    var colStart = headers.indexOf('scheduled_start');
+    var colStatus = headers.indexOf('session_status') !== -1 ? headers.indexOf('session_status') : headers.indexOf('status');
+    var colAtt = headers.indexOf('attendance_status');
+    var colDeduct = headers.indexOf('deduct_class');
+    var colPkgId = headers.indexOf('package_id');
+
+    var byKey = {};
+    var allSessionObjs = [];
+    for (var r = 1; r < rows.length; r++) {
+      var row = rows[r];
+      var stuId = colSid !== -1 ? String(row[colSid] || '').trim() : '';
+      var dStr = colDate !== -1 ? _toYyyyMmDdHelper(row[colDate]) : '';
+      if (!dStr && colStart !== -1 && row[colStart]) dStr = _toYyyyMmDdHelper(row[colStart]);
+      var tStr = colTime !== -1 ? _cleanTimeHelper(row[colTime], colStart !== -1 ? row[colStart] : null) : '';
+      var sStatus = colStatus !== -1 ? String(row[colStatus] || '').trim().toUpperCase() : '';
+      var aStatus = colAtt !== -1 ? String(row[colAtt] || '').trim().toUpperCase() : '';
+      var startMs = NaN;
+      if (colStart !== -1 && row[colStart]) {
+        startMs = row[colStart] instanceof Date ? row[colStart].getTime() : new Date(row[colStart]).getTime();
+      }
+      if (isNaN(startMs) && dStr) {
+        var effTime = tStr || '00:00';
+        startMs = new Date(dStr + 'T' + effTime + ':00+05:30').getTime();
+        if (isNaN(startMs)) startMs = new Date(dStr + 'T' + effTime + ':00.000Z').getTime();
+      }
+
+      var entry = {
+        rowIdx: r + 1,
+        stuId: stuId,
+        pkgId: colPkgId !== -1 ? String(row[colPkgId] || '').trim() : '',
+        sStatus: sStatus,
+        aStatus: aStatus,
+        startMs: startMs
+      };
+      var compKey = stuId && dStr ? (stuId + '__' + dStr + '__' + tStr) : '';
+      if (compKey) {
+        if (!byKey[compKey]) byKey[compKey] = [];
+        byKey[compKey].push(entry);
+      }
+      var explicitSid = colSessId !== -1 ? String(row[colSessId] || '').trim() : '';
+      if (explicitSid && explicitSid !== compKey) {
+        if (!byKey[explicitSid]) byKey[explicitSid] = [];
+        byKey[explicitSid].push(entry);
+      }
+      allSessionObjs.push({
+        student_id: stuId,
+        schedule_date: dStr,
+        session_status: sStatus,
+        attendance_status: aStatus,
+        package_id: entry.pkgId
+      });
+    }
+
+    var nowMs = data.current_time ? new Date(data.current_time).getTime() : new Date().getTime();
+    var seenRowIdx = {};
+    var modifiedRowIndices = [];
+    var affectedStudents = {};
+    var results = [];
+    var markedCount = 0;
+    var skippedCount = 0;
+
+    for (var i = 0; i < rawIds.length; i++) {
+      var sid = String(rawIds[i] || '').trim();
+      var normSid = _resolveBatchSessionKey(sid);
+      var matches = (byKey[sid] && byKey[sid].length) ? byKey[sid] : (byKey[normSid] || []);
+      if (!matches || matches.length === 0) {
+        results.push({ session_id: sid, status: 'skipped', reason: 'not found' });
+        skippedCount++;
+        continue;
+      }
+      var liveMatches = [];
+      for (var m = 0; m < matches.length; m++) {
+        if (matches[m].sStatus !== 'CANCELLED' && matches[m].aStatus !== 'CANCELLED') {
+          liveMatches.push(matches[m]);
+        }
+      }
+      if (liveMatches.length === 0) {
+        results.push({ session_id: sid, status: 'skipped', reason: 'cancelled' });
+        skippedCount++;
+        continue;
+      }
+      if (liveMatches.length > 1) {
+        results.push({ session_id: sid, status: 'skipped', reason: 'ambiguous' });
+        skippedCount++;
+        continue;
+      }
+
+      var target = liveMatches[0];
+      if (seenRowIdx[target.rowIdx] || target.sStatus === 'COMPLETED' || (target.aStatus && target.aStatus !== 'NOT_MARKED')) {
+        results.push({ session_id: sid, status: 'skipped', reason: 'already marked' });
+        skippedCount++;
+        continue;
+      }
+      if (!isNaN(target.startMs) && target.startMs > nowMs) {
+        results.push({ session_id: sid, status: 'skipped', reason: 'future' });
+        skippedCount++;
+        continue;
+      }
+
+      seenRowIdx[target.rowIdx] = true;
+      var targetRow = rows[target.rowIdx - 1];
+      if (colStatus !== -1) targetRow[colStatus] = 'COMPLETED';
+      if (colAtt !== -1) targetRow[colAtt] = 'PRESENT';
+      if (colDeduct !== -1) targetRow[colDeduct] = true;
+      allSessionObjs[target.rowIdx - 2].session_status = 'COMPLETED';
+      allSessionObjs[target.rowIdx - 2].attendance_status = 'PRESENT';
+      modifiedRowIndices.push(target.rowIdx);
+      if (target.stuId) affectedStudents[target.stuId] = true;
+      results.push({ session_id: sid, status: 'done' });
+      markedCount++;
+    }
+
+    if (modifiedRowIndices.length > 0) {
+      modifiedRowIndices.sort(function(a, b) { return a - b; });
+      var numCols = rows[0].length;
+      var mpFmt = _getClsSvcFmt();
+      var mpMap = {};
+      for (var hi = 0; hi < headers.length; hi++) {
+        if (headers[hi]) mpMap[headers[hi]] = hi;
+      }
+      var ensurePlainFn = typeof ensurePlainTextColumns === 'function' ? ensurePlainTextColumns : (typeof require !== 'undefined' ? require('../sheets/RowWriter.gs').ensurePlainTextColumns : null);
+      var mIdx = 0;
+      var blocks = [];
+      while (mIdx < modifiedRowIndices.length) {
+        var bStart = modifiedRowIndices[mIdx];
+        var bEnd = bStart;
+        while (mIdx + 1 < modifiedRowIndices.length && modifiedRowIndices[mIdx + 1] === bEnd + 1) {
+          mIdx++;
+          bEnd = modifiedRowIndices[mIdx];
+        }
+        var blockVals = [];
+        for (var br = bStart; br <= bEnd; br++) {
+          var rowCopy = rows[br - 1].slice();
+          if (mpFmt && mpFmt.formatClassSessionRowForSheet) {
+            mpFmt.formatClassSessionRowForSheet(mpMap, rowCopy);
+          }
+          blockVals.push(rowCopy);
+        }
+        if (ensurePlainFn) ensurePlainFn(sheet, mpMap, bStart, blockVals.length);
+        sheet.getRange(bStart, 1, blockVals.length, numCols).setValues(blockVals);
+        blocks.push({ start: bStart, count: blockVals.length });
+        mIdx++;
+      }
+      _clsSvcSafeClear(sheet);
+      for (var bi = 0; bi < blocks.length; bi++) {
+        _clsRecolorAfterWrite(spreadsheet, blocks[bi].start, blocks[bi].count);
+      }
+      for (var aSid in affectedStudents) {
+        if (affectedStudents.hasOwnProperty(aSid)) {
+          _syncStudentPackageEndDateDetail(spreadsheet, aSid, allSessionObjs);
+        }
+      }
+    }
+
+    return {
+      success: true,
+      data: {
+        markedCount: markedCount,
+        skippedCount: skippedCount,
+        results: results
+      }
+    };
+  }, 30000);
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     Classes_schedule: Classes_schedule,
@@ -2489,6 +2694,7 @@ if (typeof module !== 'undefined' && module.exports) {
     Classes_deleteSession: Classes_deleteSession,
     Classes_deleteUntouched: Classes_deleteUntouched,
     Classes_markPastAttended: Classes_markPastAttended,
+    Classes_markAttendedBatch: Classes_markAttendedBatch,
     _setLockManager: function(lm) { _clsLock = lm; },
     _setPackageRepository: function(repo) { _clsPkgRepo = repo; }
   };

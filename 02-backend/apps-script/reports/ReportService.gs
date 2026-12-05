@@ -350,6 +350,9 @@ function Reports_getDashboardCombined(spreadsheet, payload) {
     copy.class_title = copy.topic;
     copy.start_time = sTime || c.start_time;
     copy.status = c.session_status || 'SCHEDULED';
+    if (String(copy.status).toUpperCase() === 'CANCELLED' && (!copy.attendance_status || String(copy.attendance_status).toUpperCase() === 'NOT_MARKED')) {
+      copy.attendance_status = 'CANCELLED';
+    }
     copy.duration_minutes = Number(c.duration_minutes) || pkgDurationMap[c.student_id] || 60;
     copy.session_notes = c.session_notes || '';
     return copy;
