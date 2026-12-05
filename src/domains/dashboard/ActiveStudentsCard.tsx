@@ -2,6 +2,7 @@ import React from 'react';
 import styles from './activeStudentsCard.module.css';
 import { DashboardOverviewData } from './dashboardTypes';
 import { Student } from '../students/studentTypes';
+import { isStudentOnHold } from '../students/studentStatusClassifier';
 import { StudentsIcon } from '../../components/icons/NavIcons';
 
 export interface ActiveStudentsCardProps {
@@ -18,11 +19,12 @@ export const ActiveStudentsCard: React.FC<ActiveStudentsCardProps> = ({
   loading = false,
 }) => {
   const isDataLoading = loading || students === undefined;
-  let activeStudents = 0, totalStudents = 0, pct = 0;
+  let activeStudents = 0, totalStudents = 0, holdStudents = 0, pct = 0;
 
   if (!isDataLoading && students) {
     totalStudents = students.length;
-    const activeFromList = students.filter((s) => (s.status || 'ACTIVE').toUpperCase() === 'ACTIVE').length;
+    holdStudents = students.filter((s) => isStudentOnHold(s)).length;
+    const activeFromList = students.filter((s) => (s.status || 'ACTIVE').trim().toUpperCase() === 'ACTIVE').length;
     const rawActive = overview.activeStudentsCount !== undefined ? overview.activeStudentsCount : activeFromList;
     activeStudents = totalStudents > 0 ? Math.min(Math.max(0, rawActive), totalStudents) : 0;
     pct = totalStudents > 0 ? Math.min(100, Math.max(0, Math.round((activeStudents / totalStudents) * 100))) : 0;
@@ -50,6 +52,11 @@ export const ActiveStudentsCard: React.FC<ActiveStudentsCardProps> = ({
           <p className={styles.featuredSubtext}>
             {totalStudents === 0 ? 'No registered students yet' : `${pct}% of total students are active`}
           </p>
+          {!isDataLoading && holdStudents > 0 && (
+            <p data-testid="active-students-hold-count" style={{ margin: '0.15rem 0 0', fontSize: 'var(--font-size-xs)', color: 'rgba(191, 219, 254, 0.85)', fontWeight: 500 }}>
+              {holdStudents.toLocaleString()} on hold
+            </p>
+          )}
         </div>
 
         <div className={styles.ringWrapper} aria-hidden="true">

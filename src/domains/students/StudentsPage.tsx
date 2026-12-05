@@ -53,9 +53,10 @@ export const StudentsPage: React.FC = () => {
   useEffect(() => { loadStudents(); }, [debouncedQuery, token]);
 
   const activeCount = useMemo(() => filterStudentsByTab(students, 'ACTIVE', aggregates.getStudentBalance).length, [students, aggregates.getStudentBalance]);
-  const inactiveCount = students.length - activeCount;
+  const inactiveCount = useMemo(() => filterStudentsByTab(students, 'INACTIVE', aggregates.getStudentBalance).length, [students, aggregates.getStudentBalance]);
+  const holdCount = useMemo(() => filterStudentsByTab(students, 'HOLD', aggregates.getStudentBalance).length, [students, aggregates.getStudentBalance]);
 
-  const handleStatusFilterChange = (val: string) => setActiveTab(val === 'ACTIVE' ? 'ACTIVE' : val === 'INACTIVE' ? 'INACTIVE' : 'ALL');
+  const handleStatusFilterChange = (val: string) => setActiveTab(val === 'ACTIVE' ? 'ACTIVE' : val === 'INACTIVE' ? 'INACTIVE' : val === 'HOLD' ? 'HOLD' : 'ALL');
   const handleFeedback = (msg: string) => { setFeedback(msg); setRefreshKey((k) => k + 1); setTimeout(() => setFeedback(null), 4000); loadStudents(); aggregates.refetch(); };
   const handleEditSuccess = async (updated: Student, msg: string) => { if (selectedStudent) setSelectedStudent(updated); setEditingStudent(null); handleFeedback(msg || 'Student details saved successfully'); };
   const handleRegistrationSuccess = async (_s: Student, msg: string) => { setIsCreating(false); handleFeedback(msg); };
@@ -93,7 +94,7 @@ export const StudentsPage: React.FC = () => {
     );
   }
 
-  const statusDropdownVal = activeTab === 'ACTIVE' ? 'ACTIVE' : activeTab === 'INACTIVE' ? 'INACTIVE' : '';
+  const statusDropdownVal = activeTab === 'ACTIVE' ? 'ACTIVE' : activeTab === 'INACTIVE' ? 'INACTIVE' : activeTab === 'HOLD' ? 'HOLD' : '';
   const isInitialLoading = (loading || aggregates.loading) && students.length === 0;
 
   return (
@@ -107,6 +108,7 @@ export const StudentsPage: React.FC = () => {
         onTabChange={setActiveTab}
         activeCount={activeCount}
         inactiveCount={inactiveCount}
+        holdCount={holdCount}
         allCount={students.length}
         statusFilter={statusDropdownVal}
         onStatusFilterChange={handleStatusFilterChange}

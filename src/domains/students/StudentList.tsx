@@ -63,12 +63,14 @@ export const StudentList: React.FC<StudentListProps> = ({
   if (displayedStudents.length === 0) {
     return (
       <EmptyState
-        title={activeTab === 'ACTIVE' ? 'No active students' : activeTab === 'INACTIVE' ? 'No inactive students' : 'No students found'}
+        title={activeTab === 'ACTIVE' ? 'No active students' : activeTab === 'INACTIVE' ? 'No inactive students' : activeTab === 'HOLD' ? 'No students on hold' : 'No students found'}
         description={
           activeTab === 'ACTIVE'
             ? 'No registered students have remaining classes available.'
             : activeTab === 'INACTIVE'
             ? 'No students currently have exhausted or inactive packages.'
+            : activeTab === 'HOLD'
+            ? 'No students are currently on hold.'
             : 'No records match your search or filters.'
         }
       />

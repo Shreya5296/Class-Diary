@@ -20,6 +20,8 @@ export function formatStatusBadge(status: string | null | undefined): { label: s
       return { label: 'ARCHIVED', tone: 'neutral' };
     case 'PARTIALLY_PAID':
       return { label: 'PARTIALLY PAID', tone: 'warning' };
+    case 'HOLD':
+    case 'PAUSED':
     case 'SCHEDULED':
     case 'PENDING':
       return { label: upper.replace('_', ' '), tone: 'warning' };

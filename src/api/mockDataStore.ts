@@ -18,8 +18,9 @@ import { syncMockPackageEndDate } from './mockPackageEndSync';
 
 export function handleMockApiRequest<T>(operation: string, payload: Record<string, unknown>, reqId: string): ApiResponse<T> {
   const meta = { requestId: reqId, timestamp: new Date().toISOString() };
+  const activeMockCount = MOCK_STUDENTS.filter((s) => String(s.status || 'ACTIVE').trim().toUpperCase() === 'ACTIVE').length;
   const mockDash = {
-    overview: { activeStudentsCount: 3, classesUpcoming7Days: 2, outstandingFeesTotal: 50000, currency: 'INR' },
+    overview: { activeStudentsCount: activeMockCount, classesUpcoming7Days: 2, outstandingFeesTotal: 50000, currency: 'INR' },
     classes: MOCK_CLASSES, schedules: Object.values(MOCK_SCHEDULES).flat(),
     students: MOCK_STUDENTS, packages: MOCK_PACKAGES, payments: MOCK_PAYMENTS, fees: MOCK_FEES,
   };
@@ -30,7 +31,7 @@ export function handleMockApiRequest<T>(operation: string, payload: Record<strin
     return { ok: true, data: { token: 'mock_admin_token', user: { email: 'ashreya0502@gmail.com', name: 'Authorized Administrator', isAdmin: true } } as T, meta };
   }
   if (operation === 'dashboard.overview') {
-    return { ok: true, data: { activeStudentsCount: 3, classesUpcoming7Days: 2, outstandingFeesTotal: 50000, currency: 'INR' } as T, meta };
+    return { ok: true, data: { activeStudentsCount: activeMockCount, classesUpcoming7Days: 2, outstandingFeesTotal: 50000, currency: 'INR' } as T, meta };
   }
   if (operation === 'dashboard.combined') {
     return { ok: true, data: mockDash as T, meta };

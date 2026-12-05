@@ -8,7 +8,7 @@ export interface Student {
   student_email?: string;
   subject?: string;
   subjects?: string[];
-  status: 'ACTIVE' | 'INACTIVE' | 'ARCHIVED' | string;
+  status: 'ACTIVE' | 'HOLD' | 'PAUSED' | 'INACTIVE' | 'ARCHIVED' | string;
   notes?: string;
   primary_meeting_link?: string;
   created_at?: string;

@@ -29,18 +29,22 @@ describe('Issue 1: Student Status Validation and Normalization', () => {
     expect(input3.status).toBe('ACTIVE');
   });
 
-  it('frontend validator accepts Active and normalizes to ACTIVE, rejecting invalid status', () => {
+  it('frontend validator accepts Active and HOLD, rejecting invalid status', () => {
     const validRes = validateStudentInput({ student_name: 'Test', status: 'Active' });
     expect(validRes.isValid).toBe(true);
+    expect(validateStudentInput({ student_name: 'Test', status: 'HOLD' }).isValid).toBe(true);
 
     const invalidRes = validateStudentInput({ student_name: 'Test', status: 'UNKNOWN_STATUS' });
     expect(invalidRes.isValid).toBe(false);
-    expect(invalidRes.errors.status).toBe('Status must be ACTIVE, INACTIVE, or ARCHIVED');
+    expect(invalidRes.errors.status).toBe('Status must be ACTIVE, HOLD, INACTIVE, or ARCHIVED');
   });
 
-  it('backend StudentValidation accepts Active, Inactive, ARCHIVED and rejects invalid values', () => {
+  it('backend StudentValidation accepts Active, HOLD, Inactive, ARCHIVED and rejects invalid values', () => {
     const resActive = backendValidateStudent({ student_name: 'Test', status: 'Active' }, true);
     expect(resActive.valid).toBe(true);
+
+    const resHold = backendValidateStudent({ student_name: 'Test', status: 'HOLD' }, true);
+    expect(resHold.valid).toBe(true);
 
     const resInactive = backendValidateStudent({ student_name: 'Test', status: 'Inactive' }, true);
     expect(resInactive.valid).toBe(true);
@@ -50,7 +54,7 @@ describe('Issue 1: Student Status Validation and Normalization', () => {
 
     const resBad = backendValidateStudent({ student_name: 'Test', status: 'PENDING' }, true);
     expect(resBad.valid).toBe(false);
-    expect(resBad.errors.status).toBe('Status must be ACTIVE, INACTIVE, or ARCHIVED');
+    expect(resBad.errors.status).toBe('Status must be ACTIVE, HOLD, INACTIVE, or ARCHIVED');
   });
 });
 

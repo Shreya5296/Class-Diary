@@ -61,9 +61,9 @@ export const StudentSummary: React.FC<StudentSummaryProps> = ({ student }) => {
               borderRadius: 'var(--radius-full)',
               fontSize: 'var(--font-size-xs)',
               fontWeight: 600,
-              backgroundColor: badge.tone === 'success' ? 'var(--color-success-bg)' : 'var(--color-bg-subtle)',
-              color: badge.tone === 'success' ? 'var(--color-success-text)' : 'var(--color-text-muted)',
-              border: `1px solid ${badge.tone === 'success' ? 'var(--color-success-border)' : 'var(--color-border)'}`,
+              backgroundColor: badge.tone === 'success' ? 'var(--color-success-bg)' : badge.tone === 'warning' ? 'var(--color-warning-bg)' : 'var(--color-bg-subtle)',
+              color: badge.tone === 'success' ? 'var(--color-success-text)' : badge.tone === 'warning' ? 'var(--color-warning-text)' : 'var(--color-text-muted)',
+              border: `1px solid ${badge.tone === 'success' ? 'var(--color-success-border)' : badge.tone === 'warning' ? 'var(--color-warning-border)' : 'var(--color-border)'}`,
             }}
           >
             {badge.label}
