@@ -24,6 +24,7 @@ export const StudentRegistrationForm: React.FC<StudentRegistrationFormProps> = (
     persistedStudent,
     isSubmitting,
     handlePackageChange,
+    handleFirstClassDateChange,
     addSchedule,
     removeSchedule,
     updateSchedule,
@@ -64,6 +65,8 @@ export const StudentRegistrationForm: React.FC<StudentRegistrationFormProps> = (
         values={formData.pkg}
         errors={errors.pkg}
         onChange={handlePackageChange}
+        firstClassDate={formData.first_class_date}
+        schedules={formData.schedules}
         disabled={isSubmitting}
       />
       <ScheduleDetailsSection
@@ -71,7 +74,7 @@ export const StudentRegistrationForm: React.FC<StudentRegistrationFormProps> = (
         classDuration={formData.pkg.class_duration}
         firstClassDate={formData.first_class_date}
         firstClassDateError={errors.first_class_date}
-        onFirstClassDateChange={(d) => setFormData((p) => ({ ...p, first_class_date: d }))}
+        onFirstClassDateChange={handleFirstClassDateChange}
         errors={errors.schedules}
         onAdd={addSchedule}
         onRemove={removeSchedule}

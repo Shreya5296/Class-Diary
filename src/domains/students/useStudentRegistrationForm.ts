@@ -4,6 +4,8 @@ import { RegistrationFormData, RegistrationErrors } from './registrationTypes';
 import { validateRegistrationForm } from './registrationValidation';
 import { calculateEndTime } from '../classes/scheduleDurationCalculator';
 import { submitRegistration } from './registrationSubmitter';
+import { isYearlyPackage } from '../packages/yearlyPackageCalculations';
+import { computeDefaultYearlyEndDate, formatRegistrationErrorMessage } from './yearlyRegistrationHelpers';
 
 export function getFirstRegistrationError(errors: RegistrationErrors): string {
   const buckets = [errors.student, errors.parent, errors.pkg, errors.schedules];
@@ -23,7 +25,7 @@ export function useStudentRegistrationForm(
   const [formData, setFormData] = useState<RegistrationFormData>({
     student: { student_name: '', subject: '', student_phone: '', student_email: '', primary_meeting_link: '' },
     parent: { parent_name: '', parent_phone: '', parent_email: '' },
-    pkg: { plan_type: 'Package', currency: 'INR', package_price: '', per_class: '', classes_purchased: '', class_duration: '60' },
+    pkg: { plan_type: 'Package', currency: 'INR', package_price: '', per_class: '', classes_purchased: '', class_duration: '60', end_date: '' },
     schedules: [],
     first_class_date: '',
   });
@@ -38,9 +40,21 @@ export function useStudentRegistrationForm(
   const handlePackageChange = (field: string, value: string) => {
     setFormData((prev) => {
       const nextPkg = { ...prev.pkg, [field]: value };
+      if (field === 'plan_type' && isYearlyPackage(value) && !nextPkg.end_date && prev.first_class_date) {
+        nextPkg.end_date = computeDefaultYearlyEndDate(prev.first_class_date);
+      }
       const d = field === 'class_duration' ? Number(value) : 0;
       const nextScheds = d ? prev.schedules.map((s) => ({ ...s, end_time: calculateEndTime(s.start_time, d) || s.end_time })) : prev.schedules;
       return { ...prev, pkg: nextPkg, schedules: nextScheds };
+    });
+  };
+
+  const handleFirstClassDateChange = (date: string) => {
+    setFormData((prev) => {
+      const prevAutoEnd = computeDefaultYearlyEndDate(prev.first_class_date);
+      const shouldAutoEnd = isYearlyPackage(prev.pkg.plan_type) && (!prev.pkg.end_date || prev.pkg.end_date === prevAutoEnd);
+      const nextPkg = shouldAutoEnd ? { ...prev.pkg, end_date: computeDefaultYearlyEndDate(date) } : prev.pkg;
+      return { ...prev, first_class_date: date, pkg: nextPkg };
     });
   };
 
@@ -77,7 +91,7 @@ export function useStudentRegistrationForm(
       setPersistedStudent(result.student);
       await onSuccess(result.student, result.message);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Registration failed';
+      const msg = formatRegistrationErrorMessage(err);
       setServerError(currentStudent ? `Student created (${currentStudent.student_id}), but details failed: ${msg}` : msg);
     } finally {
       setIsSubmitting(false);
@@ -86,6 +100,6 @@ export function useStudentRegistrationForm(
 
   return {
     formData, setFormData, errors, serverError, errorRevision, persistedStudent, isSubmitting,
-    handlePackageChange, addSchedule, removeSchedule, updateSchedule, handleSubmit,
+    handlePackageChange, handleFirstClassDateChange, addSchedule, removeSchedule, updateSchedule, handleSubmit,
   };
 }

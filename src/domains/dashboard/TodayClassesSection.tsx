@@ -49,8 +49,11 @@ export const TodayClassesSection: React.FC<TodayClassesSectionProps> = ({
   const getSubject = (c: ClassSession) => students.find((s) => s.student_id === c.student_id)?.subject || c.topic || c.class_title || 'General';
   const isEligible = (c?: ClassSession) => {
     if (!c) return false;
-    const st = c.session_status || c.status;
-    return st !== 'COMPLETED' && st !== 'CANCELLED' && Boolean(getMeetingUrl(c.student_id, c.meeting_url));
+    const st = String(c.session_status || c.status || '').toUpperCase();
+    const att = String(c.attendance_status || '').toUpperCase();
+    return st !== 'COMPLETED' && st !== 'CANCELLED' && att !== 'CANCELLED' &&
+      att !== 'PRESENT' && att !== 'ATTENDED' && att !== 'NO_SHOW' && !att.startsWith('ABSENT') &&
+      Boolean(getMeetingUrl(c.student_id, c.meeting_url));
   };
 
   const imminent = daySessions[0], others = daySessions.slice(1);

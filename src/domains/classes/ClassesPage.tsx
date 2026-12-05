@@ -10,6 +10,7 @@ import { useAuth } from '../../auth/AuthProvider';
 import { useOptionalAppData, invalidateAppData } from '../../context/AppDataContext';
 import { Button } from '../../components/buttons/Button';
 import { PageHeader } from '../../layout/PageHeader';
+import { consumeClassesNavigationTarget } from './classesNavTarget';
 import formStyles from '../../components/forms/forms.module.css';
 
 export const ClassesPage: React.FC = () => {
@@ -21,8 +22,9 @@ export const ClassesPage: React.FC = () => {
   const [formLoading, setFormLoading] = useState(false);
   const [scheduleError, setScheduleError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [initialNav] = useState(() => consumeClassesNavigationTarget());
   const [students, setStudents] = useState<Student[]>(() => cachedStudents || []);
-  const [selectedStudentId, setSelectedStudentId] = useState('');
+  const [selectedStudentId, setSelectedStudentId] = useState(() => initialNav?.studentId || '');
 
   useEffect(() => {
     fetchStudents({}, token).then(setStudents).catch(() => []);
@@ -122,6 +124,7 @@ export const ClassesPage: React.FC = () => {
       <ClassSchedule
         key={`${refreshKey}_${selectedStudentId}`}
         studentId={selectedStudentId || undefined}
+        initialTab={initialNav?.tab}
         onRefreshTrigger={refreshKey}
         toolbarRight={toolbarRight}
         scheduleForm={scheduleForm}

@@ -2,6 +2,8 @@ import { RegistrationFormData, RegistrationErrors } from './registrationTypes';
 import { isValidClassDuration, calculateEndTime } from '../classes/scheduleDurationCalculator';
 import { isValidHttpOrHttpsUrl } from '../../lib/urlSafety';
 import { validatePhoneField } from './phoneValidation';
+import { isYearlyPackage } from '../packages/yearlyPackageCalculations';
+import { validateYearlyPackageFields, validateFirstClassDateField } from './yearlyRegistrationHelpers';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const TIME_REGEX = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -54,8 +56,9 @@ export function validateRegistrationForm(data: RegistrationFormData): {
 
   // 3. Package Details
   const pkgErrors: Record<string, string> = {};
+  const isYearly = isYearlyPackage(data.pkg.plan_type);
   const hasPkgInput = Boolean(
-    data.pkg.package_price.trim() || data.pkg.per_class.trim() || data.pkg.classes_purchased.trim() || data.pkg.class_duration
+    data.pkg.package_price.trim() || data.pkg.per_class.trim() || data.pkg.classes_purchased.trim() || data.pkg.class_duration || isYearly
   );
 
   if (data.pkg.class_duration && !isValidClassDuration(Number(data.pkg.class_duration))) {
@@ -81,7 +84,9 @@ export function validateRegistrationForm(data: RegistrationFormData): {
         valid = false;
       }
     }
-    if (data.pkg.classes_purchased.trim()) {
+    if (isYearly) {
+      if (!validateYearlyPackageFields(data, pkgErrors)) valid = false;
+    } else if (data.pkg.classes_purchased.trim()) {
       const cp = Number(data.pkg.classes_purchased);
       if (isNaN(cp) || cp <= 0 || !Number.isInteger(cp)) {
         pkgErrors.classes_purchased = 'Purchased classes must be a positive whole number.';
@@ -121,27 +126,10 @@ export function validateRegistrationForm(data: RegistrationFormData): {
   if (Object.keys(scheduleErrors).length > 0) errors.schedules = scheduleErrors;
 
   // 5. First Class Date
-  if (!data.first_class_date || !data.first_class_date.trim()) {
-    errors.first_class_date = 'First class date is required.';
+  const dateErr = validateFirstClassDateField(data.first_class_date, data.schedules, isYearly);
+  if (dateErr) {
+    errors.first_class_date = dateErr;
     valid = false;
-  } else if (!/^\d{4}-\d{2}-\d{2}$/.test(data.first_class_date.trim())) {
-    errors.first_class_date = 'Invalid date format (YYYY-MM-DD required).';
-    valid = false;
-  } else {
-    const today = new Date().toISOString().slice(0, 10);
-    if (data.first_class_date < today) {
-      errors.first_class_date = 'First class date cannot be in the past.';
-      valid = false;
-    } else if (data.schedules && data.schedules.length > 0) {
-      const [y, m, d] = data.first_class_date.split('-').map(Number);
-      const dayNames = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
-      const firstClassDay = dayNames[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
-      const configuredDays = data.schedules.map((s) => s.day_of_week).filter(Boolean);
-      if (configuredDays.length > 0 && !configuredDays.includes(firstClassDay)) {
-        errors.first_class_date = `First class date (${data.first_class_date}) is a ${firstClassDay}, but configured recurring days are ${configuredDays.join(', ')}.`;
-        valid = false;
-      }
-    }
   }
 
   return { isValid: valid, errors };

@@ -229,6 +229,9 @@ describe('Batch 1 Stabilisation: FE-01, FE-02, FE-03', () => {
     };
 
     it('attaches primary_meeting_link to dated and recurring calendar events', () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-10-26T09:00:00+05:30'));
+      try {
       const events = generateCalendarEvents({
         datedSessions: [
           {
@@ -261,6 +264,7 @@ describe('Batch 1 Stabilisation: FE-01, FE-02, FE-03', () => {
 
       const recurringEvent = events.find((e) => e.student_id === 'STU_001' && (e as any).is_recurring);
       expect(recurringEvent?.meeting_url).toBe('https://meet.google.com/aarav-class');
+      } finally { vi.useRealTimers(); }
     });
 
     it('enables canJoin on today’s active sessions with meeting links, disables for past/cancelled/completed', () => {
@@ -359,6 +363,9 @@ describe('Batch 1 Stabilisation: FE-01, FE-02, FE-03', () => {
     });
 
     it('G: recurring session falls back to student primary meeting URL', () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-11-16T09:00:00+05:30'));
+      try {
       const mondayStr = '2026-11-16'; // Monday
       const events = generateCalendarEvents({
         datedSessions: [],
@@ -380,6 +387,7 @@ describe('Batch 1 Stabilisation: FE-01, FE-02, FE-03', () => {
 
       const recEvt = events.find((e) => e.student_id === 'STU_001' && (e as any).is_recurring);
       expect(recEvt?.meeting_url).toBe('https://meet.google.com/aarav-class');
+      } finally { vi.useRealTimers(); }
     });
 
     it('H: missing or invalid meeting URL must not display Join Class (canJoin is false)', () => {

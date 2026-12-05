@@ -4,6 +4,7 @@ import { Student } from '../students/studentTypes';
 import { Package } from '../packages/packageTypes';
 import { getSessionStartTime, getSessionDuration, isSessionOnDate, resolveStudentPackage } from '../classes/sessionTimeNormalizer';
 import { buildRecurringSuppressionMap } from '../calendar/extraClassAccounting';
+import { shouldSkipVirtualEvent } from '../calendar/recurringEventGuard';
 
 export const WEEKDAYS = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
 
@@ -108,9 +109,9 @@ export function generateCalendarEvents(params: {
     for (const sched of matchingScheds) {
       const sid = sched.student_id || '';
       const stu = stuMap.get(sid);
-      if (stu && stu.status === 'ARCHIVED') continue;
-
       const pkg = getPkg(sid);
+      const pkgStatus = pkg?.status || (pkg as { package_status?: string } | undefined)?.package_status;
+      if (shouldSkipVirtualEvent({ dateStr, todayStr, studentStatus: stu?.status, packageStatus: pkgStatus })) continue;
       const stuStart = pkg?.start_date || (stu as unknown as { first_class_date?: string })?.first_class_date || '';
       if ((stuStart && dateStr < stuStart) || (pkg?.end_date && dateStr > pkg.end_date)) continue;
       const maxAllowed = suppressionMap.get(sid);
@@ -143,6 +144,5 @@ export function generateCalendarEvents(params: {
       }
     }
   }
-
   return events;
 }

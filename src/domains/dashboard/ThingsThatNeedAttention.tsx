@@ -6,6 +6,7 @@ import { AttentionSummaryChips } from './AttentionSummaryChips';
 import { Button } from '../../components/buttons/Button';
 import { CheckIcon, AlertIcon } from '../../components/icons/ActionIcons';
 import { InlineAttendanceAlertRow } from './InlineAttendanceAlertRow';
+import { setClassesNavigationTarget } from '../classes/classesNavTarget';
 import { useAuth } from '../../auth/AuthProvider';
 
 export interface ThingsThatNeedAttentionProps {
@@ -37,7 +38,7 @@ export const ThingsThatNeedAttention: React.FC<ThingsThatNeedAttentionProps> = (
   const upcomingCount = alerts.filter((a) => a.urgency === 'upcoming').length;
 
   const renderAlertRow = (alert: AttentionAlert) => {
-    if (alert.category === 'attendance') {
+    if (alert.category === 'attendance' && !alert.isGroupedAttendanceSummary) {
       return (
         <InlineAttendanceAlertRow
           key={alert.id}
@@ -54,6 +55,13 @@ export const ThingsThatNeedAttention: React.FC<ThingsThatNeedAttentionProps> = (
     if (alert.urgency === 'critical') dotClass = styles.dotCritical;
     else if (alert.urgency === 'upcoming') dotClass = styles.dotUpcoming;
 
+    const handleActionClick = () => {
+      if (alert.isGroupedAttendanceSummary) {
+        setClassesNavigationTarget({ studentId: alert.studentId, tab: 'past' });
+      }
+      onNavigate(alert.targetSection);
+    };
+
     return (
       <div key={alert.id} className={styles.alertRow}>
         <div className={styles.alertInfo}>
@@ -61,12 +69,17 @@ export const ThingsThatNeedAttention: React.FC<ThingsThatNeedAttentionProps> = (
           <div className={styles.alertDetails}>
             <span className={styles.alertStudent}>{alert.studentName}</span>
             <span className={styles.alertReason}>{alert.reason}</span>
+            {alert.formattedDateRange && (
+              <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
+                {alert.formattedDateRange}
+              </span>
+            )}
           </div>
         </div>
         <Button
           variant={alert.severity === 'danger' ? 'primary' : 'secondary'}
           size="sm"
-          onClick={() => onNavigate(alert.targetSection)}
+          onClick={handleActionClick}
         >
           {alert.actionLabel} →
         </Button>

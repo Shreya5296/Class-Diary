@@ -135,6 +135,23 @@ function _calcPkgDates(startDateStr, recurringDays, totalClasses) {
   };
 }
 
+function _isYearlyPlanType(planType) {
+  if (!planType) return false;
+  var p = String(planType).toLowerCase().trim();
+  return p.indexOf('annual') !== -1 || p.indexOf('yearly') !== -1 || p.indexOf('early') !== -1;
+}
+
+function _calcYearlyDefaultEndDate(startDateStr) {
+  if (!startDateStr) return '';
+  var sp = String(startDateStr).split('-').map(Number);
+  if (!sp[0] || !sp[1] || !sp[2]) return '';
+  var endDefault = new Date(Date.UTC(sp[0] + 1, sp[1] - 1, sp[2] - 1, 12, 0, 0));
+  var ey = endDefault.getUTCFullYear();
+  var em = String(endDefault.getUTCMonth() + 1); if (em.length < 2) em = '0' + em;
+  var ed = String(endDefault.getUTCDate()); if (ed.length < 2) ed = '0' + ed;
+  return ey + '-' + em + '-' + ed;
+}
+
 function _calcYearlyOccurrences(startDateStr, endDateStr, schedEntries) {
   if (!startDateStr || !endDateStr || !schedEntries || !schedEntries.length) return 0;
   var DAY_MAP = { SUNDAY: 0, MONDAY: 1, TUESDAY: 2, WEDNESDAY: 3, THURSDAY: 4, FRIDAY: 5, SATURDAY: 6 };
@@ -163,7 +180,19 @@ function _calcYearlyOccurrences(startDateStr, endDateStr, schedEntries) {
 }
 
 function Packages_create(spreadsheet, data, actor) {
-  var v = _pkgVal.validatePackageInput(data, false);
+  var prePlanType = (data && (data.plan_type || data.package_name || data.plan_name)) || '';
+  var preRawQty = data ? (data.classes_purchased !== undefined ? data.classes_purchased : (data.purchased_classes !== undefined ? data.purchased_classes : data.total_classes)) : undefined;
+  var validationData = data || {};
+  if (data && _isYearlyPlanType(prePlanType) && data.start_date && (preRawQty === undefined || preRawQty === null || preRawQty === '' || Number(preRawQty) === 0)) {
+    var preEnd = data.end_date || data.expiry_date || _calcYearlyDefaultEndDate(data.start_date);
+    var preDur = Number(data.class_duration !== undefined ? data.class_duration : data.duration_minutes) || 60;
+    var preScheds = (data.schedules && data.schedules.length > 0) ? data.schedules : _parseScheduleString(data.class_schedule || '', preDur);
+    var preYearlyCount = (preEnd && preScheds && preScheds.length > 0) ? _calcYearlyOccurrences(data.start_date, preEnd, preScheds) : 0;
+    if (preYearlyCount > 0) {
+      validationData = Object.assign({}, data, { classes_purchased: preYearlyCount, total_classes: preYearlyCount, end_date: preEnd });
+    }
+  }
+  var v = _pkgVal.validatePackageInput(validationData, false);
   if (!v.valid) {
     return { success: false, code: 'VALIDATION_ERROR', message: 'Validation failed', details: v.errors };
   }
@@ -211,15 +240,10 @@ function Packages_create(spreadsheet, data, actor) {
       package_status: data.package_status || data.status || 'ACTIVE'
     };
 
-    var isYearly = String(record.plan_type || '').toUpperCase().indexOf('YEARLY') !== -1;
+    var isYearly = _isYearlyPlanType(record.plan_type || planName);
     if (isYearly && record.start_date) {
       if (!record.end_date) {
-        var sp = record.start_date.split('-').map(Number);
-        var endDefault = new Date(Date.UTC(sp[0] + 1, sp[1] - 1, sp[2] - 1, 12, 0, 0));
-        var ey = endDefault.getUTCFullYear();
-        var em = String(endDefault.getUTCMonth() + 1); if (em.length < 2) em = '0' + em;
-        var ed = String(endDefault.getUTCDate()); if (ed.length < 2) ed = '0' + ed;
-        record.end_date = ey + '-' + em + '-' + ed;
+        record.end_date = _calcYearlyDefaultEndDate(record.start_date);
       }
       var schedList = (data.schedules && data.schedules.length > 0) ? data.schedules : _parseScheduleString(record.class_schedule, record.class_duration);
       if (schedList && schedList.length > 0) {
@@ -344,7 +368,7 @@ function Packages_enrichWithBalance(spreadsheet, pkgRecord, preloaded) {
         }
       }
     }
-    var isYearlyPlan = String(pkgRecord.plan_type || pkgRecord.package_name || '').toUpperCase().indexOf('YEARLY') !== -1;
+    var isYearlyPlan = _isYearlyPlanType(pkgRecord.plan_type || pkgRecord.package_name);
     var basePurchased = Number(pkgRecord.classes_purchased !== undefined ? pkgRecord.classes_purchased : pkgRecord.purchased_classes) || 0;
     if (isYearlyPlan && pkgRecord.start_date && (pkgRecord.end_date || pkgRecord.expiry_date)) {
       var schedList = pkgRecord.schedules || _parseScheduleString(pkgRecord.class_schedule, pkgRecord.class_duration);
@@ -360,7 +384,7 @@ function Packages_enrichWithBalance(spreadsheet, pkgRecord, preloaded) {
     consumed = Math.min(totalConsumed, basePurchased);
   }
 
-  var isYearlyPlan = String(pkgRecord.plan_type || pkgRecord.package_name || '').toUpperCase().indexOf('YEARLY') !== -1;
+  var isYearlyPlan = _isYearlyPlanType(pkgRecord.plan_type || pkgRecord.package_name);
   var purchased = Number(pkgRecord.classes_purchased !== undefined ? pkgRecord.classes_purchased : pkgRecord.purchased_classes) || 0;
   if (isYearlyPlan && pkgRecord.start_date && (pkgRecord.end_date || pkgRecord.expiry_date)) {
     var schedList = pkgRecord.schedules || _parseScheduleString(pkgRecord.class_schedule, pkgRecord.class_duration);
@@ -442,7 +466,7 @@ function Packages_update(spreadsheet, targetId, data, actor) {
       updates.class_schedule = _formatScheduleString(data.schedules);
     }
 
-    var isYearlyPlan = updates.plan_type ? updates.plan_type.toUpperCase().indexOf('YEARLY') !== -1 : (existing.plan_type && existing.plan_type.toUpperCase().indexOf('YEARLY') !== -1);
+    var isYearlyPlan = _isYearlyPlanType(updates.plan_type !== undefined ? updates.plan_type : existing.plan_type);
     if (isYearlyPlan) {
       var sDate = updates.start_date || existing.start_date;
       var eDate = updates.end_date || existing.end_date;
@@ -475,6 +499,7 @@ if (typeof module !== 'undefined' && module.exports) {
     Packages_enrichWithBalance: Packages_enrichWithBalance,
     _calcPkgDates: _calcPkgDates,
     _calcYearlyOccurrences: _calcYearlyOccurrences,
+    _isYearlyPlanType: _isYearlyPlanType,
     _formatScheduleString: _formatScheduleString,
     _parseScheduleString: _parseScheduleString,
     _setLockManager: function(lm) { _pkgLock = lm; }

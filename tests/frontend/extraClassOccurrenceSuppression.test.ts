@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   buildRecurringSuppressionMap,
   getScheduledExtraClassCount,
@@ -38,6 +38,9 @@ describe('Frontend Extra-Class Occurrence Suppression (Tests 7–10)', () => {
   });
 
   it('Test 8 — Same weekday, different time: normal recurring Monday 5 PM; extra class Monday 10 AM (both appear)', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-11-23T09:00:00+05:30'));
+    try {
     const mondayMorningExtra: ClassSession = {
       session_id: 'mon_10am_extra', student_id: 'stu_alice', schedule_date: '2026-11-23', start_time: '10:00', duration_minutes: 60,
       status: 'SCHEDULED', session_status: 'SCHEDULED', attendance_status: 'NOT_MARKED', deduct_class: false,
@@ -61,6 +64,7 @@ describe('Frontend Extra-Class Occurrence Suppression (Tests 7–10)', () => {
     expect(mondayEvents).toHaveLength(2);
     expect(mondayEvents.some((e) => (e.start_time || '').includes('10:00'))).toBe(true);
     expect(mondayEvents.some((e) => (e.start_time || '').includes('17:00'))).toBe(true);
+    } finally { vi.useRealTimers(); }
   });
 
   it('Test 9 — Same weekday, same time: replaces exact occurrence without duplicating or shifting horizon', () => {

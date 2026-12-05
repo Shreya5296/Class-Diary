@@ -3,13 +3,16 @@ import { RegistrationFormData } from './registrationTypes';
 import { createStudent, fetchStudents, updateStudent } from './studentApi';
 import { createPackage, fetchPackages } from '../packages/packageApi';
 import { saveSchedules } from '../classes/scheduleApi';
-import { calculatePackageDates } from '../packages/packageCalculations';
-import { generateProposedSessions } from '../classes/classGenerator';
 import { batchScheduleClasses, fetchClasses } from '../classes/classApi';
 import { startAsyncScheduling } from './asyncScheduleWorker';
 import { formatCanonicalScheduleString } from './scheduleFormatter';
 import { ApiClientError } from '../../api/apiErrors';
 import { invalidateAppData } from '../../context/AppDataContext';
+import {
+  resolveRegistrationPackagePlan,
+  validateRegistrationPackagePayload,
+  buildRegistrationSessions,
+} from './registrationPackageHelpers';
 
 export interface SubmitRegistrationResult {
   student: Student;
@@ -22,6 +25,9 @@ export async function submitRegistration(
   token: string | null,
   onStudentResolved?: (student: Student) => void
 ): Promise<SubmitRegistrationResult> {
+  const plan = resolveRegistrationPackagePlan(formData);
+  validateRegistrationPackagePayload(formData, plan);
+
   let activeStudent = persistedStudent;
   let isBrandNewStudent = false;
 
@@ -50,14 +56,10 @@ export async function submitRegistration(
     if (onStudentResolved) onStudentResolved(activeStudent);
   }
 
-  const dur = Number(formData.pkg.class_duration) || 60;
-  const count = Number(formData.pkg.classes_purchased || 0);
-  const days = formData.schedules.map((s) => s.day_of_week);
-  const pkgDates = calculatePackageDates(formData.first_class_date, days, count);
   const schedStr = formatCanonicalScheduleString(formData.schedules);
   let createdNewPackage = false;
 
-  if (formData.pkg.package_price.trim() || formData.pkg.classes_purchased.trim()) {
+  if (plan.shouldCreatePkg) {
     const existingPkgs = isBrandNewStudent ? [] : await fetchPackages(activeStudent.student_id, token).catch(() => []);
     if (existingPkgs.length === 0) {
       await createPackage({
@@ -65,11 +67,11 @@ export async function submitRegistration(
         package_name: `${activeStudent.student_name} ${formData.pkg.plan_type}`,
         plan_type: formData.pkg.plan_type, currency: formData.pkg.currency,
         package_price: Number(formData.pkg.package_price || 0),
-        per_class: Number(formData.pkg.per_class || 0),
-        total_classes: count, classes_purchased: count, class_duration: dur,
+        per_class: plan.perClass,
+        total_classes: plan.count, classes_purchased: plan.count, class_duration: plan.dur,
         class_schedule: schedStr,
-        start_date: pkgDates.startDate || formData.first_class_date || new Date().toISOString().slice(0, 10),
-        end_date: pkgDates.endDate || '', next_due_date: pkgDates.nextDueDate || '',
+        start_date: plan.startDate,
+        end_date: plan.endDate, next_due_date: plan.nextDueDate,
       }, token);
       createdNewPackage = true;
     }
@@ -79,21 +81,11 @@ export async function submitRegistration(
     if (!createdNewPackage) {
       await saveSchedules(activeStudent.student_id, formData.schedules, token).catch(() => []);
     }
-    if (count > 0 && formData.first_class_date) {
+    if (plan.count > 0 && formData.first_class_date) {
       const existingClasses = isBrandNewStudent ? [] : await fetchClasses(activeStudent.student_id, token).catch(() => []);
-      const proposed = generateProposedSessions(formData.schedules, formData.first_class_date, count, existingClasses, activeStudent.student_id, dur);
-      const needed = proposed.filter((p) => !p.isDuplicate);
+      const sessions = buildRegistrationSessions(formData, activeStudent, plan, existingClasses);
 
-      if (needed.length > 0) {
-        const sessions = needed.map((p) => ({
-          student_id: activeStudent!.student_id, student_name: activeStudent!.student_name,
-          schedule_date: p.dateStr, schedule_time: p.startTime, class_date: p.dateStr,
-          start_time: p.startTime, scheduled_start: p.scheduledStart, scheduled_end: p.scheduledEnd,
-          duration_minutes: p.durationMinutes, topic: `${activeStudent!.student_name} - Class Session`,
-          class_title: `${activeStudent!.student_name} - Class Session`,
-          attendance_status: 'NOT_MARKED', session_status: 'SCHEDULED', deduct_class: false,
-        }));
-
+      if (sessions.length > 0) {
         try {
           await batchScheduleClasses(activeStudent.student_id, sessions, token, { fallback: false });
         } catch (batchErr: unknown) {
@@ -104,7 +96,7 @@ export async function submitRegistration(
             await startAsyncScheduling({
               studentId: activeStudent.student_id, studentName: activeStudent.student_name,
               packageId: activeStudent.student_id, firstClassDate: formData.first_class_date,
-              schedules: formData.schedules, durationMinutes: dur, classesPurchased: count, token,
+              schedules: formData.schedules, durationMinutes: plan.dur, classesPurchased: plan.count, token,
             });
             return {
               student: activeStudent,
