@@ -27,6 +27,9 @@ describe('Batch 2 UI/UX Enhancements Suite', () => {
   });
 
   it('Change 2: Dashboard calendar synchronizes recurring schedule on 27 November', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-11-23T09:00:00+05:30'));
+    try {
     const schedules: WeeklyScheduleEntry[] = [
       {
         schedule_id: 'sch_nov27',
@@ -50,6 +53,7 @@ describe('Batch 2 UI/UX Enhancements Suite', () => {
       />
     );
     expect(html).toContain('November 27, 2026 (Classes scheduled)');
+    } finally { vi.useRealTimers(); }
   });
 
   it('Change 3: MeetingLinkButton renders clickable link and Copy button without separate Open button', () => {

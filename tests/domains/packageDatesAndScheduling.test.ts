@@ -100,6 +100,9 @@ describe('Fix Student Data, Class Generation, Calendar Accuracy, Fee Dates, and 
 
   describe('Change 2: Calendar Start Date Boundary (Filter Prior Recurring Occurrences)', () => {
     it('excludes recurring schedule occurrences prior to first_class_date', () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-11-02T09:00:00+05:30'));
+      try {
       const weekDates = [
         '2026-11-02', // Monday
         '2026-11-03', // Tuesday
@@ -154,6 +157,7 @@ describe('Fix Student Data, Class Generation, Calendar Accuracy, Fee Dates, and 
       const fridayEvents = events.filter((e) => (e.scheduled_start || e.start_time || '').startsWith('2026-11-06'));
       expect(fridayEvents).toHaveLength(1);
       expect(fridayEvents[0].student_id).toBe('STU-FIRST');
+      } finally { vi.useRealTimers(); }
     });
   });
 

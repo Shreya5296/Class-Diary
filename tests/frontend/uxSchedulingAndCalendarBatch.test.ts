@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { formatTimeTo12Hour, formatTimeRange12Hour, formatIsoTo12Hour, formatDateTime12Hour } from '../../src/lib/time12Format';
 import { generateAttentionAlerts } from '../../src/domains/dashboard/attentionAlerts';
 import { buildDayColumns } from '../../src/domains/calendar/calendarGridBuilder';
@@ -173,6 +173,9 @@ describe('Next Implementation Batch — UX, Scheduling & Calendar', () => {
 
   describe('4. Full Weekly Calendar Grid Building & Distinction', () => {
     it('builds 7 day columns and distinguishes recurring slots from dated sessions', () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-10-26T09:00:00+05:30'));
+      try {
       const weekDates = [
         '2026-10-26', '2026-10-27', '2026-10-28', '2026-10-29',
         '2026-10-30', '2026-10-31', '2026-11-01',
@@ -221,6 +224,7 @@ describe('Next Implementation Batch — UX, Scheduling & Calendar', () => {
       expect(wedCol.events).toHaveLength(1);
       expect(wedCol.events[0].isRecurring).toBe(true);
       expect(wedCol.events[0].studentName).toBe('Diya Sharma');
+      } finally { vi.useRealTimers(); }
     });
 
     it('supports calendar route registration in routeAccess', () => {

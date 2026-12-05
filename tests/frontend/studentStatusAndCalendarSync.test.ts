@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { adaptStudentInput } from '../../src/domains/students/studentApi';
 import { validateStudentInput } from '../../src/domains/students/studentValidation';
 import {
@@ -84,6 +84,9 @@ describe('Issue 2: Calendar Synchronization and Recurring Occurrences', () => {
   });
 
   it('generates recurring schedule occurrences across visible week and enriches student info', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-10-26T09:00:00+05:30'));
+    try {
     const tz = 'Asia/Kolkata';
     const weekDates = getWeekDates('2026-10-26');
     const schedules: WeeklyScheduleEntry[] = [
@@ -115,6 +118,7 @@ describe('Issue 2: Calendar Synchronization and Recurring Occurrences', () => {
     expect(wedEvent).toBeDefined();
     expect(wedEvent?.student_name).toBe('Rehaan');
     expect(wedEvent?.duration_minutes).toBe(40);
+    } finally { vi.useRealTimers(); }
   });
 
   it('distinguishes recurring schedules from dated sessions and avoids slot duplication', () => {
