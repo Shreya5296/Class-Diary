@@ -9,6 +9,7 @@ import { getSessionStartTime } from '../classes/sessionTimeNormalizer';
 
 export interface TodayClassActionsProps {
   session: ClassSession & { is_recurring?: boolean };
+  packageDuration?: number;
   joinUrl?: string;
   canJoin: boolean;
   isImminent?: boolean;
@@ -18,7 +19,7 @@ export interface TodayClassActionsProps {
 }
 
 export const TodayClassActions: React.FC<TodayClassActionsProps> = ({
-  session, joinUrl, canJoin, isImminent = false, activeTz = 'Asia/Kolkata', token, onRefresh,
+  session, packageDuration, joinUrl, canJoin, isImminent = false, activeTz = 'Asia/Kolkata', token, onRefresh,
 }) => {
   const [notesTarget, setNotesTarget] = useState<AttendanceStatus | null>(null);
   const [localOutcome, setLocalOutcome] = useState<AttendanceStatus | null>(null);
@@ -56,7 +57,7 @@ export const TodayClassActions: React.FC<TodayClassActionsProps> = ({
           student_id: session.student_id, student_name: session.student_name || '',
           schedule_date: dateKey, schedule_time: t, start_time: session.scheduled_start || `${dateKey}T${t}:00+05:30`,
           scheduled_start: session.scheduled_start, scheduled_end: session.scheduled_end,
-          duration_minutes: session.duration_minutes || 60, topic: session.topic || 'Class Session',
+          duration_minutes: packageDuration || Number(session.duration_minutes) || 60, topic: session.topic || 'Class Session',
         }, token);
         sid = created.session_id || created.class_session_id || sid;
       }

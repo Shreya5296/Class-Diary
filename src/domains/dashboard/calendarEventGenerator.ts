@@ -2,7 +2,7 @@ import { ClassSession } from '../classes/classTypes';
 import { WeeklyScheduleEntry, cleanTime } from '../classes/scheduleApi';
 import { Student } from '../students/studentTypes';
 import { Package } from '../packages/packageTypes';
-import { getSessionStartTime, getSessionDuration, isSessionOnDate } from '../classes/sessionTimeNormalizer';
+import { getSessionStartTime, getSessionDuration, isSessionOnDate, resolveStudentPackage } from '../classes/sessionTimeNormalizer';
 import { buildRecurringSuppressionMap } from '../calendar/extraClassAccounting';
 
 export const WEEKDAYS = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
@@ -72,7 +72,7 @@ export function generateCalendarEvents(params: {
 }): ClassSession[] {
   const { datedSessions = [], recurringSchedules = [], students = [], packages = [], weekDates, activeTz } = params;
   const stuMap = new Map((students || []).map((s) => [s.student_id, s]));
-  const pkgMap = new Map((packages || []).map((p) => [p.student_id, p]));
+  const getPkg = (sid?: string, pid?: string) => resolveStudentPackage(packages, sid, pid);
   const todayStr = getDateKeyInTz(new Date(), activeTz);
   const suppressionMap = buildRecurringSuppressionMap({ packages, recurringSchedules, datedSessions, todayStr });
   const events: ClassSession[] = [];
@@ -83,7 +83,7 @@ export function generateCalendarEvents(params: {
     const dayOfWeek = WEEKDAYS[dt.getUTCDay()];
 
     const dayDated = datedSessions.filter((c) => isSessionOnDate(c, dateStr, activeTz)).map((c) => {
-      const pkg = pkgMap.get(c.student_id);
+      const pkg = getPkg(c.student_id, c.package_id);
       const matchSched = (recurringSchedules || []).find((s) => s.student_id === c.student_id && s.day_of_week?.toUpperCase() === dayOfWeek);
       let sTime = c.missing_time ? '' : getSessionStartTime(c, activeTz);
       if (!c.missing_time && !sTime && matchSched?.start_time) sTime = cleanTime(matchSched.start_time);
@@ -110,7 +110,7 @@ export function generateCalendarEvents(params: {
       const stu = stuMap.get(sid);
       if (stu && stu.status === 'ARCHIVED') continue;
 
-      const pkg = pkgMap.get(sid);
+      const pkg = getPkg(sid);
       const stuStart = pkg?.start_date || (stu as unknown as { first_class_date?: string })?.first_class_date || '';
       if ((stuStart && dateStr < stuStart) || (pkg?.end_date && dateStr > pkg.end_date)) continue;
       const maxAllowed = suppressionMap.get(sid);

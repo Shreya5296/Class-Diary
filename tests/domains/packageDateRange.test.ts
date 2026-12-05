@@ -23,8 +23,8 @@ describe('Fix L7: computeActivePackageDateRange', () => {
     expect(result).not.toBeNull();
     expect(result?.earliestStart).toBe('2026-12-02');
     expect(result?.latestEnd).toBe('2027-01-20');
-    expect(result?.formattedRange).toContain('02-12-2026');
-    expect(result?.formattedRange).toContain('20-01-2027');
+    expect(result?.formattedRange).toContain('02/12/2026');
+    expect(result?.formattedRange).toContain('20/01/2027');
   });
 
   it('excludes VOID and CANCELLED packages from the date range calculation', () => {

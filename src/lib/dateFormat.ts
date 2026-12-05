@@ -94,14 +94,31 @@ export function isPastDate(dateString: string): boolean {
   return target.getTime() < now.getTime();
 }
 
-export function formatDateDdMmYyyy(input: string | Date | null | undefined): string {
+export function formatDateDdMmYyyy(input: string | Date | null | undefined, timeZone?: string): string {
   if (!input) return '—';
-  if (typeof input === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(input.trim())) {
-    const [y, m, d] = input.trim().split('-');
-    return `${d}/${m}/${y}`;
+  if (typeof input === 'string') {
+    const clean = input.trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(clean)) {
+      const [y, m, d] = clean.split('-');
+      return `${d}/${m}/${y}`;
+    }
+    const dmy = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(clean);
+    if (dmy) {
+      return `${dmy[1].padStart(2, '0')}/${dmy[2].padStart(2, '0')}/${dmy[3]}`;
+    }
   }
   const date = input instanceof Date ? input : parseIsoDate(input);
   if (!date) return '—';
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
+  try {
+    const tz = timeZone || getSavedTimezone();
+    return new Intl.DateTimeFormat('en-GB', {
+      timeZone: tz,
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    }).format(date);
+  } catch {
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
+  }
 }

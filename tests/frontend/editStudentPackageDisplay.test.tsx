@@ -46,7 +46,7 @@ describe('Item 6: Edit Student Package label & Projected Last Class Date', () =>
     );
     expect(htmlWithStart).not.toContain('()');
     expect(htmlWithStart).toContain('Current Package: Package');
-    expect(htmlWithStart).toContain('Started 01-12-2026');
+    expect(htmlWithStart).toContain('Started 01/12/2026');
 
     const pkgNoIdNoStart = { ...pkgNoIdWithStart, start_date: '' } as unknown as Package;
     const htmlBare = renderToStaticMarkup(
@@ -95,7 +95,7 @@ describe('Item 6: Edit Student Package label & Projected Last Class Date', () =>
         initialScheduleDays={['MONDAY', 'WEDNESDAY']}
       />
     );
-    expect(html).toContain('value="09-12-2026"');
+    expect(html).toContain('value="09/12/2026"');
     expect(html).not.toContain('value="2026-12-09"');
 
     // Editing weekly schedule from Mon/Wed to Mon/Wed/Fri shifts remaining 3 classes after Dec 2 -> Dec 4, Dec 7, Dec 9

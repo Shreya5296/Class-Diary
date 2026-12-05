@@ -310,6 +310,34 @@ function Reports_getDashboardCombined(spreadsheet, payload) {
   });
   var overview = (overviewRes && overviewRes.data) ? overviewRes.data : overviewRes;
 
+  var pkgDurationMap = {};
+  var pkgGrouped = {};
+  for (var pi = 0; pi < packages.length; pi++) {
+    var pk = packages[pi];
+    if (pk && pk.student_id && Number(pk.class_duration) > 0) {
+      if (!pkgGrouped[pk.student_id]) pkgGrouped[pk.student_id] = [];
+      pkgGrouped[pk.student_id].push(pk);
+    }
+  }
+  for (var pSid in pkgGrouped) {
+    var pList = pkgGrouped[pSid];
+    pList.sort(function(a, b) {
+      var stA = String(a.status || a.package_status || 'ACTIVE').trim().toUpperCase();
+      var stB = String(b.status || b.package_status || 'ACTIVE').trim().toUpperCase();
+      var vA = (stA === 'VOID' || stA === 'CANCELLED') ? 1 : 0;
+      var vB = (stB === 'VOID' || stB === 'CANCELLED') ? 1 : 0;
+      if (vA !== vB) return vA - vB;
+      var actA = stA === 'ACTIVE' ? 0 : 1;
+      var actB = stB === 'ACTIVE' ? 0 : 1;
+      if (actA !== actB) return actA - actB;
+      var dA = String(a.start_date || '');
+      var dB = String(b.start_date || '');
+      if (dA !== dB) return dA < dB ? 1 : -1;
+      return (Number(b._rowIndex) || 0) - (Number(a._rowIndex) || 0);
+    });
+    pkgDurationMap[pSid] = Number(pList[0].class_duration) || 60;
+  }
+
   var repFmtC = _getRepFmt();
   var classes = rawClasses.map(function(c) {
     var copy = Object.assign({}, c);
@@ -322,7 +350,7 @@ function Reports_getDashboardCombined(spreadsheet, payload) {
     copy.class_title = copy.topic;
     copy.start_time = sTime || c.start_time;
     copy.status = c.session_status || 'SCHEDULED';
-    copy.duration_minutes = Number(c.duration_minutes) || 60;
+    copy.duration_minutes = Number(c.duration_minutes) || pkgDurationMap[c.student_id] || 60;
     copy.session_notes = c.session_notes || '';
     return copy;
   });

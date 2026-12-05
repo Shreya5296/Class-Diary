@@ -1,12 +1,13 @@
 import { ClassSession } from '../classes/classTypes';
 import { formatCurrency } from '../../lib/currencyFormat';
-import { toInputDateFormat } from '../../lib/dateFormat';
+import { toInputDateFormat, formatDateDdMmYyyy } from '../../lib/dateFormat';
 import { getSessionStartTimestamp } from '../classes/sessionFutureValidator';
 
 export function isSessionAttendanceOverdue(
   session: ClassSession,
   nowMs: number,
-  activeTz = 'Asia/Kolkata'
+  activeTz = 'Asia/Kolkata',
+  overrideDurationMinutes?: number
 ): boolean {
   const sStatus = (session.session_status || session.status || '').toUpperCase();
   const aStatus = (session.attendance_status || '').toUpperCase();
@@ -22,7 +23,7 @@ export function isSessionAttendanceOverdue(
   }
   const startMs = getSessionStartTimestamp(session, activeTz);
   if (startMs === null) return false;
-  const durMin = Number(session.duration_minutes) || 60;
+  const durMin = Number(overrideDurationMinutes) || Number(session.duration_minutes) || 60;
   const endMs = startMs + durMin * 60 * 1000;
   return nowMs > endMs;
 }
@@ -86,12 +87,7 @@ export interface PackageFeeAlertResult {
 }
 
 export function formatAlertDdMmYyyy(dateStr: string, activeTz: string = 'Asia/Kolkata'): string {
-  const s = String(dateStr || '').trim();
-  const clean = /^\d{4}-\d{2}-\d{2}$/.test(s)
-    ? s
-    : (!isNaN(new Date(s).getTime()) ? toInputDateFormat(new Date(s), activeTz) : s.slice(0, 10));
-  const parts = clean.split('-');
-  return parts.length === 3 ? `${parts[2]}-${parts[1]}-${parts[0]}` : clean;
+  return formatDateDdMmYyyy(dateStr, activeTz);
 }
 
 export function checkPackageFeeAlert(

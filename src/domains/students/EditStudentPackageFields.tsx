@@ -2,7 +2,7 @@ import React from 'react';
 import { FormField } from '../../components/forms/FormField';
 import formStyles from '../../components/forms/forms.module.css';
 import { PackageFormData } from './EditStudentPackageSection';
-import { formatDate } from '../../lib/dateFormat';
+import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 import { isYearlyPackage } from '../packages/yearlyPackageCalculations';
 
 const BASE_CURRENCIES = [
@@ -117,7 +117,7 @@ export const EditStudentPackageFields: React.FC<EditStudentPackageFieldsProps> =
           {isYearly ? (
             <input className={formStyles.input} type="date" value={values.end_date || ''} onChange={(e) => onChange('end_date', e.target.value)} disabled={disabled} />
           ) : (
-            <input className={formStyles.input} type="text" readOnly value={projectedLastDate ? formatDate(projectedLastDate) : 'Calculated from schedule & classes'} disabled style={{ backgroundColor: 'var(--color-bg-subtle)', cursor: 'not-allowed' }} />
+            <input className={formStyles.input} type="text" readOnly value={projectedLastDate ? formatDateDdMmYyyy(projectedLastDate) : 'Calculated from schedule & classes'} disabled style={{ backgroundColor: 'var(--color-bg-subtle)', cursor: 'not-allowed' }} />
           )}
         </FormField>
       </div>

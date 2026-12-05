@@ -55,6 +55,69 @@ function formatClassSessionRow(headerMap, rowValues) {
 }
 
 var _PLAIN_TEXT_COLS = ['schedule_time', 'start_time', 'schedule_date', 'class_date'];
+var _PACKAGE_DATE_COLS = ['start_date', 'end_date', 'next_due_date'];
+
+function _isPackagesSheet(sheet) {
+  if (!sheet) return false;
+  var sName = typeof sheet.getName === 'function' ? sheet.getName() : (sheet.name || '');
+  return sName === 'Packages';
+}
+
+function _parsePackageSheetDate(dateVal) {
+  if (dateVal === null || dateVal === undefined || dateVal === '') return null;
+  if (typeof parseIsoToSheetDate === 'function') {
+    return parseIsoToSheetDate(dateVal);
+  }
+  if (dateVal instanceof Date) {
+    if (isNaN(dateVal.getTime())) return null;
+    return new Date(dateVal.getFullYear(), dateVal.getMonth(), dateVal.getDate(), 12, 0, 0);
+  }
+  var str = String(dateVal).trim().replace(/^'/, '');
+  if (!str) return null;
+  var isoMatch = /^(\d{4})-(\d{2})-(\d{2})/.exec(str);
+  if (isoMatch) {
+    return new Date(parseInt(isoMatch[1], 10), parseInt(isoMatch[2], 10) - 1, parseInt(isoMatch[3], 10), 12, 0, 0);
+  }
+  var dmyMatch = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(str);
+  if (dmyMatch) {
+    return new Date(parseInt(dmyMatch[3], 10), parseInt(dmyMatch[2], 10) - 1, parseInt(dmyMatch[1], 10), 12, 0, 0);
+  }
+  return null;
+}
+
+function formatPackageDateRow(headerMap, rowValues) {
+  if (!headerMap || !rowValues) return rowValues;
+  for (var i = 0; i < _PACKAGE_DATE_COLS.length; i++) {
+    var colName = _PACKAGE_DATE_COLS[i];
+    if (headerMap.hasOwnProperty(colName)) {
+      var idx = headerMap[colName];
+      if (idx >= 0 && idx < rowValues.length && rowValues[idx] !== '' && rowValues[idx] !== null && rowValues[idx] !== undefined) {
+        var dt = _parsePackageSheetDate(rowValues[idx]);
+        if (dt) rowValues[idx] = dt;
+      }
+    }
+  }
+  return rowValues;
+}
+
+function ensurePackageDateColumns(sheet, headerMap, startRow, numRows) {
+  if (!sheet || !headerMap || typeof sheet.getRange !== 'function') return;
+  if (!startRow || startRow < 2 || !numRows || numRows < 1) return;
+  try {
+    for (var i = 0; i < _PACKAGE_DATE_COLS.length; i++) {
+      var colName = _PACKAGE_DATE_COLS[i];
+      if (headerMap.hasOwnProperty(colName)) {
+        var colIdx = headerMap[colName];
+        if (colIdx !== undefined && colIdx >= 0) {
+          var rng = sheet.getRange(startRow, colIdx + 1, numRows, 1);
+          if (rng && typeof rng.setNumberFormat === 'function') {
+            rng.setNumberFormat('dd/MM/yyyy');
+          }
+        }
+      }
+    }
+  } catch (e) {}
+}
 
 function ensurePlainTextColumns(sheet, headerMap, startRow, numRows) {
   if (!sheet || !headerMap || typeof sheet.getRange !== 'function') return;
@@ -86,7 +149,9 @@ function appendRecord(sheet, headerMapper, headerList, record) {
   var headerRow = rawData[0];
   var map = headerMapper.createHeaderMap(headerRow);
   var targetHeaders = (headerRow && headerRow.length) ? headerRow : headerList;
+  var isPkg = _isPackagesSheet(sheet);
   var row = formatClassSessionRow(map, headerMapper.recordToRow(map, targetHeaders, record));
+  if (isPkg) row = formatPackageDateRow(map, row);
 
   var lastRow = typeof sheet.getLastRow === 'function' ? sheet.getLastRow() : (sheet.rows ? sheet.rows.length : 1);
   var nextRow = lastRow + 1;
@@ -95,6 +160,7 @@ function appendRecord(sheet, headerMapper, headerList, record) {
       sheet.insertRowAfter(lastRow);
     }
     ensurePlainTextColumns(sheet, map, nextRow, 1);
+    if (isPkg) ensurePackageDateColumns(sheet, map, nextRow, 1);
     sheet.getRange(nextRow, 1, 1, row.length).setValues([row]);
   } else {
     sheet.appendRow(row);
@@ -116,9 +182,12 @@ function appendRecords(sheet, headerMapper, headerList, records) {
   var map = headerMapper.createHeaderMap(headerRow);
   var targetHeaders = (headerRow && headerRow.length) ? headerRow : headerList;
 
+  var isPkg = _isPackagesSheet(sheet);
   var rows = [];
   for (var i = 0; i < records.length; i++) {
-    rows.push(formatClassSessionRow(map, headerMapper.recordToRow(map, targetHeaders, records[i])));
+    var recRow = formatClassSessionRow(map, headerMapper.recordToRow(map, targetHeaders, records[i]));
+    if (isPkg) recRow = formatPackageDateRow(map, recRow);
+    rows.push(recRow);
   }
 
   var lastRow = sheet.getLastRow ? sheet.getLastRow() : (sheet.rows ? sheet.rows.length : 1);
@@ -128,6 +197,7 @@ function appendRecords(sheet, headerMapper, headerList, records) {
       sheet.insertRowsAfter(lastRow, (nextRow + rows.length - 1) - sheet.getMaxRows());
     }
     ensurePlainTextColumns(sheet, map, nextRow, rows.length);
+    if (isPkg) ensurePackageDateColumns(sheet, map, nextRow, rows.length);
     sheet.getRange(nextRow, 1, rows.length, targetHeaders.length).setValues(rows);
   } else {
     for (var j = 0; j < rows.length; j++) {
@@ -158,9 +228,12 @@ function updateRecordById(sheet, headerMapper, headerList, idField, idValue, upd
           currentRecord[key] = updates[key];
         }
       }
+      var isPkg = _isPackagesSheet(sheet);
       var targetHeaders = (headerRow && headerRow.length) ? headerRow : headerList;
       var updatedRow = formatClassSessionRow(map, headerMapper.recordToRow(map, targetHeaders, currentRecord));
+      if (isPkg) updatedRow = formatPackageDateRow(map, updatedRow);
       ensurePlainTextColumns(sheet, map, i + 1, 1);
+      if (isPkg) ensurePackageDateColumns(sheet, map, i + 1, 1);
       if (typeof sheet.setRow === 'function') {
         sheet.setRow(i, updatedRow); // Mock support
       } else if (typeof sheet.getRange === 'function') {
@@ -179,6 +252,8 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     ensurePlainTextColumns: ensurePlainTextColumns,
     formatClassSessionRow: formatClassSessionRow,
+    formatPackageDateRow: formatPackageDateRow,
+    ensurePackageDateColumns: ensurePackageDateColumns,
     appendRecord: appendRecord,
     appendRecords: appendRecords,
     updateRecordById: updateRecordById

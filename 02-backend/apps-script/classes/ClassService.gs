@@ -490,6 +490,29 @@ function _hasExplicitTimeInput(item) {
   return false;
 }
 
+function _resolveSessionPkgDuration(spreadsheet, studentId) {
+  if (_clsRepo && typeof _clsRepo._lookupStudentPkgDuration === 'function') {
+    return _clsRepo._lookupStudentPkgDuration(spreadsheet, studentId);
+  }
+  if (typeof _lookupStudentPkgDuration === 'function') {
+    return _lookupStudentPkgDuration(spreadsheet, studentId);
+  }
+  var pkgRepo = _getClsPkgRepo();
+  if (pkgRepo && typeof pkgRepo.Packages_getByStudentId === 'function' && studentId) {
+    try {
+      var pkgs = pkgRepo.Packages_getByStudentId(spreadsheet, studentId) || [];
+      for (var i = 0; i < pkgs.length; i++) {
+        var st = String(pkgs[i].status || pkgs[i].package_status || 'ACTIVE').trim().toUpperCase();
+        if (st !== 'VOID' && st !== 'CANCELLED' && Number(pkgs[i].class_duration) > 0) {
+          return Number(pkgs[i].class_duration);
+        }
+      }
+      if (pkgs.length > 0 && Number(pkgs[0].class_duration) > 0) return Number(pkgs[0].class_duration);
+    } catch (e) {}
+  }
+  return 60;
+}
+
 function Classes_schedule(spreadsheet, data, actor) {
   if (!_hasExplicitTimeInput(data)) {
     return {
@@ -505,7 +528,7 @@ function Classes_schedule(spreadsheet, data, actor) {
   var rawTimeIn = data.schedule_time || data.start_time || '';
   var cleanT = _cleanTimeHelper(rawTimeIn, data.scheduled_start);
   var timeStr = (cleanT && cleanT.length === 5) ? (cleanT + ':00') : (rawTimeIn.length === 5 ? rawTimeIn + ':00' : rawTimeIn);
-  var dur = Number(data.duration_minutes) || 60;
+  var dur = Number(data.duration_minutes) || _resolveSessionPkgDuration(spreadsheet, data.student_id) || 60;
   var start = data.scheduled_start || (dateStr ? (dateStr + 'T' + timeStr + '+05:30') : data.start_time);
   var end = data.scheduled_end;
   if (!end && start) {
@@ -786,6 +809,7 @@ function _batchScheduleExecute(spreadsheet, data, studentId, studentName, target
     }
   }
 
+  var defaultBatchDur = Number(data.duration_minutes) || _resolveSessionPkgDuration(spreadsheet, studentId) || 60;
   var created = [];
   var recordsToInsert = [];
   for (var j = 0; j < sessions.length; j++) {
@@ -806,7 +830,7 @@ function _batchScheduleExecute(spreadsheet, data, studentId, studentName, target
     var timeKey = dateStr + '__' + timeStr;
     if (existingKeys[timeKey]) continue; // Skip duplicates idempotently
 
-    var batchDur = Number(item.duration_minutes || data.duration_minutes) || 60;
+    var batchDur = Number(item.duration_minutes) || defaultBatchDur;
     var batchStartIso = item.scheduled_start || (dateStr + 'T' + timeStr + ':00+05:30');
     var batchEndIso = item.scheduled_end || _formatEndMatchingStart(batchStartIso, new Date(batchStartIso).getTime() + batchDur * 60000);
 
@@ -843,7 +867,8 @@ function _batchScheduleExecute(spreadsheet, data, studentId, studentName, target
       }
     }
     var outRecord = Object.assign({}, record, {
-      session_id: sKey
+      session_id: sKey,
+      duration_minutes: batchDur
     });
     created.push(outRecord);
   }

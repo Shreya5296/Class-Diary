@@ -8,6 +8,21 @@ var _schedIdGen = typeof generateId === 'function' ? { generateId: generateId } 
 var _schedStuRepo = typeof Students_getById === 'function' ? { Students_getById: Students_getById } : (typeof require !== 'undefined' ? require('../students/StudentRepository.gs') : null);
 var _schedLock = typeof withLock === 'function' ? { withLock: withLock } : (typeof require !== 'undefined' ? require('../sheets/LockManager.gs') : null);
 
+var _schedFmt = typeof normalizeDate === 'function' ? { normalizeDate: normalizeDate } : (typeof require !== 'undefined' ? (function() { try { return require('../shared/ClassDateTimeFormat.gs'); } catch (e) { return null; } })() : null);
+
+function _normPkgStartDate(val) {
+  if (!val) return '';
+  if (_schedFmt && typeof _schedFmt.normalizeDate === 'function') {
+    return _schedFmt.normalizeDate(val) || String(val).trim();
+  }
+  if (val instanceof Date && !isNaN(val.getTime())) {
+    var m = val.getMonth() + 1;
+    var d = val.getDate();
+    return val.getFullYear() + '-' + (m < 10 ? '0' + m : '' + m) + '-' + (d < 10 ? '0' + d : '' + d);
+  }
+  return String(val).trim();
+}
+
 var VALID_DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
 var TIME_REGEX = /^([01]\d|2[0-3]):[0-5]\d$/;
 var _DAY_ABBRS = { MONDAY: 'Mon', TUESDAY: 'Tue', WEDNESDAY: 'Wed', THURSDAY: 'Thu', FRIDAY: 'Fri', SATURDAY: 'Sat', SUNDAY: 'Sun' };
@@ -140,7 +155,7 @@ function Schedules_list(spreadsheet, studentId) {
           var schedStr = String(pRow[pSchedCol] || '').trim();
           var dur = Number(pDurCol !== -1 ? pRow[pDurCol] : 60) || 60;
           var sName = pNameCol !== -1 ? String(pRow[pNameCol] || '').trim() : '';
-          var sDate = pStartCol !== -1 ? String(pRow[pStartCol] || '').trim() : '';
+          var sDate = pStartCol !== -1 ? _normPkgStartDate(pRow[pStartCol]) : '';
           var sStatus = pStatusCol !== -1 ? String(pRow[pStatusCol] || '').trim().toUpperCase() : '';
 
           if (!studentPkgMap[rowSid]) {
@@ -456,7 +471,7 @@ function auditClassSchedulesSheetStrict(spreadsheet) {
         studentPkgMap[pSid].push({
           rowIndex: pi + 1,
           schedule: pSchedCol !== -1 ? String(pRow[pSchedCol] || '').trim() : '',
-          startDate: pStartCol !== -1 ? String(pRow[pStartCol] || '').trim() : ''
+          startDate: pStartCol !== -1 ? _normPkgStartDate(pRow[pStartCol]) : ''
         });
       }
     }
