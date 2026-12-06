@@ -1,0 +1,119 @@
+.actionsRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.actionBtn {
+  height: var(--btn-action-height);
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+  transition: background 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+  white-space: nowrap;
+  font-family: var(--font-sans);
+}
+
+.actionBtn:focus-visible {
+  outline: var(--focus-ring-gold);
+  outline-offset: 2px;
+}
+
+.actionBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.btnPresent {
+  min-width: 96px;
+  background: var(--color-success-bg);
+  border-color: var(--color-success-border);
+  color: var(--color-success-text);
+}
+
+.btnPresent:hover:not(:disabled) {
+  background: #d1fae5;
+  border-color: #6ee7b7;
+}
+
+.btnNoShow {
+  min-width: 88px;
+  background: var(--card-bg-solid);
+  border-color: var(--color-border-strong);
+  color: var(--brand-navy);
+}
+
+.btnNoShow:hover:not(:disabled) {
+  background: var(--brand-ice);
+  border-color: var(--brand-blue);
+}
+
+.btnJoinPrimary {
+  min-width: 112px;
+  background: #2563eb;
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: var(--shadow-sm);
+}
+
+.btnJoinPrimary:hover:not(:disabled) {
+  background: var(--brand-blue-hover);
+  box-shadow: var(--shadow-md);
+}
+
+.btnJoinOutline {
+  min-width: 112px;
+  background: var(--card-bg-solid);
+  border-color: var(--brand-blue);
+  color: var(--brand-navy);
+}
+
+.btnJoinOutline:hover:not(:disabled) {
+  background: var(--brand-ice);
+  border-color: var(--brand-blue-hover);
+}
+
+.doneBadge {
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: var(--radius-md);
+}
+
+.doneBadgePresent {
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+}
+
+.doneBadgeAbsent {
+  background: var(--color-danger-bg);
+  color: var(--color-danger-text);
+}
+
+.scheduledNote {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-subtle);
+  font-style: italic;
+}
+
+.errorMsg {
+  color: var(--color-danger);
+  font-size: 11px;
+  max-width: 280px;
+  text-align: right;
+}
+
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}

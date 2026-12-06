@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { AttendanceStatus, ClassSession } from '../classes/classTypes';
-import { Button } from '../../components/buttons/Button';
 import { AttendanceNotesModal } from '../classes/AttendanceNotesModal';
 import { isFutureSession } from '../classes/sessionFutureValidator';
 import { recordAttendance, scheduleClass } from '../classes/classApi';
 import { invalidateAppData } from '../../context/AppDataContext';
 import { getSessionStartTime } from '../classes/sessionTimeNormalizer';
+import styles from './todayClassActions.module.css';
 
 export interface TodayClassActionsProps {
   session: ClassSession & { is_recurring?: boolean };
@@ -74,34 +74,35 @@ export const TodayClassActions: React.FC<TodayClassActionsProps> = ({
     }
   };
 
-  const badgeText = effStatus === 'CANCELLED' ? 'Cancelled' : (effAtt === 'PRESENT' || effAtt === 'ATTENDED' ? 'Attended' : 'No-Show');
+  const isAttended = effAtt === 'PRESENT' || effAtt === 'ATTENDED';
+  const badgeText = effStatus === 'CANCELLED' ? 'Cancelled' : (isAttended ? 'Attended' : 'No-Show');
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+    <div className={styles.wrapper}>
+      <div className={styles.actionsRow}>
         {!isDone ? (
           <>
-            <Button variant="primary" size="sm" onClick={() => handleOpen('PRESENT')} disabled={loading}>Attended</Button>
-            <Button variant="outline" size="sm" onClick={() => handleOpen('NO_SHOW')} disabled={loading}>No-Show</Button>
+            <button className={`${styles.actionBtn} ${styles.btnPresent}`} onClick={() => handleOpen('PRESENT')} disabled={loading}>Attended</button>
+            <button className={`${styles.actionBtn} ${styles.btnNoShow}`} onClick={() => handleOpen('NO_SHOW')} disabled={loading}>No-Show</button>
           </>
         ) : (
-          <span style={{ fontSize: 'var(--font-size-xs)', fontWeight: 700, padding: '3px 8px', borderRadius: 'var(--radius-md)', background: effAtt === 'PRESENT' || effAtt === 'ATTENDED' ? '#ecfdf5' : '#fef2f2', color: effAtt === 'PRESENT' || effAtt === 'ATTENDED' ? '#065f46' : '#991b1b' }}>
+          <span className={`${styles.doneBadge} ${isAttended ? styles.doneBadgePresent : styles.doneBadgeAbsent}`}>
             {badgeText}
           </span>
         )}
         {!isDone && (canJoin && joinUrl ? (
           <a href={joinUrl} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none' }}>
-            <Button variant={isImminent ? 'primary' : 'secondary'} size={isImminent ? 'md' : 'sm'}>Join Class ↗</Button>
+            <button className={`${styles.actionBtn} ${isImminent ? styles.btnJoinPrimary : styles.btnJoinOutline}`}>Join Class ↗</button>
           </a>
         ) : isImminent ? (
-          <Button variant="secondary" size="md" disabled style={{ opacity: 0.6, cursor: 'not-allowed' }}>Join Class</Button>
+          <button className={`${styles.actionBtn} ${styles.btnJoinPrimary}`} disabled>Join Class</button>
         ) : (
-          <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-subtle)', fontStyle: 'italic' }}>
+          <span className={styles.scheduledNote}>
             {joinUrl ? 'Scheduled' : 'No meeting link'}
           </span>
         ))}
       </div>
-      {errorMsg && <div role="alert" style={{ color: 'var(--color-danger, #ef4444)', fontSize: '11px', maxWidth: '280px', textAlign: 'right' }}>{errorMsg}</div>}
+      {errorMsg && <div role="alert" className={styles.errorMsg}>{errorMsg}</div>}
       <AttendanceNotesModal isOpen={Boolean(notesTarget)} outcome={notesTarget} isLoading={loading} onConfirm={handleConfirm} onCancel={() => setNotesTarget(null)} />
     </div>
   );
