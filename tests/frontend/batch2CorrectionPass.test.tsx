@@ -82,7 +82,8 @@ describe('Batch 2 Correction Pass Suite', () => {
 
     expect(html).toContain('Class Diary');
     expect(html).not.toContain('Personal Dashboard');
-    expect(html).toContain('linear-gradient(135deg, #0f172a');
+    expect(html).not.toContain('linear-gradient(135deg, #0f172a');
+    expect(html).toContain('/icons/icon-320.png');
     expect(html).toContain('Sign In as Administrator');
   });
 

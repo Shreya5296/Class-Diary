@@ -9,6 +9,7 @@ import { getSessionStartTime, getSessionDuration, formatSessionTimeRange, isSess
 import { formatSelectedDateDisplay, formatEmptyStateDate } from './scheduleDateNavigation';
 import { CalendarIcon } from '../../components/icons/NavIcons';
 import { TodayClassActions } from './TodayClassActions';
+import { getClassStatusTag, isUpcomingClass, splitDayClasses } from './upcomingClassSplit';
 
 export interface TodayClassesSectionProps {
   classes: ClassSession[];
@@ -47,16 +48,9 @@ export const TodayClassesSection: React.FC<TodayClassesSectionProps> = ({
   };
 
   const getSubject = (c: ClassSession) => students.find((s) => s.student_id === c.student_id)?.subject || c.topic || c.class_title || 'General';
-  const isEligible = (c?: ClassSession) => {
-    if (!c) return false;
-    const st = String(c.session_status || c.status || '').toUpperCase();
-    const att = String(c.attendance_status || '').toUpperCase();
-    return st !== 'COMPLETED' && st !== 'CANCELLED' && att !== 'CANCELLED' &&
-      att !== 'PRESENT' && att !== 'ATTENDED' && att !== 'NO_SHOW' && !att.startsWith('ABSENT') &&
-      Boolean(getMeetingUrl(c.student_id, c.meeting_url));
-  };
+  const isEligible = (c?: ClassSession) => isUpcomingClass(c) && Boolean(getMeetingUrl(c?.student_id, c?.meeting_url));
 
-  const imminent = daySessions[0], others = daySessions.slice(1);
+  const { nextClass: imminent, otherClasses: others } = splitDayClasses(daySessions);
   const imminentPkg = imminent ? getPkg(imminent.student_id, imminent.package_id) : undefined;
 
   return (
@@ -71,7 +65,7 @@ export const TodayClassesSection: React.FC<TodayClassesSectionProps> = ({
         </div>
       </div>
 
-      {!imminent ? (
+      {daySessions.length === 0 ? (
         <div className={styles.emptyState}>
           <div className={styles.emptyIconCircle}><CalendarIcon size={18} /></div>
           <span className={styles.emptyText}>
@@ -80,14 +74,21 @@ export const TodayClassesSection: React.FC<TodayClassesSectionProps> = ({
         </div>
       ) : (
         <div className={styles.classesList}>
-          <div className={styles.imminentBanner}>
-            <div>
-              <div className={styles.imminentBadge}>Next Scheduled Class</div>
-              <span className={styles.imminentTitle}>{imminent.student_name || imminent.student_id} — {getSubject(imminent)}</span>
-              <span className={styles.imminentMeta}>{formatSessionTimeRange(imminent, imminentPkg, activeTz)} ({getSessionDuration(imminent, imminentPkg)} min)</span>
+          {imminent ? (
+            <div className={styles.imminentBanner}>
+              <div>
+                <div className={styles.imminentBadge}>Next Scheduled Class</div>
+                <span className={styles.imminentTitle}>{imminent.student_name || imminent.student_id} — {getSubject(imminent)}</span>
+                <span className={styles.imminentMeta}>{formatSessionTimeRange(imminent, imminentPkg, activeTz)} ({getSessionDuration(imminent, imminentPkg)} min)</span>
+              </div>
+              <TodayClassActions session={imminent} packageDuration={getSessionDuration(imminent, imminentPkg)} joinUrl={getMeetingUrl(imminent.student_id, imminent.meeting_url)} canJoin={isEligible(imminent)} isImminent activeTz={activeTz} token={token} onRefresh={onRefresh} />
             </div>
-            <TodayClassActions session={imminent} packageDuration={getSessionDuration(imminent, imminentPkg)} joinUrl={getMeetingUrl(imminent.student_id, imminent.meeting_url)} canJoin={isEligible(imminent)} isImminent activeTz={activeTz} token={token} onRefresh={onRefresh} />
-          </div>
+          ) : (
+            <div className={styles.noMoreCard}>
+              <div className={styles.emptyIconCircle}><CalendarIcon size={16} /></div>
+              <span>{currentDateKey === todayKey ? 'No more classes today' : 'No more classes on this day'}</span>
+            </div>
+          )}
 
           {others.length > 0 && (
             <div className={styles.otherClassesWrapper}>
@@ -95,11 +96,13 @@ export const TodayClassesSection: React.FC<TodayClassesSectionProps> = ({
                 const pkg = getPkg(c.student_id, c.package_id);
                 const canJoin = isEligible(c);
                 const joinUrl = getMeetingUrl(c.student_id, c.meeting_url);
+                const upcoming = isUpcomingClass(c);
+                const rowClass = upcoming ? styles.otherClassRow : `${styles.otherClassRow} ${styles.otherClassRowMuted}`;
                 return (
-                  <div key={`${c.session_id || idx}_${c.student_id}`} className={styles.otherClassRow}>
+                  <div key={`${c.session_id || idx}_${c.student_id}`} className={rowClass}>
                     <div>
                       <span className={styles.otherClassName}>{c.student_name || c.student_id} — {getSubject(c)}</span>
-                      <span className={styles.otherClassMeta}>{formatSessionTimeRange(c, pkg, activeTz)} • {c.session_status || c.status || 'SCHEDULED'}</span>
+                      <span className={styles.otherClassMeta}>{formatSessionTimeRange(c, pkg, activeTz)} • {getClassStatusTag(c)}</span>
                     </div>
                     <TodayClassActions session={c} packageDuration={getSessionDuration(c, pkg)} joinUrl={joinUrl} canJoin={canJoin} activeTz={activeTz} token={token} onRefresh={onRefresh} />
                   </div>

@@ -66,9 +66,24 @@ describe('Sidebar Icons & Accessibility', () => {
 
     expect(html).toContain('Shreya Admin');
     expect(html).not.toContain('admin@infineo.io');
-    expect(html).toContain('Class Diary');
+    expect(html).toContain('<img');
+    expect(html).toContain('src="/icons/wordmark-96.png"');
+    expect(html).not.toContain('name-96.png');
+    expect(html).not.toMatch(/>[^<]*Class Diary[^<]*</);
     expect(html).toContain('aria-label="Current date, time, and timezone"');
     expect(html).toContain('Students');
     expect(html).toContain('Calendar');
+  });
+
+  it('renders /icons/icon-192.png when sidebar is collapsed', () => {
+    const html = renderToString(
+      React.createElement(Sidebar, {
+        activeSection: 'dashboard',
+        onNavigate: vi.fn(),
+        isCollapsed: true,
+      })
+    );
+    expect(html).toContain('src="/icons/icon-192.png"');
+    expect(html).not.toContain('src="/icons/wordmark-96.png"');
   });
 });

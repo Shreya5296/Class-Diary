@@ -1,0 +1,259 @@
+import { describe, it, expect, vi } from 'vitest';
+import React from 'react';
+import fs from 'fs';
+import path from 'path';
+import { renderToStaticMarkup, renderToString } from 'react-dom/server';
+import { TodayClassesSection } from '../../src/domains/dashboard/TodayClassesSection';
+import { isUpcomingClass, splitDayClasses, getClassStatusTag } from '../../src/domains/dashboard/upcomingClassSplit';
+import { ClassSession } from '../../src/domains/classes/classTypes';
+import { RequireAdmin } from '../../src/auth/RequireAdmin';
+import { LoginDoodles } from '../../src/auth/LoginDoodles';
+import { AuthContext } from '../../src/auth/AuthProvider';
+import { toInputDateFormat } from '../../src/lib/dateFormat';
+
+describe('v93 Item 1: Next Scheduled Class skips cancelled & finished classes', () => {
+  const todayKey = toInputDateFormat(new Date(), 'Asia/Kolkata');
+
+  const makeSession = (overrides: Partial<ClassSession>): ClassSession => ({
+    session_id: 's1',
+    student_id: 'stu_1',
+    student_name: 'Student',
+    schedule_date: todayKey,
+    schedule_time: '10:00',
+    start_time: '10:00',
+    duration_minutes: 60,
+    status: 'SCHEDULED',
+    session_status: 'SCHEDULED',
+    attendance_status: 'NOT_MARKED',
+    meeting_url: 'https://meet.google.com/abc-defg-hij',
+    ...overrides,
+  });
+
+  it('(a) first class cancelled, second scheduled -> next = second, cancelled goes to muted list', () => {
+    const first = makeSession({ session_id: 'c1', student_name: 'Cancelled Kid', start_time: '09:00', schedule_time: '09:00', status: 'CANCELLED', session_status: 'CANCELLED', attendance_status: 'CANCELLED' });
+    const second = makeSession({ session_id: 'c2', student_name: 'Upcoming Kid', start_time: '11:00', schedule_time: '11:00', status: 'SCHEDULED', session_status: 'SCHEDULED' });
+    const third = makeSession({ session_id: 'c3', student_name: 'Later Kid', start_time: '14:00', schedule_time: '14:00', status: 'SCHEDULED', session_status: 'SCHEDULED' });
+
+    const { nextClass, otherClasses } = splitDayClasses([first, second, third]);
+    expect(nextClass?.session_id).toBe('c2');
+    expect(otherClasses.map((c) => c.session_id)).toEqual(['c3', 'c1']);
+
+    const html = renderToString(
+      <TodayClassesSection classes={[first, second, third]} selectedDateKey={todayKey} activeTz="Asia/Kolkata" />
+    );
+    expect(html).toContain('Next Scheduled Class');
+    expect(html).toContain('Upcoming Kid');
+    expect(html).toContain('otherClassRowMuted');
+    expect(html).toContain('Cancelled');
+  });
+
+  it('keeps plain unmarked scheduled past-time classes eligible as upcoming', () => {
+    const pastUnmarked = makeSession({
+      session_id: 'past_unmarked',
+      scheduled_start: new Date(Date.now() - 2 * 3600 * 1000).toISOString(),
+      status: 'SCHEDULED',
+      session_status: 'SCHEDULED',
+      attendance_status: 'NOT_MARKED',
+    });
+    expect(isUpcomingClass(pastUnmarked)).toBe(true);
+    expect(isUpcomingClass(makeSession({ attendance_status: 'PRESENT' }))).toBe(false);
+    expect(isUpcomingClass(makeSession({ attendance_status: 'ATTENDED' }))).toBe(false);
+    expect(isUpcomingClass(makeSession({ attendance_status: 'ABSENT_EXCUSED' }))).toBe(false);
+    expect(isUpcomingClass(makeSession({ attendance_status: 'NO_SHOW' }))).toBe(false);
+    expect(isUpcomingClass(makeSession({ session_status: 'COMPLETED' }))).toBe(false);
+  });
+
+  it('(b) all cancelled/done gives no next card and shows "No more classes today" (or "on this day")', () => {
+    const c1 = makeSession({ session_id: 'c1', student_name: 'Done One', start_time: '09:00', schedule_time: '09:00', status: 'COMPLETED', session_status: 'COMPLETED', attendance_status: 'PRESENT' });
+    const c2 = makeSession({ session_id: 'c2', student_name: 'Absent Two', start_time: '10:00', schedule_time: '10:00', status: 'COMPLETED', session_status: 'COMPLETED', attendance_status: 'ABSENT_UNEXCUSED' });
+
+    const split = splitDayClasses([c1, c2]);
+    expect(split.nextClass).toBeNull();
+    expect(split.otherClasses).toHaveLength(2);
+
+    const todayHtml = renderToString(
+      <TodayClassesSection classes={[c1, c2]} selectedDateKey={todayKey} activeTz="Asia/Kolkata" />
+    );
+    expect(todayHtml).not.toContain('Next Scheduled Class');
+    expect(todayHtml).toContain('No more classes today');
+    expect(todayHtml).toContain('otherClassRowMuted');
+
+    const otherDayClasses = [
+      makeSession({ session_id: 'oc1', schedule_date: '2026-12-20', status: 'COMPLETED', session_status: 'COMPLETED', attendance_status: 'PRESENT' }),
+      makeSession({ session_id: 'oc2', schedule_date: '2026-12-20', status: 'CANCELLED', session_status: 'CANCELLED' }),
+    ];
+    const otherDayHtml = renderToStaticMarkup(
+      <TodayClassesSection classes={otherDayClasses} selectedDateKey="2026-12-20" activeTz="Asia/Kolkata" />
+    );
+    expect(otherDayHtml).not.toContain('Next Scheduled Class');
+    expect(otherDayHtml).toContain('No more classes on this day');
+  });
+
+  it('(c) cancelled and done rows appear greyed with status tags (Cancelled / Completed / Attended / Absent / No-Show)', () => {
+    const rows: ClassSession[] = [
+      makeSession({ session_id: 'r0', student_name: 'Next Kid', start_time: '08:00', schedule_time: '08:00' }),
+      makeSession({ session_id: 'r1', student_name: 'Canc Kid', start_time: '09:00', schedule_time: '09:00', status: 'CANCELLED', session_status: 'CANCELLED' }),
+      makeSession({ session_id: 'r2', student_name: 'Comp Kid', start_time: '10:00', schedule_time: '10:00', status: 'COMPLETED', session_status: 'COMPLETED', attendance_status: '' }),
+      makeSession({ session_id: 'r3', student_name: 'Att Kid', start_time: '11:00', schedule_time: '11:00', status: 'COMPLETED', session_status: 'COMPLETED', attendance_status: 'PRESENT' }),
+      makeSession({ session_id: 'r4', student_name: 'Abs Kid', start_time: '12:00', schedule_time: '12:00', status: 'COMPLETED', session_status: 'COMPLETED', attendance_status: 'ABSENT' }),
+      makeSession({ session_id: 'r5', student_name: 'NoShow Kid', start_time: '13:00', schedule_time: '13:00', status: 'COMPLETED', session_status: 'COMPLETED', attendance_status: 'NO_SHOW' }),
+    ];
+
+    expect(getClassStatusTag(rows[1])).toBe('Cancelled');
+    expect(getClassStatusTag(rows[2])).toBe('Completed');
+    expect(getClassStatusTag(rows[3])).toBe('Attended');
+    expect(getClassStatusTag(rows[4])).toBe('Absent');
+    expect(getClassStatusTag(rows[5])).toBe('No-Show');
+
+    const html = renderToStaticMarkup(
+      <TodayClassesSection classes={rows} selectedDateKey={todayKey} activeTz="Asia/Kolkata" />
+    );
+    expect(html).toContain('• Cancelled');
+    expect(html).toContain('• Completed');
+    expect(html).toContain('• Attended');
+    expect(html).toContain('• Absent');
+    expect(html).toContain('• No-Show');
+    expect(html.match(/otherClassRowMuted/g)?.length).toBe(5);
+  });
+
+  it('(d) empty day keeps existing empty state unchanged', () => {
+    const html = renderToString(
+      <TodayClassesSection classes={[]} selectedDateKey={todayKey} activeTz="Asia/Kolkata" />
+    );
+    expect(html).toContain('No classes scheduled for today.');
+    expect(html).not.toContain('No more classes today');
+    expect(html).not.toContain('Next Scheduled Class');
+  });
+});
+
+describe('v93 Items 2 & 4: Login screen logo & favicon', () => {
+  it('login screen shows one-line logo row, tagline inside card, 8 slot doodles with random size steps, eye button, and no pill or padlock', () => {
+    const mockAuth: any = {
+      status: 'unauthenticated',
+      user: null,
+      token: null,
+      signInWithToken: vi.fn(),
+      signOut: vi.fn(),
+    };
+    const html = renderToString(
+      <AuthContext.Provider value={mockAuth}>
+        <RequireAdmin><div>App</div></RequireAdmin>
+      </AuthContext.Provider>
+    );
+    expect(html).toContain('<img');
+    expect(html).toContain('src="/icons/icon-320.png"');
+    expect(html).toContain('src="/icons/wordmark-login.png"');
+    expect(html).toContain('alt="Class Diary"');
+    expect(html).toMatch(/<div class="[^"]*logoRow[^"]*"><img[^>]*src="\/icons\/icon-320\.png"[^>]*\/><img[^>]*src="\/icons\/wordmark-login\.png"[^>]*\/><\/div>/);
+    expect(html).toContain('Teach More. Worry Less.');
+    expect(html).not.toMatch(/Teach more\. Track less\./i);
+    expect(html).not.toMatch(/Your classes, one diary\./i);
+    expect(html).toMatch(/<div class="[^"]*doodlesLayer[^"]*" aria-hidden="true">/);
+    for (const d of ['star', 'cap', 'books', 'bulb', 'block', 'calendar', 'clock', 'pencil']) {
+      expect(html).toContain(`data-doodle="${d}"`);
+    }
+    for (let i = 1; i <= 8; i++) {
+      expect(html).toContain(`data-slot="slot${i}"`);
+    }
+    expect(html).toMatch(/<div class="[^"]*card[^"]*cardEnter[^"]*"><p class="[^"]*cardTagline[^"]*">Teach More\. Worry Less\.<\/p><form class="[^"]*cardForm[^"]*">/);
+    expect(html).not.toMatch(/class="[^"]*\btagline\b[^"]*"/);
+    expect(html).toContain('--doodle-size-step:');
+    expect(html).toContain('type="password"');
+    expect(html).toContain('type="button"');
+    expect(html).toContain('aria-label="Show access key"');
+    expect(html).toContain('aria-pressed="false"');
+    expect(html).toMatch(/<button[^>]*submitBtn[^>]*>Sign In as Administrator<\/button>/);
+    expect(html).not.toMatch(/<button[^>]*style="[^"]*box-shadow/);
+    expect(html).toMatch(/<h1[^>]*clip:rect\(0, 0, 0, 0\)[^>]*>Class Diary<\/h1>/);
+    expect(html).not.toContain('font-size:1.5rem');
+    expect(html).not.toContain('linear-gradient(135deg, #0f172a');
+    expect(html).not.toContain('M7 11V7a5 5 0 0 1 10 0v4');
+
+    const blockHtml = renderToString(<AuthContext.Provider value={mockAuth}><RequireAdmin><div>App</div></RequireAdmin></AuthContext.Provider>);
+    expect(blockHtml).toContain('points="50,12 84,31 50,50 16,31"');
+    expect(blockHtml).toContain('points="16,31 50,50 50,88 16,69"');
+    expect(blockHtml).toContain('points="50,50 84,31 84,69 50,88"');
+    expect(blockHtml).toContain('>A</text>');
+    expect(blockHtml).toContain('>B</text>');
+
+    const root = process.cwd();
+    const adminCss = fs.readFileSync(path.join(root, 'src/auth/requireAdmin.module.css'), 'utf8');
+    const pwCss = fs.readFileSync(path.join(root, 'src/auth/passwordField.module.css'), 'utf8');
+    const doodleCss = fs.readFileSync(path.join(root, 'src/auth/loginDoodles.module.css'), 'utf8');
+    const motionCss = fs.readFileSync(path.join(root, 'src/auth/loginDoodleMotion.module.css'), 'utf8');
+    const layoutCss = fs.readFileSync(path.join(root, 'src/layout/layout.module.css'), 'utf8');
+    const adminTsx = fs.readFileSync(path.join(root, 'src/auth/RequireAdmin.tsx'), 'utf8');
+    const pwTsx = fs.readFileSync(path.join(root, 'src/auth/PasswordField.tsx'), 'utf8');
+    expect(adminCss).toContain('linear-gradient(180deg, #dcebff 0%, #eaf2ff 45%, #fff6dd 100%)');
+    expect(adminCss).toContain('background: #ffffff;');
+    expect(adminCss).toContain('prefers-reduced-motion: reduce');
+    expect(adminCss).toContain('overflow-x: hidden;');
+    expect(adminCss).toContain('flex-wrap: nowrap;');
+    expect(adminCss).toMatch(/\.container\s*\{[^}]*transform:\s*translateY\(var\(--block-shift/);
+    expect(adminCss).toMatch(/@media\s*\(max-width:\s*480px\),\s*\(max-height:\s*600px\)\s*\{\s*\.container\s*\{\s*transform:\s*none;\s*\}\s*\}/);
+    expect(adminCss).toMatch(/\.logoRow\s*\{[^}]*flex-direction:\s*column/);
+    expect(adminCss).toContain('clamp(96px, 9vw, 140px)');
+    expect(adminCss).toContain('clamp(200px, 22vw, 320px)');
+    expect(adminCss).not.toContain('translateY(4%)');
+    expect(adminCss).not.toContain('border-radius: 999px;');
+    expect(adminCss).not.toMatch(/\.tagline\s*\{/);
+    expect(adminCss).toContain('.cardTagline {');
+    expect(adminCss).toContain('margin: 0 0 20px;');
+    expect(adminCss).toContain('line-height: 1.15;');
+    expect(adminCss).toContain('@media (max-width: 480px) { .card { padding: 24px; } }');
+    expect(adminCss).toContain('--wordmark-level: 1.4deg;');
+    expect(layoutCss).toContain('--wordmark-level:');
+    expect(adminCss).toContain('.cardForm { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; background: none; border: none; box-shadow: none; }');
+    expect(pwCss).toContain('background: none;');
+    expect(pwCss).toContain('box-shadow: none;');
+    expect(doodleCss).toContain('prefers-reduced-motion: reduce');
+    expect(doodleCss).toContain('overflow: hidden;');
+    expect(doodleCss).toContain('--doodle-size-step');
+    expect(doodleCss).not.toContain('--doodle-blur');
+    expect(doodleCss).not.toContain('filter: blur');
+    expect(motionCss).toContain('prefers-reduced-motion: reduce');
+    expect(motionCss).toContain('--doodle-scale');
+    expect(motionCss).toContain('--doodle-size-step');
+    expect(adminCss).toContain('cardShakeA');
+    expect(adminCss).toContain('cardShakeB');
+    expect(adminTsx).toContain('errorShakeKey');
+    expect(pwTsx).toContain("showKey ? 'text' : 'password'");
+    expect(pwTsx).toContain("showKey ? 'Hide access key' : 'Show access key'");
+
+    const fixedRandom = () => 0.42;
+    const renderA = renderToString(<LoginDoodles random={fixedRandom} />);
+    const renderB = renderToString(<LoginDoodles random={fixedRandom} />);
+    expect(renderA).toBe(renderB);
+  });
+
+  it('index.html references existing /icons/icon-192.png and /icons/icon-320.png and deleted icons are absent', () => {
+    const root = process.cwd();
+    const indexHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+    expect(indexHtml).toContain('<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />');
+    expect(indexHtml).toContain('<link rel="icon" type="image/png" sizes="320x320" href="/icons/icon-320.png" />');
+    expect(indexHtml).toContain('<link rel="apple-touch-icon" sizes="192x192" href="/icons/icon-192.png" />');
+    expect(indexHtml).not.toContain('app-icon.svg');
+    expect(indexHtml).not.toContain('icon-32.png');
+    expect(indexHtml).not.toContain('icon-64.png');
+
+    const iconHrefs = [...indexHtml.matchAll(/<link[^>]+rel="[^"]*icon[^"]*"[^>]+href="([^"]+)"/g)].map((m) => m[1]);
+    expect(iconHrefs.length).toBeGreaterThanOrEqual(3);
+    for (const href of iconHrefs) {
+      expect(fs.existsSync(path.join(root, 'public', href.replace(/^\//, '')))).toBe(true);
+    }
+
+    expect(fs.existsSync(path.join(root, 'public/icons/app-icon.svg'))).toBe(false);
+    expect(fs.existsSync(path.join(root, 'public/icons/icon-320.png'))).toBe(true);
+    expect(fs.existsSync(path.join(root, 'public/icons/icon-192.png'))).toBe(true);
+    expect(fs.existsSync(path.join(root, 'public/icons/icon-32.png'))).toBe(false);
+    expect(fs.existsSync(path.join(root, 'public/icons/icon-64.png'))).toBe(false);
+    expect(fs.existsSync(path.join(root, 'public/icons/wordmark-96.png'))).toBe(true);
+    expect(fs.existsSync(path.join(root, 'public/icons/wordmark-login.png'))).toBe(true);
+    expect(fs.existsSync(path.join(root, 'public/icons/name-96.png'))).toBe(false);
+    expect(fs.existsSync(path.join(root, 'public/icons/icon.png'))).toBe(false);
+    expect(fs.existsSync(path.join(root, 'public/icons/name.png'))).toBe(false);
+    expect(fs.existsSync(path.join(root, 'design-assets/icon.original.png'))).toBe(true);
+    expect(fs.existsSync(path.join(root, 'design-assets/name.original.png'))).toBe(true);
+    expect(fs.existsSync(path.join(root, 'design-assets/wordmark.original.png'))).toBe(true);
+  });
+});
