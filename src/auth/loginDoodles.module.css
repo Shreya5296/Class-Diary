@@ -8,6 +8,10 @@
 
 .doodleFloat {
   position: absolute;
+  left: var(--left);
+  top: var(--top);
+  width: var(--w);
+  height: var(--h);
   opacity: var(--doodle-opacity, 0.68);
   animation: doodleFloat var(--float-dur, 7.5s) ease-in-out var(--float-delay, 0s) infinite;
 }
@@ -19,64 +23,9 @@
   transform: rotate(var(--base-rot, 0deg));
 }
 
-.doodleStar {
-  top: max(40px, 8%); left: max(36px, 5%); width: 110px; height: 110px;
-  --base-rot: -14deg; --float-dur: 7.4s; --float-delay: -0.4s; --float-dist: 7px;
-  --doodle-opacity: 0.75;
-}
-.doodleCap {
-  top: max(64px, 7.5%); right: max(36px, 7%); width: 100px; height: 91px;
-  --base-rot: 18deg; --float-dur: 8.8s; --float-delay: -1.7s; --float-dist: 6px;
-  --doodle-opacity: 0.70;
-}
-.doodleBooks {
-  top: max(32px, 46%); left: max(28px, 4%); width: 92px; height: 88px;
-  --base-rot: 8deg; --float-dur: 9.6s; --float-delay: -3.1s; --float-dist: 6px;
-  --doodle-opacity: 0.65;
-}
-.doodleBulb {
-  top: max(34px, 24%); left: max(30px, 17%); width: 56px; height: 65px;
-  --base-rot: -9deg; --float-dur: 6.1s; --float-delay: -2.3s; --float-dist: 5px;
-  --doodle-opacity: 0.50;
-}
-.doodleBlock {
-  top: max(38px, 31%); right: max(32px, 13%); width: 64px; height: 64px;
-  --base-rot: 22deg; --float-dur: 5.5s; --float-delay: -0.9s; --float-dist: 6.5px;
-  --doodle-opacity: 0.60;
-}
-.doodleCalendar {
-  top: max(32px, 63%); right: max(28px, 4%); width: 84px; height: 84px;
-  --base-rot: 12deg; --float-dur: 10.4s; --float-delay: -3.8s; --float-dist: 8px;
-  --doodle-opacity: 0.65;
-}
-.doodleClock {
-  bottom: max(32px, 11%); left: max(28px, 12%); width: 52px; height: 55px;
-  --base-rot: -25deg; --float-dur: 8.1s; --float-delay: -2.9s; --float-dist: 4px;
-  --doodle-opacity: 0.45;
-}
-.doodlePencil {
-  bottom: max(34px, 5%); right: max(32px, 18%); width: 88px; height: 88px;
-  --base-rot: -24deg; --float-dur: 6.7s; --float-delay: -1.2s; --float-dist: 7.5px;
-  --doodle-opacity: 0.70;
-}
-
 @keyframes doodleFloat {
   0%, 100% { transform: translateY(0px) rotate(0deg); }
   50% { transform: translateY(calc(var(--float-dist, 6px) * -1)) rotate(2deg); }
-}
-
-@media (max-width: 900px) {
-  .doodleBlock, .doodleCalendar, .doodleClock, .doodlePencil { display: none; }
-  .doodleStar { top: max(40px, 5%); left: max(32px, 4%); width: 80px; height: 80px; }
-  .doodleCap { top: max(52px, 5%); right: max(32px, 5%); width: 78px; height: 71px; }
-  .doodleBooks { top: auto; bottom: max(30px, 10%); left: max(28px, 4%); width: 74px; height: 70px; }
-  .doodleBulb { top: auto; left: auto; bottom: max(30px, 8%); right: max(28px, 6%); width: 54px; height: 63px; }
-}
-
-@media (max-width: 480px) {
-  .doodleBooks, .doodleBulb { display: none; }
-  .doodleStar { top: 32px; left: 26px; width: 48px; height: 48px; }
-  .doodleCap { top: 52px; right: 26px; width: 48px; height: 44px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

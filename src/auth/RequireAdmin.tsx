@@ -10,11 +10,12 @@ import { Button } from '../components/buttons/Button';
 import authStyles from './requireAdmin.module.css';
 import { LoginDoodles } from './LoginDoodles';
 import { PasswordField } from './PasswordField';
+import { useLoginAvoidRects } from './useLoginAvoidRects';
 import { srOnlyStyle, errorStyle } from './requireAdminStyles';
 
 type LoginPayload = { token?: string; sessionToken?: string; user: AuthUser; dashboard?: DashboardCombinedData };
 
-export const RequireAdmin: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const RequireAdmin: React.FC<{ children: React.ReactNode; doodleRandom?: () => number }> = ({ children, doodleRandom }) => {
   const { status, user, signInWithToken } = useAuth();
   const appData = useOptionalAppData();
   const config = getRuntimeConfig();
@@ -22,6 +23,8 @@ export const RequireAdmin: React.FC<{ children: React.ReactNode }> = ({ children
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
   const [errorShakeKey, setErrorShakeKey] = useState(0);
+  const isLoginVisible = status !== 'loading' && (status === 'unauthenticated' || !user);
+  const { layerRef, logoRowRef, taglineRef, cardRef, placements, isMeasured } = useLoginAvoidRects(doodleRandom, isLoginVisible);
 
   if (status === 'loading') {
     return (
@@ -78,16 +81,16 @@ export const RequireAdmin: React.FC<{ children: React.ReactNode }> = ({ children
 
     return (
       <div className={authStyles.page}>
-        <LoginDoodles />
+        <LoginDoodles layerRef={layerRef} placements={placements} isMeasured={isMeasured} />
         <div className={authStyles.container}>
-          <div className={authStyles.logoRow}>
+          <div ref={logoRowRef} className={authStyles.logoRow}>
             <img src="/icons/icon-320.png" alt="Class Diary" className={authStyles.logoImg} />
             <img src="/icons/wordmark-login.png" alt="Class Diary" className={authStyles.wordmarkImg} />
           </div>
           <h1 style={srOnlyStyle}>Class Diary</h1>
-          <p className={authStyles.tagline}>Teach more. Track less.</p>
+          <p ref={taglineRef} className={authStyles.tagline}>Teach more. Track less.</p>
 
-          <div className={`${authStyles.card} ${cardMotionClass}`}>
+          <div ref={cardRef} className={`${authStyles.card} ${cardMotionClass}`}>
             <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', position: 'relative', zIndex: 1 }}>
               <PasswordField
                 value={accessKey}

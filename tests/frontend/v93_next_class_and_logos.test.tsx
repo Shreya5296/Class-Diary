@@ -7,6 +7,7 @@ import { TodayClassesSection } from '../../src/domains/dashboard/TodayClassesSec
 import { isUpcomingClass, splitDayClasses, getClassStatusTag } from '../../src/domains/dashboard/upcomingClassSplit';
 import { ClassSession } from '../../src/domains/classes/classTypes';
 import { RequireAdmin } from '../../src/auth/RequireAdmin';
+import { LoginDoodles } from '../../src/auth/LoginDoodles';
 import { AuthContext } from '../../src/auth/AuthProvider';
 import { toInputDateFormat } from '../../src/lib/dateFormat';
 
@@ -146,13 +147,14 @@ describe('v93 Items 2 & 4: Login screen logo & favicon', () => {
     expect(html).toMatch(/<div class="[^"]*logoRow[^"]*"><img[^>]*src="\/icons\/icon-320\.png"[^>]*\/><img[^>]*src="\/icons\/wordmark-login\.png"[^>]*\/><\/div>/);
     expect(html).toContain('Teach more. Track less.');
     expect(html).not.toContain('Your classes, one diary.');
-    expect(html).toMatch(/<div class="[^"]*doodlesLayer[^"]*" aria-hidden="true">/);
+    expect(html).toMatch(/<div class="[^"]*doodlesLayer[^"]*" aria-hidden="true"[^>]*>/);
     for (const d of ['star', 'cap', 'books', 'bulb', 'block', 'calendar', 'clock', 'pencil']) {
       expect(html).toContain(`data-doodle="${d}"`);
     }
-    const posClasses = [...html.matchAll(/class="[^"]*doodleFloat[^"]* ([^"]+)" data-doodle="/g)].map((m) => m[1]);
-    expect(posClasses).toHaveLength(8);
-    expect(new Set(posClasses).size).toBe(8);
+    const doodleVars = [...html.matchAll(/data-doodle="([^"]+)"/g)].map((m) => m[1]);
+    expect(doodleVars).toHaveLength(8);
+    expect(html).toContain('--left:');
+    expect(html).toContain('--top:');
     expect(html).toMatch(/<div class="[^"]*card[^"]*cardEnter[^"]*"><form/);
     expect(html).toContain('type="password"');
     expect(html).toContain('type="button"');
@@ -182,18 +184,26 @@ describe('v93 Items 2 & 4: Login screen logo & favicon', () => {
     expect(adminCss).toContain('prefers-reduced-motion: reduce');
     expect(doodleCss).toContain('prefers-reduced-motion: reduce');
     expect(doodleCss).toContain('overflow: hidden;');
-    expect(doodleCss).toContain('@media (max-width: 900px)');
-    expect(doodleCss).toContain('@media (max-width: 480px)');
+    expect(doodleCss).toContain('left: var(--left);');
+    expect(doodleCss).toContain('top: var(--top);');
     expect(doodleCss).not.toContain('--doodle-blur');
     expect(doodleCss).not.toContain('filter: blur');
-    expect(doodleCss).not.toMatch(/(left|right|top|bottom):\s*-\d/);
     expect(adminCss).toContain('overflow-x: hidden;');
+    expect(adminCss).toContain('flex-wrap: nowrap;');
+    expect(adminCss).not.toContain('max-width: 480px');
+    expect(adminCss).not.toMatch(/\.logoRow\s*\{[^}]*flex-direction:\s*column/);
+    expect(adminCss).toContain('border-radius: 999px;');
     expect(motionCss).toContain('prefers-reduced-motion: reduce');
     expect(adminCss).toContain('cardShakeA');
     expect(adminCss).toContain('cardShakeB');
     expect(adminTsx).toContain('errorShakeKey');
     expect(pwTsx).toContain("showKey ? 'text' : 'password'");
     expect(pwTsx).toContain("showKey ? 'Hide access key' : 'Show access key'");
+
+    const fixedRandom = () => 0.42;
+    const renderA = renderToString(<LoginDoodles random={fixedRandom} />);
+    const renderB = renderToString(<LoginDoodles random={fixedRandom} />);
+    expect(renderA).toBe(renderB);
   });
 
   it('index.html references /icons/icon-32.png and public/icons holds only optimized icons & wordmarks', () => {
