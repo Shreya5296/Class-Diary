@@ -1,6 +1,7 @@
 .page {
   position: relative;
   overflow: hidden;
+  overflow-x: hidden;
   display: flex;
   flex-direction: column;
   justify-content: center;

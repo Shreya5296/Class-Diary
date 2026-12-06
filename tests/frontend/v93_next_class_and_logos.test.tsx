@@ -150,6 +150,9 @@ describe('v93 Items 2 & 4: Login screen logo & favicon', () => {
     for (const d of ['star', 'cap', 'books', 'bulb', 'block', 'calendar', 'clock', 'pencil']) {
       expect(html).toContain(`data-doodle="${d}"`);
     }
+    const posClasses = [...html.matchAll(/class="[^"]*doodleFloat[^"]* ([^"]+)" data-doodle="/g)].map((m) => m[1]);
+    expect(posClasses).toHaveLength(8);
+    expect(new Set(posClasses).size).toBe(8);
     expect(html).toMatch(/<div class="[^"]*card[^"]*cardEnter[^"]*"><form/);
     expect(html).toContain('type="password"');
     expect(html).toContain('type="button"');
@@ -171,6 +174,10 @@ describe('v93 Items 2 & 4: Login screen logo & favicon', () => {
     expect(adminCss).toContain('background: #ffffff;');
     expect(adminCss).toContain('prefers-reduced-motion: reduce');
     expect(doodleCss).toContain('prefers-reduced-motion: reduce');
+    expect(doodleCss).toContain('overflow: hidden;');
+    expect(doodleCss).toContain('@media (max-width: 900px)');
+    expect(doodleCss).toContain('@media (max-width: 480px)');
+    expect(adminCss).toContain('overflow-x: hidden;');
     expect(motionCss).toContain('prefers-reduced-motion: reduce');
     expect(adminCss).toContain('cardShakeA');
     expect(adminCss).toContain('cardShakeB');
