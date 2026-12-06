@@ -5,6 +5,7 @@
   --brand-blue-hover: #1d4ed8;
   --brand-gold: #f5ad16;
   --brand-gold-deep: #92400e;
+  --brand-gold-text: #8a5a00;
   --brand-ice: #eaf2ff;
   --brand-ice-strong: #dbeafe;
   --brand-cream: #fff6dd;
@@ -13,6 +14,7 @@
   /* Text, Borders & Surfaces */
   --color-text-main: #172033;
   --color-text-navy: var(--brand-navy);
+  --color-text-slate-navy: #475a86;
   --color-text-muted: #475569;
   --color-text-subtle: #64748b;
   --color-border: rgba(37, 99, 235, 0.14);

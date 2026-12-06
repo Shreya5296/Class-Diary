@@ -100,7 +100,7 @@ describe('v89: Remaining classes formatting & Active/HOLD student counts', () =>
     );
     expect(html).toContain('>5</span>');
     expect(html).toContain('/ 9</span>');
-    expect(html).toContain('56% of total students are active');
+    expect(html).toContain('56% of all registered students are active');
     expect(html).toContain('2 on hold');
 
     const noHoldHtml = renderToStaticMarkup(

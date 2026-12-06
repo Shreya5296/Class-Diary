@@ -11,7 +11,7 @@ export interface ActiveStudentsCardProps {
   loading?: boolean;
 }
 
-const CIRCUMFERENCE = 150.8;
+const CIRCUMFERENCE = 163.36;
 
 export const ActiveStudentsCard: React.FC<ActiveStudentsCardProps> = ({
   overview,
@@ -50,7 +50,7 @@ export const ActiveStudentsCard: React.FC<ActiveStudentsCardProps> = ({
             </div>
           )}
           <p className={styles.featuredSubtext}>
-            {totalStudents === 0 ? 'No registered students yet' : `${pct}% of total students are active`}
+            {totalStudents === 0 ? 'No registered students yet' : `${pct}% of all registered students are active`}
           </p>
           {!isDataLoading && holdStudents > 0 && (
             <p data-testid="active-students-hold-count" className={styles.holdSubtext}>
@@ -60,13 +60,13 @@ export const ActiveStudentsCard: React.FC<ActiveStudentsCardProps> = ({
         </div>
 
         <div className={styles.ringWrapper} aria-hidden="true">
-          <svg className={styles.ringSvg} width="58" height="58" viewBox="0 0 58 58">
-            <circle className={styles.ringBg} cx="29" cy="29" r="24" />
+          <svg className={styles.ringSvg} width="64" height="64" viewBox="0 0 64 64">
+            <circle className={styles.ringBg} cx="32" cy="32" r="26" />
             <circle
               className={styles.ringFill}
-              cx="29"
-              cy="29"
-              r="24"
+              cx="32"
+              cy="32"
+              r="26"
               strokeDasharray={CIRCUMFERENCE}
               strokeDashoffset={strokeOffset}
             />

@@ -10,9 +10,9 @@
   transition: transform 120ms ease, box-shadow 120ms ease;
 }
 .welcomeCard::before {
-  content: ''; position: absolute; top: -25%; left: -15%; width: 130%; height: 140%;
-  background: radial-gradient(circle at 92% 15%, rgba(245, 173, 22, 0.10), transparent 48%),
-              radial-gradient(circle at 12% 90%, rgba(37, 99, 235, 0.08), transparent 48%);
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(circle at 86% 18%, rgba(245, 173, 22, 0.12), transparent 52%),
+              radial-gradient(circle at 10% 88%, rgba(37, 99, 235, 0.09), transparent 52%);
   pointer-events: none;
 }
 .welcomeCard:hover {
@@ -25,10 +25,10 @@
   position: relative; z-index: 1;
 }
 
-.avatarContainer { position: relative; width: 92px; height: 92px; flex-shrink: 0; }
+.avatarContainer { position: relative; width: 120px; height: 120px; flex-shrink: 0; }
 .avatarCircle {
-  width: 92px; height: 92px; border-radius: var(--radius-full); overflow: hidden;
-  border: 2px solid var(--card-bg-solid); box-shadow: var(--shadow-md);
+  width: 120px; height: 120px; border-radius: var(--radius-full); overflow: hidden;
+  border: 3px solid var(--card-bg-solid); box-shadow: var(--shadow-lg);
   display: flex; align-items: center; justify-content: center;
   background: var(--btn-primary-bg); cursor: pointer; padding: 0;
   transition: transform 200ms ease, box-shadow 200ms ease;
@@ -36,10 +36,10 @@
 .avatarCircle:hover { transform: scale(1.03); box-shadow: var(--shadow-lg); }
 .avatarCircle:focus-visible { outline: 2px solid var(--brand-blue); outline-offset: 2px; }
 .avatarImg { width: 100%; height: 100%; object-fit: cover; display: block; }
-.avatarInitials { font-size: 2rem; font-weight: 700; color: var(--card-bg-solid); letter-spacing: -0.02em; user-select: none; }
+.avatarInitials { font-size: 2.5rem; font-weight: 700; color: var(--card-bg-solid); letter-spacing: -0.02em; user-select: none; }
 
 .avatarEditBtn {
-  position: absolute; bottom: 0; right: 0; width: 28px; height: 28px;
+  position: absolute; bottom: 2px; right: 2px; width: 30px; height: 30px;
   border-radius: var(--radius-full); background: var(--brand-blue); color: var(--card-bg-solid);
   border: 2px solid var(--card-bg-solid); display: flex; align-items: center; justify-content: center;
   box-shadow: var(--shadow-sm); cursor: pointer; padding: 0;
@@ -55,24 +55,23 @@
 .avatarEditBtn:focus-visible { outline: 2px solid var(--brand-blue); outline-offset: 2px; opacity: 1; pointer-events: auto; }
 
 .contentColumn { display: flex; flex-direction: column; gap: 0.25rem; justify-content: center; min-width: 0; flex: 1; }
-.greetingGroup { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
-.tagline { margin: 0; font-size: 0.8125rem; font-weight: 600; color: var(--brand-gold-deep); line-height: 1.25; }
-.greetingTitle { margin: 0; font-size: 1.35rem; font-weight: 500; color: var(--brand-navy); letter-spacing: -0.02em; line-height: 1.25; }
-.userName { font-weight: 600; color: var(--brand-blue); }
-.supportingText { margin: 0; font-size: var(--font-size-sm); color: var(--brand-slate); font-weight: 400; line-height: 1.35; }
+.greetingGroup { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }
+.tagline { margin: 0; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--brand-gold-text); line-height: 1.25; }
+.greetingTitle { margin: 0; font-size: clamp(26px, 2.4vw, 34px); font-weight: 800; color: var(--brand-navy); letter-spacing: -0.025em; line-height: 1.15; }
+.userName { font-weight: 800; color: var(--brand-navy); }
+.supportingText { margin: 0; font-size: 15px; color: var(--color-text-slate-navy); font-weight: 500; line-height: 1.4; }
 
 @media (max-width: 900px) {
-  .avatarContainer, .avatarCircle { width: 84px; height: 84px; }
-  .avatarInitials { font-size: 1.75rem; }
-  .avatarEditBtn { width: 26px; height: 26px; }
+  .avatarContainer, .avatarCircle { width: 100px; height: 100px; }
+  .avatarInitials { font-size: 2rem; }
+  .avatarEditBtn { width: 28px; height: 28px; }
   .welcomeBody { gap: 1.25rem; }
 }
 
 @media (max-width: 640px) {
-  .avatarContainer, .avatarCircle { width: 76px; height: 76px; }
-  .avatarInitials { font-size: 1.5rem; }
-  .avatarEditBtn { width: 24px; height: 24px; opacity: 1; pointer-events: auto; transform: scale(1); }
-  .greetingTitle { font-size: 1.15rem; }
+  .avatarContainer, .avatarCircle { width: 88px; height: 88px; }
+  .avatarInitials { font-size: 1.75rem; }
+  .avatarEditBtn { width: 26px; height: 26px; opacity: 1; pointer-events: auto; transform: scale(1); }
   .welcomeBody { gap: 1rem; }
 }
 
