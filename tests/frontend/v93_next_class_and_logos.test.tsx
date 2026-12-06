@@ -226,17 +226,27 @@ describe('v93 Items 2 & 4: Login screen logo & favicon', () => {
     expect(renderA).toBe(renderB);
   });
 
-  it('index.html references /icons/icon-32.png and public/icons holds only optimized icons & wordmarks', () => {
+  it('index.html references existing /icons/icon-192.png and /icons/icon-320.png and deleted icons are absent', () => {
     const root = process.cwd();
     const indexHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-    expect(indexHtml).toContain('href="/icons/icon-32.png"');
-    expect(indexHtml).toContain('href="/icons/icon-64.png"');
-    expect(indexHtml).not.toContain('/icons/app-icon.svg');
-    expect(fs.existsSync(path.join(root, 'public/icons/app-icon.svg'))).toBe(true);
+    expect(indexHtml).toContain('<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />');
+    expect(indexHtml).toContain('<link rel="icon" type="image/png" sizes="320x320" href="/icons/icon-320.png" />');
+    expect(indexHtml).toContain('<link rel="apple-touch-icon" sizes="192x192" href="/icons/icon-192.png" />');
+    expect(indexHtml).not.toContain('app-icon.svg');
+    expect(indexHtml).not.toContain('icon-32.png');
+    expect(indexHtml).not.toContain('icon-64.png');
+
+    const iconHrefs = [...indexHtml.matchAll(/<link[^>]+rel="[^"]*icon[^"]*"[^>]+href="([^"]+)"/g)].map((m) => m[1]);
+    expect(iconHrefs.length).toBeGreaterThanOrEqual(3);
+    for (const href of iconHrefs) {
+      expect(fs.existsSync(path.join(root, 'public', href.replace(/^\//, '')))).toBe(true);
+    }
+
+    expect(fs.existsSync(path.join(root, 'public/icons/app-icon.svg'))).toBe(false);
     expect(fs.existsSync(path.join(root, 'public/icons/icon-320.png'))).toBe(true);
     expect(fs.existsSync(path.join(root, 'public/icons/icon-192.png'))).toBe(true);
-    expect(fs.existsSync(path.join(root, 'public/icons/icon-32.png'))).toBe(true);
-    expect(fs.existsSync(path.join(root, 'public/icons/icon-64.png'))).toBe(true);
+    expect(fs.existsSync(path.join(root, 'public/icons/icon-32.png'))).toBe(false);
+    expect(fs.existsSync(path.join(root, 'public/icons/icon-64.png'))).toBe(false);
     expect(fs.existsSync(path.join(root, 'public/icons/wordmark-96.png'))).toBe(true);
     expect(fs.existsSync(path.join(root, 'public/icons/wordmark-login.png'))).toBe(true);
     expect(fs.existsSync(path.join(root, 'public/icons/name-96.png'))).toBe(false);
