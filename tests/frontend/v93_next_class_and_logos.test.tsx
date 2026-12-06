@@ -164,6 +164,13 @@ describe('v93 Items 2 & 4: Login screen logo & favicon', () => {
     expect(html).not.toContain('M7 11V7a5 5 0 0 1 10 0v4');
     expect(html).toContain('Sign In as Administrator');
 
+    const blockHtml = renderToString(<AuthContext.Provider value={mockAuth}><RequireAdmin><div>App</div></RequireAdmin></AuthContext.Provider>);
+    expect(blockHtml).toContain('points="50,12 84,31 50,50 16,31"');
+    expect(blockHtml).toContain('points="16,31 50,50 50,88 16,69"');
+    expect(blockHtml).toContain('points="50,50 84,31 84,69 50,88"');
+    expect(blockHtml).toContain('>A</text>');
+    expect(blockHtml).toContain('>B</text>');
+
     const root = process.cwd();
     const adminCss = fs.readFileSync(path.join(root, 'src/auth/requireAdmin.module.css'), 'utf8');
     const doodleCss = fs.readFileSync(path.join(root, 'src/auth/loginDoodles.module.css'), 'utf8');
@@ -177,6 +184,9 @@ describe('v93 Items 2 & 4: Login screen logo & favicon', () => {
     expect(doodleCss).toContain('overflow: hidden;');
     expect(doodleCss).toContain('@media (max-width: 900px)');
     expect(doodleCss).toContain('@media (max-width: 480px)');
+    expect(doodleCss).not.toContain('--doodle-blur');
+    expect(doodleCss).not.toContain('filter: blur');
+    expect(doodleCss).not.toMatch(/(left|right|top|bottom):\s*-\d/);
     expect(adminCss).toContain('overflow-x: hidden;');
     expect(motionCss).toContain('prefers-reduced-motion: reduce');
     expect(adminCss).toContain('cardShakeA');

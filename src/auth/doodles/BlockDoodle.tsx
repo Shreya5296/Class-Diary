@@ -1,31 +1,97 @@
 import React from 'react';
 
 export const BlockDoodle: React.FC = () => (
-  <svg viewBox="0 0 80 80" width="100%" height="100%" fill="none">
+  <svg viewBox="0 0 100 100" width="100%" height="100%" fill="none">
     <defs>
-      <linearGradient id="cdBlockFront" x1="12" y1="24" x2="48" y2="68" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#FFFFFF" />
-        <stop offset="100%" stopColor="#DCEBFF" />
+      <linearGradient id="cdBlockTop" x1="25" y1="12" x2="75" y2="50" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stopColor="#FFF6DD" />
+        <stop offset="100%" stopColor="#FFE9A8" />
       </linearGradient>
-      <linearGradient id="cdBlockTop" x1="18" y1="10" x2="64" y2="28" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#EFF6FF" />
-        <stop offset="100%" stopColor="#BFDBFE" />
+      <linearGradient id="cdBlockLeft" x1="16" y1="31" x2="50" y2="88" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stopColor="#BFDBFE" />
+        <stop offset="100%" stopColor="#93C5FD" />
       </linearGradient>
-      <linearGradient id="cdBlockSide" x1="48" y1="24" x2="68" y2="66" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#93C5FD" />
-        <stop offset="100%" stopColor="#60A5FA" />
+      <linearGradient id="cdBlockRight" x1="50" y1="31" x2="84" y2="88" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stopColor="#60A5FA" />
+        <stop offset="100%" stopColor="#2563EB" />
       </linearGradient>
       <filter id="cdBlockShadow" x="-15%" y="-15%" width="130%" height="140%">
-        <feDropShadow dx="0" dy="3" stdDeviation="2.2" floodColor="#1E3A8A" floodOpacity="0.16" />
+        <feDropShadow dx="0" dy="3" stdDeviation="2" floodColor="#1E3A8A" floodOpacity="0.16" />
       </filter>
     </defs>
     <g filter="url(#cdBlockShadow)">
-      <path d="M14 27l18-13c2.2-1.5 5-1.7 7.4-.5l25 11.5L47 36 14 27z" fill="url(#cdBlockTop)" stroke="#2563EB" strokeWidth="1.5" strokeLinejoin="round" />
-      <path d="M47 36l17.5-11c1.5-.9 3.5.2 3.5 2v26.5c0 2.2-1.2 4.2-3 5.3L47 69V36z" fill="url(#cdBlockSide)" stroke="#1E3A8A" strokeWidth="1.5" strokeLinejoin="round" />
-      <rect x="12" y="27" width="36" height="42" rx="7" fill="url(#cdBlockFront)" stroke="#2563EB" strokeWidth="1.6" />
-      <ellipse cx="24" cy="33" rx="7" ry="2.2" fill="#FFFFFF" fillOpacity="0.65" />
-      <path d="M23 57l7-18 7 18M25.5 51.5h9" stroke="#1E3A8A" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
-      <text x="53" y="53" fill="#1E3A8A" fontSize="13" fontWeight="800" fontFamily="sans-serif" opacity="0.8">B</text>
+      <polygon
+        points="50,12 84,31 50,50 16,31"
+        fill="url(#cdBlockTop)"
+        stroke="#C98A00"
+        strokeWidth="2"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+      <polygon
+        points="16,31 50,50 50,88 16,69"
+        fill="url(#cdBlockLeft)"
+        stroke="#2563EB"
+        strokeWidth="2"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+      <polygon
+        points="50,50 84,31 84,69 50,88"
+        fill="url(#cdBlockRight)"
+        stroke="#1E3A8A"
+        strokeWidth="2"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+
+      <path
+        d="M18.5 31 L50 13.5 L81.5 31"
+        stroke="#FFFFFF"
+        strokeOpacity="0.7"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <ellipse cx="38" cy="25" rx="6" ry="2.2" transform="rotate(-29 38 25)" fill="#FFFFFF" fillOpacity="0.6" />
+      <ellipse cx="26" cy="41" rx="4.5" ry="2" transform="rotate(29 26 41)" fill="#FFFFFF" fillOpacity="0.55" />
+
+      <g transform="translate(50, 31) scale(1, 0.56)">
+        <path
+          d="M0 -11 L3.1 -3.6 L11 -2.8 L4.9 2.4 L6.8 10.2 L0 6 L-6.8 10.2 L-4.9 2.4 L-11 -2.8 L-3.1 -3.6 Z"
+          fill="#F5AD16"
+          stroke="#C98A00"
+          strokeWidth="1.5"
+          strokeLinejoin="round"
+        />
+      </g>
+
+      <text
+        x="0"
+        y="0"
+        transform="translate(33, 59.5) skewY(29)"
+        fill="#1E3A8A"
+        fontSize="26"
+        fontWeight="800"
+        fontFamily="system-ui, -apple-system, sans-serif"
+        textAnchor="middle"
+        dominantBaseline="central"
+      >
+        A
+      </text>
+      <text
+        x="0"
+        y="0"
+        transform="translate(67, 59.5) skewY(-29)"
+        fill="#FFF6DD"
+        fontSize="26"
+        fontWeight="800"
+        fontFamily="system-ui, -apple-system, sans-serif"
+        textAnchor="middle"
+        dominantBaseline="central"
+      >
+        B
+      </text>
     </g>
   </svg>
 );
