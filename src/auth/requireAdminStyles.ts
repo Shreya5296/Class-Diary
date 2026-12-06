@@ -14,25 +14,45 @@ export const bgStyle: React.CSSProperties = {
   fontFamily: 'var(--font-sans)',
 };
 
-export const cardStyle: React.CSSProperties = {
-  maxWidth: '420px',
+export const containerStyle: React.CSSProperties = {
+  maxWidth: '360px',
   width: '100%',
-  background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 52%, #1e3a8a 100%)',
-  padding: '2.5rem 2rem',
-  borderRadius: 'var(--radius-xl)',
-  boxShadow: '0 20px 35px -5px rgba(15, 23, 42, 0.45), 0 8px 16px rgba(37, 99, 235, 0.2)',
-  border: '1px solid rgba(255, 255, 255, 0.18)',
   textAlign: 'center',
   boxSizing: 'border-box',
-  position: 'relative',
-  overflow: 'hidden',
 };
 
 export const logoImgStyle: React.CSSProperties = {
-  width: '64px',
-  height: '64px',
-  borderRadius: 'var(--radius-xl)',
+  width: '150px',
+  height: '150px',
   objectFit: 'contain',
   display: 'block',
   margin: '0 auto var(--space-4)',
+};
+
+export const headingStyle: React.CSSProperties = {
+  fontSize: '1.5rem',
+  fontWeight: 700,
+  margin: '0 0 var(--space-5)',
+  color: '#0f172a',
+  letterSpacing: '-0.02em',
+};
+
+export const inputStyle: React.CSSProperties = {
+  height: '42px',
+  fontSize: 'var(--font-size-sm)',
+  borderRadius: 'var(--radius-md)',
+  backgroundColor: '#ffffff',
+  color: '#0f172a',
+  border: '1px solid #cbd5e1',
+  boxShadow: '0 1px 2px rgba(15, 23, 42, 0.05)',
+};
+
+export const errorStyle: React.CSSProperties = {
+  color: '#b91c1c',
+  backgroundColor: 'rgba(239, 68, 68, 0.1)',
+  padding: '0.625rem 0.875rem',
+  borderRadius: 'var(--radius-md)',
+  fontSize: 'var(--font-size-xs)',
+  textAlign: 'left',
+  border: '1px solid rgba(239, 68, 68, 0.35)',
 };

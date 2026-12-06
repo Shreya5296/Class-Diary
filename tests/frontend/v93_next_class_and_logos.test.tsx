@@ -126,7 +126,7 @@ describe('v93 Item 1: Next Scheduled Class skips cancelled & finished classes', 
 });
 
 describe('v93 Items 2 & 4: Login screen logo & favicon', () => {
-  it('login screen shows img with /icons/icon.png and no padlock SVG', () => {
+  it('login screen shows img with /icons/icon-320.png, no dark card box, and no padlock SVG', () => {
     const mockAuth: any = {
       status: 'unauthenticated',
       user: null,
@@ -140,20 +140,32 @@ describe('v93 Items 2 & 4: Login screen logo & favicon', () => {
       </AuthContext.Provider>
     );
     expect(html).toContain('<img');
-    expect(html).toContain('src="/icons/icon.png"');
+    expect(html).toContain('src="/icons/icon-320.png"');
     expect(html).toContain('alt="Class Diary"');
+    expect(html).toContain('width:150px');
+    expect(html).toContain('height:150px');
+    expect(html).toContain('color:#0f172a');
+    expect(html).not.toContain('linear-gradient(135deg, #0f172a');
     expect(html).not.toContain('<svg');
     expect(html).toContain('Class Diary');
     expect(html).toContain('Sign In as Administrator');
   });
 
-  it('index.html references /icons/icon.png for the favicon and public/icons/app-icon.svg still exists', () => {
+  it('index.html references /icons/icon-32.png and public/icons holds only optimized icons', () => {
     const root = process.cwd();
     const indexHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-    expect(indexHtml).toContain('<link rel="icon" type="image/png" href="/icons/icon.png" />');
+    expect(indexHtml).toContain('href="/icons/icon-32.png"');
+    expect(indexHtml).toContain('href="/icons/icon-64.png"');
     expect(indexHtml).not.toContain('/icons/app-icon.svg');
     expect(fs.existsSync(path.join(root, 'public/icons/app-icon.svg'))).toBe(true);
-    expect(fs.existsSync(path.join(root, 'public/icons/icon.png'))).toBe(true);
-    expect(fs.existsSync(path.join(root, 'public/icons/name.png'))).toBe(true);
+    expect(fs.existsSync(path.join(root, 'public/icons/icon-320.png'))).toBe(true);
+    expect(fs.existsSync(path.join(root, 'public/icons/icon-192.png'))).toBe(true);
+    expect(fs.existsSync(path.join(root, 'public/icons/icon-32.png'))).toBe(true);
+    expect(fs.existsSync(path.join(root, 'public/icons/icon-64.png'))).toBe(true);
+    expect(fs.existsSync(path.join(root, 'public/icons/name-96.png'))).toBe(true);
+    expect(fs.existsSync(path.join(root, 'public/icons/icon.png'))).toBe(false);
+    expect(fs.existsSync(path.join(root, 'public/icons/name.png'))).toBe(false);
+    expect(fs.existsSync(path.join(root, 'design-assets/icon.original.png'))).toBe(true);
+    expect(fs.existsSync(path.join(root, 'design-assets/name.original.png'))).toBe(true);
   });
 });

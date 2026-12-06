@@ -8,7 +8,7 @@ import { useOptionalAppData } from '../context/AppDataContext';
 import { DashboardCombinedData } from '../api/combinedApi';
 import { Button } from '../components/buttons/Button';
 import formStyles from '../components/forms/forms.module.css';
-import { bgStyle, cardStyle, logoImgStyle } from './requireAdminStyles';
+import { bgStyle, containerStyle, logoImgStyle, headingStyle, inputStyle, errorStyle } from './requireAdminStyles';
 
 type LoginPayload = { token?: string; sessionToken?: string; user: AuthUser; dashboard?: DashboardCombinedData };
 
@@ -67,9 +67,9 @@ export const RequireAdmin: React.FC<{ children: React.ReactNode }> = ({ children
 
     return (
       <div style={bgStyle}>
-        <div style={cardStyle}>
-          <img src="/icons/icon.png" alt="Class Diary" style={logoImgStyle} />
-          <h1 style={{ fontSize: '1.5rem', fontWeight: 700, margin: '0 0 var(--space-5)', color: '#ffffff', letterSpacing: '-0.02em' }}>
+        <div style={containerStyle}>
+          <img src="/icons/icon-320.png" alt="Class Diary" style={logoImgStyle} />
+          <h1 style={headingStyle}>
             Class Diary
           </h1>
 
@@ -82,10 +82,10 @@ export const RequireAdmin: React.FC<{ children: React.ReactNode }> = ({ children
               disabled={isSubmitting}
               autoFocus
               className={formStyles.input}
-              style={{ height: '42px', fontSize: 'var(--font-size-sm)', borderRadius: 'var(--radius-md)', backgroundColor: '#ffffff', color: '#0f172a' }}
+              style={inputStyle}
             />
             {loginError && (
-              <div style={{ color: '#fca5a5', backgroundColor: 'rgba(239, 68, 68, 0.18)', padding: '0.625rem 0.875rem', borderRadius: 'var(--radius-md)', fontSize: 'var(--font-size-xs)', textAlign: 'left', border: '1px solid rgba(239, 68, 68, 0.35)' }}>
+              <div style={errorStyle}>
                 {loginError}
               </div>
             )}

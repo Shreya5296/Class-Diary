@@ -86,7 +86,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <div className={styles.sidebarHeader}>
           <div className={styles.brandWrapper}>
             <img
-              src={isCollapsed ? '/icons/icon.png' : '/icons/name.png'}
+              src={isCollapsed ? '/icons/icon-192.png' : '/icons/name-96.png'}
               alt="Class Diary"
               className={isCollapsed ? styles.brandLogoCollapsed : styles.brandLogo}
             />
