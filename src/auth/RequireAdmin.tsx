@@ -8,6 +8,7 @@ import { useOptionalAppData } from '../context/AppDataContext';
 import { DashboardCombinedData } from '../api/combinedApi';
 import { Button } from '../components/buttons/Button';
 import formStyles from '../components/forms/forms.module.css';
+import { bgStyle, cardStyle, logoImgStyle } from './requireAdminStyles';
 
 type LoginPayload = { token?: string; sessionToken?: string; user: AuthUser; dashboard?: DashboardCombinedData };
 
@@ -67,12 +68,7 @@ export const RequireAdmin: React.FC<{ children: React.ReactNode }> = ({ children
     return (
       <div style={bgStyle}>
         <div style={cardStyle}>
-          <div style={iconBoxStyle}>
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-            </svg>
-          </div>
+          <img src="/icons/icon.png" alt="Class Diary" style={logoImgStyle} />
           <h1 style={{ fontSize: '1.5rem', fontWeight: 700, margin: '0 0 var(--space-5)', color: '#ffffff', letterSpacing: '-0.02em' }}>
             Class Diary
           </h1>
@@ -125,22 +121,4 @@ export const RequireAdmin: React.FC<{ children: React.ReactNode }> = ({ children
   }
 
   return <>{children}</>;
-};
-
-const bgStyle: React.CSSProperties = {
-  display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', minHeight: '100vh',
-  padding: 'var(--space-6)', boxSizing: 'border-box', backgroundColor: '#eef2ff',
-  backgroundImage: 'radial-gradient(ellipse 700px 500px at 15% 10%, rgba(37, 99, 235, 0.16) 0%, transparent 65%), radial-gradient(ellipse 550px 450px at 85% 20%, rgba(139, 92, 246, 0.14) 0%, transparent 60%), radial-gradient(ellipse 500px 400px at 50% 85%, rgba(13, 148, 136, 0.10) 0%, transparent 60%)',
-  fontFamily: 'var(--font-sans)',
-};
-const cardStyle: React.CSSProperties = {
-  maxWidth: '420px', width: '100%', background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 52%, #1e3a8a 100%)',
-  padding: '2.5rem 2rem', borderRadius: 'var(--radius-xl)',
-  boxShadow: '0 20px 35px -5px rgba(15, 23, 42, 0.45), 0 8px 16px rgba(37, 99, 235, 0.2)',
-  border: '1px solid rgba(255, 255, 255, 0.18)', textAlign: 'center', boxSizing: 'border-box', position: 'relative', overflow: 'hidden',
-};
-const iconBoxStyle: React.CSSProperties = {
-  width: '52px', height: '52px', borderRadius: 'var(--radius-xl)', backgroundColor: 'rgba(255, 255, 255, 0.12)', color: '#38bdf8',
-  display: 'inline-flex', alignItems: 'center', justifyContent: 'center', marginBottom: 'var(--space-4)',
-  border: '1px solid rgba(255, 255, 255, 0.22)', boxShadow: '0 4px 12px rgba(37, 99, 235, 0.25)',
 };

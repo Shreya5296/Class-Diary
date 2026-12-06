@@ -85,8 +85,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <aside className={`${styles.sidebar} ${!isOpen ? styles.sidebarClosed : ''} ${isCollapsed ? styles.sidebarCollapsed : ''}`}>
         <div className={styles.sidebarHeader}>
           <div className={styles.brandWrapper}>
-            <span className={styles.brandAccent} aria-hidden="true" />
-            <span className={styles.brandTitle}>Class Diary</span>
+            <img
+              src={isCollapsed ? '/icons/icon.png' : '/icons/name.png'}
+              alt="Class Diary"
+              className={isCollapsed ? styles.brandLogoCollapsed : styles.brandLogo}
+            />
           </div>
           <button
             type="button"

@@ -1,0 +1,159 @@
+import { describe, it, expect, vi } from 'vitest';
+import React from 'react';
+import fs from 'fs';
+import path from 'path';
+import { renderToStaticMarkup, renderToString } from 'react-dom/server';
+import { TodayClassesSection } from '../../src/domains/dashboard/TodayClassesSection';
+import { isUpcomingClass, splitDayClasses, getClassStatusTag } from '../../src/domains/dashboard/upcomingClassSplit';
+import { ClassSession } from '../../src/domains/classes/classTypes';
+import { RequireAdmin } from '../../src/auth/RequireAdmin';
+import { AuthContext } from '../../src/auth/AuthProvider';
+import { toInputDateFormat } from '../../src/lib/dateFormat';
+
+describe('v93 Item 1: Next Scheduled Class skips cancelled & finished classes', () => {
+  const todayKey = toInputDateFormat(new Date(), 'Asia/Kolkata');
+
+  const makeSession = (overrides: Partial<ClassSession>): ClassSession => ({
+    session_id: 's1',
+    student_id: 'stu_1',
+    student_name: 'Student',
+    schedule_date: todayKey,
+    schedule_time: '10:00',
+    start_time: '10:00',
+    duration_minutes: 60,
+    status: 'SCHEDULED',
+    session_status: 'SCHEDULED',
+    attendance_status: 'NOT_MARKED',
+    meeting_url: 'https://meet.google.com/abc-defg-hij',
+    ...overrides,
+  });
+
+  it('(a) first class cancelled, second scheduled -> next = second, cancelled goes to muted list', () => {
+    const first = makeSession({ session_id: 'c1', student_name: 'Cancelled Kid', start_time: '09:00', schedule_time: '09:00', status: 'CANCELLED', session_status: 'CANCELLED', attendance_status: 'CANCELLED' });
+    const second = makeSession({ session_id: 'c2', student_name: 'Upcoming Kid', start_time: '11:00', schedule_time: '11:00', status: 'SCHEDULED', session_status: 'SCHEDULED' });
+    const third = makeSession({ session_id: 'c3', student_name: 'Later Kid', start_time: '14:00', schedule_time: '14:00', status: 'SCHEDULED', session_status: 'SCHEDULED' });
+
+    const { nextClass, otherClasses } = splitDayClasses([first, second, third]);
+    expect(nextClass?.session_id).toBe('c2');
+    expect(otherClasses.map((c) => c.session_id)).toEqual(['c3', 'c1']);
+
+    const html = renderToString(
+      <TodayClassesSection classes={[first, second, third]} selectedDateKey={todayKey} activeTz="Asia/Kolkata" />
+    );
+    expect(html).toContain('Next Scheduled Class');
+    expect(html).toContain('Upcoming Kid');
+    expect(html).toContain('otherClassRowMuted');
+    expect(html).toContain('Cancelled');
+  });
+
+  it('keeps plain unmarked scheduled past-time classes eligible as upcoming', () => {
+    const pastUnmarked = makeSession({
+      session_id: 'past_unmarked',
+      scheduled_start: new Date(Date.now() - 2 * 3600 * 1000).toISOString(),
+      status: 'SCHEDULED',
+      session_status: 'SCHEDULED',
+      attendance_status: 'NOT_MARKED',
+    });
+    expect(isUpcomingClass(pastUnmarked)).toBe(true);
+    expect(isUpcomingClass(makeSession({ attendance_status: 'PRESENT' }))).toBe(false);
+    expect(isUpcomingClass(makeSession({ attendance_status: 'ATTENDED' }))).toBe(false);
+    expect(isUpcomingClass(makeSession({ attendance_status: 'ABSENT_EXCUSED' }))).toBe(false);
+    expect(isUpcomingClass(makeSession({ attendance_status: 'NO_SHOW' }))).toBe(false);
+    expect(isUpcomingClass(makeSession({ session_status: 'COMPLETED' }))).toBe(false);
+  });
+
+  it('(b) all cancelled/done gives no next card and shows "No more classes today" (or "on this day")', () => {
+    const c1 = makeSession({ session_id: 'c1', student_name: 'Done One', start_time: '09:00', schedule_time: '09:00', status: 'COMPLETED', session_status: 'COMPLETED', attendance_status: 'PRESENT' });
+    const c2 = makeSession({ session_id: 'c2', student_name: 'Absent Two', start_time: '10:00', schedule_time: '10:00', status: 'COMPLETED', session_status: 'COMPLETED', attendance_status: 'ABSENT_UNEXCUSED' });
+
+    const split = splitDayClasses([c1, c2]);
+    expect(split.nextClass).toBeNull();
+    expect(split.otherClasses).toHaveLength(2);
+
+    const todayHtml = renderToString(
+      <TodayClassesSection classes={[c1, c2]} selectedDateKey={todayKey} activeTz="Asia/Kolkata" />
+    );
+    expect(todayHtml).not.toContain('Next Scheduled Class');
+    expect(todayHtml).toContain('No more classes today');
+    expect(todayHtml).toContain('otherClassRowMuted');
+
+    const otherDayClasses = [
+      makeSession({ session_id: 'oc1', schedule_date: '2026-12-20', status: 'COMPLETED', session_status: 'COMPLETED', attendance_status: 'PRESENT' }),
+      makeSession({ session_id: 'oc2', schedule_date: '2026-12-20', status: 'CANCELLED', session_status: 'CANCELLED' }),
+    ];
+    const otherDayHtml = renderToStaticMarkup(
+      <TodayClassesSection classes={otherDayClasses} selectedDateKey="2026-12-20" activeTz="Asia/Kolkata" />
+    );
+    expect(otherDayHtml).not.toContain('Next Scheduled Class');
+    expect(otherDayHtml).toContain('No more classes on this day');
+  });
+
+  it('(c) cancelled and done rows appear greyed with status tags (Cancelled / Completed / Attended / Absent / No-Show)', () => {
+    const rows: ClassSession[] = [
+      makeSession({ session_id: 'r0', student_name: 'Next Kid', start_time: '08:00', schedule_time: '08:00' }),
+      makeSession({ session_id: 'r1', student_name: 'Canc Kid', start_time: '09:00', schedule_time: '09:00', status: 'CANCELLED', session_status: 'CANCELLED' }),
+      makeSession({ session_id: 'r2', student_name: 'Comp Kid', start_time: '10:00', schedule_time: '10:00', status: 'COMPLETED', session_status: 'COMPLETED', attendance_status: '' }),
+      makeSession({ session_id: 'r3', student_name: 'Att Kid', start_time: '11:00', schedule_time: '11:00', status: 'COMPLETED', session_status: 'COMPLETED', attendance_status: 'PRESENT' }),
+      makeSession({ session_id: 'r4', student_name: 'Abs Kid', start_time: '12:00', schedule_time: '12:00', status: 'COMPLETED', session_status: 'COMPLETED', attendance_status: 'ABSENT' }),
+      makeSession({ session_id: 'r5', student_name: 'NoShow Kid', start_time: '13:00', schedule_time: '13:00', status: 'COMPLETED', session_status: 'COMPLETED', attendance_status: 'NO_SHOW' }),
+    ];
+
+    expect(getClassStatusTag(rows[1])).toBe('Cancelled');
+    expect(getClassStatusTag(rows[2])).toBe('Completed');
+    expect(getClassStatusTag(rows[3])).toBe('Attended');
+    expect(getClassStatusTag(rows[4])).toBe('Absent');
+    expect(getClassStatusTag(rows[5])).toBe('No-Show');
+
+    const html = renderToStaticMarkup(
+      <TodayClassesSection classes={rows} selectedDateKey={todayKey} activeTz="Asia/Kolkata" />
+    );
+    expect(html).toContain('• Cancelled');
+    expect(html).toContain('• Completed');
+    expect(html).toContain('• Attended');
+    expect(html).toContain('• Absent');
+    expect(html).toContain('• No-Show');
+    expect(html.match(/otherClassRowMuted/g)?.length).toBe(5);
+  });
+
+  it('(d) empty day keeps existing empty state unchanged', () => {
+    const html = renderToString(
+      <TodayClassesSection classes={[]} selectedDateKey={todayKey} activeTz="Asia/Kolkata" />
+    );
+    expect(html).toContain('No classes scheduled for today.');
+    expect(html).not.toContain('No more classes today');
+    expect(html).not.toContain('Next Scheduled Class');
+  });
+});
+
+describe('v93 Items 2 & 4: Login screen logo & favicon', () => {
+  it('login screen shows img with /icons/icon.png and no padlock SVG', () => {
+    const mockAuth: any = {
+      status: 'unauthenticated',
+      user: null,
+      token: null,
+      signInWithToken: vi.fn(),
+      signOut: vi.fn(),
+    };
+    const html = renderToString(
+      <AuthContext.Provider value={mockAuth}>
+        <RequireAdmin><div>App</div></RequireAdmin>
+      </AuthContext.Provider>
+    );
+    expect(html).toContain('<img');
+    expect(html).toContain('src="/icons/icon.png"');
+    expect(html).toContain('alt="Class Diary"');
+    expect(html).not.toContain('<svg');
+    expect(html).toContain('Class Diary');
+    expect(html).toContain('Sign In as Administrator');
+  });
+
+  it('index.html references /icons/icon.png for the favicon and public/icons/app-icon.svg still exists', () => {
+    const root = process.cwd();
+    const indexHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+    expect(indexHtml).toContain('<link rel="icon" type="image/png" href="/icons/icon.png" />');
+    expect(indexHtml).not.toContain('/icons/app-icon.svg');
+    expect(fs.existsSync(path.join(root, 'public/icons/app-icon.svg'))).toBe(true);
+    expect(fs.existsSync(path.join(root, 'public/icons/icon.png'))).toBe(true);
+    expect(fs.existsSync(path.join(root, 'public/icons/name.png'))).toBe(true);
+  });
+});
