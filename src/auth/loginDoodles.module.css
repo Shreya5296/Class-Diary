@@ -49,24 +49,20 @@
 @media (max-width: 900px) {
   .doodleFloat { width: 90px; height: 90px; }
   .slot7, .slot8 { display: none; }
-  .slot1 { top: max(110px, 12%); left: max(84px, 11%); --float-dist: 6px; }
-  .slot2 { top: max(110px, 12.5%); left: calc(100% - max(84px, 12%)); --float-dist: 6px; }
-  .slot3 { top: calc(100% - max(88px, 13%)); left: max(84px, 12%); --float-dist: 6px; }
-  .slot4 { top: calc(100% - max(88px, 12%)); left: calc(100% - max(84px, 11%)); --float-dist: 6px; }
+  .slot1 { top: max(110px, 12%); left: max(86px, 11%); --float-dist: 6px; }
+  .slot2 { top: max(110px, 12.5%); left: calc(100% - max(86px, 12%)); --float-dist: 6px; }
+  .slot3 { top: calc(100% - max(88px, 13%)); left: max(86px, 12%); --float-dist: 6px; }
+  .slot4 { top: calc(100% - max(88px, 12%)); left: calc(100% - max(86px, 11%)); --float-dist: 6px; }
 }
 
 @media (max-width: 480px) {
   .doodleFloat { width: 60px; height: 60px; }
   .slot3, .slot4 { display: none; }
-  .slot1 { top: max(92px, 13%); left: max(64px, 19%); --float-dist: 5px; }
-  .slot2 { top: max(92px, 13%); left: calc(100% - max(64px, 19%)); --float-dist: 5px; }
+  .slot1 { top: max(92px, 13%); left: max(66px, 19%); --float-dist: 5px; }
+  .slot2 { top: max(92px, 13%); left: calc(100% - max(66px, 19%)); --float-dist: 5px; }
 }
 
 @media (max-width: 480px) and (max-height: 620px) {
-  .slot1, .slot2 { top: calc(100% - 68px); }
-}
-
-@media (max-width: 480px) and (max-height: 520px) {
   .doodlesLayer { display: none; }
 }
 

@@ -49,25 +49,28 @@ export const MID_SLOTS: SlotSpec[] = WIDE_SLOTS.filter((s) => s.slot !== 'slot5'
 
 export const TABLET_SLOTS: SlotSpec[] = [
   { ...WIDE_SLOTS[0], size: 90, floatDistPx: 6,
-    resolveBox: (vw, vh) => makeCenteredBox('slot1', Math.max(84, 0.11 * vw), Math.max(110, 0.12 * vh), 90) },
+    resolveBox: (vw, vh) => makeCenteredBox('slot1', Math.max(86, 0.11 * vw), Math.max(110, 0.12 * vh), 90) },
   { ...WIDE_SLOTS[1], size: 90, floatDistPx: 6,
-    resolveBox: (vw, vh) => makeCenteredBox('slot2', vw - Math.max(84, 0.12 * vw), Math.max(110, 0.125 * vh), 90) },
+    resolveBox: (vw, vh) => makeCenteredBox('slot2', vw - Math.max(86, 0.12 * vw), Math.max(110, 0.125 * vh), 90) },
   { ...WIDE_SLOTS[2], size: 90, floatDistPx: 6,
-    resolveBox: (vw, vh) => makeCenteredBox('slot3', Math.max(84, 0.12 * vw), vh - Math.max(88, 0.13 * vh), 90) },
+    resolveBox: (vw, vh) => makeCenteredBox('slot3', Math.max(86, 0.12 * vw), vh - Math.max(88, 0.13 * vh), 90) },
   { ...WIDE_SLOTS[3], size: 90, floatDistPx: 6,
-    resolveBox: (vw, vh) => makeCenteredBox('slot4', vw - Math.max(84, 0.11 * vw), vh - Math.max(88, 0.12 * vh), 90) },
+    resolveBox: (vw, vh) => makeCenteredBox('slot4', vw - Math.max(86, 0.11 * vw), vh - Math.max(88, 0.12 * vh), 90) },
 ];
 
 export const PHONE_SLOTS: SlotSpec[] = [
   { ...WIDE_SLOTS[0], size: 60, floatDistPx: 5,
-    resolveBox: (vw, vh) => makeCenteredBox('slot1', Math.max(64, 0.19 * vw), vh <= 620 ? vh - 68 : Math.max(92, 0.13 * vh), 60) },
+    resolveBox: (vw, vh) => makeCenteredBox('slot1', Math.max(66, 0.19 * vw), Math.max(92, 0.13 * vh), 60) },
   { ...WIDE_SLOTS[1], size: 60, floatDistPx: 5,
-    resolveBox: (vw, vh) => makeCenteredBox('slot2', vw - Math.max(64, 0.19 * vw), vh <= 620 ? vh - 68 : Math.max(92, 0.13 * vh), 60) },
+    resolveBox: (vw, vh) => makeCenteredBox('slot2', vw - Math.max(66, 0.19 * vw), Math.max(92, 0.13 * vh), 60) },
 ];
+
+export const WORDMARK_ASPECT_RATIO = 150 / 560; // public/icons/wordmark-login.png (560x150)
 
 export const LOGIN_CARD_HEIGHT = {
   desktop: 200,
   phone: 190,
+  errorExtra: 55,
 } as const;
 
 export interface AvoidBox {
@@ -79,24 +82,26 @@ export interface AvoidBox {
 
 const clampVal = (min: number, val: number, max: number) => Math.max(min, Math.min(max, val));
 
-export function buildLoginAvoidBoxes(vw: number, vh: number): AvoidBox[] {
-  const iconW = clampVal(56, 0.11 * vw, 140);
-  const wordW = clampVal(150, 0.26 * vw, 340);
-  const gap = clampVal(8, 0.015 * vw, 16);
-  const rowW = Math.min(540, iconW + gap + wordW);
-  const rowH = Math.round(iconW);
+export function buildLoginAvoidBoxes(vw: number, vh: number, withError = false): AvoidBox[] {
+  const iconSize = clampVal(96, 0.09 * vw, 140);
+  const wordW = Math.min(vw - 48, clampVal(200, 0.22 * vw, 320));
+  const wordH = wordW * WORDMARK_ASPECT_RATIO;
+  const logoGap = clampVal(8, 0.012 * vw, 12);
+  const logoH = iconSize + logoGap + wordH;
+  const logoW = Math.max(iconSize, wordW);
   const cardW = Math.min(400, vw - 48);
-  const cardH = vw <= 480 ? LOGIN_CARD_HEIGHT.phone : LOGIN_CARD_HEIGHT.desktop;
-  const totalH = rowH + 16 + cardH;
+  const cardH = (vw <= 480 ? LOGIN_CARD_HEIGHT.phone : LOGIN_CARD_HEIGHT.desktop)
+    + (withError ? LOGIN_CARD_HEIGHT.errorExtra : 0);
+  const totalH = logoH + 16 + cardH;
   const topY = (vh - totalH) / 2;
   return [
-    { left: (vw - rowW) / 2, top: topY, right: (vw + rowW) / 2, bottom: topY + rowH },
-    { left: (vw - cardW) / 2, top: topY + rowH + 16, right: (vw + cardW) / 2, bottom: topY + totalH },
+    { left: (vw - logoW) / 2, top: topY, right: (vw + logoW) / 2, bottom: topY + logoH },
+    { left: (vw - cardW) / 2, top: topY + logoH + 16, right: (vw + cardW) / 2, bottom: topY + totalH },
   ];
 }
 
 export function getVisibleSlotsForViewport(vw: number, vh: number): SlotSpec[] {
-  if (vw <= 480) return vh <= 520 ? [] : PHONE_SLOTS;
+  if (vw <= 480) return vh <= 620 ? [] : PHONE_SLOTS;
   if (vw <= 900) return TABLET_SLOTS;
   if (vw <= 1180) return MID_SLOTS;
   return WIDE_SLOTS;

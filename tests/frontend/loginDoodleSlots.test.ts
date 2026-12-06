@@ -111,40 +111,43 @@ describe('v93 Follow-up 10: Centered equal-cell slots, random size steps & talle
     { name: '768x1024', w: 768, h: 1024, expectedCount: 4 },
     { name: '414x896', w: 414, h: 896, expectedCount: 2 },
     { name: '375x812', w: 375, h: 812, expectedCount: 2 },
-    { name: '320x568', w: 320, h: 568, expectedCount: 2 },
+    { name: '320x568', w: 320, h: 568, expectedCount: 0 },
     { name: '320x500 (short)', w: 320, h: 500, expectedCount: 0 },
   ];
 
   for (const s of sizes) {
-    it(`all visible slots clear edges, extremes, each other, and taller card at MAX step 1.1 at ${s.name}`, () => {
+    it(`all visible slots clear edges, extremes, each other, stacked logo and taller card (normal & error) at MAX step 1.1 at ${s.name}`, () => {
       const slots = getVisibleSlotsForViewport(s.w, s.h);
       expect(slots).toHaveLength(s.expectedCount);
       expect(LOGIN_CARD_HEIGHT.desktop).toBeGreaterThanOrEqual(198);
       expect(LOGIN_CARD_HEIGHT.phone).toBeGreaterThanOrEqual(187);
-      const avoid = buildLoginAvoidBoxes(s.w, s.h);
-      const boxes: Box[] = [];
 
-      for (const slot of slots) {
-        const raw = slot.resolveBox(s.w, s.h);
-        const rest = rotatedInnerBox(raw.left, raw.top, raw.size, 25, 1.1);
-        expect(rest.left).toBeGreaterThanOrEqual(20);
-        expect(rest.top).toBeGreaterThanOrEqual(28);
-        expect(rest.right).toBeLessThanOrEqual(s.w - 20);
-        expect(rest.bottom).toBeLessThanOrEqual(s.h - 28);
+      for (const withError of [false, true]) {
+        const avoid = buildLoginAvoidBoxes(s.w, s.h, withError);
+        const boxes: Box[] = [];
 
-        const extremeUp = rotatedInnerBox(raw.left, raw.top, raw.size, 25, 1.1 * 1.15);
-        expect(extremeUp.left).toBeGreaterThanOrEqual(16);
-        expect(extremeUp.top - Math.max(slot.floatDistPx, 9) - 18).toBeGreaterThanOrEqual(15.5);
-        expect(extremeUp.right).toBeLessThanOrEqual(s.w - 16);
-        expect(extremeUp.bottom).toBeLessThanOrEqual(s.h - 16);
+        for (const slot of slots) {
+          const raw = slot.resolveBox(s.w, s.h);
+          const rest = rotatedInnerBox(raw.left, raw.top, raw.size, 25, 1.1);
+          expect(rest.left).toBeGreaterThanOrEqual(28);
+          expect(rest.top).toBeGreaterThanOrEqual(28);
+          expect(rest.right).toBeLessThanOrEqual(s.w - 28);
+          expect(rest.bottom).toBeLessThanOrEqual(s.h - 28);
 
-        for (const a of avoid) {
-          expect(boxDist(rest, a)).toBeGreaterThanOrEqual(40);
+          const extremeUp = rotatedInnerBox(raw.left, raw.top, raw.size, 25, 1.1 * 1.15);
+          expect(extremeUp.left).toBeGreaterThanOrEqual(16);
+          expect(extremeUp.top - Math.max(slot.floatDistPx, 9) - 18).toBeGreaterThanOrEqual(15.5);
+          expect(extremeUp.right).toBeLessThanOrEqual(s.w - 16);
+          expect(extremeUp.bottom).toBeLessThanOrEqual(s.h - 16);
+
+          for (const a of avoid) {
+            expect(boxDist(rest, a)).toBeGreaterThanOrEqual(40);
+          }
+          for (const prev of boxes) {
+            expect(boxDist(rest, prev)).toBeGreaterThan(0);
+          }
+          boxes.push(rest);
         }
-        for (const prev of boxes) {
-          expect(boxDist(rest, prev)).toBeGreaterThan(0);
-        }
-        boxes.push(rest);
       }
     });
   }
