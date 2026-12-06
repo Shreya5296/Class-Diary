@@ -12,7 +12,6 @@ const VIEWPORTS = [
 ];
 
 const PAGES = [
-  { id: 'Dashboard', selector: 'aside button:has-text("Dashboard")', wait: 'text=Welcome back' },
   { id: 'Calendar', selector: 'aside button:has-text("Calendar")', wait: 'button[role="tab"]:has-text("week")' },
   { id: 'Students', selector: 'aside button:has-text("Students")', wait: 'h1:has-text("Students Directory")' },
   { id: 'Class Schedule', selector: 'aside button:has-text("Class Schedule")', wait: 'h1:has-text("Class Schedule & Attendance")' },
@@ -20,7 +19,7 @@ const PAGES = [
   { id: 'Settings', selector: 'button[aria-label="Settings & Regional Preferences"]', wait: 'h1:has-text("Profile & Preferences")' },
 ];
 
-test('every visible doodle is unclipped (>=28px margin, safe card overlap) across 6 pages x 6 viewports x 20 seeds at scroll top and bottom', async ({ page }) => {
+test('every visible doodle is unclipped (>=28px margin, safe card overlap) across 5 pages x 6 viewports x 20 seeds at scroll top and bottom', async ({ page }) => {
   await page.goto('/');
   await page.evaluate((tok) => {
     sessionStorage.setItem('smd_use_mock_data', 'true');
@@ -34,6 +33,8 @@ test('every visible doodle is unclipped (>=28px margin, safe card overlap) acros
     await page.setViewportSize({ width: vp.width, height: vp.height });
     await page.goto('/');
     await page.locator('button[aria-label="Log out of session"]').waitFor({ state: 'attached', timeout: 10000 });
+    await page.locator('text=Welcome back').waitFor({ state: 'visible', timeout: 10000 });
+    expect(await page.locator('[data-testid="page-doodles"]').count()).toBe(0);
 
     for (const p of PAGES) {
       if (vp.width <= 900) {
@@ -61,11 +62,11 @@ test('every visible doodle is unclipped (>=28px margin, safe card overlap) acros
         }, seed);
 
         for (const scrollToBottom of [false, true]) {
-          const res = await page.evaluate(async ({ isDash, toBottom }) => {
+          const res = await page.evaluate(async ({ toBottom }) => {
             const main = document.querySelector('main') as HTMLElement;
             main.scrollTop = toBottom ? main.scrollHeight : 0;
             await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-            const layer = document.querySelector('[data-testid="dashboard-doodles"], [data-testid="page-doodles"]') as HTMLElement | null;
+            const layer = document.querySelector('[data-testid="page-doodles"]') as HTMLElement | null;
             if (!layer) return { visible: 0, hidden: 0, minMargin: null, errors: [] };
             let clip = { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
             let cur: HTMLElement | null = layer.parentElement;
@@ -82,7 +83,7 @@ test('every visible doodle is unclipped (>=28px margin, safe card overlap) acros
               .map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
             const slots = Array.from(layer.children) as HTMLElement[];
             const layerHidden = getComputedStyle(layer).display === 'none';
-            let visible = 0; let hidden = 0; let minM = Infinity; let overlapCnt = 0;
+            let visible = 0; let hidden = 0; let minM = Infinity;
             const errors: string[] = [];
             for (const s of slots) {
               const sHidden = layerHidden || s.hidden || getComputedStyle(s).display === 'none' || s.getAttribute('data-doodle-hidden') === 'true';
@@ -99,14 +100,10 @@ test('every visible doodle is unclipped (>=28px margin, safe card overlap) acros
                 const h = Math.min(r.bottom, c.bottom) - Math.max(r.top, c.top);
                 if (w > 0 && h > 0) maxR = Math.max(maxR, (w * h) / area);
               }
-              if (maxR > 0) {
-                overlapCnt++;
-                if (!isDash || maxR > 0.351) errors.push(`overlap=${(maxR * 100).toFixed(1)}%`);
-              }
+              if (maxR > 0) errors.push(`overlap=${(maxR * 100).toFixed(1)}%`);
             }
-            if (isDash && overlapCnt > 2) errors.push(`overlapCnt=${overlapCnt}`);
             return { visible, hidden, minMargin: minM === Infinity ? null : Math.round(minM), errors };
-          }, { isDash: p.id === 'Dashboard', toBottom: scrollToBottom });
+          }, { toBottom: scrollToBottom });
 
           expect(res.errors, `${p.id} ${vp.name} seed=${seed} bottom=${scrollToBottom}`).toEqual([]);
           if (res.minMargin !== null && res.minMargin < minMarginSeen) minMarginSeen = res.minMargin;

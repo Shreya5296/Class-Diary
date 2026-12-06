@@ -54,7 +54,7 @@ export const TodayClassesSection: React.FC<TodayClassesSectionProps> = ({
   const imminentPkg = imminent ? getPkg(imminent.student_id, imminent.package_id) : undefined;
 
   return (
-    <div className={styles.sectionCard} data-glass-card="true" data-card-tint="sky" data-doodle-avoid="true">
+    <div className={styles.sectionCard} data-glass-card="true" data-card-tint="sky">
       <div className={styles.sectionHeader}>
         <h3 className={styles.title}>Class Schedule</h3>
         <div className={styles.navControls}>

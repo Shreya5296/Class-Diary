@@ -3,7 +3,6 @@ import React from 'react';
 import { renderToString, renderToStaticMarkup } from 'react-dom/server';
 import fs from 'node:fs';
 import path from 'node:path';
-import { DashboardDoodles } from '../../src/domains/dashboard/DashboardDoodles';
 import { DashboardWelcomePanel } from '../../src/domains/dashboard/DashboardWelcomePanel';
 import { ActiveStudentsCard } from '../../src/domains/dashboard/ActiveStudentsCard';
 import { Sidebar } from '../../src/layout/Sidebar';
@@ -21,34 +20,6 @@ vi.mock('../../src/auth/AuthProvider', () => ({
 }));
 
 describe('v94 Dashboard Restyle', () => {
-  it('renders 4 doodles using login helpers, CSS variables, aria-hidden, and edge-safe slots', () => {
-    const html = renderToString(<DashboardDoodles random={() => 0.37} />);
-    expect(html).toContain('aria-hidden="true"');
-    const slots = html.match(/data-dashboard-slot="slot\d+"/g) || [];
-    expect(slots).toHaveLength(4);
-    expect(html).toContain('--base-rot:');
-    expect(html).toContain('--doodle-scale:');
-    expect(html).toContain('--doodle-size-step:');
-
-    const doodlesCss = fs.readFileSync(
-      path.join(process.cwd(), 'src/domains/dashboard/dashboardDoodles.module.css'),
-      'utf8'
-    );
-    expect(doodlesCss).toContain('inset: 0;');
-    expect(doodlesCss).toContain('overflow: visible;');
-    expect(doodlesCss).toContain('bottom:');
-    expect(doodlesCss).not.toMatch(/^\s*top:/m);
-    expect(doodlesCss).toContain('width: 110px;');
-    expect(doodlesCss).toContain('max-width: 1199px');
-    expect(doodlesCss).toContain('max-width: 1024px');
-    expect(doodlesCss).toContain('max-width: 899px');
-    expect(doodlesCss).toContain('max-width: 639px');
-    expect(doodlesCss).not.toContain('-1.5rem');
-    expect(doodlesCss).not.toContain('tiltNeg');
-    expect(doodlesCss).not.toContain('tiltPos');
-    expect(doodlesCss).toContain('prefers-reduced-motion: reduce');
-  });
-
   it('renders tagline in DashboardWelcomePanel and no inline styles in ActiveStudentsCard', () => {
     const welcomeHtml = renderToString(<DashboardWelcomePanel />);
     expect(welcomeHtml).toContain('Teach More. Worry Less.');

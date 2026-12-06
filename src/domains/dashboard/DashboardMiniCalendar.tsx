@@ -92,7 +92,7 @@ export const DashboardMiniCalendar: React.FC<DashboardMiniCalendarProps> = ({
   for (let d = 1; d <= daysInMonth; d++) days.push(d);
 
   return (
-    <div className={styles.calendarCard} aria-label="Monthly Class Schedule Calendar" data-glass-card="true" data-card-tint="blue" data-doodle-avoid="true">
+    <div className={styles.calendarCard} aria-label="Monthly Class Schedule Calendar" data-glass-card="true" data-card-tint="blue">
       <div className={styles.header}>
         <div className={styles.titleGroup}>
           <h3 className={styles.title}>Schedule Calendar</h3>

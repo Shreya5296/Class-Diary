@@ -73,10 +73,6 @@ describe('PageDoodles and useVisibleDoodles clip guard', () => {
     // Strict PageDoodles rule (0 card overlap)
     expect(evaluateDoodleVisibility(rects, clip, cards, { edgeMargin: 28, maxCardOverlapRatio: 0, maxOverlappingDoodles: 0 }))
       .toEqual([true, false, false, false, false, false]);
-
-    // Dashboard rule (<= 0.35 overlap for at most 2 doodles)
-    expect(evaluateDoodleVisibility(rects, clip, cards, { edgeMargin: 28, maxCardOverlapRatio: 0.35, maxOverlappingDoodles: 2 }))
-      .toEqual([true, false, false, true, true, false]);
   });
 
   it('maintains >=28px clearance and zero sibling overlap in bottom empty space across 6 viewports x 20 seeds', () => {

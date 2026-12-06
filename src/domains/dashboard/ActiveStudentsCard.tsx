@@ -33,7 +33,7 @@ export const ActiveStudentsCard: React.FC<ActiveStudentsCardProps> = ({
   const strokeOffset = isDataLoading || totalStudents === 0 ? CIRCUMFERENCE : Math.max(0, CIRCUMFERENCE - (CIRCUMFERENCE * pct) / 100);
 
   return (
-    <div className={styles.featuredCard} data-glass-card="true" data-card-tint="gold" data-doodle-avoid="true">
+    <div className={styles.featuredCard} data-glass-card="true" data-card-tint="gold">
       <div className={styles.featuredHeader}>
         <span className={styles.featuredLabel}>Active Students</span>
         <div className={styles.featuredIconWrapper}><StudentsIcon size={16} /></div>
