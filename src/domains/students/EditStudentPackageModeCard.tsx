@@ -1,6 +1,7 @@
 import React from 'react';
 import { Package } from '../packages/packageTypes';
 import { formatDateDdMmYyyy } from '../../lib/dateFormat';
+import styles from './studentsPage.module.css';
 
 export interface EditStudentPackageModeCardProps {
   existingPackage?: Package | null;
@@ -32,18 +33,18 @@ export const EditStudentPackageModeCard: React.FC<EditStudentPackageModeCardProp
   ].filter(Boolean);
 
   return (
-    <div style={{ padding: '8px 12px', backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 'var(--radius-md)', fontSize: 'var(--font-size-xs)' }}>
-      <div style={{ fontWeight: 600, color: '#166534' }}>
+    <div className={styles.pkgModeCard}>
+      <div className={styles.pkgModeTitle}>
         Current Package: {pkgTitle}{detailParts.length > 0 ? ` (${detailParts.join(' • ')})` : ''}
       </div>
-      <div style={{ color: '#15803d' }}>
+      <div>
         Classes: <strong>{consumed}</strong> done / <strong>{purchased}</strong> purchased ({remaining} remaining). Duration: <strong>{durLabel}</strong>.
       </div>
-      <div style={{ marginTop: '6px', display: 'flex', gap: 'var(--space-4)' }}>
-        <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', fontWeight: mode === 'EDIT_EXISTING' ? 600 : 400 }}>
+      <div className={styles.pkgModeRadios}>
+        <label className={styles.pkgModeLabel} style={{ fontWeight: mode === 'EDIT_EXISTING' ? 600 : 400 }}>
           <input type="radio" name="pkg_mode" checked={mode === 'EDIT_EXISTING'} onChange={() => onModeChange('EDIT_EXISTING')} disabled={disabled} /> Edit Existing Package
         </label>
-        <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', fontWeight: mode === 'CREATE_NEW' ? 600 : 400 }}>
+        <label className={styles.pkgModeLabel} style={{ fontWeight: mode === 'CREATE_NEW' ? 600 : 400 }}>
           <input type="radio" name="pkg_mode" checked={mode === 'CREATE_NEW'} onChange={() => onModeChange('CREATE_NEW')} disabled={disabled} /> Assign New Package
         </label>
       </div>

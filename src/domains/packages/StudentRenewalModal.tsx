@@ -12,7 +12,8 @@ import { RenewalPaymentStep } from './RenewalPaymentStep';
 import { RenewalConfirmationStep } from './RenewalConfirmationStep';
 import { Button } from '../../components/buttons/Button';
 import { FormSkeleton } from '../../components/feedback/Skeleton';
-import { backdropStyle, dialogStyle, headerStyle, closeButtonStyle } from '../finances/paymentModalStyles';
+import modalStyles from '../students/studentsPage.module.css';
+import styles from './renewalModal.module.css';
 
 export interface StudentRenewalModalProps {
   initialStudent?: Student | null;
@@ -55,17 +56,12 @@ export const StudentRenewalModal: React.FC<StudentRenewalModalProps> = ({ initia
   };
 
   const handleBack = () => { setServerError(null); setStep((s) => Math.max(1, s - 1)); };
-
-  const handleSafeClose = () => {
-    if (submitting) return;
-    onClose();
-  };
+  const handleSafeClose = () => { if (!submitting) onClose(); };
 
   const handleSubmit = async () => {
     if (submitting) return;
     if (!formData.confirmed) { setServerError('Please check the confirmation box to confirm the renewal.'); return; }
-    setSubmitting(true);
-    setServerError(null);
+    setSubmitting(true); setServerError(null);
     const effectiveKey = idempKey || getOrInitIdempKey(sid);
     setIdempKey(effectiveKey);
     try {
@@ -81,20 +77,20 @@ export const StudentRenewalModal: React.FC<StudentRenewalModalProps> = ({ initia
   };
 
   return (
-    <div style={backdropStyle} role="dialog" aria-modal="true" onClick={(e) => { if (!submitting && e.target === e.currentTarget) handleSafeClose(); }}>
-      <div style={{ ...dialogStyle, maxWidth: '720px', maxHeight: '90vh', display: 'flex', flexDirection: 'column', padding: 0 }}>
-        <div style={{ ...headerStyle, padding: '1.25rem 1.5rem', margin: 0, borderBottom: '1px solid var(--color-border-subtle)' }}>
+    <div className={modalStyles.modalBackdrop} role="dialog" aria-modal="true" onClick={(e) => { if (!submitting && e.target === e.currentTarget) handleSafeClose(); }}>
+      <div className={modalStyles.modalDialog}>
+        <div className={modalStyles.modalHeader}>
           <div>
-            <h3 style={{ margin: 0, fontSize: 'var(--font-size-base)', fontWeight: 600 }}>Student Package Renewal &amp; Re-enrolment</h3>
-            <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
+            <h3 className={modalStyles.modalTitle}>Student Package Renewal &amp; Re-enrolment</h3>
+            <span className={modalStyles.modalSubtitle}>
               Step {step} of 6 {student ? `· ${student.student_name || student.full_name} (${student.student_id})` : ''}
             </span>
           </div>
-          <button type="button" style={closeButtonStyle} onClick={handleSafeClose} disabled={submitting} aria-label="Close dialog">✕</button>
+          <button type="button" className={modalStyles.modalCloseBtn} onClick={handleSafeClose} disabled={submitting} aria-label="Close dialog">✕</button>
         </div>
 
-        <div style={{ overflowY: 'auto', padding: '1.5rem', flex: 1, display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-          {serverError && <div style={{ padding: '0.625rem 0.875rem', backgroundColor: '#fee2e2', border: '1px solid #f87171', color: '#b91c1c', borderRadius: '4px', fontSize: '13px' }}>⚠️ {serverError}</div>}
+        <div className={styles.modalBody}>
+          {serverError && <div className={styles.serverError}>⚠️ {serverError}</div>}
           {step === 1 && <RenewalStudentSelectStep selectedStudent={student} onSelectStudent={(s) => { selectStudent(s); setIdempKey(getOrInitIdempKey(s.student_id)); }} token={token} />}
           {loadingSummary && step > 1 && <FormSkeleton />}
           {!loadingSummary && summary && (
@@ -108,9 +104,9 @@ export const StudentRenewalModal: React.FC<StudentRenewalModalProps> = ({ initia
           )}
         </div>
 
-        <div style={{ padding: '1rem 1.5rem', borderTop: '1px solid var(--color-border-subtle)', display: 'flex', justifyContent: 'space-between', backgroundColor: 'var(--color-bg-subtle)' }}>
+        <div className={styles.modalFooter}>
           <div>{step > 1 && <Button variant="outline" size="sm" type="button" onClick={handleBack} disabled={submitting}>Back</Button>}</div>
-          <div style={{ display: 'flex', gap: '8px' }}>
+          <div className={styles.footerActions}>
             <Button variant="secondary" size="sm" type="button" onClick={handleSafeClose} disabled={submitting}>Cancel</Button>
             {step < 6 ? (
               <Button variant="primary" size="sm" type="button" onClick={handleNext} disabled={step === 1 && !student}>Next Step</Button>

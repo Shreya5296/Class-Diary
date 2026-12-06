@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
+import fs from 'node:fs';
+import path from 'node:path';
 import { STUDENT_TABLE_COLUMNS, STUDENT_TABLE_GRID_TEMPLATE } from '../../src/domains/students/studentTableLayout';
 import { StudentRow } from '../../src/domains/students/StudentRow';
 import { StudentList } from '../../src/domains/students/StudentList';
@@ -74,10 +76,12 @@ describe('Student Directory Alignment & Class Schedule Refinement Suite', () => 
       })
     );
 
-    expect(html).toContain('border-bottom:1px solid var(--color-border-subtle)');
+    const rowCss = fs.readFileSync(path.join(process.cwd(), 'src/domains/students/studentRow.module.css'), 'utf8');
+    expect(rowCss).toContain('border-bottom: 1px solid var(--color-border-subtle);');
+    expect(rowCss).toContain('border-bottom: none;');
     expect(studentRowStyles.row).toBeDefined();
-    // Cells do not render conflicting bottom borders
-    expect(html).toContain('border-bottom:none');
+    expect(html).toContain('headerRow');
+    expect(html).toContain('headerCell');
   });
 
   it('2 & 3. verifies equal cell heights and variable height handling with multi-subject and multi-schedule', () => {
@@ -105,11 +109,12 @@ describe('Student Directory Alignment & Class Schedule Refinement Suite', () => 
     );
 
     // Row uses CSS grid with alignItems: stretch so all cells share row height
-    expect(html).toContain('align-items:stretch');
-    // Content is vertically centered inside stretched cells
-    expect(html).toContain('display:flex;align-items:center');
-    // 2-column subject badges
-    expect(html).toContain('grid-template-columns:repeat(2, minmax(0, 1fr))');
+    const stuCss = fs.readFileSync(path.join(process.cwd(), 'src/domains/students/studentsPage.module.css'), 'utf8');
+    expect(stuCss).toContain('align-items: stretch');
+    expect(stuCss).toContain('grid-template-columns: repeat(2, minmax(0, 1fr))');
+    expect(html).toContain('headerRow');
+    expect(html).toContain('headerCell');
+    expect(html).toContain('subjectGrid');
     expect(html).toContain('Maths');
     expect(html).toContain('Biology');
     // All 3 schedule lines rendered
@@ -238,11 +243,12 @@ describe('Student Directory Alignment & Class Schedule Refinement Suite', () => 
     const renewIdx = html.indexOf('Renew Package');
     const addIdx = html.indexOf('+ Add Student');
 
+    const toolbarCss = fs.readFileSync(path.join(process.cwd(), 'src/domains/students/studentToolbar.module.css'), 'utf8');
     expect(html).toContain('leftGroup');
     expect(html).toContain('rightGroup');
     expect(html).toContain('Search by student name');
-    expect(html).toContain('padding:0 0.75rem');
-    expect(html).toContain('text-align:left');
+    expect(toolbarCss).toContain('padding: 0 0.75rem;');
+    expect(toolbarCss).toContain('text-align: left;');
     expect(activeIdx).toBeGreaterThan(-1);
     expect(inactiveIdx).toBeGreaterThan(activeIdx);
     expect(allIdx).toBeGreaterThan(inactiveIdx);

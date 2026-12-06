@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
+import fs from 'node:fs';
+import path from 'node:path';
 import { STUDENT_TABLE_COLUMNS } from '../../src/domains/students/studentTableLayout';
 import { StudentRow } from '../../src/domains/students/StudentRow';
 import { MeetingLinkButton } from '../../src/domains/meeting-links/MeetingLinkButton';
@@ -88,7 +90,9 @@ describe('Student Directory & Global Layout Refinement Suite', () => {
       )
     );
 
-    expect(html).toContain('grid-template-columns:repeat(2, minmax(0, 1fr))');
+    const stuCss = fs.readFileSync(path.join(process.cwd(), 'src/domains/students/studentsPage.module.css'), 'utf8');
+    expect(stuCss).toContain('grid-template-columns: repeat(2, minmax(0, 1fr))');
+    expect(html).toContain('subjectGrid');
     expect(html).toContain('English');
     expect(html).toContain('Hindi');
     expect(html).toContain('Science');

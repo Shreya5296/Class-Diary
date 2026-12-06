@@ -4,6 +4,8 @@ import { calculateEndTime } from '../classes/scheduleDurationCalculator';
 import { Button } from '../../components/buttons/Button';
 import { formatTimeTo12Hour } from '../../lib/time12Format';
 import { TimePicker12 } from '../../components/forms/TimePicker12';
+import formStyles from '../../components/forms/forms.module.css';
+import styles from './renewalModal.module.css';
 
 export interface RenewalScheduleStepProps {
   schedules: WeeklyScheduleEntry[];
@@ -44,60 +46,43 @@ export const RenewalScheduleStep: React.FC<RenewalScheduleStepProps> = ({
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <h4 style={{ margin: 0, fontSize: 'var(--font-size-sm)', fontWeight: 600, color: 'var(--color-text-main)' }}>
-          Step 4: Configure New Weekly Schedule ({dur} min duration)
-        </h4>
+    <div className={styles.stepWrap}>
+      <div className={styles.stepHeaderRow}>
+        <h4 className={styles.stepHeading}>Step 4: Configure New Weekly Schedule ({dur} min duration)</h4>
         <Button variant="outline" size="sm" type="button" onClick={handleAddSlot}>+ Add Day/Slot</Button>
       </div>
 
       <div>
-        <label style={{ fontSize: '12px', fontWeight: 600 }}>Effective Schedule Start Date *</label>
-        <input
-          type="date"
-          value={startDate}
-          onChange={(e) => onStartDateChange(e.target.value)}
-          style={{ width: '100%', padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--color-border)', fontSize: '13px', boxSizing: 'border-box' }}
-        />
-        <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
-          New recurring sessions will be generated starting from this date.
-        </span>
+        <label className={styles.fieldLabel}>Effective Schedule Start Date *</label>
+        <input type="date" value={startDate} onChange={(e) => onStartDateChange(e.target.value)} className={formStyles.input} />
+        <span className={styles.hintText}>New recurring sessions will be generated starting from this date.</span>
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+      <div className={styles.stepWrap}>
         {schedules.length === 0 ? (
-          <div style={{ padding: '0.75rem', borderRadius: '4px', backgroundColor: 'var(--color-bg-subtle)', color: 'var(--color-text-muted)', fontSize: '12px', fontStyle: 'italic' }}>
+          <div className={styles.slotEmpty}>
             No schedule slots added yet. Click &ldquo;+ Add Day/Slot&rdquo; to configure days &amp; times (e.g. Tue and Fri at 4:00 PM).
           </div>
         ) : (
           schedules.map((slot, idx) => (
-            <div key={idx} style={{ display: 'flex', gap: '8px', alignItems: 'center', padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--color-border-subtle)', backgroundColor: 'var(--color-bg-surface)' }}>
+            <div key={idx} className={styles.slotRow}>
               <select
                 value={slot.day_of_week}
                 onChange={(e) => handleSlotChange(idx, 'day_of_week', e.target.value)}
-                style={{ flex: 1, padding: '5px', borderRadius: '4px', border: '1px solid var(--color-border)', fontSize: '12px' }}
+                className={`${formStyles.select} ${styles.slotSelect}`}
               >
                 {WEEKDAYS.map((w) => (
                   <option key={w} value={w}>{w.charAt(0) + w.slice(1).toLowerCase()}</option>
                 ))}
               </select>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>Time:</span>
-                <TimePicker12
-                  value={slot.start_time}
-                  onChange={(val) => handleSlotChange(idx, 'start_time', val)}
-                />
-                <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>– {formatTimeTo12Hour(slot.end_time || calculateEndTime(slot.start_time, dur))}</span>
+              <div className={styles.footerActions} style={{ alignItems: 'center' }}>
+                <span className={styles.hintText}>Time:</span>
+                <TimePicker12 value={slot.start_time} onChange={(val) => handleSlotChange(idx, 'start_time', val)} />
+                <span className={styles.hintText}>– {formatTimeTo12Hour(slot.end_time || calculateEndTime(slot.start_time, dur))}</span>
               </div>
 
-              <button
-                type="button"
-                onClick={() => handleRemoveSlot(idx)}
-                style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: '14px', padding: '0 4px' }}
-                title="Remove slot"
-              >
+              <button type="button" onClick={() => handleRemoveSlot(idx)} className={styles.slotRemove} title="Remove slot">
                 ✕
               </button>
             </div>

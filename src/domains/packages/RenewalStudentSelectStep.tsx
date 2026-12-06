@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { Student } from '../students/studentTypes';
 import { fetchStudents } from '../students/studentApi';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
+import formStyles from '../../components/forms/forms.module.css';
+import styles from './renewalModal.module.css';
 
 export interface RenewalStudentSelectStepProps {
   selectedStudent: Student | null;
@@ -43,52 +45,33 @@ export const RenewalStudentSelectStep: React.FC<RenewalStudentSelectStepProps> =
   }, [debounced, token]);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-      <label style={{ fontSize: 'var(--font-size-sm)', fontWeight: 600, color: 'var(--color-text-main)' }}>
-        Step 1: Select Student to Renew
-      </label>
+    <div className={styles.stepWrap}>
+      <label className={styles.stepHeading}>Step 1: Select Student to Renew</label>
       <input
         type="search"
         placeholder="Search by student name, student ID (e.g. STU_006), or parent phone…"
         value={search}
         onChange={(e) => setSearch(e.target.value)}
-        style={{
-          width: '100%', padding: '0.625rem 0.875rem', borderRadius: 'var(--radius-md)',
-          border: '1px solid var(--color-border)', fontSize: 'var(--font-size-sm)',
-          boxSizing: 'border-box',
-        }}
+        className={formStyles.input}
       />
-      {loading && <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)' }}>Searching students…</div>}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', maxHeight: '200px', overflowY: 'auto' }}>
+      {loading && <div className={styles.hintText}>Searching students…</div>}
+      <div className={styles.candidateList}>
         {candidates.map((s) => {
           const isSelected = selectedStudent?.student_id === s.student_id;
           return (
             <div
               key={s.student_id}
               onClick={() => onSelectStudent(s)}
-              style={{
-                padding: '0.625rem 0.875rem', borderRadius: 'var(--radius-md)',
-                border: isSelected ? '2px solid var(--color-primary)' : '1px solid var(--color-border-subtle)',
-                backgroundColor: isSelected ? 'var(--color-primary-subtle, #eff6ff)' : 'var(--color-bg-surface)',
-                cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-              }}
+              className={`${styles.candidateCard} ${isSelected ? styles.candidateSelected : ''}`.trim()}
             >
               <div>
-                <strong style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-main)' }}>
-                  {s.student_name || s.full_name}
-                </strong>
-                <span style={{ marginLeft: '8px', fontSize: '11px', color: 'var(--color-text-muted)', fontFamily: 'monospace' }}>
-                  {s.student_id}
-                </span>
-                <div style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
+                <strong className={styles.candidateName}>{s.student_name || s.full_name}</strong>
+                <span className={styles.candidateId}>{s.student_id}</span>
+                <div className={styles.candidateMeta}>
                   Parent: {s.parent_name || '—'} · Phone: {s.parent_phone || s.phone || '—'} · Subject: {s.subject || 'General'}
                 </div>
               </div>
-              <span style={{
-                fontSize: '11px', fontWeight: 600, padding: '2px 8px', borderRadius: 'var(--radius-full)',
-                backgroundColor: s.status === 'ACTIVE' ? '#dcfce7' : '#fee2e2',
-                color: s.status === 'ACTIVE' ? '#15803d' : '#b91c1c',
-              }}>
+              <span className={s.status === 'ACTIVE' ? styles.pillActive : styles.pillInactive}>
                 {s.status || 'ACTIVE'}
               </span>
             </div>
@@ -96,7 +79,7 @@ export const RenewalStudentSelectStep: React.FC<RenewalStudentSelectStepProps> =
         })}
       </div>
       {selectedStudent && (
-        <div style={{ padding: '0.75rem 1rem', borderRadius: 'var(--radius-md)', backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', fontSize: 'var(--font-size-sm)' }}>
+        <div className={styles.selectedBanner}>
           Selected student: <strong>{selectedStudent.student_name || selectedStudent.full_name}</strong> (<code>{selectedStudent.student_id}</code>). Permanent ID will be strictly preserved.
         </div>
       )}

@@ -10,6 +10,7 @@ import { StudentExpandedDetails } from './StudentExpandedDetails';
 import { MeetingLinkButton } from '../meeting-links/MeetingLinkButton';
 import { STUDENT_TABLE_COLUMNS, STUDENT_TABLE_GRID_TEMPLATE } from './studentTableLayout';
 import rowStyles from './studentRow.module.css';
+import pageStyles from './studentsPage.module.css';
 
 export interface StudentRowProps {
   student: Student;
@@ -40,81 +41,71 @@ export const StudentRow: React.FC<StudentRowProps> = ({
   const primaryLink = (student.primary_meeting_link || meetingLink?.meeting_link_1 || meetingLink?.meeting_url || '').trim();
   const rowClass = `${rowStyles.row} ${isExpanded ? rowStyles.rowExpanded : ''}`.trim();
 
-  const gridRowStyle: React.CSSProperties = {
-    display: 'grid',
-    gridTemplateColumns: STUDENT_TABLE_GRID_TEMPLATE,
-    alignItems: 'stretch',
-    width: '100%',
-    borderBottom: '1px solid var(--color-border-subtle)',
-  };
-
-  const cellBaseStyle: React.CSSProperties = {
-    display: 'flex',
-    alignItems: 'center',
-    width: '100%',
-    height: '100%',
-    borderBottom: 'none',
-    boxSizing: 'border-box',
-  };
-
   return (
     <>
-      <tr onClick={() => onToggleExpand(student.student_id)} className={rowClass} style={gridRowStyle} data-status={dataStatus} aria-expanded={isExpanded}>
-        <td style={{ ...STUDENT_TABLE_COLUMNS.student, ...cellBaseStyle }}>
+      <tr
+        onClick={() => onToggleExpand(student.student_id)}
+        className={`${rowClass} ${pageStyles.headerRow}`}
+        style={{ gridTemplateColumns: STUDENT_TABLE_GRID_TEMPLATE }}
+        data-status={dataStatus}
+        aria-expanded={isExpanded}
+      >
+        <td className={pageStyles.headerCell} style={STUDENT_TABLE_COLUMNS.student}>
           <StudentCell student={student} onSelect={onSelectStudent} />
         </td>
 
-        <td style={{ ...STUDENT_TABLE_COLUMNS.subject, ...cellBaseStyle }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '4px', width: '100%', alignItems: 'start' }}>
+        <td className={pageStyles.headerCell} style={STUDENT_TABLE_COLUMNS.subject}>
+          <div className={pageStyles.subjectGrid}>
             {(student.subject ? student.subject.split(',') : ['General']).map((subj, i) => (
-              <span key={i} title={subj.trim()} style={{ fontSize: 'var(--font-size-xs)', fontWeight: 500, padding: '2px 6px', borderRadius: 'var(--radius-sm)', backgroundColor: 'var(--color-bg-subtle)', color: 'var(--color-text-muted)', border: '1px solid var(--color-border-subtle)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', textAlign: 'left', display: 'block' }}>
+              <span key={i} title={subj.trim()} className={pageStyles.subjectPill}>
                 {subj.trim()}
               </span>
             ))}
           </div>
         </td>
 
-        <td style={{ ...STUDENT_TABLE_COLUMNS.schedule, ...cellBaseStyle }}>
+        <td className={pageStyles.headerCell} style={STUDENT_TABLE_COLUMNS.schedule}>
           {scheduleLines.length > 0 ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', width: '100%' }}>
+            <div className={pageStyles.scheduleStack}>
               {scheduleLines.map((line, idx) => (
-                <span key={idx} title={line} style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-main)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block', lineHeight: 1.3 }}>
+                <span key={idx} title={line} className={pageStyles.scheduleLine}>
                   {line}
                 </span>
               ))}
             </div>
           ) : (
-            <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-subtle)', fontStyle: 'italic', width: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block' }} title={scheduleTooltip}>
+            <span className={pageStyles.mutedItalic} title={scheduleTooltip}>
               No configured schedule
             </span>
           )}
         </td>
 
-        <td style={{ ...STUDENT_TABLE_COLUMNS.classes, ...cellBaseStyle }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', width: '100%' }}>
-            <span style={{ fontFamily: 'monospace', fontSize: 'var(--font-size-xs)', fontWeight: 600, color: 'var(--color-text-main)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }} title={`${balance.totalConsumed} of ${balance.totalPurchased} classes consumed (${remainingCount} remaining)`}>
+        <td className={pageStyles.headerCell} style={STUDENT_TABLE_COLUMNS.classes}>
+          <div className={pageStyles.scheduleStack}>
+            <span
+              className={pageStyles.monoBalance}
+              title={`${balance.totalConsumed} of ${balance.totalPurchased} classes consumed (${remainingCount} remaining)`}
+            >
               {classBalanceText}
             </span>
-            <span style={{ fontSize: '11px', fontWeight: 500, color: remainingCount > 0 ? 'var(--color-success-text)' : 'var(--color-text-muted)', whiteSpace: 'nowrap' }}>
+            <span className={remainingCount > 0 ? pageStyles.remainingOk : pageStyles.remainingZero}>
               {remainingText}
             </span>
           </div>
         </td>
 
-        <td style={{ ...STUDENT_TABLE_COLUMNS.meetingLink, ...cellBaseStyle }}>
+        <td className={pageStyles.headerCell} style={STUDENT_TABLE_COLUMNS.meetingLink}>
           {primaryLink ? (
             <MeetingLinkButton url={primaryLink} compact />
           ) : (
-            <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-subtle)', fontStyle: 'italic' }}>
-              No link configured
-            </span>
+            <span className={pageStyles.mutedItalic}>No link configured</span>
           )}
         </td>
       </tr>
 
       {isExpanded && (
-        <tr style={{ display: 'block', width: '100%', borderBottom: '1px solid var(--color-border-subtle)' }}>
-          <td colSpan={5} style={{ display: 'block', width: '100%', padding: 0, borderBottom: 'none' }}>
+        <tr className={pageStyles.expandedTr}>
+          <td colSpan={5} className={pageStyles.expandedTd}>
             <StudentExpandedDetails
               student={student} meetingLink={meetingLink} balance={balance}
               financials={financials} schedule={schedule} onEditStudent={onEditStudent}

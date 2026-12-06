@@ -10,6 +10,7 @@ import { PaymentList } from '../payments/PaymentList';
 import { ClassSchedule } from '../classes/ClassSchedule';
 import { GeneratePackageClassesModal } from '../classes/GeneratePackageClassesModal';
 import { DeleteStudentModal } from './DeleteStudentModal';
+import styles from './studentsPage.module.css';
 
 export interface StudentProfilePageProps {
   student: Student;
@@ -39,11 +40,11 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
 
   return (
     <div style={{ paddingTop: '1.75rem' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-4)' }}>
+      <div className={styles.profileTopBar}>
         <Button variant="outline" size="sm" onClick={onBack}>
           <ArrowLeftIcon size={14} /> Back to Directory
         </Button>
-        <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
+        <div className={styles.profileActions}>
           {onRenew && <Button variant="secondary" size="sm" onClick={onRenew}>Renew Package</Button>}
           <Button variant="primary" size="sm" onClick={onEdit}>Edit Profile</Button>
         </div>
@@ -52,7 +53,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
       <StudentSummary student={student} />
       <StudentFinancialSummaryCard studentId={student.student_id} token={token} />
 
-      <div style={{ display: 'flex', gap: 'var(--space-1)', borderBottom: '1px solid var(--color-border-subtle)', marginBottom: 'var(--space-5)', overflowX: 'auto' }}>
+      <div className={styles.profileTabs}>
         {tabs.map((tab) => {
           const isActive = activeTab === tab.id;
           return (
@@ -60,13 +61,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              style={{
-                padding: '0.625rem 1rem', border: 'none', background: 'none',
-                fontWeight: isActive ? 600 : 500, fontSize: 'var(--font-size-sm)',
-                color: isActive ? 'var(--color-primary)' : 'var(--color-text-muted)',
-                borderBottom: isActive ? '2px solid var(--color-primary)' : '2px solid transparent',
-                cursor: 'pointer', whiteSpace: 'nowrap',
-              }}
+              className={`${styles.profileTab} ${isActive ? styles.profileTabActive : ''}`.trim()}
             >
               {tab.label}
             </button>
@@ -99,7 +94,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
         onGenerated={() => setScheduleVersion((v) => v + 1)}
       />
 
-      <div style={{ marginTop: 'var(--space-8)', paddingTop: 'var(--space-4)', borderTop: '1px solid var(--color-border-subtle)', display: 'flex', justifyContent: 'flex-end' }}>
+      <div className={styles.profileDangerZone}>
         <Button variant="danger" size="sm" onClick={() => setShowDeleteModal(true)}>
           Delete Student
         </Button>

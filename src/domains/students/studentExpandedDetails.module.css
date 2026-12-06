@@ -1,6 +1,6 @@
 .container {
   padding: 1.25rem 1.5rem;
-  background-color: var(--color-bg-surface);
+  background-color: var(--card-bg-inner);
   border-top: 1px solid var(--color-border-subtle);
   border-bottom: 1px solid var(--color-border-subtle);
   display: flex;
@@ -28,27 +28,31 @@
 .studentName {
   font-size: var(--font-size-sm);
   font-weight: 700;
-  color: var(--color-text-main);
+  color: var(--brand-navy);
 }
 
 .idBadge {
   font-family: var(--font-mono);
   font-size: 11px;
-  background-color: var(--color-bg-subtle);
-  border: 1px solid var(--color-border-subtle);
+  background-color: var(--brand-ice);
+  border: 1px solid var(--color-border);
   padding: 1px 6px;
   border-radius: var(--radius-sm);
-  color: var(--color-text-muted);
+  color: var(--brand-navy);
 }
 
 .subjectBadge {
   font-size: 11px;
   font-weight: 600;
-  color: var(--color-primary);
-  background-color: var(--color-primary-bg);
+  color: var(--brand-blue);
+  background-color: var(--brand-ice);
   padding: 2px 8px;
   border-radius: var(--radius-full);
 }
+
+.statusActive { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: var(--radius-full); background-color: var(--color-success-bg); color: var(--color-success-text); }
+.statusHold { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: var(--radius-full); background-color: var(--color-warning-bg); color: var(--color-warning-text); }
+.statusInactive { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: var(--radius-full); background-color: var(--color-danger-bg); color: var(--color-danger-text); }
 
 .detailsGrid {
   display: grid;
@@ -57,9 +61,9 @@
 }
 
 .section {
-  background-color: var(--color-bg-base);
+  background-color: rgba(255, 255, 255, 0.72);
   border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-control);
   padding: 0.75rem 0.875rem;
   display: flex;
   flex-direction: column;
@@ -68,9 +72,9 @@
 }
 
 .heading {
-  font-weight: 600;
+  font-weight: 700;
   font-size: 10.5px;
-  color: var(--color-text-muted);
+  color: var(--brand-navy);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   margin-bottom: 4px;
@@ -79,8 +83,16 @@
 .textWrap {
   overflow-wrap: anywhere;
   word-break: break-word;
-  color: var(--color-text-muted);
+  color: var(--brand-slate);
 }
+.textStrong { color: var(--color-text-main); font-weight: 600; }
+.textSuccess { color: var(--color-success-text); }
+.textDanger { color: var(--color-danger-text); }
+.textCredit { color: var(--brand-blue); }
+.textMuted { color: var(--brand-slate); font-size: 11px; }
+.textItalic { color: var(--color-text-subtle); font-style: italic; font-size: 12px; }
+.scheduleList { display: flex; flex-direction: column; gap: 3px; }
+.scheduleRow { color: var(--color-text-main); font-size: 12px; font-weight: 500; }
 
 .actionsRow {
   display: flex;
@@ -91,14 +103,5 @@
   flex-wrap: wrap;
 }
 
-@media (max-width: 900px) {
-  .detailsGrid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (max-width: 600px) {
-  .detailsGrid {
-    grid-template-columns: 1fr;
-  }
-}
+@media (max-width: 900px) { .detailsGrid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 600px) { .detailsGrid { grid-template-columns: 1fr; } }

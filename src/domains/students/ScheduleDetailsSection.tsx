@@ -3,6 +3,7 @@ import { ScheduleItem } from './registrationTypes';
 import { ScheduleItemRow } from './ScheduleItemRow';
 import { Button } from '../../components/buttons/Button';
 import formStyles from '../../components/forms/forms.module.css';
+import styles from './studentsPage.module.css';
 
 export interface ScheduleDetailsSectionProps {
   schedules: ScheduleItem[];
@@ -53,13 +54,13 @@ export const ScheduleDetailsSection: React.FC<ScheduleDetailsSectionProps> = ({
       </div>
 
       {!dur && (
-        <div style={{ padding: '6px 12px', backgroundColor: '#fffbeb', border: '1px solid #fef3c7', borderRadius: 'var(--radius-md)', fontSize: '12px', color: '#92400e' }}>
+        <div className={styles.schedWarn}>
           Select a <strong>Class Duration</strong> (30, 40, or 60 minutes) in Package Details above to calculate schedule end times.
         </div>
       )}
 
       {onFirstClassDateChange && (
-        <div style={{ padding: '10px 14px', backgroundColor: 'var(--color-bg-subtle)', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border-subtle)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+        <div className={styles.schedBox}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
             <label style={{ fontSize: 'var(--font-size-xs)', fontWeight: 600, color: 'var(--color-text-main)' }}>
               First Class Date: <span style={{ color: 'var(--color-danger)' }}>*</span>

@@ -7,6 +7,7 @@ import { StudentStatusTab, filterStudentsByTab } from './studentStatusClassifier
 import { EmptyState } from '../../components/feedback/EmptyState';
 import { STUDENT_TABLE_COLUMNS, STUDENT_TABLE_GRID_TEMPLATE } from './studentTableLayout';
 import styles from '../../components/tables/tables.module.css';
+import pageStyles from './studentsPage.module.css';
 
 export interface StudentListProps {
   students: Student[];
@@ -79,17 +80,17 @@ export const StudentList: React.FC<StudentListProps> = ({
 
   return (
     <div className={styles.tableWrapper}>
-      <table className={styles.table} style={{ display: 'block', width: '100%', minWidth: '820px' }}>
-        <thead style={{ display: 'block', width: '100%' }}>
-          <tr style={{ display: 'grid', gridTemplateColumns: STUDENT_TABLE_GRID_TEMPLATE, width: '100%', borderBottom: '1px solid var(--color-border-subtle)', alignItems: 'stretch' }}>
-            <th style={{ ...STUDENT_TABLE_COLUMNS.student, borderBottom: 'none', display: 'flex', alignItems: 'center', width: '100%', boxSizing: 'border-box' }}>Student Name</th>
-            <th style={{ ...STUDENT_TABLE_COLUMNS.subject, borderBottom: 'none', display: 'flex', alignItems: 'center', width: '100%', boxSizing: 'border-box' }}>Subject</th>
-            <th style={{ ...STUDENT_TABLE_COLUMNS.schedule, borderBottom: 'none', display: 'flex', alignItems: 'center', width: '100%', boxSizing: 'border-box' }}>Class Schedule</th>
-            <th style={{ ...STUDENT_TABLE_COLUMNS.classes, borderBottom: 'none', display: 'flex', alignItems: 'center', width: '100%', boxSizing: 'border-box' }}>Classes</th>
-            <th style={{ ...STUDENT_TABLE_COLUMNS.meetingLink, borderBottom: 'none', display: 'flex', alignItems: 'center', width: '100%', boxSizing: 'border-box' }}>Meeting Link</th>
+      <table className={`${styles.table} ${pageStyles.tableBlock}`}>
+        <thead className={pageStyles.tableHead}>
+          <tr className={pageStyles.headerRow} style={{ gridTemplateColumns: STUDENT_TABLE_GRID_TEMPLATE }}>
+            <th className={pageStyles.headerCell} style={STUDENT_TABLE_COLUMNS.student}>Student Name</th>
+            <th className={pageStyles.headerCell} style={STUDENT_TABLE_COLUMNS.subject}>Subject</th>
+            <th className={pageStyles.headerCell} style={STUDENT_TABLE_COLUMNS.schedule}>Class Schedule</th>
+            <th className={pageStyles.headerCell} style={STUDENT_TABLE_COLUMNS.classes}>Classes</th>
+            <th className={pageStyles.headerCell} style={STUDENT_TABLE_COLUMNS.meetingLink}>Meeting Link</th>
           </tr>
         </thead>
-        <tbody style={{ display: 'block', width: '100%' }}>
+        <tbody className={pageStyles.tableBody}>
           {displayedStudents.map((student) => {
             const bal = getStudentBalance(student.student_id);
             const isAct = (student.status || '').trim().toUpperCase() === 'ACTIVE';

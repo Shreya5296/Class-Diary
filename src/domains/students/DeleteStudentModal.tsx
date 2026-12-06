@@ -11,6 +11,8 @@ import { formatDeleteResultMessage } from './deleteStudentMessage';
 import { invalidateAppData } from '../../context/AppDataContext';
 import { Button } from '../../components/buttons/Button';
 import { formatCurrency } from '../../lib/currencyFormat';
+import formStyles from '../../components/forms/forms.module.css';
+import styles from './studentsPage.module.css';
 
 export interface DeleteStudentModalProps {
   isOpen: boolean;
@@ -35,9 +37,7 @@ export const DeleteStudentModal: React.FC<DeleteStudentModalProps> = ({
 
   useEffect(() => {
     if (!isOpen) return;
-    setLoading(true);
-    setNameInput('');
-    setError(null);
+    setLoading(true); setNameInput(''); setError(null);
     Promise.all([
       fetchClasses(student.student_id, token).catch(() => []),
       fetchPackages(student.student_id, token).catch(() => []),
@@ -58,8 +58,7 @@ export const DeleteStudentModal: React.FC<DeleteStudentModalProps> = ({
 
   const handleDelete = async () => {
     if (!isNameMatched || isDeleting) return;
-    setIsDeleting(true);
-    setError(null);
+    setIsDeleting(true); setError(null);
     try {
       const res = await deleteStudent(student.student_id, token);
       invalidateAppData('all');
@@ -77,41 +76,35 @@ export const DeleteStudentModal: React.FC<DeleteStudentModalProps> = ({
   };
 
   return (
-    <div style={backdropStyle} role="dialog" aria-modal="true" aria-labelledby="delete-student-dialog-title">
-      <div style={dialogStyle}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-          <h3 id="delete-student-dialog-title" style={{ margin: 0, color: '#dc2626', fontSize: '18px', fontWeight: 700 }}>
-            Delete Student Record
-          </h3>
-          <button type="button" onClick={onClose} disabled={isDeleting} style={closeButtonStyle}>✕</button>
+    <div className={styles.modalBackdrop} role="dialog" aria-modal="true" aria-labelledby="delete-student-dialog-title">
+      <div className={styles.deleteDialog}>
+        <div className={styles.profileTopBar}>
+          <h3 id="delete-student-dialog-title" className={styles.deleteTitle}>Delete Student Record</h3>
+          <button type="button" onClick={onClose} disabled={isDeleting} className={styles.modalCloseBtn}>✕</button>
         </div>
 
-        {error && <div style={errorBannerStyle}>⚠️ {error}</div>}
+        {error && <div className={styles.deleteError}>⚠️ {error}</div>}
 
         <p style={{ margin: '0 0 12px', fontSize: '14px', color: 'var(--color-text-main)' }}>
           Are you sure you want to delete <strong>{studentName}</strong> ({student.student_id})? This action cannot be undone.
         </p>
 
-        <div style={breakdownBoxStyle}>
+        <div className={styles.deleteBreakdown}>
           <div style={{ fontWeight: 600, marginBottom: '6px' }}>Items to be permanently removed:</div>
           {loading ? (
-            <div style={{ fontSize: '13px', color: 'var(--color-text-muted)' }}>Loading student records…</div>
+            <div style={{ fontSize: '13px', color: 'var(--brand-slate)' }}>Loading student records…</div>
           ) : (
-            <ul style={{ margin: 0, paddingLeft: '18px', display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '13px' }}>
+            <ul className={styles.deleteList}>
               <li>Student Profile: <strong>{studentName}</strong> ({student.student_id})</li>
-              <li>
-                <strong>{classes.length}</strong> scheduled classes ({upcomingUnmarked} upcoming unmarked / {pastMarked} past marked / {cancelled} cancelled)
-              </li>
+              <li><strong>{classes.length}</strong> scheduled classes ({upcomingUnmarked} upcoming unmarked / {pastMarked} past marked / {cancelled} cancelled)</li>
               <li><strong>{packages.length}</strong> package record{packages.length === 1 ? '' : 's'}</li>
-              <li>
-                <strong>{payments.length}</strong> payment record{payments.length === 1 ? '' : 's'} ({formatCurrency(totalPaymentsAmount, true, payCurrency)})
-              </li>
+              <li><strong>{payments.length}</strong> payment record{payments.length === 1 ? '' : 's'} ({formatCurrency(totalPaymentsAmount, true, payCurrency)})</li>
             </ul>
           )}
         </div>
 
         <div style={{ marginTop: '16px' }}>
-          <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '6px' }}>
+          <label className={formStyles.label} style={{ display: 'block', marginBottom: '6px' }}>
             Type <strong>{studentName}</strong> to confirm:
           </label>
           <input
@@ -120,7 +113,7 @@ export const DeleteStudentModal: React.FC<DeleteStudentModalProps> = ({
             onChange={(e) => setNameInput(e.target.value)}
             placeholder={`Type "${studentName}"`}
             disabled={isDeleting || loading}
-            style={inputStyle}
+            className={formStyles.input}
           />
         </div>
 
@@ -134,10 +127,3 @@ export const DeleteStudentModal: React.FC<DeleteStudentModalProps> = ({
     </div>
   );
 };
-
-const backdropStyle: React.CSSProperties = { position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.5)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' };
-const dialogStyle: React.CSSProperties = { backgroundColor: '#ffffff', borderRadius: '12px', padding: '24px', maxWidth: '520px', width: '100%', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' };
-const closeButtonStyle: React.CSSProperties = { background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer', color: '#64748b' };
-const errorBannerStyle: React.CSSProperties = { padding: '10px', backgroundColor: '#fef2f2', border: '1px solid #fecaca', borderRadius: '6px', color: '#b91c1c', fontSize: '13px', marginBottom: '12px' };
-const breakdownBoxStyle: React.CSSProperties = { backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '12px 16px', fontSize: '13px' };
-const inputStyle: React.CSSProperties = { width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '14px', boxSizing: 'border-box' };

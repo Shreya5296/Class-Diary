@@ -16,6 +16,7 @@ import { ErrorState } from '../../components/feedback/ErrorState';
 import { PageHeader } from '../../layout/PageHeader';
 import { StudentStatusTab, filterStudentsByTab } from './studentStatusClassifier';
 import { useStudentAggregates } from './useStudentAggregates';
+import styles from './studentsPage.module.css';
 
 export const StudentsPage: React.FC = () => {
   usePageTitle('Students Directory');
@@ -69,7 +70,7 @@ export const StudentsPage: React.FC = () => {
   };
 
   const banner = feedback && (
-    <div style={{ padding: '10px 14px', backgroundColor: '#ecfdf5', color: '#065f46', border: '1px solid #a7f3d0', borderRadius: 'var(--radius-md)', marginBottom: 'var(--space-4)', fontSize: 'var(--font-size-sm)' }}>
+    <div className={styles.feedbackBanner}>
       ✓ {feedback}
     </div>
   );
