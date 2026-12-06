@@ -25,7 +25,7 @@ export const PageCard: React.FC<PageCardProps> = ({
 }) => {
   const Tag = as;
   return (
-    <Tag data-doodle-avoid="true" className={`${styles.card} ${PADDING_CLASS[padding]} ${className}`.trim()} {...rest}>
+    <Tag data-glass-card="true" data-doodle-avoid="true" className={`${styles.card} ${PADDING_CLASS[padding]} ${className}`.trim()} {...rest}>
       {children}
     </Tag>
   );

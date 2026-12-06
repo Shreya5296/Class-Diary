@@ -8,6 +8,7 @@ import { DashboardWelcomePanel } from '../../src/domains/dashboard/DashboardWelc
 import { ActiveStudentsCard } from '../../src/domains/dashboard/ActiveStudentsCard';
 import { Sidebar } from '../../src/layout/Sidebar';
 import { GlowOrbs } from '../../src/components/decor/GlowOrbs';
+import { buildCardClipBoxes } from '../../src/components/decor/glassBlobLayout';
 import { PageCard } from '../../src/components/layout/PageCard';
 
 vi.mock('../../src/auth/AuthProvider', () => ({
@@ -102,25 +103,44 @@ describe('v94 Dashboard Restyle', () => {
     }
   });
 
-  it('renders GlowOrbs with 3 bounded calmer orbs, aria-hidden, pointer-events: none and PageCard using glass tokens', () => {
+  it('renders GlowOrbs clipped inside card boxes only (no page-wide orb1..orb4) with >=24px blob inset', () => {
     const orbsHtml = renderToString(<GlowOrbs />);
     expect(orbsHtml).toContain('aria-hidden="true"');
-    expect((orbsHtml.match(/data-orb="\d+"/g) || []).length).toBe(3);
     const orbsCss = fs.readFileSync(
       path.join(process.cwd(), 'src/components/decor/glowOrbs.module.css'),
       'utf8'
     );
     expect(orbsCss).toContain('pointer-events: none;');
-    expect(orbsCss).toContain('max-height: 640px;');
-    expect(orbsCss).toContain('filter: blur(26px);');
-    expect(orbsCss).toContain('mask-image: linear-gradient(to bottom, #000 70%, transparent);');
-    expect(orbsCss).not.toContain('orb4');
-    expect(orbsCss).toContain('max-width: 899px');
+    expect(orbsCss).toContain('overflow: hidden;');
+    expect(orbsCss).toContain('border-radius: var(--card-radius);');
+    expect(orbsCss).toContain('filter: blur(24px);');
     expect(orbsCss).toContain('max-width: 639px');
+    expect(orbsCss).not.toContain('.orb1');
+    expect(orbsCss).not.toContain('.orb4');
     expect(orbsCss).not.toContain('139, 92, 246');
     expect(orbsCss).not.toContain('13, 148, 136');
 
+    const boxes = buildCardClipBoxes([
+      { left: 10, top: 10, width: 488, height: 150, tint: 'blue' },
+      { left: 510, top: 10, width: 320, height: 103, tint: 'gold' },
+      { left: 10, top: 180, width: 120, height: 50 }, // tiny skipped
+      { left: 10, top: 250, width: 600, height: 300, isTableOnly: true }, // table skipped
+    ], 1280);
+    expect(boxes).toHaveLength(2);
+    expect(boxes[0].blobs).toHaveLength(1);
+    expect(boxes[1].blobs).toHaveLength(1);
+    for (const box of boxes) {
+      for (const b of box.blobs) {
+        expect(b.left).toBeGreaterThanOrEqual(24);
+        expect(b.top).toBeGreaterThanOrEqual(24);
+        expect(b.left + b.width).toBeLessThanOrEqual(box.width - 24);
+        expect(b.top + b.height).toBeLessThanOrEqual(box.height - 24);
+      }
+    }
+    expect(buildCardClipBoxes([{ left: 0, top: 0, width: 340, height: 150 }], 375)).toEqual([]);
+
     const cardHtml = renderToString(<PageCard as="div" padding="sm">Hello</PageCard>);
+    expect(cardHtml).toContain('data-glass-card="true"');
     expect(cardHtml).toContain('>Hello</div>');
   });
 
