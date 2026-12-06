@@ -88,7 +88,7 @@ export const ThingsThatNeedAttention: React.FC<ThingsThatNeedAttentionProps> = (
   };
 
   return (
-    <section className={styles.container} aria-label="Things That Need Attention">
+    <section className={styles.container} aria-label="Things That Need Attention" data-doodle-avoid="true">
       <div className={styles.header}>
         <div className={styles.titleGroup}>
           <h3 className={styles.title}>Things That Need Attention</h3>

@@ -109,7 +109,7 @@ export const SettingsPage: React.FC = () => {
             />
           </div>
 
-          <div className={styles.saveRow}>
+          <div className={styles.saveRow} data-doodle-avoid="true">
             <Button type="submit" variant="primary" disabled={isUnchanged || !nameInput.trim()} className={styles.saveBtn}>
               Save Changes
             </Button>

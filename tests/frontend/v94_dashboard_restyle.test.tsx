@@ -34,6 +34,9 @@ describe('v94 Dashboard Restyle', () => {
       'utf8'
     );
     expect(doodlesCss).toContain('inset: 0;');
+    expect(doodlesCss).toContain('overflow: visible;');
+    expect(doodlesCss).toContain('bottom:');
+    expect(doodlesCss).not.toMatch(/^\s*top:/m);
     expect(doodlesCss).toContain('width: 110px;');
     expect(doodlesCss).toContain('max-width: 1199px');
     expect(doodlesCss).toContain('max-width: 1024px');

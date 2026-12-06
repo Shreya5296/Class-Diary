@@ -13,6 +13,8 @@ import { AddPaymentModal } from './AddPaymentModal';
 import { useFinancesData } from './useFinancesData';
 import { getAllPendingPayments, getOtherAdminPendingCount, subscribePendingPayments } from './paymentIdempotency';
 import { getAdminScope } from './paymentAdminScope';
+import { PageDoodles } from '../../components/decor/PageDoodles';
+import doodleStyles from '../../components/decor/pageDoodles.module.css';
 import styles from './financesPage.module.css';
 
 export const FinancesPage: React.FC = () => {
@@ -49,8 +51,10 @@ export const FinancesPage: React.FC = () => {
   const tabClass = (isSel: boolean) => `${styles.tabButton} ${isSel ? styles.tabButtonActive : ''}`.trim();
 
   return (
-    <div>
-      <PageHeader title="Finances" />
+    <div className={doodleStyles.pageHost}>
+      <PageDoodles count={4} />
+      <div className={doodleStyles.foreground}>
+        <PageHeader title="Finances" />
       {isInitialLoading ? (
         <FinancesSkeleton />
       ) : error && !summary && filteredPayments.length === 0 ? (
@@ -111,6 +115,7 @@ export const FinancesPage: React.FC = () => {
           />
         </>
       )}
+      </div>
     </div>
   );
 };

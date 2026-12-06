@@ -17,6 +17,8 @@ import { PageHeader } from '../../layout/PageHeader';
 import { StudentStatusTab, filterStudentsByTab } from './studentStatusClassifier';
 import { useStudentAggregates } from './useStudentAggregates';
 import styles from './studentsPage.module.css';
+import { PageDoodles } from '../../components/decor/PageDoodles';
+import doodleStyles from '../../components/decor/pageDoodles.module.css';
 
 export const StudentsPage: React.FC = () => {
   usePageTitle('Students Directory');
@@ -99,40 +101,43 @@ export const StudentsPage: React.FC = () => {
   const isInitialLoading = (loading || aggregates.loading) && students.length === 0;
 
   return (
-    <div>
-      <PageHeader title="Students Directory" />
-      {banner}
-      <StudentToolbar
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
-        activeCount={activeCount}
-        inactiveCount={inactiveCount}
-        holdCount={holdCount}
-        allCount={students.length}
-        statusFilter={statusDropdownVal}
-        onStatusFilterChange={handleStatusFilterChange}
-        onRenew={() => { setRenewingStudent(null); setIsRenewing(true); }}
-        onAddStudent={() => setIsCreating(true)}
-      />
-      {isCreating && <AddStudentModal onSuccess={handleRegistrationSuccess} onClose={() => setIsCreating(false)} />}
-      {editingStudent && <EditStudentModal student={editingStudent} onSuccess={handleEditSuccess} onClose={() => setEditingStudent(null)} />}
-      {isRenewing && <StudentRenewalModal initialStudent={renewingStudent} onSuccess={handleRenewalSuccess} onClose={closeRenewal} />}
-      {isInitialLoading && <StudentsTableSkeleton />}
-      {error && !loading && students.length === 0 && <ErrorState message={error} onRetry={loadStudents} />}
-      {!isInitialLoading && (
-        <StudentList
-          key={refreshKey}
-          students={students}
+    <div className={doodleStyles.pageHost}>
+      <PageDoodles count={4} />
+      <div className={doodleStyles.foreground}>
+        <PageHeader title="Students Directory" />
+        {banner}
+        <StudentToolbar
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
           activeTab={activeTab}
           onTabChange={setActiveTab}
-          onSelectStudent={setSelectedStudent}
-          onEditStudent={setEditingStudent}
-          onRenewStudent={(s) => { setRenewingStudent(s); setIsRenewing(true); }}
-          aggregates={aggregates}
+          activeCount={activeCount}
+          inactiveCount={inactiveCount}
+          holdCount={holdCount}
+          allCount={students.length}
+          statusFilter={statusDropdownVal}
+          onStatusFilterChange={handleStatusFilterChange}
+          onRenew={() => { setRenewingStudent(null); setIsRenewing(true); }}
+          onAddStudent={() => setIsCreating(true)}
         />
-      )}
+        {isCreating && <AddStudentModal onSuccess={handleRegistrationSuccess} onClose={() => setIsCreating(false)} />}
+        {editingStudent && <EditStudentModal student={editingStudent} onSuccess={handleEditSuccess} onClose={() => setEditingStudent(null)} />}
+        {isRenewing && <StudentRenewalModal initialStudent={renewingStudent} onSuccess={handleRenewalSuccess} onClose={closeRenewal} />}
+        {isInitialLoading && <StudentsTableSkeleton />}
+        {error && !loading && students.length === 0 && <ErrorState message={error} onRetry={loadStudents} />}
+        {!isInitialLoading && (
+          <StudentList
+            key={refreshKey}
+            students={students}
+            activeTab={activeTab}
+            onTabChange={setActiveTab}
+            onSelectStudent={setSelectedStudent}
+            onEditStudent={setEditingStudent}
+            onRenewStudent={(s) => { setRenewingStudent(s); setIsRenewing(true); }}
+            aggregates={aggregates}
+          />
+        )}
+      </div>
     </div>
   );
 };

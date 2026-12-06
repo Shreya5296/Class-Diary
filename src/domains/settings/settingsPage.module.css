@@ -1,4 +1,4 @@
-.pageRoot { display: flex; flex-direction: column; width: 100%; position: relative; }
+.pageRoot { display: flex; flex-direction: column; flex: 1; min-height: 100%; width: 100%; position: relative; }
 .foreground { position: relative; z-index: 1; display: flex; flex-direction: column; gap: var(--space-5); width: 100%; }
 .form { display: flex; flex-direction: column; gap: var(--space-5); width: 100%; }
 

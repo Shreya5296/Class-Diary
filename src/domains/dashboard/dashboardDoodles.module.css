@@ -1,7 +1,8 @@
 .doodlesLayer {
   position: absolute;
   inset: 0;
-  overflow: hidden;
+  min-height: 100%;
+  overflow: visible;
   pointer-events: none;
   z-index: 0;
 }
@@ -31,28 +32,27 @@
   display: block;
 }
 
-/* 2 doodles partly behind Schedule Calendar bottom edge (<=35% box overlap); 2 completely clear */
-.slot1 { top: 486px; right: 190px; --doodle-opacity: 0.64; }
-.slot2 { top: 492px; right: 22px; --doodle-opacity: 0.62; }
-.slot3 { top: 604px; right: 170px; --doodle-opacity: 0.60; }
-.slot4 { top: 594px; right: 16px; --doodle-opacity: 0.62; }
+/* Anchored strictly to bottom & right of full-height layer; clip guard hides any clipped/overlapped slot */
+.slot1 { bottom: 520px; right: 178px; --doodle-opacity: 0.64; }
+.slot2 { bottom: 516px; right: 24px; --doodle-opacity: 0.62; }
+.slot3 { bottom: 186px; right: 178px; --doodle-opacity: 0.60; }
+.slot4 { bottom: 176px; right: 24px; --doodle-opacity: 0.62; }
 
 @media (min-width: 1400px) {
-  .slot1 { top: 550px; right: 240px; }
-  .slot2 { top: 554px; right: 38px; }
-  .slot3 { top: 690px; right: 210px; }
-  .slot4 { top: 678px; right: 30px; }
+  .slot1 { bottom: 438px; right: 220px; }
+  .slot2 { bottom: 432px; right: 32px; }
+  .slot3 { bottom: 186px; right: 210px; }
+  .slot4 { bottom: 176px; right: 30px; }
 }
 
 @media (max-width: 1199px) {
   .slot4 { display: none; }
-  .slot1 { top: 472px; right: 130px; }
-  .slot2 { top: 478px; right: 14px; }
-  .slot3 { top: 596px; right: 64px; }
+  .slot1 { bottom: 516px; right: 140px; }
+  .slot2 { bottom: 512px; right: 20px; }
+  .slot3 { bottom: 186px; right: 64px; }
 }
 
 @media (max-width: 1024px) {
-  /* Single-column layout has full-width cards with no empty side/bottom band */
   .doodlesLayer { display: none; }
 }
 

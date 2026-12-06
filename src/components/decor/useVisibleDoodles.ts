@@ -1,0 +1,142 @@
+import { useLayoutEffect, RefObject } from 'react';
+
+export interface RectBox { left: number; top: number; right: number; bottom: number; }
+
+export interface VisibleDoodlesOptions {
+  edgeMargin?: number;
+  maxCardOverlapRatio?: number;
+  maxOverlappingDoodles?: number;
+  recheckKey?: unknown;
+}
+
+const AVOID_SELECTOR = [
+  '[data-doodle-avoid]',
+  '[class*="Card"]',
+  '[class*="card"]',
+  '[class*="tableCard"]',
+  '[class*="tableWrapper"]',
+  '[class*="toolbar"]',
+  '[class*="Toolbar"]',
+  '[class*="controlsBar"]',
+  '[class*="tabContainer"]',
+  '[class*="emptyState"]',
+  'header',
+].join(', ');
+
+function intersectRect(a: RectBox, b: RectBox): RectBox {
+  return { left: Math.max(a.left, b.left), top: Math.max(a.top, b.top), right: Math.min(a.right, b.right), bottom: Math.min(a.bottom, b.bottom) };
+}
+
+function overlapArea(a: RectBox, b: RectBox): number {
+  const w = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+  const h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+  return w > 0 && h > 0 ? w * h : 0;
+}
+
+export function evaluateDoodleVisibility(
+  doodleRects: Array<RectBox | null>,
+  clip: RectBox,
+  cards: RectBox[],
+  options: VisibleDoodlesOptions = {}
+): boolean[] {
+  const margin = options.edgeMargin ?? 28;
+  const maxOverlap = options.maxCardOverlapRatio ?? 0;
+  const maxOverlappingCount = options.maxOverlappingDoodles ?? 0;
+  let overlappingUsed = 0;
+
+  return doodleRects.map((r) => {
+    if (!r || r.right - r.left <= 0 || r.bottom - r.top <= 0) return false;
+    if (r.left < clip.left + margin || r.right > clip.right - margin) return false;
+    if (r.top < clip.top + margin || r.bottom > clip.bottom - margin) return false;
+    const area = (r.right - r.left) * (r.bottom - r.top);
+    let maxRatio = 0;
+    for (const c of cards) {
+      const ratio = overlapArea(r, c) / area;
+      if (ratio > maxRatio) maxRatio = ratio;
+    }
+    if (maxRatio > 0) {
+      if (maxOverlap <= 0 || maxRatio > maxOverlap || overlappingUsed >= maxOverlappingCount) return false;
+      overlappingUsed += 1;
+    }
+    return true;
+  });
+}
+
+function getClipRect(layer: HTMLElement): RectBox {
+  let clip: RectBox = { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
+  let cur: HTMLElement | null = layer.parentElement;
+  while (cur && cur !== document.documentElement) {
+    const cs = getComputedStyle(cur);
+    const r = cur.getBoundingClientRect();
+    if (cs.overflowX !== 'visible') clip = intersectRect(clip, { ...clip, left: r.left, right: r.right });
+    if (cs.overflowY !== 'visible') clip = intersectRect(clip, { ...clip, top: r.top, bottom: r.bottom });
+    cur = cur.parentElement;
+  }
+  return clip;
+}
+
+function getCardRects(layer: HTMLElement): RectBox[] {
+  const root = layer.closest('main') || document.body;
+  return Array.from(root.querySelectorAll<HTMLElement>(AVOID_SELECTOR))
+    .filter((el) => el !== layer && !el.contains(layer) && !el.closest('[aria-hidden="true"]'))
+    .map((el) => el.getBoundingClientRect())
+    .filter((r) => r.width > 0 && r.height > 0);
+}
+
+export function useVisibleDoodles(layerRef: RefObject<HTMLElement | null>, options: VisibleDoodlesOptions = {}): void {
+  const { edgeMargin = 28, maxCardOverlapRatio = 0, maxOverlappingDoodles = 0, recheckKey } = options;
+
+  useLayoutEffect(() => {
+    const layer = layerRef.current;
+    if (!layer || typeof window === 'undefined') return;
+
+    const update = () => {
+      const slots = Array.from(layer.children) as HTMLElement[];
+      if (getComputedStyle(layer).display === 'none') {
+        slots.forEach((s) => { s.hidden = true; s.style.display = 'none'; s.setAttribute('data-doodle-hidden', 'true'); });
+        return;
+      }
+      slots.forEach((s) => { s.hidden = false; s.style.display = ''; });
+      const rects = slots.map((s) => {
+        if (getComputedStyle(s).display === 'none') return null;
+        const inner = (s.firstElementChild as HTMLElement | null) ?? s;
+        const r = inner.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 ? { left: r.left, top: r.top, right: r.right, bottom: r.bottom } : null;
+      });
+      const visible = evaluateDoodleVisibility(rects, getClipRect(layer), getCardRects(layer), {
+        edgeMargin, maxCardOverlapRatio, maxOverlappingDoodles,
+      });
+      slots.forEach((s, idx) => {
+        const show = visible[idx];
+        s.hidden = !show;
+        s.style.display = show ? '' : 'none';
+        s.setAttribute('data-doodle-hidden', show ? 'false' : 'true');
+      });
+    };
+
+    let raf = 0;
+    const schedule = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(update);
+    };
+
+    update();
+    window.addEventListener('resize', schedule);
+    const scrollers: EventTarget[] = [];
+    let p: HTMLElement | null = layer.parentElement;
+    while (p && p !== document.documentElement) {
+      const ov = getComputedStyle(p).overflowY;
+      if (ov === 'auto' || ov === 'scroll') { p.addEventListener('scroll', schedule, { passive: true }); scrollers.push(p); }
+      p = p.parentElement;
+    }
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null;
+    if (ro) { ro.observe(layer); if (layer.closest('main')) ro.observe(layer.closest('main')!); }
+
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', schedule);
+      scrollers.forEach((t) => t.removeEventListener('scroll', schedule));
+      ro?.disconnect();
+    };
+  }, [layerRef, edgeMargin, maxCardOverlapRatio, maxOverlappingDoodles, recheckKey]);
+}

@@ -20,7 +20,7 @@ export interface DataTableProps<T> {
 
 export function DataTable<T>({ columns, data, keyExtractor, fixedLayout, minWidth, rowStyle, rowClassName }: DataTableProps<T>) {
   return (
-    <div className={styles.tableCard}>
+    <div className={styles.tableCard} data-doodle-avoid="true">
       <div className={styles.tableGlassBg} aria-hidden="true" />
       <div className={styles.tableScroll}>
         <table

@@ -43,7 +43,7 @@ const DayCalendarViewComponent: React.FC<DayCalendarViewProps> = ({
   const timedEvents = events.filter((e) => !e.missingTime && e.startHour >= 0);
 
   return (
-    <div className={styles.dayViewWrap}>
+    <div className={styles.dayViewWrap} data-doodle-avoid="true">
       {isToday && (
         <div className={styles.todayChip}>
           <span className={styles.todayDot} /> Today

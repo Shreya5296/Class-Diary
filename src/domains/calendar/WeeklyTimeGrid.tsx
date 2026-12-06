@@ -58,7 +58,7 @@ const WeeklyTimeGridComponent: React.FC<WeeklyTimeGridProps> = ({ dayColumns, st
   const untimedEvents = dayColumns.flatMap((c) => c.events.filter((e) => e.missingTime || e.startHour < 0));
 
   return (
-    <div className={styles.calendarOuter}>
+    <div className={styles.calendarOuter} data-doodle-avoid="true">
       <UntimedClassesStrip events={untimedEvents} showDay />
       <div className={styles.scrollContainer}>
         <div className={styles.gridTable}>

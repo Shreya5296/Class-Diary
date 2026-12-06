@@ -1,9 +1,23 @@
-.bottomBand {
+.pageHost {
   position: relative;
+  flex: 1;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
   width: 100%;
-  height: 148px;
-  margin-top: 32px;
-  overflow: hidden;
+}
+
+.foreground {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+}
+
+.bottomBand {
+  position: absolute;
+  inset: 0;
+  min-height: 100%;
+  overflow: visible;
   pointer-events: none;
   z-index: 0;
 }
@@ -33,16 +47,16 @@
   display: block;
 }
 
-.slot1 { top: 14px; left: 6%; --doodle-opacity: 0.62; }
-.slot2 { top: 28px; left: 31%; --doodle-opacity: 0.60; }
-.slot3 { top: 10px; left: 57%; --doodle-opacity: 0.64; }
-.slot4 { top: 24px; left: 82%; --doodle-opacity: 0.60; }
+.slot1 { bottom: 34px; right: 74%; --doodle-opacity: 0.62; }
+.slot2 { bottom: 44px; right: 50%; --doodle-opacity: 0.60; }
+.slot3 { bottom: 32px; right: 26%; --doodle-opacity: 0.64; }
+.slot4 { bottom: 42px; right: 32px; --doodle-opacity: 0.60; }
 
 @media (max-width: 899px) {
   .slot4 { display: none; }
-  .slot1 { top: 16px; left: 7%; }
-  .slot2 { top: 26px; left: 41%; }
-  .slot3 { top: 14px; left: 74%; }
+  .slot1 { bottom: 34px; right: 68%; }
+  .slot2 { bottom: 44px; right: 38%; }
+  .slot3 { bottom: 32px; right: 28px; }
 }
 
 @media (max-width: 639px) {

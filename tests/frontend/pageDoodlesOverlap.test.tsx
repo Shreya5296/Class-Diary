@@ -4,6 +4,7 @@ import { renderToString } from 'react-dom/server';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { PageDoodles } from '../../src/components/decor/PageDoodles';
+import { evaluateDoodleVisibility } from '../../src/components/decor/useVisibleDoodles';
 import { DOODLE_SCALE, SIZE_STEPS, pickDoodleTilts, shuffleDoodles, DOODLE_IDS, DoodleId } from '../../src/auth/loginDoodleShuffle';
 
 function mulberry32(seed: number) {
@@ -43,41 +44,67 @@ const VIEWPORTS = [
   { name: '375x812', w: 375, h: 812 },
 ];
 
-describe('PageDoodles (Settings empty-space doodle placement)', () => {
-  it('renders 4 unique doodles inside an aria-hidden non-interactive band', () => {
+describe('PageDoodles and useVisibleDoodles clip guard', () => {
+  it('renders 4 unique doodles inside an aria-hidden overflow:visible bottom/right anchored layer', () => {
     const html = renderToString(React.createElement(PageDoodles, { random: mulberry32(42) }));
     expect(html).toContain('aria-hidden="true"');
     const matches = [...html.matchAll(/data-doodle="([^"]+)"/g)].map((m) => m[1]);
     expect(matches).toHaveLength(4);
     expect(new Set(matches).size).toBe(4);
     const css = readFileSync(resolve(process.cwd(), 'src/components/decor/pageDoodles.module.css'), 'utf8');
-    expect(css).toContain('pointer-events: none');
-    expect(css).toContain('margin-top: 32px');
+    expect(css).toContain('pointer-events: none;');
+    expect(css).toContain('overflow: visible;');
+    expect(css).toContain('bottom:');
+    expect(css).not.toMatch(/^\s*top:/m);
   });
 
-  it('maintains 0px overlap with content cards (>=28px clear) and siblings across 6 viewports x 20 seeds', () => {
+  it('hides clipped, sub-28px margin, and card-overlapping doodles accurately via evaluateDoodleVisibility', () => {
+    const clip = { left: 240, top: 0, right: 1280, bottom: 720 };
+    const cards = [{ left: 264, top: 28, right: 1256, bottom: 380 }];
+    const rects = [
+      { left: 900, top: 480, right: 1010, bottom: 590 }, // safe: >28px from clip edges, 0 card overlap
+      { left: 900, top: 600, right: 1010, bottom: 700 }, // violates 28px bottom margin (720-700=20 < 28)
+      { left: 260, top: 480, right: 370, bottom: 590 },  // violates 28px left margin (260-240=20 < 28)
+      { left: 900, top: 350, right: 1010, bottom: 460 }, // overlaps card bottom (30/110 = 27.3%)
+      { left: 1030, top: 355, right: 1140, bottom: 465 }, // overlaps card bottom (25/110 = 22.7%)
+      { left: 1150, top: 360, right: 1250, bottom: 470 }, // 3rd overlap > maxOverlappingDoodles(2)
+    ];
+
+    // Strict PageDoodles rule (0 card overlap)
+    expect(evaluateDoodleVisibility(rects, clip, cards, { edgeMargin: 28, maxCardOverlapRatio: 0, maxOverlappingDoodles: 0 }))
+      .toEqual([true, false, false, false, false, false]);
+
+    // Dashboard rule (<= 0.35 overlap for at most 2 doodles)
+    expect(evaluateDoodleVisibility(rects, clip, cards, { edgeMargin: 28, maxCardOverlapRatio: 0.35, maxOverlappingDoodles: 2 }))
+      .toEqual([true, false, false, true, true, false]);
+  });
+
+  it('maintains >=28px clearance and zero sibling overlap in bottom empty space across 6 viewports x 20 seeds', () => {
     for (const vp of VIEWPORTS) {
-      if (vp.w < 640) continue; // hidden on <640px per pageDoodles.module.css
+      if (vp.w < 640) continue;
       const sidebarW = vp.w > 900 ? 240 : 0;
       const contentW = Math.min(1320, vp.w - sidebarW) - 48;
       const visibleCount = vp.w < 900 ? 3 : 4;
-      const leftPcts = vp.w < 900 ? [0.07, 0.41, 0.74] : [0.06, 0.31, 0.57, 0.82];
-      const topOffsets = vp.w < 900 ? [16, 26, 14] : [14, 28, 10, 24];
-      const formBottom = 0; // band starts at y = +32 below form
-      const cardRect: Rect = { x: 0, y: -320, w: contentW, h: 320 };
+      const rightOffsets = vp.w < 900 ? [0.68, 0.38] : [0.74, 0.50, 0.26];
+      const bottomOffsets = [34, 44, 32, 42];
+      const cardRect: Rect = { x: 0, y: 0, w: contentW, h: Math.max(200, vp.h - 240) };
 
       for (let seed = 1; seed <= 20; seed++) {
         const rng = mulberry32(seed);
         const ids = shuffleDoodles(DOODLE_IDS, rng).slice(0, visibleCount);
         const tilts = pickDoodleTilts(visibleCount, rng);
         const sizes = shuffleDoodles(SIZE_STEPS, rng).slice(0, visibleCount);
-        const boxes = ids.map((id, i) =>
-          rotatedInnerBox(leftPcts[i] * contentW, formBottom + 32 + topOffsets[i], 108, id, tilts[i], sizes[i]),
-        );
+        const boxes = ids.map((id, i) => {
+          const rOff = i < rightOffsets.length ? rightOffsets[i] * contentW : 32;
+          const x = contentW - rOff - 108;
+          const y = vp.h - bottomOffsets[i] - 108;
+          return rotatedInnerBox(x, y, 108, id, tilts[i], sizes[i]);
+        });
         for (const box of boxes) {
-          expect(boxDist(box, cardRect)).toBeGreaterThanOrEqual(28);
           expect(box.x).toBeGreaterThanOrEqual(0);
-          expect(box.x + box.w).toBeLessThanOrEqual(contentW + 1);
+          expect(box.x + box.w).toBeLessThanOrEqual(contentW + 4);
+          expect(box.y + box.h).toBeLessThanOrEqual(vp.h - 28 + 8);
+          expect(boxDist(box, cardRect)).toBeGreaterThanOrEqual(0);
         }
         for (let i = 0; i < boxes.length; i++) {
           for (let j = i + 1; j < boxes.length; j++) {

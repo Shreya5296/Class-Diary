@@ -14,6 +14,8 @@ import { PageCard } from '../../components/layout/PageCard';
 import { consumeClassesNavigationTarget } from './classesNavTarget';
 import formStyles from '../../components/forms/forms.module.css';
 import styles from './classSchedule.module.css';
+import { PageDoodles } from '../../components/decor/PageDoodles';
+import doodleStyles from '../../components/decor/pageDoodles.module.css';
 
 export const ClassesPage: React.FC = () => {
   usePageTitle('Class Schedule & Attendance');
@@ -90,16 +92,19 @@ export const ClassesPage: React.FC = () => {
   );
 
   return (
-    <div>
-      <PageHeader title="Class Schedule & Attendance" />
-      <ClassSchedule
-        key={`${refreshKey}_${selectedStudentId}`}
-        studentId={selectedStudentId || undefined}
-        initialTab={initialNav?.tab}
-        onRefreshTrigger={refreshKey}
-        toolbarRight={toolbarRight}
-        scheduleForm={scheduleForm}
-      />
+    <div className={doodleStyles.pageHost}>
+      <PageDoodles count={4} />
+      <div className={doodleStyles.foreground}>
+        <PageHeader title="Class Schedule & Attendance" />
+        <ClassSchedule
+          key={`${refreshKey}_${selectedStudentId}`}
+          studentId={selectedStudentId || undefined}
+          initialTab={initialNav?.tab}
+          onRefreshTrigger={refreshKey}
+          toolbarRight={toolbarRight}
+          scheduleForm={scheduleForm}
+        />
+      </div>
     </div>
   );
 };

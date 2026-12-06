@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "check:doodles": "playwright test tests/e2e/doodlesNotClipped.spec.ts",
     "typecheck": "tsc --noEmit",
     "check:lines": "node scripts/check-line-limits.js",
     "check:tokens": "node scripts/checkCssTokens.mjs",

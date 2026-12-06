@@ -18,6 +18,8 @@ import { buildDayColumns } from './calendarGridBuilder';
 import { WeeklyTimeGrid } from './WeeklyTimeGrid';
 import { DayCalendarView } from './DayCalendarView';
 import { MonthCalendarView } from './MonthCalendarView';
+import { PageDoodles } from '../../components/decor/PageDoodles';
+import doodleStyles from '../../components/decor/pageDoodles.module.css';
 import { CalendarControlsBar } from './CalendarControlsBar';
 import { ScheduleExtraClassModal } from './ScheduleExtraClassModal';
 import { PageHeader } from '../../layout/PageHeader';
@@ -111,29 +113,32 @@ export const CalendarPage: React.FC = () => {
   usePageTitle(titleText);
 
   return (
-    <div className={viewStyles.page}>
-      <div className={viewStyles.headerWrap}>
-        <PageHeader title={titleText} />
-      </div>
-      <CalendarControlsBar
-        viewMode={viewMode} onChangeViewMode={setViewMode} showTitle={false}
-        onPrev={handlePrev} onNext={handleNext} onToday={handleToday}
-        onScheduleExtraClass={() => setIsExtraModalOpen(true)}
-      />
-      {loading && classes.length === 0 && schedules.length === 0 && <CalendarSkeleton />}
-      {error && !loading && classes.length === 0 && <ErrorState message={error} onRetry={loadCalendarData} />}
-      {(!loading || classes.length > 0 || schedules.length > 0) && viewMode === 'day' && <DayCalendarView selectedDateStr={selectedDateStr} events={dayEvents} isToday={isDayToday} />}
-      {(!loading || classes.length > 0 || schedules.length > 0) && viewMode === 'week' && <WeeklyTimeGrid dayColumns={dayColumns} />}
-      {(!loading || classes.length > 0 || schedules.length > 0) && viewMode === 'month' && (
-        <MonthCalendarView
-          yearMonthStr={yearMonthStr} sessions={monthSessions} students={students}
-          activeTz={activeTz} onSelectDate={(d) => { setSelectedDateStr(d); setViewMode('day'); }}
+    <div className={`${viewStyles.page} ${doodleStyles.pageHost}`}>
+      <PageDoodles count={4} />
+      <div className={doodleStyles.foreground}>
+        <div className={viewStyles.headerWrap}>
+          <PageHeader title={titleText} />
+        </div>
+        <CalendarControlsBar
+          viewMode={viewMode} onChangeViewMode={setViewMode} showTitle={false}
+          onPrev={handlePrev} onNext={handleNext} onToday={handleToday}
+          onScheduleExtraClass={() => setIsExtraModalOpen(true)}
         />
-      )}
-      <ScheduleExtraClassModal
-        isOpen={isExtraModalOpen} onClose={() => setIsExtraModalOpen(false)} onScheduled={loadCalendarData}
-        students={students} packages={packages} classes={classes} initialDate={selectedDateStr} token={token} activeTz={activeTz}
-      />
+        {loading && classes.length === 0 && schedules.length === 0 && <CalendarSkeleton />}
+        {error && !loading && classes.length === 0 && <ErrorState message={error} onRetry={loadCalendarData} />}
+        {(!loading || classes.length > 0 || schedules.length > 0) && viewMode === 'day' && <DayCalendarView selectedDateStr={selectedDateStr} events={dayEvents} isToday={isDayToday} />}
+        {(!loading || classes.length > 0 || schedules.length > 0) && viewMode === 'week' && <WeeklyTimeGrid dayColumns={dayColumns} />}
+        {(!loading || classes.length > 0 || schedules.length > 0) && viewMode === 'month' && (
+          <MonthCalendarView
+            yearMonthStr={yearMonthStr} sessions={monthSessions} students={students}
+            activeTz={activeTz} onSelectDate={(d) => { setSelectedDateStr(d); setViewMode('day'); }}
+          />
+        )}
+        <ScheduleExtraClassModal
+          isOpen={isExtraModalOpen} onClose={() => setIsExtraModalOpen(false)} onScheduled={loadCalendarData}
+          students={students} packages={packages} classes={classes} initialDate={selectedDateStr} token={token} activeTz={activeTz}
+        />
+      </div>
     </div>
   );
 };

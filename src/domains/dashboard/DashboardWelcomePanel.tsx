@@ -33,7 +33,7 @@ export const DashboardWelcomePanel: React.FC = () => {
   }, []);
 
   return (
-    <div className={styles.welcomeCard}>
+    <div className={styles.welcomeCard} data-doodle-avoid="true">
       <div className={styles.welcomeBody}>
         {/* LEFT COLUMN: Profile picture & camera edit control */}
         <div className={styles.avatarContainer}>
