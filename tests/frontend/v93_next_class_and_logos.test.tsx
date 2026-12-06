@@ -227,21 +227,45 @@ describe('v93 Items 2 & 4: Login screen logo & favicon', () => {
     expect(renderA).toBe(renderB);
   });
 
-  it('index.html references existing /icons/icon-192.png and /icons/icon-320.png and deleted icons are absent', () => {
+  it('index.html references new CD favicon links (?v=2) with valid PNG/ICO headers and deleted icons absent', () => {
     const root = process.cwd();
     const indexHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-    expect(indexHtml).toContain('<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />');
-    expect(indexHtml).toContain('<link rel="icon" type="image/png" sizes="320x320" href="/icons/icon-320.png" />');
-    expect(indexHtml).toContain('<link rel="apple-touch-icon" sizes="192x192" href="/icons/icon-192.png" />');
+    expect(indexHtml).toContain('<link rel="icon" href="/favicon.ico?v=2" sizes="48x48" />');
+    expect(indexHtml).toContain('<link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png?v=2" />');
+    expect(indexHtml).toContain('<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=2" />');
+    expect(indexHtml).toContain('<link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png?v=2" />');
+    expect(indexHtml).toContain('<link rel="icon" type="image/png" sizes="192x192" href="/icons/favicon-192.png?v=2" />');
+    expect(indexHtml).toContain('<link rel="icon" type="image/png" sizes="320x320" href="/icons/favicon-320.png?v=2" />');
+    expect(indexHtml).toContain('<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png?v=2" />');
     expect(indexHtml).not.toContain('app-icon.svg');
-    expect(indexHtml).not.toContain('icon-32.png');
-    expect(indexHtml).not.toContain('icon-64.png');
+    expect(indexHtml).not.toContain('/icons/icon-32.png');
+    expect(indexHtml).not.toContain('/icons/icon-64.png');
 
     const iconHrefs = [...indexHtml.matchAll(/<link[^>]+rel="[^"]*icon[^"]*"[^>]+href="([^"]+)"/g)].map((m) => m[1]);
-    expect(iconHrefs.length).toBeGreaterThanOrEqual(3);
+    expect(iconHrefs.length).toBeGreaterThanOrEqual(7);
     for (const href of iconHrefs) {
-      expect(fs.existsSync(path.join(root, 'public', href.replace(/^\//, '')))).toBe(true);
+      const cleanRel = href.split('?')[0].replace(/^\//, '');
+      expect(fs.existsSync(path.join(root, 'public', cleanRel))).toBe(true);
     }
+
+    const pngChecks: Array<[string, number]> = [
+      ['public/icons/favicon-16.png', 16],
+      ['public/icons/favicon-32.png', 32],
+      ['public/icons/favicon-48.png', 48],
+      ['public/icons/apple-touch-icon.png', 180],
+      ['public/icons/favicon-192.png', 192],
+      ['public/icons/favicon-320.png', 320],
+    ];
+    for (const [rel, expectedSize] of pngChecks) {
+      const buf = fs.readFileSync(path.join(root, rel));
+      expect(buf.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
+      expect(buf.readUInt32BE(16)).toBe(expectedSize);
+      expect(buf.readUInt32BE(20)).toBe(expectedSize);
+    }
+    const icoBuf = fs.readFileSync(path.join(root, 'public/favicon.ico'));
+    expect(icoBuf.readUInt16LE(0)).toBe(0);
+    expect(icoBuf.readUInt16LE(2)).toBe(1);
+    expect(icoBuf.readUInt16LE(4)).toBe(3);
 
     expect(fs.existsSync(path.join(root, 'public/icons/app-icon.svg'))).toBe(false);
     expect(fs.existsSync(path.join(root, 'public/icons/icon-320.png'))).toBe(true);
