@@ -62,14 +62,14 @@ export const DashboardWelcomePanel: React.FC = () => {
           </button>
         </div>
 
-        {/* RIGHT COLUMN: Tagline, Greeting & Subtitle */}
+        {/* RIGHT COLUMN: Greeting, Subtitle & Tagline */}
         <div className={styles.contentColumn}>
           <div className={styles.greetingGroup}>
-            <p className={styles.tagline}>Teach More. Worry Less.</p>
             <h2 className={styles.greetingTitle}>
               Welcome back, <span className={styles.userName}>Shreya!</span>
             </h2>
             <p className={styles.supportingText}>Here&apos;s what&apos;s happening today.</p>
+            <p className={styles.tagline}>Teach More. Worry Less.</p>
           </div>
         </div>
       </div>
