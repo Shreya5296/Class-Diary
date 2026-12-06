@@ -162,16 +162,16 @@ describe('v94 Dashboard Restyle', () => {
     expect(layoutCss).toContain('outline: 2px solid #f5ad16;');
     expect(layoutCss).toContain('min-height: 44px;');
     expect(layoutCss).toContain('width: var(--sidebar-width);');
-    expect(layoutCss).toContain('height: 40px;');
+    expect(layoutCss).toContain('height: 48px;');
     expect(layoutCss).not.toContain('sidebarCollapsed');
     expect(layoutCss).not.toContain('desktopCollapseToggle');
     expect(layoutCss).not.toContain('brandLogoCollapsed');
     expect(layoutCss).not.toContain('68px');
     expect(layoutCss).not.toContain('height: 88px;');
     expect(footerCss).not.toContain('Collapsed');
-    expect(footerCss).toContain('background-color: #ffffff;');
-    expect(clockCss).toContain('color: #475569;');
-    expect(clockCss).toContain('background: #dbeafe;');
+    expect(footerCss).toContain('background-color: var(--card-bg-solid);');
+    expect(clockCss).toContain('color: var(--brand-slate);');
+    expect(clockCss).toContain('background: rgba(245, 173, 22, 0.22);');
   });
 
   it('sidebar has no collapse button and always shows all navigation labels', () => {
