@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
+import fs from 'node:fs';
+import path from 'node:path';
 import { classifyCalendarEvent } from '../../src/domains/calendar/calendarClassification';
 import { DayCalendarView } from '../../src/domains/calendar/DayCalendarView';
 import { HOUR_ROW_HEIGHT, DEFAULT_START_HOUR } from '../../src/domains/calendar/WeeklyTimeGrid';
@@ -61,18 +63,22 @@ describe('Correction Pass UI Regression Suite', () => {
 
     // Upcoming: blue styling & Upcoming badge & dashed border
     expect(html).toContain('Upcoming');
-    expect(html).toContain('dashed rgba(191, 219, 254');
+    expect(html).toContain('dayCardUpcoming');
+    expect(html).toContain('dayCardRecurring');
 
     // Present: green styling & Present badge & solid border
     expect(html).toContain('Present');
-    expect(html).toContain('solid rgba(167, 243, 208');
+    expect(html).toContain('dayCardCompleted');
 
     // Cancelled / Absent: red styling & solid border
-    expect(html).toContain('solid rgba(254, 202, 202');
+    expect(html).toContain('dayCardCancelled');
 
     // Unrecorded: yellow styling & Unrecorded badge & dashed border
     expect(html).toContain('Unrecorded');
-    expect(html).toContain('dashed rgba(253, 230, 138');
+    expect(html).toContain('dayCardUnrecorded');
+
+    const calCss = fs.readFileSync(path.join(process.cwd(), 'src/domains/calendar/calendarViews.module.css'), 'utf8');
+    expect(calCss).toContain('.dayCardRecurring { border-style: dashed; border-left-style: dashed; }');
   });
 
   it('3. verifies Monday-first calendar layout across utility functions', () => {

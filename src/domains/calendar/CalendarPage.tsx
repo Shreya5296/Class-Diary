@@ -23,6 +23,7 @@ import { ScheduleExtraClassModal } from './ScheduleExtraClassModal';
 import { PageHeader } from '../../layout/PageHeader';
 import { CalendarSkeleton } from '../../components/feedback/Skeleton';
 import { ErrorState } from '../../components/feedback/ErrorState';
+import viewStyles from './calendarViews.module.css';
 
 export const CalendarPage: React.FC = () => {
   const { token } = useAuth();
@@ -110,8 +111,8 @@ export const CalendarPage: React.FC = () => {
   usePageTitle(titleText);
 
   return (
-    <div style={{ paddingBottom: 'var(--space-2)' }}>
-      <div style={{ marginBottom: 'var(--space-2)' }}>
+    <div className={viewStyles.page}>
+      <div className={viewStyles.headerWrap}>
         <PageHeader title={titleText} />
       </div>
       <CalendarControlsBar

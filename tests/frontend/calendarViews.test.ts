@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import fs from 'node:fs';
+import path from 'node:path';
 import { CalendarPage } from '../../src/domains/calendar/CalendarPage';
 import { MonthCalendarView } from '../../src/domains/calendar/MonthCalendarView';
 
@@ -96,7 +98,8 @@ describe('Fix 4 — Calendar Views & Navigation', () => {
         onSelectDate: () => {},
       })
     );
-    expect(html).toContain('repeat(7, minmax(0, 1fr))');
+    const calCss = fs.readFileSync(path.join(process.cwd(), 'src/domains/calendar/calendarViews.module.css'), 'utf8');
+    expect(calCss).toContain('repeat(7, minmax(0, 1fr))');
     expect(html).toContain('Saieesh');
     expect(html).toContain('Rehaan');
     expect(html).toContain('Viwaan');

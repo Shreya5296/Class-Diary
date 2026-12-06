@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import styles from '../../components/overlays/confirmDialog.module.css';
 import formStyles from '../../components/forms/forms.module.css';
+import viewStyles from './calendarViews.module.css';
 import { Button } from '../../components/buttons/Button';
 import { ConfirmDialog } from '../../components/overlays/ConfirmDialog';
 import { TimePicker12 } from '../../components/forms/TimePicker12';
@@ -57,11 +58,11 @@ export const ScheduleExtraClassModal: React.FC<ScheduleExtraClassModalProps> = (
   return (
     <>
       <div className={styles.backdrop} role="dialog" aria-modal="true" aria-labelledby="sec-title" onClick={(e) => { if (e.target === e.currentTarget && !isSubmitting) onClose(); }}>
-        <div className={styles.dialog} style={{ maxWidth: '480px' }}>
+        <div className={`${styles.dialog} ${viewStyles.extraDialog}`}>
           <h2 id="sec-title" className={styles.title}>Schedule Extra Class</h2>
-          <p className={styles.body} style={{ marginBottom: 'var(--space-3)' }}>Schedule a one-time dated session using a package credit. If all remaining credits are already reserved by scheduled classes, you will be asked to confirm removing the last scheduled class first.</p>
-          {error && <div style={{ color: '#dc2626', fontSize: 'var(--font-size-xs)', marginBottom: 'var(--space-3)' }}>{error}</div>}
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+          <p className={`${styles.body} ${viewStyles.extraBody}`}>Schedule a one-time dated session using a package credit. If all remaining credits are already reserved by scheduled classes, you will be asked to confirm removing the last scheduled class first.</p>
+          {error && <div className={viewStyles.extraError}>{error}</div>}
+          <form onSubmit={handleSubmit} className={viewStyles.extraForm}>
             <div>
               <label className={formStyles.label} htmlFor="sec-student">Student</label>
               <select id="sec-student" className={formStyles.select} value={studentId} onChange={(e) => setStudentId(e.target.value)} disabled={isSubmitting}>
@@ -71,12 +72,12 @@ export const ScheduleExtraClassModal: React.FC<ScheduleExtraClassModalProps> = (
             </div>
             {studentId ? (
               activePkg ? (
-                <div style={{ background: '#f8fafc', padding: '8px 12px', borderRadius: 'var(--radius-md)', fontSize: 'var(--font-size-xs)', border: '1px solid #e2e8f0' }}>
+                <div className={viewStyles.creditsBox}>
                   <strong>Remaining credits:</strong> {counts.totalRemaining}
                 </div>
-              ) : <div style={{ color: '#dc2626', fontSize: 'var(--font-size-xs)' }}>No package found for student.</div>
+              ) : <div className={viewStyles.noPkgError}>No package found for student.</div>
             ) : null}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-2)' }}>
+            <div className={viewStyles.extraRow}>
               <div>
                 <label className={formStyles.label} htmlFor="sec-date">Class Date</label>
                 <input id="sec-date" className={formStyles.input} type="date" value={date} onChange={(e) => setDate(e.target.value)} disabled={isSubmitting} />
@@ -92,7 +93,7 @@ export const ScheduleExtraClassModal: React.FC<ScheduleExtraClassModalProps> = (
                 <option value={30}>30 minutes</option><option value={45}>45 minutes</option><option value={60}>60 minutes</option><option value={90}>90 minutes</option>
               </select>
             </div>
-            <div className={styles.actions} style={{ marginTop: 'var(--space-3)' }}>
+            <div className={`${styles.actions} ${viewStyles.extraActions}`}>
               <Button variant="secondary" type="button" onClick={onClose} disabled={isSubmitting}>Cancel</Button>
               <Button variant="primary" type="submit" disabled={isSubmitting || (Boolean(studentId) && counts.totalRemaining <= 0)}>{isSubmitting ? 'Scheduling…' : 'Confirm Extra Class'}</Button>
             </div>
