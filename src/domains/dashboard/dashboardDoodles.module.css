@@ -31,43 +31,41 @@
   display: block;
 }
 
-.slot1 { bottom: calc(36.5% + 28px); right: calc(15.5% + 28px); --doodle-opacity: 0.62; }
-.slot2 { bottom: calc(23.5% + 28px); right: 44px; --doodle-opacity: 0.64; }
-.slot3 { bottom: calc(10% + 28px); right: calc(15.5% + 28px); --doodle-opacity: 0.58; }
-.slot4 { bottom: 44px; right: 44px; --doodle-opacity: 0.60; }
+/* 2 doodles partly behind Schedule Calendar bottom edge (<=35% box overlap); 2 completely clear */
+.slot1 { top: 486px; right: 190px; --doodle-opacity: 0.64; }
+.slot2 { top: 492px; right: 22px; --doodle-opacity: 0.62; }
+.slot3 { top: 604px; right: 170px; --doodle-opacity: 0.60; }
+.slot4 { top: 594px; right: 16px; --doodle-opacity: 0.62; }
 
-@media (max-width: 1099px) {
-  .slot4 {
-    display: none;
-  }
-  .slot1 { bottom: calc(36.5% + 28px); right: 44px; }
-  .slot2 { bottom: calc(19% + 28px); right: calc(7% + 28px); }
-  .slot3 { bottom: 44px; right: 44px; }
+@media (min-width: 1400px) {
+  .slot1 { top: 550px; right: 240px; }
+  .slot2 { top: 554px; right: 38px; }
+  .slot3 { top: 690px; right: 210px; }
+  .slot4 { top: 678px; right: 30px; }
+}
+
+@media (max-width: 1199px) {
+  .slot4 { display: none; }
+  .slot1 { top: 472px; right: 130px; }
+  .slot2 { top: 478px; right: 14px; }
+  .slot3 { top: 596px; right: 64px; }
 }
 
 @media (max-width: 1024px) {
   /* Single-column layout has full-width cards with no empty side/bottom band */
-  .doodlesLayer {
-    display: none;
-  }
+  .doodlesLayer { display: none; }
 }
 
 @media (max-width: 899px) {
-  .slot3,
-  .slot4 {
-    display: none;
-  }
+  .slot3, .slot4 { display: none; }
 }
 
 @media (max-width: 639px), (max-height: 520px) {
-  .doodlesLayer {
-    display: none;
-  }
+  .doodlesLayer { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .doodleSlot,
-  .doodleInner {
+  .doodleSlot, .doodleInner {
     animation: none !important;
     transition: none !important;
   }

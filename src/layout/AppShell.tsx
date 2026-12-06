@@ -3,6 +3,7 @@ import styles from './layout.module.css';
 import { Sidebar, NavSection } from './Sidebar';
 import { MenuIcon } from '../components/icons/ActionIcons';
 import { SchedulingProgressToast } from '../components/feedback/SchedulingProgressToast';
+import { GlowOrbs } from '../components/decor/GlowOrbs';
 import { useAuth } from '../auth/AuthProvider';
 import { getUserProfileIdentity } from '../auth/userProfileStorage';
 import { useProfileImage } from '../domains/dashboard/useProfileImage';
@@ -43,7 +44,10 @@ export const AppShell: React.FC<AppShellProps> = ({
         >
           <MenuIcon size={20} />
         </button>
-        <main className={styles.content}>{children}</main>
+        <main className={styles.content}>
+          <GlowOrbs />
+          <div className={styles.contentInner}>{children}</div>
+        </main>
         <SchedulingProgressToast />
       </div>
     </div>

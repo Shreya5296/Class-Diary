@@ -7,6 +7,8 @@ import { DashboardDoodles } from '../../src/domains/dashboard/DashboardDoodles';
 import { DashboardWelcomePanel } from '../../src/domains/dashboard/DashboardWelcomePanel';
 import { ActiveStudentsCard } from '../../src/domains/dashboard/ActiveStudentsCard';
 import { Sidebar } from '../../src/layout/Sidebar';
+import { GlowOrbs } from '../../src/components/decor/GlowOrbs';
+import { PageCard } from '../../src/components/layout/PageCard';
 
 vi.mock('../../src/auth/AuthProvider', () => ({
   useAuth: () => ({
@@ -33,12 +35,11 @@ describe('v94 Dashboard Restyle', () => {
     );
     expect(doodlesCss).toContain('inset: 0;');
     expect(doodlesCss).toContain('width: 110px;');
-    expect(doodlesCss).toContain('max-width: 1099px');
+    expect(doodlesCss).toContain('max-width: 1199px');
     expect(doodlesCss).toContain('max-width: 1024px');
     expect(doodlesCss).toContain('max-width: 899px');
     expect(doodlesCss).toContain('max-width: 639px');
     expect(doodlesCss).not.toContain('-1.5rem');
-    expect(doodlesCss).not.toMatch(/top:\s*\d+px/);
     expect(doodlesCss).not.toContain('tiltNeg');
     expect(doodlesCss).not.toContain('tiltPos');
     expect(doodlesCss).toContain('prefers-reduced-motion: reduce');
@@ -65,14 +66,20 @@ describe('v94 Dashboard Restyle', () => {
   it('uses shared --card-* frosted glass tokens and fallbacks in tokens.css across all 5 dashboard cards', () => {
     const root = process.cwd();
     const tokens = fs.readFileSync(path.join(root, 'src/styles/tokens.css'), 'utf8');
+    expect(tokens).toContain('--brand-navy: #1e3a8a;');
+    expect(tokens).toContain('--brand-blue: #2563eb;');
+    expect(tokens).toContain('--brand-gold: #f5ad16;');
     expect(tokens).toContain('--card-bg-solid: #ffffff;');
-    expect(tokens).toContain('--card-bg: rgba(255, 255, 255, 0.70);');
-    expect(tokens).toContain('--card-blur: blur(14px) saturate(140%);');
+    expect(tokens).toContain('--card-bg: rgba(255, 255, 255, 0.55);');
+    expect(tokens).toContain('--card-bg-inner: rgba(37, 99, 235, 0.05);');
+    expect(tokens).toContain('--card-blur: blur(18px) saturate(170%);');
     expect(tokens).toContain('--card-radius: 20px;');
-    expect(tokens).toContain('--card-border: 1px solid rgba(255, 255, 255, 0.65);');
-    expect(tokens).toContain('--card-shadow: 0 12px 32px rgba(30, 58, 138, 0.12), 0 2px 6px rgba(30, 58, 138, 0.06);');
+    expect(tokens).toContain('--card-border: 1px solid rgba(255, 255, 255, 0.80);');
+    expect(tokens).toContain('--card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.90), 0 12px 32px rgba(30, 58, 138, 0.14), 0 2px 6px rgba(30, 58, 138, 0.06);');
     expect(tokens).toContain('prefers-reduced-transparency: reduce');
     expect(tokens).toContain('@supports not');
+    expect(tokens).not.toContain('#0d9488');
+    expect(tokens).not.toContain('139, 92, 246');
 
     const cardCssFiles = [
       'src/domains/dashboard/dashboardWelcomePanel.module.css',
@@ -90,6 +97,23 @@ describe('v94 Dashboard Restyle', () => {
       expect(css).toContain('var(--card-shadow)');
       expect(css).not.toContain('0 12px 32px rgba(30, 58, 138, 0.12)');
     }
+  });
+
+  it('renders GlowOrbs with aria-hidden and pointer-events: none and PageCard using glass tokens', () => {
+    const orbsHtml = renderToString(<GlowOrbs />);
+    expect(orbsHtml).toContain('aria-hidden="true"');
+    const orbsCss = fs.readFileSync(
+      path.join(process.cwd(), 'src/components/decor/glowOrbs.module.css'),
+      'utf8'
+    );
+    expect(orbsCss).toContain('pointer-events: none;');
+    expect(orbsCss).toContain('max-width: 899px');
+    expect(orbsCss).toContain('max-width: 639px');
+    expect(orbsCss).not.toContain('139, 92, 246');
+    expect(orbsCss).not.toContain('13, 148, 136');
+
+    const cardHtml = renderToString(<PageCard as="div" padding="sm">Hello</PageCard>);
+    expect(cardHtml).toContain('>Hello</div>');
   });
 
   it('uses light login-matched sidebar, gold active accent, and login-style app background without collapse rules', () => {
