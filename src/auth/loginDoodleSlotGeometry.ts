@@ -65,6 +65,36 @@ export const PHONE_SLOTS: SlotSpec[] = [
     resolveBox: (vw, vh) => makeCenteredBox('slot2', vw - Math.max(64, 0.19 * vw), vh <= 620 ? vh - 68 : Math.max(92, 0.13 * vh), 60) },
 ];
 
+export const LOGIN_CARD_HEIGHT = {
+  desktop: 200,
+  phone: 190,
+} as const;
+
+export interface AvoidBox {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+const clampVal = (min: number, val: number, max: number) => Math.max(min, Math.min(max, val));
+
+export function buildLoginAvoidBoxes(vw: number, vh: number): AvoidBox[] {
+  const iconW = clampVal(56, 0.11 * vw, 140);
+  const wordW = clampVal(150, 0.26 * vw, 340);
+  const gap = clampVal(8, 0.015 * vw, 16);
+  const rowW = Math.min(540, iconW + gap + wordW);
+  const rowH = Math.round(iconW);
+  const cardW = Math.min(400, vw - 48);
+  const cardH = vw <= 480 ? LOGIN_CARD_HEIGHT.phone : LOGIN_CARD_HEIGHT.desktop;
+  const totalH = rowH + 16 + cardH;
+  const topY = (vh - totalH) / 2;
+  return [
+    { left: (vw - rowW) / 2, top: topY, right: (vw + rowW) / 2, bottom: topY + rowH },
+    { left: (vw - cardW) / 2, top: topY + rowH + 16, right: (vw + cardW) / 2, bottom: topY + totalH },
+  ];
+}
+
 export function getVisibleSlotsForViewport(vw: number, vh: number): SlotSpec[] {
   if (vw <= 480) return vh <= 520 ? [] : PHONE_SLOTS;
   if (vw <= 900) return TABLET_SLOTS;

@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from './AuthProvider';
+import { rememberDeepLink, setLoginHash } from './loginRoute';
 import { getRuntimeConfig } from '../config/runtimeConfig';
 import { sendApiRequest } from '../api/apiClient';
 import { AuthUser } from './authState';
@@ -22,6 +23,15 @@ export const RequireAdmin: React.FC<{ children: React.ReactNode; doodleRandom?: 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
   const [errorShakeKey, setErrorShakeKey] = useState(0);
+
+  useEffect(() => {
+    if (status === 'unauthenticated' || (status !== 'loading' && !user)) {
+      if (typeof window !== 'undefined') {
+        rememberDeepLink(window.location.hash);
+      }
+      setLoginHash();
+    }
+  }, [status, user]);
 
   if (status === 'loading') {
     return (

@@ -193,6 +193,9 @@ describe('v93 Items 2 & 4: Login screen logo & favicon', () => {
     expect(adminCss).not.toContain('border-radius: 999px;');
     expect(adminCss).not.toMatch(/\.tagline\s*\{/);
     expect(adminCss).toContain('.cardTagline {');
+    expect(adminCss).toContain('margin: 0 0 20px;');
+    expect(adminCss).toContain('line-height: 1.15;');
+    expect(adminCss).toContain('@media (max-width: 480px) { .card { padding: 24px; } }');
     expect(adminCss).toContain('--wordmark-level:');
     expect(layoutCss).toContain('--wordmark-level:');
     expect(adminCss).toContain('.cardForm { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; background: none; border: none; box-shadow: none; }');

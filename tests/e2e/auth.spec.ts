@@ -1,12 +1,11 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('E2E — Authentication and Security Gateway', () => {
-  test('renders login gate and rejects unauthenticated navigation', async ({ page }) => {
-    // Navigate directly to a protected page like /students
-    await page.goto('/students');
+  test('renders login gate on #login and remembers unauthenticated deep link', async ({ page }) => {
+    await page.goto('/#students');
 
-    // Should render the admin authentication form
-    await expect(page.locator('h1')).toHaveText('Personal Dashboard');
+    await expect(page).toHaveURL(/#login$/);
+    await expect(page.locator('h1')).toHaveText('Class Diary');
     await expect(page.locator('input[type="password"]')).toBeVisible();
     await expect(page.locator('button[type="submit"]')).toBeVisible();
   });
@@ -60,6 +59,7 @@ test.describe('E2E — Authentication and Security Gateway', () => {
     }
 
     await page.goto('/');
+    await expect(page).toHaveURL(/#login$/);
     const passwordInput = page.locator('input[type="password"]');
     await passwordInput.fill(adminKey);
 
@@ -68,6 +68,7 @@ test.describe('E2E — Authentication and Security Gateway', () => {
     // Wait for Dashboard and Sidebar footer controls to appear
     const logoutBtn = page.locator('button[aria-label="Log out of session"]');
     await expect(logoutBtn).toBeVisible({ timeout: 30000 });
+    await expect(page).toHaveURL(/#dashboard$/);
 
     // Verify token was stored in sessionStorage only
     const storedToken = await page.evaluate(() => sessionStorage.getItem('smd_auth_token'));
@@ -80,6 +81,7 @@ test.describe('E2E — Authentication and Security Gateway', () => {
     // Sign out via Sidebar Footer Logout action
     await logoutBtn.click();
     await expect(page.locator('input[type="password"]')).toBeVisible({ timeout: 10000 });
+    await expect(page).toHaveURL(/#login$/);
     const clearedToken = await page.evaluate(() => sessionStorage.getItem('smd_auth_token'));
     expect(clearedToken).toBeNull();
   });

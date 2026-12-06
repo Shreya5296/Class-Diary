@@ -23,10 +23,10 @@
 .wordmarkImg { --wordmark-level: 1.1deg; width: clamp(150px, 26vw, 340px); max-width: 100%; height: auto; flex: 0 1 auto; min-width: 0; object-fit: contain; display: block; transform: translateY(4%) rotate(var(--wordmark-level)); }
 
 .cardTagline {
-  margin: 0 0 16px; padding: 0;
+  margin: 0 0 20px; padding: 0;
   background: none; border: none; box-shadow: none;
   font-size: clamp(0.95rem, 2.6vw, 1.1rem); font-weight: 600; color: #1e3a8a;
-  letter-spacing: -0.01em; white-space: nowrap; text-align: center; line-height: 1.3;
+  letter-spacing: -0.01em; white-space: nowrap; text-align: center; line-height: 1.15;
 }
 
 .card {
@@ -60,7 +60,7 @@
 @keyframes cardShakeKeyA { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(4px); } }
 @keyframes cardShakeKeyB { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(4px); } }
 
-@media (max-width: 480px) { .card { padding: 20px; } }
+@media (max-width: 480px) { .card { padding: 24px; } }
 @media (hover: hover) {
   .submitBtn.submitBtn:not(:disabled):hover {
     background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);

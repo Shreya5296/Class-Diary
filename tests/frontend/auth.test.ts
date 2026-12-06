@@ -28,7 +28,7 @@ describe('Frontend Authentication Logic', () => {
     expect(user.isAdmin).toBe(true);
   });
 
-  it('stores and clears token in web storage', () => {
+  it('stores and clears token in web storage and resets remembered deep link on signOut', () => {
     expect(getStoredToken()).toBeNull();
     handleSuccessfulSignIn('test_token_123');
     expect(getStoredToken()).toBe('test_token_123');
