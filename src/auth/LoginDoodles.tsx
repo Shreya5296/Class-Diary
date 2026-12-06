@@ -1,7 +1,14 @@
 import React, { useState } from 'react';
 import styles from './loginDoodles.module.css';
 import motion from './loginDoodleMotion.module.css';
-import { DOODLE_IDS, DOODLE_SCALE, DoodleId, pickDoodleTilts, shuffleDoodles } from './loginDoodleShuffle';
+import {
+  DOODLE_IDS,
+  DOODLE_SCALE,
+  SIZE_STEPS,
+  DoodleId,
+  pickDoodleTilts,
+  shuffleDoodles,
+} from './loginDoodleShuffle';
 import { StarDoodle } from './doodles/StarDoodle';
 import { CapDoodle } from './doodles/CapDoodle';
 import { BooksDoodle } from './doodles/BooksDoodle';
@@ -41,6 +48,7 @@ export const LoginDoodles: React.FC<LoginDoodlesProps> = ({ random = Math.random
   const [assignment] = useState(() => ({
     order: shuffleDoodles(DOODLE_IDS, random),
     tilts: pickDoodleTilts(DOODLE_IDS.length, random),
+    sizeSteps: shuffleDoodles(SIZE_STEPS, random),
   }));
 
   return (
@@ -50,6 +58,7 @@ export const LoginDoodles: React.FC<LoginDoodlesProps> = ({ random = Math.random
         const vars = {
           '--base-rot': `${assignment.tilts[idx]}deg`,
           '--doodle-scale': String(DOODLE_SCALE[id]),
+          '--doodle-size-step': String(assignment.sizeSteps[idx]),
         } as React.CSSProperties;
         return (
           <div

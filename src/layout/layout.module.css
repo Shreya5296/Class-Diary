@@ -34,6 +34,8 @@
 .brandLogo {
   height: 40px; width: auto; max-width: 100%;
   object-fit: contain; display: block;
+  --wordmark-level: 1.1deg;
+  transform: rotate(var(--wordmark-level));
 }
 .brandLogoCollapsed {
   width: 28px; height: 28px;

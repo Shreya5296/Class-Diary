@@ -1,6 +1,19 @@
 import { describe, it, expect } from 'vitest';
-import { DOODLE_IDS, pickDoodleTilts, shuffleDoodles } from '../../src/auth/loginDoodleShuffle';
-import { getVisibleSlotsForViewport } from '../../src/auth/loginDoodleSlotGeometry';
+import React from 'react';
+import { renderToString } from 'react-dom/server';
+import {
+  DOODLE_IDS,
+  SIZE_STEPS,
+  pickDoodleTilts,
+  shuffleDoodles,
+} from '../../src/auth/loginDoodleShuffle';
+import { LoginDoodles } from '../../src/auth/LoginDoodles';
+import {
+  PHONE_SLOTS,
+  TABLET_SLOTS,
+  WIDE_SLOTS,
+  getVisibleSlotsForViewport,
+} from '../../src/auth/loginDoodleSlotGeometry';
 
 function makeSeededRandom(seed: number): () => number {
   let s = seed >>> 0;
@@ -37,40 +50,71 @@ function buildAvoidBoxes(vw: number, vh: number): Box[] {
   const gap = clamp(8, 0.015 * vw, 16);
   const rowW = Math.min(540, iconW + gap + wordW);
   const rowH = Math.round(iconW);
-  const pillW = vw <= 400 ? 196 : 234;
-  const pillH = vw <= 400 ? 38 : 44;
   const cardW = Math.min(400, vw - 48);
-  const cardH = vw <= 480 ? 142 : 158;
-  const totalH = rowH + 8 + pillH + 20 + cardH;
+  const cardH = vw <= 480 ? 195 : 210;
+  const totalH = rowH + 16 + cardH;
   const topY = (vh - totalH) / 2;
   return [
     { left: (vw - rowW) / 2, top: topY, right: (vw + rowW) / 2, bottom: topY + rowH },
-    { left: (vw - pillW) / 2, top: topY + rowH + 8, right: (vw + pillW) / 2, bottom: topY + rowH + 8 + pillH },
-    { left: (vw - cardW) / 2, top: topY + rowH + 8 + pillH + 20, right: (vw + cardW) / 2, bottom: topY + totalH },
+    { left: (vw - cardW) / 2, top: topY + rowH + 16, right: (vw + cardW) / 2, bottom: topY + totalH },
   ];
 }
 
-describe('v93 Follow-up 8 FINAL: Fixed-slot shuffle & geometry', () => {
-  it('shuffleDoodles places all 8 doodles once across 1000+ seeds and is deterministic per seed', () => {
+describe('v93 Follow-up 9 FINAL: Centered equal-cell slots, random size steps & geometry', () => {
+  it('shuffleDoodles & SIZE_STEPS assign distinct orders and size steps across 1200 seeds and render per slot', () => {
     const first = shuffleDoodles(DOODLE_IDS, makeSeededRandom(1));
     const repeat = shuffleDoodles(DOODLE_IDS, makeSeededRandom(1));
     expect(first).toEqual(repeat);
 
     const distinctOrders = new Set<string>();
+    const distinctSteps = new Set<string>();
+    const slot1Steps = new Set<number>();
+    const slot7Steps = new Set<number>();
+
     for (let seed = 1; seed <= 1200; seed++) {
       const r = makeSeededRandom(seed);
       const order = shuffleDoodles(DOODLE_IDS, r);
       const tilts = pickDoodleTilts(DOODLE_IDS.length, r);
+      const steps = shuffleDoodles(SIZE_STEPS, r);
       expect(order).toHaveLength(8);
       expect(new Set(order).size).toBe(8);
+      expect(steps).toHaveLength(8);
+      expect(new Set(steps).size).toBe(8);
       for (const id of DOODLE_IDS) expect(order).toContain(id);
+      for (const s of SIZE_STEPS) expect(steps).toContain(s);
       for (const t of tilts) {
         expect(t).toBeGreaterThanOrEqual(-25);
         expect(t).toBeLessThanOrEqual(25);
       }
       distinctOrders.add(order.join(','));
+      distinctSteps.add(steps.join(','));
+      slot1Steps.add(steps[0]);
+      slot7Steps.add(steps[6]);
     }
     expect(distinctOrders.size).toBeGreaterThan(500);
+    expect(distinctSteps.size).toBeGreaterThan(500);
+    expect(slot1Steps.size).toBeGreaterThanOrEqual(6);
+    expect(slot7Steps.size).toBeGreaterThanOrEqual(6);
+
+    const renderedSlot1Steps = new Set<string>();
+    const renderedSlot7Steps = new Set<string>();
+    for (let seed = 1; seed <= 60; seed++) {
+      const html = renderToString(React.createElement(LoginDoodles, { random: makeSeededRandom(seed) }));
+      const m1 = html.match(/data-slot="slot1"[^>]*><div[^>]*--doodle-size-step:([0-9.]+)/);
+      const m7 = html.match(/data-slot="slot7"[^>]*><div[^>]*--doodle-size-step:([0-9.]+)/);
+      if (m1) renderedSlot1Steps.add(m1[1]);
+      if (m7) renderedSlot7Steps.add(m7[1]);
+    }
+    expect(renderedSlot1Steps.size).toBeGreaterThanOrEqual(3);
+    expect(renderedSlot7Steps.size).toBeGreaterThanOrEqual(3);
+
+    for (const s of WIDE_SLOTS) {
+      expect(s.size).toBe(110);
+      expect(s.opacity).toBeGreaterThanOrEqual(0.55);
+      expect(s.opacity).toBeLessThanOrEqual(0.75);
+    }
+    for (const s of TABLET_SLOTS) expect(s.size).toBe(90);
+    for (const s of PHONE_SLOTS) expect(s.size).toBe(60);
   });
 
   const sizes: Array<{ name: string; w: number; h: number; expectedCount: number }> = [
@@ -78,7 +122,7 @@ describe('v93 Follow-up 8 FINAL: Fixed-slot shuffle & geometry', () => {
     { name: '1440x900', w: 1440, h: 900, expectedCount: 8 },
     { name: '1366x768', w: 1366, h: 768, expectedCount: 8 },
     { name: '1280x720', w: 1280, h: 720, expectedCount: 8 },
-    { name: '1024x768', w: 1024, h: 768, expectedCount: 8 },
+    { name: '1024x768', w: 1024, h: 768, expectedCount: 6 },
     { name: '820x1180', w: 820, h: 1180, expectedCount: 4 },
     { name: '768x1024', w: 768, h: 1024, expectedCount: 4 },
     { name: '414x896', w: 414, h: 896, expectedCount: 2 },
@@ -88,7 +132,7 @@ describe('v93 Follow-up 8 FINAL: Fixed-slot shuffle & geometry', () => {
   ];
 
   for (const s of sizes) {
-    it(`all visible slots clear edges, extremes, each other, and center UI at ${s.name}`, () => {
+    it(`all visible slots clear edges, extremes, each other, and taller card at MAX step 1.1 at ${s.name}`, () => {
       const slots = getVisibleSlotsForViewport(s.w, s.h);
       expect(slots).toHaveLength(s.expectedCount);
       const avoid = buildAvoidBoxes(s.w, s.h);
@@ -96,14 +140,13 @@ describe('v93 Follow-up 8 FINAL: Fixed-slot shuffle & geometry', () => {
 
       for (const slot of slots) {
         const raw = slot.resolveBox(s.w, s.h);
-        const rest = rotatedInnerBox(raw.left, raw.top, raw.size, 25, 1);
+        const rest = rotatedInnerBox(raw.left, raw.top, raw.size, 25, 1.1);
         expect(rest.left).toBeGreaterThanOrEqual(20);
         expect(rest.top).toBeGreaterThanOrEqual(28);
         expect(rest.right).toBeLessThanOrEqual(s.w - 20);
         expect(rest.bottom).toBeLessThanOrEqual(s.h - 28);
 
-        // Extreme: 9px float + 18px hover cap toss upward / 1.15x star scale
-        const extremeUp = rotatedInnerBox(raw.left, raw.top, raw.size, 25, 1.15);
+        const extremeUp = rotatedInnerBox(raw.left, raw.top, raw.size, 25, 1.1 * 1.15);
         expect(extremeUp.left).toBeGreaterThanOrEqual(16);
         expect(extremeUp.top - slot.floatDistPx - 18).toBeGreaterThanOrEqual(15.5);
         expect(extremeUp.right).toBeLessThanOrEqual(s.w - 16);

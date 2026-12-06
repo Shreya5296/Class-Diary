@@ -22,6 +22,8 @@ export const DOODLE_SCALE: Record<DoodleId, number> = {
   clock: 0.75,
 };
 
+export const SIZE_STEPS = [1.1, 1.0, 0.95, 0.9, 0.85, 0.8, 0.75, 0.7] as const;
+
 /**
  * Fisher-Yates shuffle returning a new array with all items placed once.
  */

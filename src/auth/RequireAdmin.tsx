@@ -85,9 +85,9 @@ export const RequireAdmin: React.FC<{ children: React.ReactNode; doodleRandom?: 
             <img src="/icons/wordmark-login.png" alt="Class Diary" className={authStyles.wordmarkImg} />
           </div>
           <h1 style={srOnlyStyle}>Class Diary</h1>
-          <p className={authStyles.tagline}>Teach More. Worry Less.</p>
 
           <div className={`${authStyles.card} ${cardMotionClass}`}>
+            <p className={authStyles.cardTagline}>Teach More. Worry Less.</p>
             <form onSubmit={handleLogin} className={authStyles.cardForm}>
               <PasswordField value={accessKey} onChange={setAccessKey} disabled={isSubmitting} />
               {loginError && <div className={authStyles.errorBox}>{loginError}</div>}

@@ -127,7 +127,7 @@ describe('v93 Item 1: Next Scheduled Class skips cancelled & finished classes', 
 });
 
 describe('v93 Items 2 & 4: Login screen logo & favicon', () => {
-  it('login screen shows one-line logo row, new tagline pill, 8 slot doodles, unified white card, eye button, and no padlock', () => {
+  it('login screen shows one-line logo row, tagline inside card, 8 slot doodles with random size steps, eye button, and no pill or padlock', () => {
     const mockAuth: any = {
       status: 'unauthenticated',
       user: null,
@@ -155,7 +155,9 @@ describe('v93 Items 2 & 4: Login screen logo & favicon', () => {
     for (let i = 1; i <= 8; i++) {
       expect(html).toContain(`data-slot="slot${i}"`);
     }
-    expect(html).toMatch(/<div class="[^"]*card[^"]*cardEnter[^"]*"><form class="[^"]*cardForm[^"]*">/);
+    expect(html).toMatch(/<div class="[^"]*card[^"]*cardEnter[^"]*"><p class="[^"]*cardTagline[^"]*">Teach More\. Worry Less\.<\/p><form class="[^"]*cardForm[^"]*">/);
+    expect(html).not.toMatch(/class="[^"]*\btagline\b[^"]*"/);
+    expect(html).toContain('--doodle-size-step:');
     expect(html).toContain('type="password"');
     expect(html).toContain('type="button"');
     expect(html).toContain('aria-label="Show access key"');
@@ -179,6 +181,7 @@ describe('v93 Items 2 & 4: Login screen logo & favicon', () => {
     const pwCss = fs.readFileSync(path.join(root, 'src/auth/passwordField.module.css'), 'utf8');
     const doodleCss = fs.readFileSync(path.join(root, 'src/auth/loginDoodles.module.css'), 'utf8');
     const motionCss = fs.readFileSync(path.join(root, 'src/auth/loginDoodleMotion.module.css'), 'utf8');
+    const layoutCss = fs.readFileSync(path.join(root, 'src/layout/layout.module.css'), 'utf8');
     const adminTsx = fs.readFileSync(path.join(root, 'src/auth/RequireAdmin.tsx'), 'utf8');
     const pwTsx = fs.readFileSync(path.join(root, 'src/auth/PasswordField.tsx'), 'utf8');
     expect(adminCss).toContain('linear-gradient(180deg, #dcebff 0%, #eaf2ff 45%, #fff6dd 100%)');
@@ -187,16 +190,22 @@ describe('v93 Items 2 & 4: Login screen logo & favicon', () => {
     expect(adminCss).toContain('overflow-x: hidden;');
     expect(adminCss).toContain('flex-wrap: nowrap;');
     expect(adminCss).not.toMatch(/\.logoRow\s*\{[^}]*flex-direction:\s*column/);
-    expect(adminCss).toContain('border-radius: 999px;');
+    expect(adminCss).not.toContain('border-radius: 999px;');
+    expect(adminCss).not.toMatch(/\.tagline\s*\{/);
+    expect(adminCss).toContain('.cardTagline {');
+    expect(adminCss).toContain('--wordmark-level:');
+    expect(layoutCss).toContain('--wordmark-level:');
     expect(adminCss).toContain('.cardForm { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; background: none; border: none; box-shadow: none; }');
     expect(pwCss).toContain('background: none;');
     expect(pwCss).toContain('box-shadow: none;');
     expect(doodleCss).toContain('prefers-reduced-motion: reduce');
     expect(doodleCss).toContain('overflow: hidden;');
+    expect(doodleCss).toContain('--doodle-size-step');
     expect(doodleCss).not.toContain('--doodle-blur');
     expect(doodleCss).not.toContain('filter: blur');
     expect(motionCss).toContain('prefers-reduced-motion: reduce');
     expect(motionCss).toContain('--doodle-scale');
+    expect(motionCss).toContain('--doodle-size-step');
     expect(adminCss).toContain('cardShakeA');
     expect(adminCss).toContain('cardShakeB');
     expect(adminTsx).toContain('errorShakeKey');
