@@ -3,8 +3,8 @@ import React from 'react';
 export const backdropStyle: React.CSSProperties = {
   position: 'fixed',
   inset: 0,
-  backgroundColor: 'rgba(15, 23, 42, 0.55)',
-  backdropFilter: 'blur(2px)',
+  backgroundColor: 'var(--modal-backdrop)',
+  backdropFilter: 'blur(4px)',
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
@@ -13,13 +13,13 @@ export const backdropStyle: React.CSSProperties = {
 };
 
 export const dialogStyle: React.CSSProperties = {
-  backgroundColor: 'var(--color-bg-surface)',
-  borderRadius: 'var(--radius-xl)',
+  backgroundColor: 'var(--card-bg-solid)',
+  borderRadius: 'var(--card-radius)',
   maxWidth: '520px',
   width: '100%',
   padding: '1.25rem',
-  boxShadow: 'var(--shadow-lg)',
-  border: '1px solid var(--color-border-subtle)',
+  boxShadow: 'var(--card-shadow)',
+  border: '1px solid var(--color-border)',
 };
 
 export const headerStyle: React.CSSProperties = {
@@ -44,7 +44,7 @@ export const labelStyle: React.CSSProperties = {
   fontSize: 'var(--font-size-xs)',
   fontWeight: 600,
   marginBottom: '4px',
-  color: 'var(--color-text-main)',
+  color: 'var(--brand-navy)',
 };
 
 export const errorStyle: React.CSSProperties = {
@@ -58,7 +58,7 @@ export const serverErrorStyle: React.CSSProperties = {
   padding: '8px 12px',
   backgroundColor: 'var(--color-danger-bg)',
   color: 'var(--color-danger-text)',
-  borderRadius: 'var(--radius-md)',
+  borderRadius: 'var(--radius-control)',
   fontSize: 'var(--font-size-xs)',
   marginBottom: 'var(--space-3)',
 };

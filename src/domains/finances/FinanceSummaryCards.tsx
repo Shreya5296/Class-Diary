@@ -37,7 +37,7 @@ export const FinanceSummaryCards: React.FC<FinanceSummaryCardsProps> = ({
     <div data-testid="finance-summary-cards" className={styles.grid}>
       <div className={styles.card}>
         <span className={styles.label}>Lifetime Earnings</span>
-        <div className={styles.amount} style={{ color: 'var(--color-primary)' }}>
+        <div className={`${styles.amount} ${styles.amountBlue}`}>
           {formatCurrency(lifetimeEarnings, true, 'INR')}
         </div>
       </div>
@@ -51,7 +51,7 @@ export const FinanceSummaryCards: React.FC<FinanceSummaryCardsProps> = ({
 
       <div className={styles.card}>
         <span className={styles.label}>{periodLabel}</span>
-        <div className={styles.amount} style={{ color: '#059669' }}>
+        <div className={`${styles.amount} ${styles.amountSuccess}`}>
           {formatCurrency(monthlyEarnings, true, 'INR')}
         </div>
       </div>

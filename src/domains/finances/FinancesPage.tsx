@@ -13,6 +13,7 @@ import { AddPaymentModal } from './AddPaymentModal';
 import { useFinancesData } from './useFinancesData';
 import { getAllPendingPayments, getOtherAdminPendingCount, subscribePendingPayments } from './paymentIdempotency';
 import { getAdminScope } from './paymentAdminScope';
+import styles from './financesPage.module.css';
 
 export const FinancesPage: React.FC = () => {
   usePageTitle('Finances');
@@ -45,6 +46,7 @@ export const FinancesPage: React.FC = () => {
   };
 
   const isInitialLoading = loading && !summary && filteredPayments.length === 0;
+  const tabClass = (isSel: boolean) => `${styles.tabButton} ${isSel ? styles.tabButtonActive : ''}`.trim();
 
   return (
     <div>
@@ -55,41 +57,41 @@ export const FinancesPage: React.FC = () => {
         <ErrorState message={error} onRetry={refresh} />
       ) : (
         <>
-          {successBanner && <div style={successBannerStyle}>✓ {successBanner}</div>}
+          {successBanner && <div className={styles.successBanner}>✓ {successBanner}</div>}
           {pendingCount > 0 && (
-            <div style={pendingBannerStyle}>
+            <div className={styles.pendingBanner}>
               ⚠️ You have {pendingCount} unverified payment attempt{pendingCount > 1 ? 's' : ''} in progress.{' '}
-              <button type="button" onClick={() => setIsAddPaymentOpen(true)} style={bannerLinkStyle}>
+              <button type="button" onClick={() => setIsAddPaymentOpen(true)} className={styles.bannerLink}>
                 Review &amp; Resolve Now →
               </button>
             </div>
           )}
           {otherAdminCount > 0 && (
-            <div style={otherAdminBannerStyle}>
+            <div className={styles.otherAdminBanner}>
               ℹ️ {otherAdminCount} unverified payment attempt{otherAdminCount > 1 ? 's are' : ' is'} recorded by another administrator session on this device.
             </div>
           )}
           <FinanceSummaryCards payments={payments} selectedMonth={filter.selectedMonth} rangeType={filter.rangeType} />
           <FinanceToolbar filter={filter} onFilterChange={setFilter} onAddPayment={() => setIsAddPaymentOpen(true)} />
 
-          <div role="tablist" aria-label="Finances ledger views" style={tabContainerStyle}>
+          <div role="tablist" aria-label="Finances ledger views" className={styles.tabContainer}>
             <button
               type="button" role="tab" id="tab-balances"
               aria-selected={activeTab === 'balances'} aria-controls="panel-balances"
               tabIndex={activeTab === 'balances' ? 0 : -1} onClick={() => setActiveTab('balances')}
-              style={getTabButtonStyle(activeTab === 'balances')}
+              className={tabClass(activeTab === 'balances')}
             >
               <span>Student Balances</span>
-              <span style={countBadgeStyle}>{studentBalances.length}</span>
+              <span className={styles.countBadge}>{studentBalances.length}</span>
             </button>
             <button
               type="button" role="tab" id="tab-history"
               aria-selected={activeTab === 'history'} aria-controls="panel-history"
               tabIndex={activeTab === 'history' ? 0 : -1} onClick={() => setActiveTab('history')}
-              style={getTabButtonStyle(activeTab === 'history')}
+              className={tabClass(activeTab === 'history')}
             >
               <span>Payment History</span>
-              <span style={countBadgeStyle}>{filteredPayments.length}</span>
+              <span className={styles.countBadge}>{filteredPayments.length}</span>
             </button>
           </div>
 
@@ -112,32 +114,3 @@ export const FinancesPage: React.FC = () => {
     </div>
   );
 };
-
-const tabContainerStyle: React.CSSProperties = { display: 'flex', gap: 'var(--space-2)', borderBottom: '1px solid var(--color-border)', marginBottom: 'var(--space-4)' };
-const countBadgeStyle: React.CSSProperties = { fontSize: '11px', padding: '1px 6px', borderRadius: '10px', backgroundColor: 'var(--color-bg-subtle)', color: 'inherit', fontWeight: 600 };
-const successBannerStyle: React.CSSProperties = {
-  padding: '10px 14px', backgroundColor: '#ecfdf5', color: '#065f46', border: '1px solid #a7f3d0',
-  borderRadius: 'var(--radius-md)', marginBottom: 'var(--space-4)', fontSize: 'var(--font-size-sm)', fontWeight: 500,
-};
-const pendingBannerStyle: React.CSSProperties = {
-  padding: '10px 14px', backgroundColor: '#fffbeb', color: '#92400e', border: '1px solid #fde68a',
-  borderRadius: 'var(--radius-md)', marginBottom: 'var(--space-4)', fontSize: 'var(--font-size-sm)', fontWeight: 500,
-};
-const otherAdminBannerStyle: React.CSSProperties = {
-  padding: '8px 12px', backgroundColor: '#f1f5f9', color: '#475569', border: '1px solid #cbd5e1',
-  borderRadius: 'var(--radius-md)', marginBottom: 'var(--space-4)', fontSize: 'var(--font-size-xs)',
-};
-const bannerLinkStyle: React.CSSProperties = {
-  background: 'none', border: 'none', color: '#b45309', fontWeight: 700, textDecoration: 'underline', cursor: 'pointer',
-};
-function getTabButtonStyle(isActive: boolean): React.CSSProperties {
-  return {
-    padding: '8px 16px', border: 'none', background: 'none',
-    fontWeight: isActive ? 600 : 500, fontSize: 'var(--font-size-sm)',
-    color: isActive ? 'var(--color-primary)' : 'var(--color-text-muted)',
-    borderBottom: isActive ? '2px solid var(--color-primary)' : '2px solid transparent',
-    cursor: 'pointer', transition: 'color 140ms ease, border-color 140ms ease',
-    outline: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px',
-    borderRadius: 'var(--radius-sm) var(--radius-sm) 0 0',
-  };
-}
