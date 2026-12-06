@@ -1,5 +1,6 @@
 .featuredCard {
   background: var(--card-bg);
+  -webkit-backdrop-filter: var(--card-blur); backdrop-filter: var(--card-blur);
   border: var(--card-border);
   border-radius: var(--card-radius);
   padding: 1.25rem 1.5rem;
@@ -27,7 +28,7 @@
 .featuredLabel {
   font-size: var(--font-size-xs);
   font-weight: 700;
-  color: #64748b;
+  color: #475569;
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -75,7 +76,7 @@
 .featuredTotal {
   font-size: 1.2rem;
   font-weight: 600;
-  color: #94a3b8;
+  color: #475569;
   letter-spacing: -0.02em;
 }
 

@@ -123,10 +123,12 @@
   --neu-inset: inset 1px 1px 3px rgba(23, 37, 84, 0.08), inset -1px -1px 3px rgba(255, 255, 255, 0.9);
   --neu-pressed: inset 2px 2px 5px rgba(23, 37, 84, 0.12);
 
-  /* Shared Dashboard & Login Card Tokens */
-  --card-bg: #ffffff;
+  /* Shared Dashboard Card Tokens (frosted glass; revert to --card-bg-solid) */
+  --card-bg-solid: #ffffff;
+  --card-bg: rgba(255, 255, 255, 0.70);
+  --card-blur: blur(14px) saturate(140%);
   --card-radius: 20px;
-  --card-border: 1px solid rgba(37, 99, 235, 0.10);
+  --card-border: 1px solid rgba(255, 255, 255, 0.65);
   --card-shadow: 0 12px 32px rgba(30, 58, 138, 0.12), 0 2px 6px rgba(30, 58, 138, 0.06);
   --card-shadow-hover: 0 16px 36px rgba(30, 58, 138, 0.16), 0 4px 10px rgba(30, 58, 138, 0.08);
 
@@ -135,4 +137,11 @@
   --transition-normal: 200ms cubic-bezier(0.4, 0, 0.2, 1);
   --transition-slow: 320ms cubic-bezier(0.4, 0, 0.2, 1);
   --focus-ring: 0 0 0 2px rgba(37, 99, 235, 0.45);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root { --card-bg: var(--card-bg-solid); --card-blur: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root { --card-bg: var(--card-bg-solid); --card-blur: none; }
 }

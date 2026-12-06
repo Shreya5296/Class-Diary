@@ -62,12 +62,17 @@ describe('v94 Dashboard Restyle', () => {
     expect(activeHtml).not.toContain('style="');
   });
 
-  it('uses shared --card-* tokens in tokens.css across all 5 dashboard cards without duplicating shadow strings', () => {
+  it('uses shared --card-* frosted glass tokens and fallbacks in tokens.css across all 5 dashboard cards', () => {
     const root = process.cwd();
     const tokens = fs.readFileSync(path.join(root, 'src/styles/tokens.css'), 'utf8');
+    expect(tokens).toContain('--card-bg-solid: #ffffff;');
+    expect(tokens).toContain('--card-bg: rgba(255, 255, 255, 0.70);');
+    expect(tokens).toContain('--card-blur: blur(14px) saturate(140%);');
     expect(tokens).toContain('--card-radius: 20px;');
-    expect(tokens).toContain('--card-border: 1px solid rgba(37, 99, 235, 0.10);');
+    expect(tokens).toContain('--card-border: 1px solid rgba(255, 255, 255, 0.65);');
     expect(tokens).toContain('--card-shadow: 0 12px 32px rgba(30, 58, 138, 0.12), 0 2px 6px rgba(30, 58, 138, 0.06);');
+    expect(tokens).toContain('prefers-reduced-transparency: reduce');
+    expect(tokens).toContain('@supports not');
 
     const cardCssFiles = [
       'src/domains/dashboard/dashboardWelcomePanel.module.css',
@@ -78,6 +83,8 @@ describe('v94 Dashboard Restyle', () => {
     ];
     for (const rel of cardCssFiles) {
       const css = fs.readFileSync(path.join(root, rel), 'utf8');
+      expect(css).toContain('var(--card-bg)');
+      expect(css).toContain('backdrop-filter: var(--card-blur)');
       expect(css).toContain('var(--card-radius)');
       expect(css).toContain('var(--card-border)');
       expect(css).toContain('var(--card-shadow)');

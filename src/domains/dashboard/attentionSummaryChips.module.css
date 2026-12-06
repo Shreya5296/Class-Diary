@@ -27,7 +27,7 @@
 .chipPending {
   background: rgba(245, 158, 11, 0.08);
   border-color: rgba(245, 158, 11, 0.28);
-  color: #b45309;
+  color: #92400e;
 }
 
 .chipUpcoming {
@@ -37,10 +37,10 @@
 }
 
 .chipZero {
-  opacity: 0.65;
-  background: rgba(148, 163, 184, 0.08);
-  border-color: rgba(148, 163, 184, 0.25);
-  color: var(--color-text-muted);
+  opacity: 0.9;
+  background: rgba(148, 163, 184, 0.10);
+  border-color: rgba(148, 163, 184, 0.28);
+  color: #475569;
 }
 
 .chipDot {
