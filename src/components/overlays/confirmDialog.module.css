@@ -4,8 +4,8 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: rgba(15, 23, 42, 0.55);
-  backdrop-filter: blur(2px);
+  background-color: var(--modal-backdrop);
+  backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -14,10 +14,10 @@
 }
 
 .dialog {
-  background-color: var(--color-bg-surface);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-lg);
-  border: 1px solid var(--color-border-subtle);
+  background-color: var(--card-bg-solid);
+  border-radius: var(--card-radius);
+  box-shadow: var(--card-shadow);
+  border: 1px solid var(--color-border);
   max-width: 440px;
   width: 100%;
   padding: var(--space-6);
@@ -27,9 +27,9 @@
 
 .title {
   font-size: var(--font-size-lg);
-  font-weight: 600;
+  font-weight: 700;
   margin: 0 0 var(--space-2);
-  color: var(--color-text-main);
+  color: var(--brand-navy);
   line-height: 1.3;
 }
 

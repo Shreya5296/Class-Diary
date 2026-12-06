@@ -23,12 +23,12 @@ export const InlineNotice: React.FC<InlineNoticeProps> = ({
 
   return (
     <div className={`${styles.inlineNotice} ${toneClass}`} role="alert">
-      <span style={{ flex: 1 }}>{message}</span>
+      <span className={styles.noticeMessage}>{message}</span>
       {onDismiss && (
         <button
           type="button"
           onClick={onDismiss}
-          style={{ background: 'none', border: 'none', cursor: 'pointer', fontWeight: 'bold' }}
+          className={styles.noticeDismiss}
           aria-label="Dismiss notice"
         >
           ✕

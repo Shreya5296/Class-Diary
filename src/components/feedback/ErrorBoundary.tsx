@@ -1,5 +1,6 @@
-import React, { Component, ErrorInfo, ReactNode } from 'react';
+import { Component, ErrorInfo, ReactNode } from 'react';
 import { Button } from '../buttons/Button';
+import styles from './feedback.module.css';
 
 export interface ErrorBoundaryProps {
   children: ReactNode;
@@ -36,13 +37,11 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
         return this.props.fallback;
       }
       return (
-        <div style={containerStyle}>
-          <div style={cardStyle}>
-            <div style={iconStyle}>⚠️</div>
-            <h2 style={{ fontSize: '1.25rem', fontWeight: 600, margin: '0 0 var(--space-2)' }}>
-              Something went wrong
-            </h2>
-            <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-muted)', margin: '0 0 var(--space-4)' }}>
+        <div className={styles.errorBoundaryPage}>
+          <div className={styles.errorBoundaryCard}>
+            <div className={styles.errorBoundaryIcon}>⚠️</div>
+            <h2 className={styles.errorBoundaryTitle}>Something went wrong</h2>
+            <p className={styles.errorBoundaryMessage}>
               {this.state.error?.message || 'An unexpected rendering error occurred.'}
             </p>
             <Button variant="primary" onClick={this.handleReset}>
@@ -55,28 +54,3 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     return this.props.children;
   }
 }
-
-const containerStyle: React.CSSProperties = {
-  display: 'flex',
-  justifyContent: 'center',
-  alignItems: 'center',
-  minHeight: '100vh',
-  padding: 'var(--space-6)',
-  backgroundColor: 'var(--color-bg-base)',
-};
-
-const cardStyle: React.CSSProperties = {
-  maxWidth: '440px',
-  width: '100%',
-  backgroundColor: 'var(--color-bg-surface)',
-  borderRadius: 'var(--radius-xl)',
-  border: '1px solid var(--color-border-subtle)',
-  boxShadow: 'var(--shadow-md)',
-  padding: '2rem',
-  textAlign: 'center',
-};
-
-const iconStyle: React.CSSProperties = {
-  fontSize: '2rem',
-  marginBottom: 'var(--space-2)',
-};
