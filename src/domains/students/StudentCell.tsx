@@ -1,5 +1,6 @@
 import React from 'react';
 import { Student } from './studentTypes';
+import styles from './studentControls.module.css';
 
 export interface StudentCellProps {
   student: Student;
@@ -11,26 +12,9 @@ export const StudentCell: React.FC<StudentCellProps> = ({ student, onSelect }) =
   const initial = name.charAt(0).toUpperCase();
 
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
-      <div
-        style={{
-          width: '32px',
-          height: '32px',
-          borderRadius: 'var(--radius-full)',
-          backgroundColor: 'var(--color-primary-bg)',
-          color: 'var(--color-primary)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          fontSize: 'var(--font-size-xs)',
-          fontWeight: 700,
-          border: '1px solid var(--color-primary-border)',
-          flexShrink: 0,
-        }}
-      >
-        {initial}
-      </div>
-      <div style={{ minWidth: 0, overflow: 'hidden' }}>
+    <div className={styles.cellWrap}>
+      <div className={styles.cellAvatar}>{initial}</div>
+      <div className={styles.cellTextWrap}>
         <span
           onClick={(e) => {
             if (onSelect) {
@@ -39,22 +23,11 @@ export const StudentCell: React.FC<StudentCellProps> = ({ student, onSelect }) =
             }
           }}
           title={name}
-          style={{
-            fontWeight: 600,
-            color: 'var(--color-text-main)',
-            fontSize: 'var(--font-size-sm)',
-            display: 'block',
-            cursor: onSelect ? 'pointer' : undefined,
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap',
-          }}
+          className={`${styles.cellName} ${onSelect ? styles.cellNameClickable : ''}`.trim()}
         >
           {name}
         </span>
-        <span style={{ fontSize: '11px', color: 'var(--color-text-subtle)', display: 'block', fontFamily: 'monospace' }}>
-          {student.student_id}
-        </span>
+        <span className={styles.cellMonoId}>{student.student_id}</span>
       </div>
     </div>
   );

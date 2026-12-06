@@ -83,7 +83,9 @@ describe('UI/UX Refinements (Time, Sidebar, Date, Dynamic Subjects & Mandatory A
         })
       );
       expect(htmlAttended).toContain('Attended');
-      expect(htmlAttended).toContain('Notes <span style="color:var(--color-danger)">*</span>');
+      expect(htmlAttended).toContain('Notes');
+      expect(htmlAttended).toContain('reqMark');
+      expect(htmlAttended).toContain('>*<');
 
       const htmlNoShow = renderToString(
         React.createElement(AttendanceNotesModal, {
@@ -94,7 +96,7 @@ describe('UI/UX Refinements (Time, Sidebar, Date, Dynamic Subjects & Mandatory A
         })
       );
       expect(htmlNoShow).toContain('No-Show');
-      expect(htmlNoShow).toContain('Notes <span style="color:var(--color-danger)">*</span>');
+      expect(htmlNoShow).toContain('reqMark');
     });
 
     it('renders AttendanceControl buttons for Attended, No-Show, and Cancel', () => {

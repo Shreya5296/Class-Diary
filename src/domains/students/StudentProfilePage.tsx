@@ -11,6 +11,7 @@ import { ClassSchedule } from '../classes/ClassSchedule';
 import { GeneratePackageClassesModal } from '../classes/GeneratePackageClassesModal';
 import { DeleteStudentModal } from './DeleteStudentModal';
 import styles from './studentsPage.module.css';
+import ctrlStyles from './studentControls.module.css';
 
 export interface StudentProfilePageProps {
   student: Student;
@@ -39,7 +40,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
   ];
 
   return (
-    <div style={{ paddingTop: '1.75rem' }}>
+    <div className={ctrlStyles.profilePagePad}>
       <div className={styles.profileTopBar}>
         <Button variant="outline" size="sm" onClick={onBack}>
           <ArrowLeftIcon size={14} /> Back to Directory

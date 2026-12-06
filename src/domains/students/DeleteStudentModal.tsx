@@ -13,6 +13,7 @@ import { Button } from '../../components/buttons/Button';
 import { formatCurrency } from '../../lib/currencyFormat';
 import formStyles from '../../components/forms/forms.module.css';
 import styles from './studentsPage.module.css';
+import modalStyles from './studentForms.module.css';
 
 export interface DeleteStudentModalProps {
   isOpen: boolean;
@@ -85,14 +86,14 @@ export const DeleteStudentModal: React.FC<DeleteStudentModalProps> = ({
 
         {error && <div className={styles.deleteError}>⚠️ {error}</div>}
 
-        <p style={{ margin: '0 0 12px', fontSize: '14px', color: 'var(--color-text-main)' }}>
+        <p className={modalStyles.deletePrompt}>
           Are you sure you want to delete <strong>{studentName}</strong> ({student.student_id})? This action cannot be undone.
         </p>
 
         <div className={styles.deleteBreakdown}>
-          <div style={{ fontWeight: 600, marginBottom: '6px' }}>Items to be permanently removed:</div>
+          <div className={modalStyles.deleteHeading}>Items to be permanently removed:</div>
           {loading ? (
-            <div style={{ fontSize: '13px', color: 'var(--brand-slate)' }}>Loading student records…</div>
+            <div className={modalStyles.deleteLoading}>Loading student records…</div>
           ) : (
             <ul className={styles.deleteList}>
               <li>Student Profile: <strong>{studentName}</strong> ({student.student_id})</li>
@@ -103,8 +104,8 @@ export const DeleteStudentModal: React.FC<DeleteStudentModalProps> = ({
           )}
         </div>
 
-        <div style={{ marginTop: '16px' }}>
-          <label className={formStyles.label} style={{ display: 'block', marginBottom: '6px' }}>
+        <div className={modalStyles.confirmGroup}>
+          <label className={`${formStyles.label} ${modalStyles.confirmLabel}`}>
             Type <strong>{studentName}</strong> to confirm:
           </label>
           <input
@@ -117,7 +118,7 @@ export const DeleteStudentModal: React.FC<DeleteStudentModalProps> = ({
           />
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '20px' }}>
+        <div className={modalStyles.deleteConfirmActions}>
           <Button variant="secondary" onClick={onClose} disabled={isDeleting}>Cancel</Button>
           <Button variant="danger" onClick={handleDelete} disabled={!isNameMatched || isDeleting || loading} isLoading={isDeleting}>
             Delete Student Forever

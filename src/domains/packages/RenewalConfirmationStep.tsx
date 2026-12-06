@@ -30,12 +30,12 @@ export const RenewalConfirmationStep: React.FC<RenewalConfirmationStepProps> = (
             <div className={styles.hintText}>Previous Balance</div>
             <strong className={styles.rolloverNum}>{prevAvailable}</strong>
           </div>
-          <span style={{ fontSize: '1.25rem', fontWeight: 700 }}>+</span>
+          <span className={styles.mathOp}>+</span>
           <div>
             <div className={styles.hintText}>Newly Purchased</div>
             <strong className={styles.rolloverNum}>{newPurchased}</strong>
           </div>
-          <span style={{ fontSize: '1.25rem', fontWeight: 700 }}>=</span>
+          <span className={styles.mathOp}>=</span>
           <div>
             <div className={styles.hintText}>New Available Balance</div>
             <strong className={styles.rolloverNum}>{newAvailable} classes</strong>
@@ -43,12 +43,12 @@ export const RenewalConfirmationStep: React.FC<RenewalConfirmationStepProps> = (
         </div>
       </div>
 
-      <div className={styles.gridTwoCompact} style={{ fontSize: '12px' }}>
+      <div className={`${styles.gridTwoCompact} ${styles.gridCompactSm}`}>
         <div className={styles.detailCard}>
           <div className={styles.infoBoxTitle}>Student Identity</div>
           <div>{data.student?.student_name || data.student?.full_name}</div>
-          <div className={styles.candidateId} style={{ marginLeft: 0 }}>ID: {data.student?.student_id}</div>
-          <div className={styles.metricSuccess} style={{ fontWeight: 600, marginTop: '2px' }}>Status will be: ACTIVE</div>
+          <div className={`${styles.candidateId} ${styles.idLeftZero}`}>ID: {data.student?.student_id}</div>
+          <div className={`${styles.metricSuccess} ${styles.statusActiveNote}`}>Status will be: ACTIVE</div>
         </div>
 
         <div className={styles.detailCard}>
@@ -73,7 +73,7 @@ export const RenewalConfirmationStep: React.FC<RenewalConfirmationStepProps> = (
               {data.payment.in_inr ? <div className={styles.hintText}>INR: ₹{data.payment.in_inr}</div> : null}
             </div>
           ) : (
-            <div className={styles.hintText} style={{ fontStyle: 'italic' }}>No payment recorded at this time.</div>
+            <div className={`${styles.hintText} ${styles.italicHint}`}>No payment recorded at this time.</div>
           )}
         </div>
       </div>

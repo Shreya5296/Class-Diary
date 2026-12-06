@@ -4,6 +4,7 @@ import { formatStatusBadge } from '../../lib/textFormat';
 import { MeetingLinkButton } from '../meeting-links/MeetingLinkButton';
 import { PageCard } from '../../components/layout/PageCard';
 import styles from './studentsPage.module.css';
+import ctrlStyles from './studentControls.module.css';
 
 export interface StudentSummaryProps {
   student: Student;
@@ -42,25 +43,25 @@ export const StudentSummary: React.FC<StudentSummaryProps> = ({ student }) => {
       <div className={styles.summaryGrid}>
         <div className={styles.fieldCell}>
           <span className={styles.fieldLabel}>Subject / Curriculum</span>
-          <strong className={styles.fieldValue} style={{ overflowWrap: 'anywhere' }}>
+          <strong className={`${styles.fieldValue} ${ctrlStyles.wrapAnywhere}`}>
             {student.subject || '—'}
           </strong>
         </div>
         <div className={styles.fieldCell}>
           <span className={styles.fieldLabel}>Student Email</span>
-          <strong className={styles.fieldValue} style={{ overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
+          <strong className={`${styles.fieldValue} ${ctrlStyles.wrapBreakWord}`}>
             {student.student_email || '—'}
           </strong>
         </div>
         <div className={styles.fieldCell}>
           <span className={styles.fieldLabel}>Parent / Guardian</span>
-          <strong className={styles.fieldValue} style={{ overflowWrap: 'anywhere' }}>
+          <strong className={`${styles.fieldValue} ${ctrlStyles.wrapAnywhere}`}>
             {student.parent_name || '—'} {student.parent_phone ? `(${student.parent_phone})` : ''}
           </strong>
         </div>
         <div className={styles.fieldCell}>
           <span className={styles.fieldLabel}>Parent Email</span>
-          <strong className={styles.fieldValue} style={{ overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
+          <strong className={`${styles.fieldValue} ${ctrlStyles.wrapBreakWord}`}>
             {student.parent_email || student.email || '—'}
           </strong>
         </div>

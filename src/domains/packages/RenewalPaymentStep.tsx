@@ -35,7 +35,7 @@ export const RenewalPaymentStep: React.FC<RenewalPaymentStepProps> = ({
     <div className={styles.stepWrap}>
       <h4 className={styles.stepHeading}>Step 5: Record Payment for Renewal</h4>
 
-      <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '13px', fontWeight: 500 }}>
+      <label className={styles.payToggleLabel}>
         <input
           type="checkbox"
           checked={payment.record_payment}
@@ -63,7 +63,7 @@ export const RenewalPaymentStep: React.FC<RenewalPaymentStepProps> = ({
                 onChange={(e) => onChange({ ...payment, amount: e.target.value })}
                 placeholder="0.00" className={formStyles.input}
               />
-              <span className={isFullPayment ? styles.metricSuccess : isPartialPayment ? styles.metricWarn : styles.hintText} style={{ fontSize: '11px' }}>
+              <span className={`${isFullPayment ? styles.metricSuccess : isPartialPayment ? styles.metricWarn : styles.hintText} ${styles.payHintSm}`}>
                 {isFullPayment ? '✓ Full payment' : isPartialPayment ? '⚠️ Partial payment' : ''}
               </span>
             </div>

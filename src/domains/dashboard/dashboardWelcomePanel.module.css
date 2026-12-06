@@ -28,21 +28,21 @@
 .avatarContainer { position: relative; width: 92px; height: 92px; flex-shrink: 0; }
 .avatarCircle {
   width: 92px; height: 92px; border-radius: var(--radius-full); overflow: hidden;
-  border: 2px solid #ffffff; box-shadow: 0 6px 18px rgba(30, 58, 138, 0.16), 0 2px 6px rgba(37, 99, 235, 0.12);
+  border: 2px solid var(--card-bg-solid); box-shadow: var(--shadow-md);
   display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, #1e3a8a, #3b82f6); cursor: pointer; padding: 0;
+  background: var(--btn-primary-bg); cursor: pointer; padding: 0;
   transition: transform 200ms ease, box-shadow 200ms ease;
 }
-.avatarCircle:hover { transform: scale(1.03); box-shadow: 0 8px 22px rgba(30, 58, 138, 0.22), 0 2px 8px rgba(37, 99, 235, 0.18); }
-.avatarCircle:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+.avatarCircle:hover { transform: scale(1.03); box-shadow: var(--shadow-lg); }
+.avatarCircle:focus-visible { outline: 2px solid var(--brand-blue); outline-offset: 2px; }
 .avatarImg { width: 100%; height: 100%; object-fit: cover; display: block; }
-.avatarInitials { font-size: 2rem; font-weight: 700; color: #ffffff; letter-spacing: -0.02em; user-select: none; }
+.avatarInitials { font-size: 2rem; font-weight: 700; color: var(--card-bg-solid); letter-spacing: -0.02em; user-select: none; }
 
 .avatarEditBtn {
   position: absolute; bottom: 0; right: 0; width: 28px; height: 28px;
-  border-radius: var(--radius-full); background: #2563eb; color: #ffffff;
-  border: 2px solid #ffffff; display: flex; align-items: center; justify-content: center;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); cursor: pointer; padding: 0;
+  border-radius: var(--radius-full); background: var(--brand-blue); color: var(--card-bg-solid);
+  border: 2px solid var(--card-bg-solid); display: flex; align-items: center; justify-content: center;
+  box-shadow: var(--shadow-sm); cursor: pointer; padding: 0;
   opacity: 0; transform: scale(0.85); pointer-events: none;
   transition: opacity 180ms ease, transform 180ms ease, background-color 120ms ease;
 }
@@ -51,15 +51,15 @@
 .avatarCircle:focus-visible ~ .avatarEditBtn {
   opacity: 1; transform: scale(1); pointer-events: auto;
 }
-.avatarEditBtn:hover { background: #1d4ed8; transform: scale(1.08); }
-.avatarEditBtn:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; opacity: 1; pointer-events: auto; }
+.avatarEditBtn:hover { background: var(--brand-blue-hover); transform: scale(1.08); }
+.avatarEditBtn:focus-visible { outline: 2px solid var(--brand-blue); outline-offset: 2px; opacity: 1; pointer-events: auto; }
 
 .contentColumn { display: flex; flex-direction: column; gap: 0.25rem; justify-content: center; min-width: 0; flex: 1; }
 .greetingGroup { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
-.tagline { margin: 0; font-size: 0.8125rem; font-weight: 600; color: #b45309; line-height: 1.25; }
-.greetingTitle { margin: 0; font-size: 1.35rem; font-weight: 500; color: #1e3a8a; letter-spacing: -0.02em; line-height: 1.25; }
-.userName { font-weight: 600; color: #2563eb; }
-.supportingText { margin: 0; font-size: var(--font-size-sm); color: #475569; font-weight: 400; line-height: 1.35; }
+.tagline { margin: 0; font-size: 0.8125rem; font-weight: 600; color: var(--brand-gold-deep); line-height: 1.25; }
+.greetingTitle { margin: 0; font-size: 1.35rem; font-weight: 500; color: var(--brand-navy); letter-spacing: -0.02em; line-height: 1.25; }
+.userName { font-weight: 600; color: var(--brand-blue); }
+.supportingText { margin: 0; font-size: var(--font-size-sm); color: var(--brand-slate); font-weight: 400; line-height: 1.35; }
 
 @media (max-width: 900px) {
   .avatarContainer, .avatarCircle { width: 84px; height: 84px; }

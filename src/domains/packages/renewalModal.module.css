@@ -64,3 +64,11 @@
 .pkgBalLabel { font-size: var(--font-size-xs); color: var(--brand-slate); font-weight: 500; display: block; }
 .pkgBalVal { font-size: 1.25rem; font-weight: 700; color: var(--brand-navy); margin-top: 2px; font-variant-numeric: tabular-nums; }
 .pkgBalBlue { color: var(--brand-blue); }
+.mathOp { font-size: 1.25rem; font-weight: 700; }
+.gridCompactSm { font-size: var(--font-size-xs); }
+.idLeftZero { margin-left: 0; }
+.statusActiveNote { font-weight: 600; margin-top: 2px; }
+.italicHint { font-style: italic; }
+.payToggleLabel { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; font-weight: 500; }
+.payHintSm { font-size: 11px; }
+.footerCenter { align-items: center; }

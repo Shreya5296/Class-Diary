@@ -56,8 +56,7 @@ export const SearchableStudentSelect: React.FC<SearchableStudentSelectProps> = (
           aria-haspopup="listbox"
           aria-label="Select or search student..."
           placeholder="Select or search student..."
-          className={`${formStyles.input} ${error ? formStyles.inputError : ''}`}
-          style={{ paddingRight: '2.5rem' }}
+          className={`${formStyles.input} ${error ? formStyles.inputError : ''} ${styles.selectPad}`.trim()}
           disabled={disabled}
           value={displayValue}
           onFocus={() => { setQuery(''); setIsOpen(true); }}
@@ -82,7 +81,7 @@ export const SearchableStudentSelect: React.FC<SearchableStudentSelectProps> = (
                   onClick={() => handleSelect(s)}
                   className={`${styles.selectOption} ${isSelected ? styles.selectOptionActive : ''}`.trim()}
                 >
-                  <span style={{ fontWeight: 500 }}>
+                  <span className={styles.optionName}>
                     {name} — <span className={styles.cellIdMono}>{s.student_id}</span>
                   </span>
                   {s.subject && <span className={styles.cellSub}>{s.subject}</span>}

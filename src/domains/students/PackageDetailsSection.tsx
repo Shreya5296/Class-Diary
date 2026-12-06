@@ -5,6 +5,7 @@ import formStyles from '../../components/forms/forms.module.css';
 import { calculatePerClassRate } from '../packages/packageCalculations';
 import { isYearlyPackage, calculateYearlyOccurrencesCount } from '../packages/yearlyPackageCalculations';
 import { formatRateAmount } from '../../lib/currencyFormat';
+import modalStyles from './studentForms.module.css';
 
 const PLAN_TYPES = ['Package', 'Annual / Early Childhood', 'Per Class', 'Hourly', 'Monthly'];
 const CURRENCIES = ['INR', 'USD', 'GBP', 'EUR', 'CAD', 'AUD', 'SGD', 'AED'];
@@ -59,31 +60,31 @@ export const PackageDetailsSection: React.FC<PackageDetailsSectionProps> = ({
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-      <h4 style={{ margin: 0, fontSize: 'var(--font-size-sm)', fontWeight: 600, color: 'var(--color-text-main)', borderBottom: '1px solid var(--color-border-subtle)', paddingBottom: '6px' }}>
+    <div className={modalStyles.sectionCol}>
+      <h4 className={modalStyles.sectionHeadingDivider}>
         3. Package Details
       </h4>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 'var(--space-3)' }}>
+      <div className={modalStyles.grid200}>
         <FormField label="Plan Type">
-          <select className={formStyles.select} style={{ paddingRight: '2.5rem' }} value={values.plan_type} onChange={(e) => onChange('plan_type', e.target.value)} disabled={disabled}>
+          <select className={`${formStyles.select} ${modalStyles.selectArrowPad}`} value={values.plan_type} onChange={(e) => onChange('plan_type', e.target.value)} disabled={disabled}>
             {PLAN_TYPES.map((pt) => <option key={pt} value={pt}>{pt}</option>)}
           </select>
         </FormField>
         <FormField label="Currency">
-          <select className={formStyles.select} style={{ paddingRight: '2.5rem' }} value={values.currency} onChange={(e) => onChange('currency', e.target.value)} disabled={disabled}>
+          <select className={`${formStyles.select} ${modalStyles.selectArrowPad}`} value={values.currency} onChange={(e) => onChange('currency', e.target.value)} disabled={disabled}>
             {CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
         </FormField>
         <FormField label="Class Duration" error={errors?.class_duration}>
-          <select className={`${formStyles.select} ${errors?.class_duration ? formStyles.inputError : ''}`} style={{ paddingRight: '2.5rem' }} value={values.class_duration || ''} onChange={(e) => onChange('class_duration', e.target.value)} disabled={disabled}>
+          <select className={`${formStyles.select} ${errors?.class_duration ? formStyles.inputError : ''} ${modalStyles.selectArrowPad}`} value={values.class_duration || ''} onChange={(e) => onChange('class_duration', e.target.value)} disabled={disabled}>
             <option value="">Select duration…</option>
             {DURATION_OPTIONS.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
           </select>
         </FormField>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 'var(--space-3)' }}>
+      <div className={modalStyles.grid200}>
         <FormField label="Package Price" error={errors?.package_price}>
           <input type="number" min="0" step="any" className={`${formStyles.input} ${errors?.package_price ? formStyles.inputError : ''}`} placeholder="e.g. 25000" value={values.package_price} onChange={(e) => onChange('package_price', e.target.value)} disabled={disabled} />
         </FormField>
@@ -93,17 +94,16 @@ export const PackageDetailsSection: React.FC<PackageDetailsSectionProps> = ({
             min={isYearly ? undefined : '1'}
             step={isYearly ? undefined : '1'}
             readOnly={isYearly}
-            className={`${formStyles.input} ${errors?.classes_purchased ? formStyles.inputError : ''}`}
+            className={`${formStyles.input} ${errors?.classes_purchased ? formStyles.inputError : ''} ${isYearly ? modalStyles.readonlyStrong : ''}`.trim()}
             placeholder={isYearly ? 'Auto-calculated' : 'e.g. 20'}
             value={isYearly ? (yearlyCount > 0 ? `${yearlyCount} classes` : 'Provide dates & schedule') : values.classes_purchased}
             onChange={(e) => !isYearly && onChange('classes_purchased', e.target.value)}
             disabled={disabled}
-            style={isYearly ? { backgroundColor: 'var(--color-bg-subtle)', fontWeight: 600 } : undefined}
           />
         </FormField>
         <FormField label="Per-Class Rate" error={errors?.per_class}>
           <input type="number" min="0" step="any" className={`${formStyles.input} ${errors?.per_class ? formStyles.inputError : ''}`} placeholder="Calculated automatically" value={values.per_class} onChange={(e) => handlePerClassChange(e.target.value)} disabled={disabled} />
-          {Number(values.per_class) > 0 && <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>Rate: {formatRateAmount(Number(values.per_class), true, values.currency)} / class</span>}
+          {Number(values.per_class) > 0 && <span className={modalStyles.hintSm}>Rate: {formatRateAmount(Number(values.per_class), true, values.currency)} / class</span>}
         </FormField>
         {isYearly && (
           <FormField label="Package End Date" required error={errors?.end_date}>

@@ -24,8 +24,8 @@
 }
 .tabBtnActive {
   background: var(--btn-primary-bg);
-  color: #ffffff; font-weight: 600;
-  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+  color: var(--card-bg-solid); font-weight: 600;
+  box-shadow: var(--shadow-sm);
   border-color: transparent;
 }
 .navGroup { display: flex; align-items: center; gap: var(--space-2); }

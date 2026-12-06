@@ -59,8 +59,7 @@ export const PaymentFormFields: React.FC<PaymentFormFieldsProps> = ({
         <div>
           <select
             aria-label="Currency"
-            className={formStyles.select}
-            style={{ paddingRight: '2.5rem' }}
+            className={`${formStyles.select} ${styles.selectPad}`}
             value={values.currency}
             onChange={(e) => onValuesChange({ ...values, currency: e.target.value })}
             disabled={disabled}

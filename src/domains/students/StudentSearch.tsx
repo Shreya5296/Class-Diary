@@ -1,6 +1,7 @@
 import React from 'react';
 import { SearchIcon } from '../../components/icons/ActionIcons';
 import formStyles from '../../components/forms/forms.module.css';
+import styles from './studentControls.module.css';
 
 export interface StudentSearchProps {
   query: string;
@@ -16,28 +17,9 @@ export const StudentSearch: React.FC<StudentSearchProps> = ({
   onStatusFilterChange,
 }) => {
   return (
-    <div
-      style={{
-        display: 'flex',
-        gap: 'var(--space-2)',
-        alignItems: 'center',
-        flex: '1 1 280px',
-        minWidth: '240px',
-      }}
-    >
-      <div style={{ position: 'relative', flex: 1, minWidth: '160px' }}>
-        <div
-          style={{
-            position: 'absolute',
-            left: '12px',
-            top: '50%',
-            transform: 'translateY(-50%)',
-            color: 'var(--color-text-subtle)',
-            display: 'flex',
-            alignItems: 'center',
-            pointerEvents: 'none',
-          }}
-        >
+    <div className={styles.searchGroup}>
+      <div className={styles.searchInputWrap}>
+        <div className={styles.searchIcon}>
           <SearchIcon size={16} />
         </div>
         <input
@@ -45,15 +27,7 @@ export const StudentSearch: React.FC<StudentSearchProps> = ({
           placeholder="Search by student name"
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
-          className={formStyles.input}
-          style={{
-            width: '100%',
-            height: '38px',
-            padding: '0 0.75rem 0 2.25rem',
-            borderRadius: 'var(--radius-md)',
-            fontSize: 'var(--font-size-sm)',
-            boxSizing: 'border-box',
-          }}
+          className={`${formStyles.input} ${styles.searchInput}`}
         />
       </div>
 
@@ -61,17 +35,7 @@ export const StudentSearch: React.FC<StudentSearchProps> = ({
         value={statusFilter}
         onChange={(e) => onStatusFilterChange(e.target.value)}
         aria-label="Filter students by status"
-        className={formStyles.select}
-        style={{
-          width: 'auto',
-          minWidth: '140px',
-          height: '38px',
-          padding: '0 2rem 0 0.75rem',
-          borderRadius: 'var(--radius-md)',
-          fontSize: 'var(--font-size-sm)',
-          boxSizing: 'border-box',
-          flexShrink: 0,
-        }}
+        className={`${formStyles.select} ${styles.statusSelect}`}
       >
         <option value="">All Statuses</option>
         <option value="ACTIVE">Active Only</option>

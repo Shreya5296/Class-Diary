@@ -41,3 +41,19 @@
   display: flex; justify-content: space-between; align-items: center;
 }
 .formActions { display: flex; justify-content: flex-end; gap: var(--space-3); margin-top: var(--space-2); }
+.modalWide { max-width: 600px; width: 92%; padding: 1.75rem 2rem; box-sizing: border-box; text-align: left; }
+.modalMedium { max-width: 560px; width: 92%; padding: 1.75rem 2rem; box-sizing: border-box; text-align: left; }
+.modalLeftTitle { text-align: left; margin: 0 0 var(--space-2); }
+.modalLeftBody { text-align: left; margin: 0 0 var(--space-5); line-height: 1.5; width: 100%; max-width: 100%; min-width: 0; overflow-wrap: break-word; word-break: normal; white-space: normal; box-sizing: border-box; }
+.modalFieldGroup { margin-bottom: var(--space-6); width: 100%; box-sizing: border-box; text-align: left; }
+.modalFieldGroupSm { margin-bottom: var(--space-5); width: 100%; }
+.modalLabel { display: block; font-size: var(--font-size-sm); font-weight: 600; margin-bottom: 6px; color: var(--color-text-main); text-align: left; }
+.reqMark { color: var(--color-danger); }
+.modalTextarea { width: 100%; min-height: 90px; box-sizing: border-box; display: block; }
+.modalFieldErr { display: block; color: var(--color-danger); font-size: var(--font-size-xs); margin-top: 6px; text-align: left; }
+.modalActionsEnd { display: flex; justify-content: flex-end; gap: var(--space-3); width: 100%; }
+.boldLabel { font-weight: 600; }
+.endTimeOk { color: var(--brand-slate); }
+.endTimeErr { color: var(--color-danger); }
+.genLead { margin: 0 0 var(--space-3) 0; }
+.genZeroTitle { margin: 0 0 var(--space-2) 0; }

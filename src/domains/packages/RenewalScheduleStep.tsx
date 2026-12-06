@@ -76,7 +76,7 @@ export const RenewalScheduleStep: React.FC<RenewalScheduleStepProps> = ({
                 ))}
               </select>
 
-              <div className={styles.footerActions} style={{ alignItems: 'center' }}>
+              <div className={`${styles.footerActions} ${styles.footerCenter}`}>
                 <span className={styles.hintText}>Time:</span>
                 <TimePicker12 value={slot.start_time} onChange={(val) => handleSlotChange(idx, 'start_time', val)} />
                 <span className={styles.hintText}>– {formatTimeTo12Hour(slot.end_time || calculateEndTime(slot.start_time, dur))}</span>

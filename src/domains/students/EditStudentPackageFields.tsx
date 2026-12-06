@@ -5,6 +5,7 @@ import { PackageFormData } from './EditStudentPackageSection';
 import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 import { formatRateAmount } from '../../lib/currencyFormat';
 import { isYearlyPackage } from '../packages/yearlyPackageCalculations';
+import modalStyles from './studentForms.module.css';
 
 const BASE_CURRENCIES = [
   { value: 'INR', label: 'INR (₹)' },
@@ -68,7 +69,7 @@ export const EditStudentPackageFields: React.FC<EditStudentPackageFieldsProps> =
 
   return (
     <>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 'var(--space-3)' }}>
+      <div className={modalStyles.grid180}>
         <FormField label="Plan Type" error={errors.plan_type}>
           <select className={formStyles.select} value={values.plan_type} onChange={(e) => onChange('plan_type', e.target.value)} disabled={disabled}>
             {planTypeOptions.map((opt) => (
@@ -93,13 +94,13 @@ export const EditStudentPackageFields: React.FC<EditStudentPackageFieldsProps> =
         </FormField>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 'var(--space-3)' }}>
+      <div className={modalStyles.grid180}>
         <FormField label="Package Price" error={errors.package_price}>
           <input className={formStyles.input} type="number" min="0" step="any" value={values.package_price} onChange={(e) => onChange('package_price', e.target.value)} placeholder="e.g. 15000" disabled={disabled} />
         </FormField>
         <FormField label={isYearly ? 'Classes (Calculated)' : 'Classes Purchased'} error={errors.classes_purchased}>
           <input
-            className={formStyles.input}
+            className={`${formStyles.input} ${isYearly ? modalStyles.readonlyStrong : ''}`.trim()}
             type={isYearly ? 'text' : 'number'}
             min={isYearly ? undefined : 1}
             step={isYearly ? undefined : 1}
@@ -108,18 +109,17 @@ export const EditStudentPackageFields: React.FC<EditStudentPackageFieldsProps> =
             onChange={(e) => !isYearly && onChange('classes_purchased', e.target.value)}
             placeholder={isYearly ? 'Auto-calculated' : 'e.g. 10'}
             disabled={disabled}
-            style={isYearly ? { backgroundColor: 'var(--color-bg-subtle)', fontWeight: 600 } : undefined}
           />
         </FormField>
         <FormField label="Per-Class Rate" error={errors.per_class}>
           <input className={formStyles.input} type="number" min="0" step="any" value={values.per_class} onChange={(e) => { onManualRateOverride(); onChange('per_class', e.target.value); }} placeholder="Calculated automatically" disabled={disabled} />
-          {Number(values.per_class) > 0 && <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>Rate: {formatRateAmount(Number(values.per_class), true, values.currency)} / class</span>}
+          {Number(values.per_class) > 0 && <span className={modalStyles.hintSm}>Rate: {formatRateAmount(Number(values.per_class), true, values.currency)} / class</span>}
         </FormField>
         <FormField label={isYearly ? 'Package End Date' : 'Projected Last Class Date'} required={isYearly}>
           {isYearly ? (
             <input className={formStyles.input} type="date" value={values.end_date || ''} onChange={(e) => onChange('end_date', e.target.value)} disabled={disabled} />
           ) : (
-            <input className={formStyles.input} type="text" readOnly value={projectedLastDate ? formatDateDdMmYyyy(projectedLastDate) : 'Calculated from schedule & classes'} disabled style={{ backgroundColor: 'var(--color-bg-subtle)', cursor: 'not-allowed' }} />
+            <input className={`${formStyles.input} ${modalStyles.readonlyDisabled}`} type="text" readOnly value={projectedLastDate ? formatDateDdMmYyyy(projectedLastDate) : 'Calculated from schedule & classes'} disabled />
           )}
         </FormField>
       </div>

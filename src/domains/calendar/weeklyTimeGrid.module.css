@@ -12,7 +12,7 @@
 .timeAxis {
   width: 72px; min-width: 72px; flex-shrink: 0;
   border-right: 1px solid var(--color-border);
-  background: rgba(255, 255, 255, 0.65); backdrop-filter: blur(8px);
+  background: var(--glass-bg-hover); backdrop-filter: blur(8px);
   position: sticky; left: 0; z-index: 20;
 }
 .timeAxisHeader { height: 52px; border-bottom: 1px solid var(--color-border); background: var(--brand-ice); }
@@ -39,7 +39,7 @@
   background-size: 100% 56px;
   background-image: linear-gradient(to bottom, var(--color-border-subtle) 1px, transparent 1px);
 }
-.dayBodyToday { background-color: rgba(37, 99, 235, 0.03); }
+.dayBodyToday { background-color: var(--card-bg-inner); }
 .eventCard {
   position: absolute; left: 2px; right: 2px; overflow: hidden; margin: 0;
   padding: 4px 6px; border-radius: var(--radius-md); font-size: 11px;
@@ -48,7 +48,7 @@
 }
 .eventCardCompact { padding: 2px 4px; }
 .compactRow { display: flex; align-items: center; justify-content: space-between; gap: 4px; overflow: hidden; white-space: nowrap; }
-.eventCard:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(30, 58, 138, 0.14); }
+.eventCard:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
 .eventCard:active { transform: scale(0.99); }
 .sessionCard {
   background: var(--brand-ice); border: 1px solid var(--color-info-border);
@@ -91,8 +91,8 @@
 .eventTime { font-weight: 600; font-size: 9.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .joinBtn {
   margin-top: 3px; display: inline-block; padding: 2px 6px;
-  background: var(--btn-primary-bg); color: #ffffff; border-radius: var(--radius-sm);
+  background: var(--btn-primary-bg); color: var(--card-bg-solid); border-radius: var(--radius-sm);
   font-size: 9.5px; font-weight: 600; text-decoration: none; text-align: center;
   box-shadow: var(--shadow-xs); transition: all var(--transition-fast);
 }
-.joinBtn:hover { opacity: 0.95; color: #ffffff; }
+.joinBtn:hover { opacity: 0.95; color: var(--card-bg-solid); }

@@ -112,8 +112,8 @@ export const ClassSessionForm: React.FC<ClassSessionFormProps> = ({
       </FormField>
 
       <div className={modalStyles.formSummary}>
-        <div><span style={{ fontWeight: 600 }}>Class Duration: </span><span className={modalStyles.genMuted}>{durationMinutes} min ({hasPackageDuration ? 'from package' : 'standard'})</span></div>
-        <div><span style={{ fontWeight: 600 }}>End Time: </span><span style={{ color: endTime ? 'var(--brand-slate)' : 'var(--color-danger)' }}>{endTime ? formatTimeTo12Hour(endTime) : 'Crosses midnight!'}</span></div>
+        <div><span className={modalStyles.boldLabel}>Class Duration: </span><span className={modalStyles.genMuted}>{durationMinutes} min ({hasPackageDuration ? 'from package' : 'standard'})</span></div>
+        <div><span className={modalStyles.boldLabel}>End Time: </span><span className={endTime ? modalStyles.endTimeOk : modalStyles.endTimeErr}>{endTime ? formatTimeTo12Hour(endTime) : 'Crosses midnight!'}</span></div>
       </div>
 
       <div className={modalStyles.formActions}>

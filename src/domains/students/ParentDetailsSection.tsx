@@ -2,6 +2,7 @@ import React from 'react';
 import { ParentDetails } from './registrationTypes';
 import { FormField } from '../../components/forms/FormField';
 import formStyles from '../../components/forms/forms.module.css';
+import modalStyles from './studentForms.module.css';
 
 export interface ParentDetailsSectionProps {
   values: ParentDetails;
@@ -17,12 +18,12 @@ export const ParentDetailsSection: React.FC<ParentDetailsSectionProps> = ({
   disabled = false,
 }) => {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-      <h4 style={{ margin: 0, fontSize: 'var(--font-size-sm)', fontWeight: 600, color: 'var(--color-text-main)', borderBottom: '1px solid var(--color-border-subtle)', paddingBottom: '6px' }}>
+    <div className={modalStyles.sectionCol}>
+      <h4 className={modalStyles.sectionHeadingDivider}>
         2. Parent Details
       </h4>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 'var(--space-3)' }}>
+      <div className={modalStyles.grid240}>
         <FormField label="Parent Name" required error={errors?.parent_name}>
           <input
             type="text"
@@ -45,7 +46,7 @@ export const ParentDetailsSection: React.FC<ParentDetailsSectionProps> = ({
         </FormField>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 'var(--space-3)' }}>
+      <div className={modalStyles.grid240}>
         <FormField label="Parent Email" error={errors?.parent_email}>
           <input
             type="email"

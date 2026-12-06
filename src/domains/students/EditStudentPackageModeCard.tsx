@@ -41,10 +41,10 @@ export const EditStudentPackageModeCard: React.FC<EditStudentPackageModeCardProp
         Classes: <strong>{consumed}</strong> done / <strong>{purchased}</strong> purchased ({remaining} remaining). Duration: <strong>{durLabel}</strong>.
       </div>
       <div className={styles.pkgModeRadios}>
-        <label className={styles.pkgModeLabel} style={{ fontWeight: mode === 'EDIT_EXISTING' ? 600 : 400 }}>
+        <label className={styles.pkgModeLabel} data-selected={mode === 'EDIT_EXISTING' ? 'true' : 'false'}>
           <input type="radio" name="pkg_mode" checked={mode === 'EDIT_EXISTING'} onChange={() => onModeChange('EDIT_EXISTING')} disabled={disabled} /> Edit Existing Package
         </label>
-        <label className={styles.pkgModeLabel} style={{ fontWeight: mode === 'CREATE_NEW' ? 600 : 400 }}>
+        <label className={styles.pkgModeLabel} data-selected={mode === 'CREATE_NEW' ? 'true' : 'false'}>
           <input type="radio" name="pkg_mode" checked={mode === 'CREATE_NEW'} onChange={() => onModeChange('CREATE_NEW')} disabled={disabled} /> Assign New Package
         </label>
       </div>

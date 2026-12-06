@@ -74,7 +74,7 @@ export const GeneratePackageClassesModal: React.FC<GeneratePackageClassesModalPr
 
         {!loadingPreview && preview && count === 0 && (
           <div className={modalStyles.genMsg}>
-            <p style={{ margin: '0 0 var(--space-2) 0' }}><strong>0 new classes to create.</strong></p>
+            <p className={modalStyles.genZeroTitle}><strong>0 new classes to create.</strong></p>
             <p className={modalStyles.genMuted}>
               All package classes ({preview.totalPurchased ?? preview.existingCount ?? 'all'}) are already scheduled in the system. Nothing will be duplicated.
             </p>
@@ -83,7 +83,7 @@ export const GeneratePackageClassesModal: React.FC<GeneratePackageClassesModalPr
 
         {!loadingPreview && preview && count > 0 && (
           <div className={modalStyles.genMsg}>
-            <p style={{ margin: '0 0 var(--space-3) 0' }}>
+            <p className={modalStyles.genLead}>
               Generate dated class sessions for <strong>{studentName || 'this student'}</strong> according to their package schedule:
             </p>
             <div className={modalStyles.genBox}>

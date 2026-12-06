@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import formStyles from '../../components/forms/forms.module.css';
+import styles from './studentControls.module.css';
 import { SubjectDropdownMenu } from './SubjectDropdownMenu';
 import { SubjectBadge } from './SubjectBadge';
 import { AVAILABLE_SUBJECTS } from './subjectConstants';
@@ -80,21 +81,14 @@ export const SubjectMultiSelect: React.FC<SubjectMultiSelectProps> = ({
   };
 
   return (
-    <div ref={containerRef} style={{ position: 'relative', width: '100%' }}>
+    <div ref={containerRef} className={styles.multiWrap}>
       <div
         id={id}
         role="combobox"
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         onClick={() => { if (!disabled) { setIsOpen(true); inputRef.current?.focus(); } }}
-        className={`${formStyles.input} ${error ? formStyles.inputError : ''}`}
-        style={{
-          display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '4px',
-          minHeight: '38px', padding: '0.3125rem 2.25rem 0.3125rem 0.625rem',
-          cursor: disabled ? 'not-allowed' : 'text',
-          backgroundColor: disabled ? 'var(--color-bg-subtle)' : 'var(--color-bg-surface)',
-          position: 'relative',
-        }}
+        className={`${formStyles.input} ${error ? formStyles.inputError : ''} ${styles.multiBox} ${disabled ? styles.multiBoxDisabled : ''}`.trim()}
       >
         {selectedSubjects.map((subj) => (
           <SubjectBadge
@@ -113,12 +107,10 @@ export const SubjectMultiSelect: React.FC<SubjectMultiSelectProps> = ({
           onKeyDown={handleInputKeyDown}
           disabled={disabled}
           placeholder={selectedSubjects.length === 0 ? 'Select or type subjects…' : ''}
-          style={{ border: 'none', outline: 'none', background: 'transparent', flex: '1 1 80px', minWidth: '60px', fontSize: 'var(--font-size-sm)', color: 'var(--color-text-main)', padding: 0 }}
+          className={styles.multiInput}
           aria-label="Add or filter subjects"
         />
-        <div style={{ position: 'absolute', right: '0.75rem', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', fontSize: '10px', color: 'var(--color-text-muted)' }}>
-          ▼
-        </div>
+        <div className={styles.multiCaret}>▼</div>
       </div>
 
       {isOpen && !disabled && (

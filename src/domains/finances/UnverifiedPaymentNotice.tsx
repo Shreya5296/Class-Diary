@@ -55,7 +55,7 @@ export const UnverifiedPaymentNotice: React.FC<UnverifiedPaymentNoticeProps> = (
             type="checkbox"
             checked={acknowledged}
             onChange={(e) => setAcknowledged(e.target.checked)}
-            style={{ cursor: 'pointer', marginTop: '2px' }}
+            className={styles.checkInput}
           />
           <span>
             I have checked the Google Sheet payment ledger, understand that dismissal only removes local browser tracking and does not cancel server transactions, and accept duplicate risks.

@@ -7,6 +7,7 @@ import { ScheduleDetailsSection } from './ScheduleDetailsSection';
 import { useStudentRegistrationForm } from './useStudentRegistrationForm';
 import { useAuth } from '../../auth/AuthProvider';
 import { Button } from '../../components/buttons/Button';
+import modalStyles from './studentForms.module.css';
 
 export interface StudentRegistrationFormProps {
   onSuccess: (student: Student, message: string) => Promise<void>;
@@ -39,12 +40,12 @@ export const StudentRegistrationForm: React.FC<StudentRegistrationFormProps> = (
   }, [serverError, errorRevision]);
 
   return (
-    <form onSubmit={handleSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+    <form onSubmit={handleSubmit} noValidate className={modalStyles.formStack}>
       {serverError && (
         <div
           ref={errorBannerRef}
           role="alert"
-          style={{ padding: '0.75rem 1rem', backgroundColor: 'var(--color-danger-bg)', border: '1px solid var(--color-danger-border)', borderRadius: 'var(--radius-md)', color: 'var(--color-danger-text)', fontSize: 'var(--font-size-sm)' }}
+          className={modalStyles.errorAlert}
         >
           ⚠️ {serverError}
         </div>
@@ -81,7 +82,7 @@ export const StudentRegistrationForm: React.FC<StudentRegistrationFormProps> = (
         onChange={updateSchedule}
         disabled={isSubmitting}
       />
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-3)', marginTop: 'var(--space-2)' }}>
+      <div className={modalStyles.actionsEnd}>
         <Button variant="secondary" type="button" onClick={onCancel} disabled={isSubmitting}>Cancel</Button>
         <Button variant="primary" type="submit" isLoading={isSubmitting}>
           {persistedStudent ? 'Retry Saving Package / Schedule' : 'Create Student'}

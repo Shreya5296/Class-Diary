@@ -63,3 +63,8 @@
 .unverifiedSuccess { font-size: 11px; color: var(--color-success-text); background-color: var(--color-success-bg); padding: 6px 8px; border-radius: var(--radius-sm); line-height: 1.4; border: 1px solid var(--color-success-border); }
 .unverifiedCheck { display: flex; align-items: flex-start; gap: 8px; font-size: 11px; color: var(--color-warning-text); cursor: pointer; margin-top: 4px; }
 .unverifiedBtns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+
+.selectPad { padding-right: 2.5rem; }
+.optionName { font-weight: 500; }
+.checkInput { cursor: pointer; margin-top: 2px; }
+.cellBlock { display: block; }

@@ -1,4 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
 import { RequireAdmin } from '../../src/auth/RequireAdmin';
@@ -102,15 +104,18 @@ describe('Batch 3 UI/UX Refinement Suite', () => {
         <StudentProfilePage student={student} onBack={vi.fn()} onEdit={vi.fn()} />
       </AuthContext.Provider>
     );
-    // Page level top padding
-    expect(profileHtml).toContain('padding-top:1.75rem');
+    // Page level top padding via CSS module
+    expect(profileHtml).toContain('profilePagePad');
+    const ctrlCss = fs.readFileSync(path.join(process.cwd(), 'src/domains/students/studentControls.module.css'), 'utf8');
+    expect(ctrlCss).toContain('padding-top: 1.75rem');
 
     const summaryHtml = renderToString(
       <StudentSummary student={student} />
     );
     expect(summaryHtml).toContain('Alexander Montgomery-Fitzgerald');
     expect(summaryHtml).toContain('alexander.montgomery.fitzgerald.longemail@subdomain.example-academy.org');
-    expect(summaryHtml).toContain('overflow-wrap:anywhere');
+    expect(summaryHtml).toContain('wrapAnywhere');
+    expect(ctrlCss).toContain('overflow-wrap: anywhere');
     expect(summaryHtml).toContain('data-testid="student-status-badge"');
   });
 
@@ -129,8 +134,11 @@ describe('Batch 3 UI/UX Refinement Suite', () => {
     expect(html).toContain('Please enter attendance notes before marking the student as');
     expect(html).toContain('Notes');
     expect(html).toContain('data-testid="attendance-notes-input"');
-    expect(html).toContain('max-width:600px');
-    expect(html).toContain('justify-content:flex-end');
+    expect(html).toContain('modalWide');
+    expect(html).toContain('modalActionsEnd');
+    const modalsCss = fs.readFileSync(path.join(process.cwd(), 'src/domains/classes/classModals.module.css'), 'utf8');
+    expect(modalsCss).toContain('max-width: 600px');
+    expect(modalsCss).toContain('justify-content: flex-end');
     expect(html).toContain('Confirm');
   });
 });

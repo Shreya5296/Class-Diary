@@ -104,7 +104,7 @@ export const StudentBalanceTable: React.FC<StudentBalanceTableProps> = ({ record
       width: '15%',
       render: (r) => (
         <div>
-          <span className={styles.cellId} style={{ display: 'block' }}>
+          <span className={`${styles.cellId} ${styles.cellBlock}`}>
             {r.paymentCount} payment(s) {r.lastPaymentDate ? `• last: ${formatDate(r.lastPaymentDate)}` : ''}
           </span>
           {r.recordedInrEquivalent ? (

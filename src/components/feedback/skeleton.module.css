@@ -6,9 +6,9 @@
 .bone {
   background: linear-gradient(
     90deg,
-    rgba(219, 234, 254, 0.65) 0%,
-    rgba(234, 242, 255, 0.95) 50%,
-    rgba(219, 234, 254, 0.65) 100%
+    var(--brand-ice-strong) 0%,
+    var(--brand-ice) 50%,
+    var(--brand-ice-strong) 100%
   );
   background-size: 200% 100%;
   animation: shimmer 1.6s ease-in-out infinite;
