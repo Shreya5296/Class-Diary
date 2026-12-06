@@ -102,14 +102,19 @@ describe('v94 Dashboard Restyle', () => {
     }
   });
 
-  it('renders GlowOrbs with aria-hidden and pointer-events: none and PageCard using glass tokens', () => {
+  it('renders GlowOrbs with 3 bounded calmer orbs, aria-hidden, pointer-events: none and PageCard using glass tokens', () => {
     const orbsHtml = renderToString(<GlowOrbs />);
     expect(orbsHtml).toContain('aria-hidden="true"');
+    expect((orbsHtml.match(/data-orb="\d+"/g) || []).length).toBe(3);
     const orbsCss = fs.readFileSync(
       path.join(process.cwd(), 'src/components/decor/glowOrbs.module.css'),
       'utf8'
     );
     expect(orbsCss).toContain('pointer-events: none;');
+    expect(orbsCss).toContain('max-height: 640px;');
+    expect(orbsCss).toContain('filter: blur(26px);');
+    expect(orbsCss).toContain('mask-image: linear-gradient(to bottom, #000 70%, transparent);');
+    expect(orbsCss).not.toContain('orb4');
     expect(orbsCss).toContain('max-width: 899px');
     expect(orbsCss).toContain('max-width: 639px');
     expect(orbsCss).not.toContain('139, 92, 246');

@@ -45,7 +45,7 @@ export const AppShell: React.FC<AppShellProps> = ({
           <MenuIcon size={20} />
         </button>
         <main className={styles.content}>
-          <GlowOrbs />
+          <GlowOrbs activeKey={activeSection} />
           <div className={styles.contentInner}>{children}</div>
         </main>
         <SchedulingProgressToast />

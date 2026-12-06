@@ -61,7 +61,7 @@
   background-color: var(--app-bg-base);
   background-image:
     radial-gradient(ellipse 620px 440px at 12% 10%, var(--app-bg-glow-blue) 0%, transparent 65%),
-    radial-gradient(ellipse 620px 460px at 88% 88%, var(--app-bg-glow-gold) 0%, transparent 65%),
+    radial-gradient(ellipse 520px 380px at 88% 88%, var(--app-bg-glow-gold) 0%, transparent 65%),
     var(--app-bg-gradient);
   background-attachment: fixed;
 }

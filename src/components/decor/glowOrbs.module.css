@@ -1,57 +1,53 @@
 .orbsLayer {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100%;
+  max-height: 640px;
   overflow: hidden;
   pointer-events: none;
   z-index: 0;
+  mask-image: linear-gradient(to bottom, #000 70%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent);
 }
 
 .orb {
   position: absolute;
   border-radius: 50%;
-  filter: blur(40px);
+  filter: blur(26px);
   pointer-events: none;
 }
 
-/* Royal blue orb: sits across top card edge & gap */
+/* Royal blue orb */
 .orb1 {
-  width: 300px;
-  height: 300px;
-  top: 52px;
-  left: 36%;
-  background: rgba(37, 99, 235, 0.28);
+  width: 190px;
+  height: 190px;
+  top: 72px;
+  left: 40%;
+  background: rgba(37, 99, 235, 0.20);
 }
 
-/* Gold orb: sits across upper-right card edge & gap */
+/* Gold orb */
 .orb2 {
-  width: 280px;
-  height: 280px;
-  top: 132px;
-  right: 10%;
-  background: rgba(245, 173, 22, 0.30);
+  width: 175px;
+  height: 175px;
+  top: 96px;
+  left: 72%;
+  background: rgba(245, 173, 22, 0.22);
 }
 
-/* Soft sky-blue orb: sits across left/middle card edge & gap */
+/* Soft sky-blue orb */
 .orb3 {
-  width: 340px;
-  height: 340px;
-  top: 300px;
-  left: 2%;
-  background: rgba(96, 165, 250, 0.25);
-}
-
-/* Royal blue orb: sits across lower card edge & gap */
-.orb4 {
-  width: 260px;
-  height: 260px;
-  top: 440px;
-  right: 24%;
-  background: rgba(37, 99, 235, 0.28);
+  width: 165px;
+  height: 165px;
+  top: 220px;
+  left: 6%;
+  background: rgba(96, 165, 250, 0.18);
 }
 
 @media (max-width: 899px) {
-  .orb3,
-  .orb4 {
+  .orb3 {
     display: none;
   }
 }
