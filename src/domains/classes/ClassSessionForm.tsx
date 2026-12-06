@@ -6,6 +6,7 @@ import { Button } from '../../components/buttons/Button';
 import { useAuth } from '../../auth/AuthProvider';
 import { useClassScheduling } from './useClassScheduling';
 import formStyles from '../../components/forms/forms.module.css';
+import modalStyles from './classModals.module.css';
 import { formatTimeTo12Hour } from '../../lib/time12Format';
 import { TimePicker12 } from '../../components/forms/TimePicker12';
 
@@ -28,18 +29,9 @@ export const ClassSessionForm: React.FC<ClassSessionFormProps> = ({
 }) => {
   const { token } = useAuth();
   const {
-    selectedStudentId,
-    setSelectedStudentId,
-    students,
-    selectedStudent,
-    classDate,
-    setClassDate,
-    startTime,
-    setStartTime,
-    timeSource,
-    durationMinutes,
-    hasPackageDuration,
-    endTime,
+    selectedStudentId, setSelectedStudentId, students, selectedStudent,
+    classDate, setClassDate, startTime, setStartTime, timeSource,
+    durationMinutes, hasPackageDuration, endTime,
   } = useClassScheduling(initialStudentId, token);
 
   const [sessionNotes, setSessionNotes] = useState('');
@@ -82,12 +74,8 @@ export const ClassSessionForm: React.FC<ClassSessionFormProps> = ({
   };
 
   return (
-    <form noValidate onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-      {formError && (
-        <div style={{ padding: '8px 12px', backgroundColor: 'var(--color-danger-bg)', border: '1px solid var(--color-danger-border)', borderRadius: 'var(--radius-md)', color: 'var(--color-danger-text)', fontSize: 'var(--font-size-xs)' }}>
-          ⚠️ {formError}
-        </div>
-      )}
+    <form noValidate onSubmit={handleSubmit} className={modalStyles.formWrap}>
+      {formError && <div className={modalStyles.formErr}>⚠️ {formError}</div>}
 
       <FormField label="Select Student" required>
         <select className={formStyles.select} value={selectedStudentId} onChange={(e) => setSelectedStudentId(e.target.value)}>
@@ -99,19 +87,14 @@ export const ClassSessionForm: React.FC<ClassSessionFormProps> = ({
         </select>
       </FormField>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 'var(--space-3)' }}>
+      <div className={modalStyles.formGrid}>
         <FormField label="Class Date" required>
           <input className={formStyles.input} type="date" value={classDate} onChange={(e) => setClassDate(e.target.value)} />
         </FormField>
 
         <FormField label="Class Start Time" required>
-          <TimePicker12
-            id="class-start-time"
-            aria-label="Class Start Time"
-            value={startTime}
-            onChange={(val) => setStartTime(val)}
-          />
-          <span style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginTop: '2px', display: 'block' }}>
+          <TimePicker12 id="class-start-time" aria-label="Class Start Time" value={startTime} onChange={(val) => setStartTime(val)} />
+          <span className={modalStyles.formHint}>
             {timeSource === 'recurring' ? 'Derived from recurring schedule' : 'Set manually (no recurring schedule match)'}
           </span>
         </FormField>
@@ -128,12 +111,12 @@ export const ClassSessionForm: React.FC<ClassSessionFormProps> = ({
         />
       </FormField>
 
-      <div style={{ padding: '8px 12px', backgroundColor: 'var(--color-bg-subtle)', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border-subtle)', fontSize: 'var(--font-size-xs)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div><span style={{ fontWeight: 600 }}>Class Duration: </span><span style={{ color: 'var(--color-text-muted)' }}>{durationMinutes} min ({hasPackageDuration ? 'from package' : 'standard'})</span></div>
-        <div><span style={{ fontWeight: 600 }}>End Time: </span><span style={{ color: endTime ? 'var(--color-text-muted)' : 'var(--color-danger)' }}>{endTime ? formatTimeTo12Hour(endTime) : 'Crosses midnight!'}</span></div>
+      <div className={modalStyles.formSummary}>
+        <div><span style={{ fontWeight: 600 }}>Class Duration: </span><span className={modalStyles.genMuted}>{durationMinutes} min ({hasPackageDuration ? 'from package' : 'standard'})</span></div>
+        <div><span style={{ fontWeight: 600 }}>End Time: </span><span style={{ color: endTime ? 'var(--brand-slate)' : 'var(--color-danger)' }}>{endTime ? formatTimeTo12Hour(endTime) : 'Crosses midnight!'}</span></div>
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-3)', marginTop: 'var(--space-2)' }}>
+      <div className={modalStyles.formActions}>
         <Button variant="secondary" type="button" onClick={onCancel} disabled={isLoading}>Cancel</Button>
         <Button variant="primary" type="submit" isLoading={isLoading}>Schedule Class</Button>
       </div>

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Button } from '../../components/buttons/Button';
 import { ConfirmDialog } from '../../components/overlays/ConfirmDialog';
+import styles from './classSchedule.module.css';
 
 export interface PastClassesBatchBarProps {
   selectableCount: number;
@@ -29,22 +30,9 @@ export const PastClassesBatchBar: React.FC<PastClassesBatchBarProps> = ({
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: 'var(--space-3)',
-          padding: '0.5rem 0.75rem',
-          backgroundColor: 'var(--color-bg-subtle)',
-          border: '1px solid var(--color-border-subtle)',
-          borderRadius: 'var(--radius-md)',
-          fontSize: 'var(--font-size-xs)',
-        }}
-      >
-        <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', cursor: selectableCount > 0 && !isSubmitting ? 'pointer' : 'default', fontWeight: 500 }}>
+    <div className={styles.batchWrap}>
+      <div className={styles.batchBar}>
+        <label className={`${styles.batchLabel} ${selectableCount === 0 || isSubmitting ? styles.batchLabelDisabled : ''}`.trim()}>
           <input
             type="checkbox"
             checked={allPageSelected && selectableCount > 0}
@@ -54,9 +42,9 @@ export const PastClassesBatchBar: React.FC<PastClassesBatchBarProps> = ({
           <span>Select all unmarked on this page ({selectableCount})</span>
         </label>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+        <div className={styles.batchRight}>
           {isSubmitting && (
-            <span style={{ color: 'var(--color-text-muted)' }}>Marking {selectedCount} classes Attended…</span>
+            <span className={styles.batchBusy}>Marking {selectedCount} classes Attended…</span>
           )}
           <Button
             variant="primary"
@@ -73,14 +61,7 @@ export const PastClassesBatchBar: React.FC<PastClassesBatchBarProps> = ({
       {feedback && (
         <div
           role={feedback.type === 'error' ? 'alert' : 'status'}
-          style={{
-            padding: '0.5rem 0.75rem',
-            borderRadius: 'var(--radius-md)',
-            fontSize: 'var(--font-size-xs)',
-            backgroundColor: feedback.type === 'error' ? 'var(--color-danger-bg)' : 'var(--color-success-bg)',
-            color: feedback.type === 'error' ? 'var(--color-danger-text)' : 'var(--color-success-text)',
-            border: `1px solid ${feedback.type === 'error' ? 'var(--color-danger-border)' : 'var(--color-success-border)'}`,
-          }}
+          className={`${styles.batchFeedback} ${feedback.type === 'error' ? styles.batchFeedbackErr : styles.batchFeedbackOk}`}
         >
           {feedback.message}
         </div>

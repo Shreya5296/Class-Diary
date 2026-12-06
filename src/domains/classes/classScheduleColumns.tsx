@@ -5,6 +5,7 @@ import { Button } from '../../components/buttons/Button';
 import { SessionProgress } from './sessionProgressCalculator';
 import { formatSessionTimeRange } from './sessionTimeNormalizer';
 import { CLASS_TABLE_COLUMNS } from './classTableLayout';
+import styles from './classSchedule.module.css';
 
 export function formatClassDate(rawDate?: string): string {
   if (!rawDate) return '—';
@@ -38,19 +39,15 @@ export function buildClassScheduleColumns(params: {
       key: 'student', header: CLASS_TABLE_COLUMNS.student.header, width: CLASS_TABLE_COLUMNS.student.width,
       render: (c) => (
         <div>
-          <span style={{ fontWeight: 600, color: 'var(--color-text-main)', fontSize: 'var(--font-size-sm)', display: 'block' }}>
-            {c.student_name || c.student_id}
-          </span>
-          <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)', display: 'block', marginTop: '2px' }}>
-            {formatSessionTimeRange(c)}
-          </span>
+          <span className={styles.colPrimary}>{c.student_name || c.student_id}</span>
+          <span className={styles.colSub}>{formatSessionTimeRange(c)}</span>
         </div>
       ),
     },
     {
       key: 'date', header: CLASS_TABLE_COLUMNS.date.header, width: CLASS_TABLE_COLUMNS.date.width,
       render: (c) => (
-        <span style={{ fontWeight: 600, color: 'var(--color-text-main)', fontSize: 'var(--font-size-sm)' }}>
+        <span className={styles.colPrimary}>
           {formatClassDate(c.schedule_date || c.class_date || c.scheduled_start)}
         </span>
       ),
@@ -62,8 +59,8 @@ export function buildClassScheduleColumns(params: {
         if (prog) {
           return (
             <div>
-              <span style={{ fontWeight: 600, fontSize: 'var(--font-size-sm)', color: 'var(--color-text-main)', fontVariantNumeric: 'tabular-nums' }}>{prog.display}</span>
-              <span style={{ display: 'block', fontSize: '11px', color: 'var(--color-text-muted)' }}>{prog.remainingDisplay}</span>
+              <span className={styles.colBalance}>{prog.display}</span>
+              <span className={styles.colRem}>{prog.remainingDisplay}</span>
             </div>
           );
         }
@@ -71,8 +68,8 @@ export function buildClassScheduleColumns(params: {
         const rem = Math.max(0, purchased - consumed);
         return (
           <div>
-            <span style={{ fontWeight: 600, fontSize: 'var(--font-size-sm)', color: 'var(--color-text-main)' }}>{consumed} / {purchased || '—'}</span>
-            <span style={{ display: 'block', fontSize: '11px', color: 'var(--color-text-muted)' }}>{purchased ? `${rem} remaining` : 'No package'}</span>
+            <span className={styles.colBalance}>{consumed} / {purchased || '—'}</span>
+            <span className={styles.colRem}>{purchased ? `${rem} remaining` : 'No package'}</span>
           </div>
         );
       },
@@ -100,16 +97,8 @@ export function buildClassScheduleColumns(params: {
           : (notesText || reasonText || 'No session notes');
         const hasNotes = Boolean(notesText);
         return (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span
-              style={{
-                fontSize: 'var(--font-size-xs)',
-                color: hasNotes ? 'var(--color-text-main)' : 'var(--color-text-muted)',
-                fontStyle: hasNotes ? 'normal' : 'italic',
-                maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-              }}
-              title={titleText}
-            >
+          <div className={styles.colNotesRow}>
+            <span className={hasNotes ? styles.colNotesText : styles.colNotesMuted} title={titleText}>
               {displayText}
             </span>
             {onEditNotes && (

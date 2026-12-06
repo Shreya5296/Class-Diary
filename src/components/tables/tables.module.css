@@ -1,3 +1,29 @@
+.tableCard {
+  position: relative;
+  width: 100%;
+  border: var(--card-border);
+  border-radius: var(--card-radius);
+  box-shadow: var(--card-shadow);
+  overflow: hidden;
+}
+
+.tableGlassBg {
+  position: absolute;
+  inset: 0;
+  background: var(--card-bg);
+  -webkit-backdrop-filter: var(--card-blur);
+  backdrop-filter: var(--card-blur);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.tableScroll {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  overflow-x: auto;
+}
+
 .tableWrapper {
   width: 100%;
   overflow-x: auto;

@@ -20,11 +20,13 @@ export interface DataTableProps<T> {
 
 export function DataTable<T>({ columns, data, keyExtractor, fixedLayout, minWidth, rowStyle, rowClassName }: DataTableProps<T>) {
   return (
-    <div className={styles.tableWrapper}>
-      <table
-        className={`${styles.table} ${fixedLayout ? styles.tableFixed : ''}`}
-        style={minWidth ? { minWidth: typeof minWidth === 'number' ? `${minWidth}px` : minWidth } : undefined}
-      >
+    <div className={styles.tableCard}>
+      <div className={styles.tableGlassBg} aria-hidden="true" />
+      <div className={styles.tableScroll}>
+        <table
+          className={`${styles.table} ${fixedLayout ? styles.tableFixed : ''}`}
+          style={minWidth ? { minWidth: typeof minWidth === 'number' ? `${minWidth}px` : minWidth } : undefined}
+        >
         <colgroup>
           {columns.map((col) => (
             <col key={col.key} style={col.width ? { width: col.width } : undefined} />
@@ -55,6 +57,7 @@ export function DataTable<T>({ columns, data, keyExtractor, fixedLayout, minWidt
           ))}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }

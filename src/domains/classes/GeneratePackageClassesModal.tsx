@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import styles from '../../components/overlays/confirmDialog.module.css';
+import modalStyles from './classModals.module.css';
 import { Button } from '../../components/buttons/Button';
 import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 import { generatePackageClasses, GeneratePackageClassesResult } from './packageClassGeneratorApi';
@@ -33,15 +34,9 @@ export const GeneratePackageClassesModal: React.FC<GeneratePackageClassesModalPr
     setError(null);
 
     generatePackageClasses(studentId, token, { dryRun: true })
-      .then((res) => {
-        if (!cancelled) setPreview(res);
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) setError((err as Error)?.message || 'Failed to check package schedule');
-      })
-      .finally(() => {
-        if (!cancelled) setLoadingPreview(false);
-      });
+      .then((res) => { if (!cancelled) setPreview(res); })
+      .catch((err: unknown) => { if (!cancelled) setError((err as Error)?.message || 'Failed to check package schedule'); })
+      .finally(() => { if (!cancelled) setLoadingPreview(false); });
 
     return () => { cancelled = true; };
   }, [isOpen, studentId, token]);
@@ -67,58 +62,46 @@ export const GeneratePackageClassesModal: React.FC<GeneratePackageClassesModalPr
   const lastDate = preview?.lastClassDate;
 
   return (
-    <div className={styles.overlay} role="presentation">
+    <div className={styles.backdrop} role="presentation">
       <div className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby="generate-classes-title">
-        <h3 id="generate-classes-title" className={styles.title}>
-          Generate Package Classes
-        </h3>
+        <h3 id="generate-classes-title" className={styles.title}>Generate Package Classes</h3>
 
         {loadingPreview && (
-          <p className={styles.message} style={{ color: 'var(--color-text-muted)' }}>
-            Checking student package schedule and existing classes…
-          </p>
+          <p className={modalStyles.genMuted}>Checking student package schedule and existing classes…</p>
         )}
 
-        {error && (
-          <div role="alert" style={{ color: 'var(--color-danger, #ef4444)', fontSize: 'var(--font-size-sm)', margin: 'var(--space-3) 0' }}>
-            {error}
-          </div>
-        )}
+        {error && <div role="alert" className={modalStyles.genErr}>{error}</div>}
 
         {!loadingPreview && preview && count === 0 && (
-          <div className={styles.message}>
-            <p style={{ margin: '0 0 var(--space-2) 0' }}>
-              <strong>0 new classes to create.</strong>
-            </p>
-            <p style={{ margin: 0, color: 'var(--color-text-muted)', fontSize: 'var(--font-size-sm)' }}>
+          <div className={modalStyles.genMsg}>
+            <p style={{ margin: '0 0 var(--space-2) 0' }}><strong>0 new classes to create.</strong></p>
+            <p className={modalStyles.genMuted}>
               All package classes ({preview.totalPurchased ?? preview.existingCount ?? 'all'}) are already scheduled in the system. Nothing will be duplicated.
             </p>
           </div>
         )}
 
         {!loadingPreview && preview && count > 0 && (
-          <div className={styles.message}>
+          <div className={modalStyles.genMsg}>
             <p style={{ margin: '0 0 var(--space-3) 0' }}>
               Generate dated class sessions for <strong>{studentName || 'this student'}</strong> according to their package schedule:
             </p>
-            <div style={{ backgroundColor: 'var(--color-bg-subtle)', padding: 'var(--space-3)', borderRadius: 'var(--radius-md)', fontSize: 'var(--font-size-sm)', marginBottom: 'var(--space-3)' }}>
-              <div>Classes to create: <strong style={{ color: 'var(--color-primary)' }}>{count} classes</strong></div>
+            <div className={modalStyles.genBox}>
+              <div>Classes to create: <strong className={modalStyles.genCount}>{count} classes</strong></div>
               {lastDate && (
-                <div style={{ marginTop: '4px' }}>
+                <div className={modalStyles.genLastDate}>
                   Last class date: <strong>{formatDateDdMmYyyy(lastDate)}</strong>
                 </div>
               )}
             </div>
-            <p style={{ margin: 0, fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)' }}>
+            <p className={modalStyles.genMuted}>
               Classes will be created as Scheduled (deduct class: false). Existing classes will not be duplicated.
             </p>
           </div>
         )}
 
         <div className={styles.actions}>
-          <Button variant="ghost" size="sm" onClick={onClose} disabled={executing}>
-            Cancel
-          </Button>
+          <Button variant="ghost" size="sm" onClick={onClose} disabled={executing}>Cancel</Button>
           {count > 0 && (
             <Button variant="primary" size="sm" onClick={handleConfirm} disabled={executing || loadingPreview}>
               {executing ? 'Generating…' : `Confirm & Generate (${count})`}
