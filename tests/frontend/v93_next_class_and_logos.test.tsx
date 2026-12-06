@@ -126,7 +126,7 @@ describe('v93 Item 1: Next Scheduled Class skips cancelled & finished classes', 
 });
 
 describe('v93 Items 2 & 4: Login screen logo & favicon', () => {
-  it('login screen shows icon-320.png and wordmark-login.png in one row, tagline, doodles, white card, sr-only h1, and no padlock', () => {
+  it('login screen shows icon-320.png and wordmark-login.png in one row, new tagline, 8 doodles, white card with entrance, eye button, and no padlock', () => {
     const mockAuth: any = {
       status: 'unauthenticated',
       user: null,
@@ -144,18 +144,39 @@ describe('v93 Items 2 & 4: Login screen logo & favicon', () => {
     expect(html).toContain('src="/icons/wordmark-login.png"');
     expect(html).toContain('alt="Class Diary"');
     expect(html).toMatch(/<div class="[^"]*logoRow[^"]*"><img[^>]*src="\/icons\/icon-320\.png"[^>]*\/><img[^>]*src="\/icons\/wordmark-login\.png"[^>]*\/><\/div>/);
-    expect(html).toContain('Your classes, one diary.');
+    expect(html).toContain('Teach more. Track less.');
+    expect(html).not.toContain('Your classes, one diary.');
     expect(html).toMatch(/<div class="[^"]*doodlesLayer[^"]*" aria-hidden="true">/);
-    expect(html).toMatch(/<div class="[^"]*card[^"]*"><form/);
+    for (const d of ['star', 'cap', 'books', 'bulb', 'block', 'calendar', 'clock', 'pencil']) {
+      expect(html).toContain(`data-doodle="${d}"`);
+    }
+    expect(html).toMatch(/<div class="[^"]*card[^"]*cardEnter[^"]*"><form/);
+    expect(html).toContain('type="password"');
+    expect(html).toContain('type="button"');
+    expect(html).toContain('aria-label="Show access key"');
+    expect(html).toContain('aria-pressed="false"');
     expect(html).toMatch(/<h1[^>]*clip:rect\(0, 0, 0, 0\)[^>]*>Class Diary<\/h1>/);
     expect(html).not.toContain('font-size:1.5rem');
     expect(html).not.toContain('linear-gradient(135deg, #0f172a');
     expect(html).not.toContain('M7 11V7a5 5 0 0 1 10 0v4');
     expect(html).toContain('Sign In as Administrator');
 
-    const css = fs.readFileSync(path.join(process.cwd(), 'src/auth/requireAdmin.module.css'), 'utf8');
-    expect(css).toContain('linear-gradient(180deg, #dcebff 0%, #eaf2ff 45%, #fff6dd 100%)');
-    expect(css).toContain('background: #ffffff;');
+    const root = process.cwd();
+    const adminCss = fs.readFileSync(path.join(root, 'src/auth/requireAdmin.module.css'), 'utf8');
+    const doodleCss = fs.readFileSync(path.join(root, 'src/auth/loginDoodles.module.css'), 'utf8');
+    const motionCss = fs.readFileSync(path.join(root, 'src/auth/loginDoodleMotion.module.css'), 'utf8');
+    const adminTsx = fs.readFileSync(path.join(root, 'src/auth/RequireAdmin.tsx'), 'utf8');
+    const pwTsx = fs.readFileSync(path.join(root, 'src/auth/PasswordField.tsx'), 'utf8');
+    expect(adminCss).toContain('linear-gradient(180deg, #dcebff 0%, #eaf2ff 45%, #fff6dd 100%)');
+    expect(adminCss).toContain('background: #ffffff;');
+    expect(adminCss).toContain('prefers-reduced-motion: reduce');
+    expect(doodleCss).toContain('prefers-reduced-motion: reduce');
+    expect(motionCss).toContain('prefers-reduced-motion: reduce');
+    expect(adminCss).toContain('cardShakeA');
+    expect(adminCss).toContain('cardShakeB');
+    expect(adminTsx).toContain('errorShakeKey');
+    expect(pwTsx).toContain("showKey ? 'text' : 'password'");
+    expect(pwTsx).toContain("showKey ? 'Hide access key' : 'Show access key'");
   });
 
   it('index.html references /icons/icon-32.png and public/icons holds only optimized icons & wordmarks', () => {

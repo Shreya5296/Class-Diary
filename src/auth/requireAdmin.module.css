@@ -75,6 +75,48 @@
   box-sizing: border-box;
 }
 
+.cardEnter { animation: cardFadeInUp 0.5s ease-out both; }
+.cardShakeA { animation: cardShakeKeyA 0.45s ease-in-out; }
+.cardShakeB { animation: cardShakeKeyB 0.45s ease-in-out; }
+
+@keyframes cardFadeInUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes cardShakeKeyA {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-7px); }
+  40% { transform: translateX(7px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(4px); }
+}
+
+@keyframes cardShakeKeyB {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-7px); }
+  40% { transform: translateX(7px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(4px); }
+}
+
+@media (hover: hover) {
+  .submitBtn:not(:disabled):hover {
+    box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.18), 0 8px 20px rgba(37, 99, 235, 0.35) !important;
+    transform: translateY(-1px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cardEnter, .cardShakeA, .cardShakeB {
+    animation: none !important;
+    transform: none !important;
+  }
+  .submitBtn:not(:disabled):hover {
+    transform: none !important;
+  }
+}
+
 @media (max-width: 480px) {
   .logoRow {
     flex-direction: column;

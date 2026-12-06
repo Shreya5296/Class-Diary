@@ -7,10 +7,10 @@ import { resolveDisplayName } from './userProfileStorage';
 import { useOptionalAppData } from '../context/AppDataContext';
 import { DashboardCombinedData } from '../api/combinedApi';
 import { Button } from '../components/buttons/Button';
-import formStyles from '../components/forms/forms.module.css';
 import authStyles from './requireAdmin.module.css';
 import { LoginDoodles } from './LoginDoodles';
-import { srOnlyStyle, inputStyle, errorStyle } from './requireAdminStyles';
+import { PasswordField } from './PasswordField';
+import { srOnlyStyle, errorStyle } from './requireAdminStyles';
 
 type LoginPayload = { token?: string; sessionToken?: string; user: AuthUser; dashboard?: DashboardCombinedData };
 
@@ -21,6 +21,7 @@ export const RequireAdmin: React.FC<{ children: React.ReactNode }> = ({ children
   const [accessKey, setAccessKey] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
+  const [errorShakeKey, setErrorShakeKey] = useState(0);
 
   if (status === 'loading') {
     return (
@@ -57,15 +58,23 @@ export const RequireAdmin: React.FC<{ children: React.ReactNode }> = ({ children
           signInWithToken(res.data.token || res.data.sessionToken || '', { ...res.data.user, name: resolveDisplayName(res.data.user.name, res.data.user.email) });
         } else {
           setLoginError(res?.error?.message || 'Invalid administrator access key');
+          setErrorShakeKey((k) => k + 1);
         }
       } catch (err: unknown) {
         setLoginError((err as Error)?.message || 'Authentication request failed');
+        setErrorShakeKey((k) => k + 1);
       } finally {
         setIsSubmitting(false);
       }
     };
 
     const isBtnDisabled = isSubmitting || !accessKey.trim();
+    const cardMotionClass =
+      errorShakeKey === 0
+        ? authStyles.cardEnter
+        : errorShakeKey % 2 === 1
+          ? authStyles.cardShakeA
+          : authStyles.cardShakeB;
 
     return (
       <div className={authStyles.page}>
@@ -76,19 +85,14 @@ export const RequireAdmin: React.FC<{ children: React.ReactNode }> = ({ children
             <img src="/icons/wordmark-login.png" alt="Class Diary" className={authStyles.wordmarkImg} />
           </div>
           <h1 style={srOnlyStyle}>Class Diary</h1>
-          <p className={authStyles.tagline}>Your classes, one diary.</p>
+          <p className={authStyles.tagline}>Teach more. Track less.</p>
 
-          <div className={authStyles.card}>
+          <div className={`${authStyles.card} ${cardMotionClass}`}>
             <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', position: 'relative', zIndex: 1 }}>
-              <input
-                type="password"
-                placeholder="Administrator Access Key"
+              <PasswordField
                 value={accessKey}
-                onChange={(e) => setAccessKey(e.target.value)}
+                onChange={setAccessKey}
                 disabled={isSubmitting}
-                autoFocus
-                className={formStyles.input}
-                style={inputStyle}
               />
               {loginError && (
                 <div style={errorStyle}>
@@ -98,6 +102,7 @@ export const RequireAdmin: React.FC<{ children: React.ReactNode }> = ({ children
               <Button
                 type="submit"
                 variant="primary"
+                className={authStyles.submitBtn}
                 disabled={isBtnDisabled}
                 isLoading={isSubmitting}
                 style={{

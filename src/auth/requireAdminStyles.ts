@@ -12,16 +12,6 @@ export const srOnlyStyle: React.CSSProperties = {
   border: 0,
 };
 
-export const inputStyle: React.CSSProperties = {
-  height: '42px',
-  fontSize: 'var(--font-size-sm)',
-  borderRadius: 'var(--radius-md)',
-  backgroundColor: '#ffffff',
-  color: '#0f172a',
-  border: '1px solid #cbd5e1',
-  boxShadow: '0 1px 2px rgba(15, 23, 42, 0.05)',
-};
-
 export const errorStyle: React.CSSProperties = {
   color: '#b91c1c',
   backgroundColor: 'rgba(239, 68, 68, 0.1)',
