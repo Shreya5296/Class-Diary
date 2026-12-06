@@ -355,21 +355,44 @@ function _addDaysYyyyMmDd(dateStr, days) {
   return y + '-' + m + '-' + d;
 }
 
+var _yearlySlotFinder = null;
+
+function _hasYearlySessionIdConflict(allSessions, targetId, studentId, dateStr, timeStr, cFmt) {
+  for (var i = 0; i < (allSessions || []).length; i++) {
+    var ex = allSessions[i];
+    if (!ex) continue;
+    var exSid = String(ex.class_session_id || ex.session_id || '').trim();
+    if (exSid && exSid === targetId) return true;
+    if (studentId && ex.student_id === studentId) {
+      var exDate = _toYyyyMmDdHelper(ex.schedule_date || ex.class_date || ex.scheduled_start);
+      var exTime = (cFmt && cFmt.normalizeTime)
+        ? cFmt.normalizeTime(ex.schedule_time || ex.start_time || ex.scheduled_start)
+        : String(ex.schedule_time || ex.start_time || '').slice(0, 5);
+      if (exDate === dateStr && exTime === timeStr) return true;
+    }
+  }
+  return false;
+}
+
 function _findYearlyMakeupSlot(allSessions, studentId, schedEntries, tomorrowStr, endDateStr, cancelledDateStr, cancelledTimeStr) {
   if (!endDateStr || !tomorrowStr || tomorrowStr > endDateStr) return null;
   var nonCancelledDateTimeKeys = {};
   var nonCancelledDates = {};
+  var allDateTimeKeys = {};
   var cFmtY = _getClsSvcFmt();
   for (var ek = 0; ek < allSessions.length; ek++) {
     var se = allSessions[ek];
     if (!se || se.student_id !== studentId) continue;
-    var stE = String(se.session_status || se.status || '').trim().toUpperCase();
-    var attE = String(se.attendance_status || '').trim().toUpperCase();
-    if (stE === 'CANCELLED' || attE === 'CANCELLED' || attE === 'CANCELLED_LATE') continue;
     var ekDate = _toYyyyMmDdHelper(se.schedule_date || se.class_date || se.scheduled_start);
     var ekTime = (cFmtY && cFmtY.normalizeTime)
       ? cFmtY.normalizeTime(se.schedule_time || se.start_time || se.scheduled_start)
       : String(se.schedule_time || se.start_time || '').slice(0, 5);
+    if (ekDate && ekTime) {
+      allDateTimeKeys[ekDate + '__' + ekTime] = true;
+    }
+    var stE = String(se.session_status || se.status || '').trim().toUpperCase();
+    var attE = String(se.attendance_status || '').trim().toUpperCase();
+    if (stE === 'CANCELLED' || attE === 'CANCELLED' || attE === 'CANCELLED_LATE') continue;
     if (ekDate) {
       nonCancelledDates[ekDate] = true;
       if (ekTime) nonCancelledDateTimeKeys[ekDate + '__' + ekTime] = true;
@@ -390,7 +413,8 @@ function _findYearlyMakeupSlot(allSessions, studentId, schedEntries, tomorrowStr
         var pTime = (cFmtY && cFmtY.normalizeTime) ? cFmtY.normalizeTime(pe.start_time) : String(pe.start_time || '10:00').slice(0, 5);
         if (!pTime) pTime = '10:00';
         if (cur === cancelledDateStr && pTime === cancelledTimeStr) continue;
-        if (!nonCancelledDateTimeKeys[cur + '__' + pTime]) {
+        var slotKeyA = cur + '__' + pTime;
+        if (!nonCancelledDateTimeKeys[slotKeyA] && !allDateTimeKeys[slotKeyA]) {
           return { dateStr: cur, timeStr: pTime };
         }
       }
@@ -398,12 +422,13 @@ function _findYearlyMakeupSlot(allSessions, studentId, schedEntries, tomorrowStr
       safA++;
     }
   }
+  var normCancelTime = (cFmtY && cFmtY.normalizeTime ? cFmtY.normalizeTime(cancelledTimeStr) : '') || cancelledTimeStr || '10:00';
   var afterStart = (cancelledDateStr && cancelledDateStr >= tomorrowStr) ? _addDaysYyyyMmDd(cancelledDateStr, 1) : tomorrowStr;
   var curB1 = afterStart;
   var safB1 = 0;
   while (curB1 && curB1 <= endDateStr && safB1 < 800) {
-    if (curB1 !== cancelledDateStr && !nonCancelledDates[curB1]) {
-      return { dateStr: curB1, timeStr: cancelledTimeStr };
+    if (curB1 !== cancelledDateStr && !nonCancelledDates[curB1] && !allDateTimeKeys[curB1 + '__' + normCancelTime]) {
+      return { dateStr: curB1, timeStr: normCancelTime };
     }
     curB1 = _addDaysYyyyMmDd(curB1, 1);
     safB1++;
@@ -414,8 +439,8 @@ function _findYearlyMakeupSlot(allSessions, studentId, schedEntries, tomorrowStr
     var curB2 = tomorrowStr;
     var safB2 = 0;
     while (curB2 && curB2 <= beforeEnd && safB2 < 800) {
-      if (curB2 !== cancelledDateStr && !nonCancelledDates[curB2]) {
-        return { dateStr: curB2, timeStr: cancelledTimeStr };
+      if (curB2 !== cancelledDateStr && !nonCancelledDates[curB2] && !allDateTimeKeys[curB2 + '__' + normCancelTime]) {
+        return { dateStr: curB2, timeStr: normCancelTime };
       }
       curB2 = _addDaysYyyyMmDd(curB2, 1);
       safB2++;
@@ -1804,8 +1829,10 @@ function Classes_cancel(spreadsheet, data, actor) {
               if (!cancelledTimeStr) cancelledTimeStr = '10:00';
               var durY = Number(session.duration_minutes) || Number(stuPkg && stuPkg.class_duration) || 60;
 
-              var ySlot = _findYearlyMakeupSlot(allSessions, session.student_id, schedEntries, tomorrowStrY, pkgEndY, cancelledDateStr, cancelledTimeStr);
-              if (ySlot) {
+              var slotFinderY = (typeof _yearlySlotFinder === 'function') ? _yearlySlotFinder : _findYearlyMakeupSlot;
+              var ySlot = slotFinderY(allSessions, session.student_id, schedEntries, tomorrowStrY, pkgEndY, cancelledDateStr, cancelledTimeStr);
+              var ySessId = ySlot ? (session.student_id + '__' + ySlot.dateStr + '__' + ySlot.timeStr) : '';
+              if (ySlot && !_hasYearlySessionIdConflict(allSessions, ySessId, session.student_id, ySlot.dateStr, ySlot.timeStr, cFmtY)) {
                 var yStartIso = ySlot.dateStr + 'T' + ySlot.timeStr + ':00+05:30';
                 var yEndIso = _formatIstIso(new Date(yStartIso).getTime() + durY * 60000);
                 var ySession = {
@@ -1813,7 +1840,7 @@ function Classes_cancel(spreadsheet, data, actor) {
                   student_name: session.student_name || '',
                   schedule_date: ySlot.dateStr,
                   schedule_time: ySlot.timeStr,
-                  class_session_id: session.student_id + '__' + ySlot.dateStr + '__' + ySlot.timeStr,
+                  class_session_id: ySessId,
                   class_date: ySlot.dateStr,
                   start_time: ySlot.timeStr,
                   scheduled_start: yStartIso,
@@ -2948,6 +2975,7 @@ if (typeof module !== 'undefined' && module.exports) {
     Classes_markPastAttended: Classes_markPastAttended,
     Classes_markAttendedBatch: Classes_markAttendedBatch,
     _setLockManager: function(lm) { _clsLock = lm; },
-    _setPackageRepository: function(repo) { _clsPkgRepo = repo; }
+    _setPackageRepository: function(repo) { _clsPkgRepo = repo; },
+    _setYearlyMakeupSlotFinder: function(fn) { _yearlySlotFinder = fn; }
   };
 }
