@@ -27,53 +27,20 @@ describe('UI/UX Refinements (Time, Sidebar, Date, Dynamic Subjects & Mandatory A
     });
   });
 
-  describe('Change 2: Collapsible Sidebar', () => {
-    it('renders expanded sidebar with navigation labels and collapse toggle button', () => {
-      const onToggle = vi.fn();
-      const html = renderToString(
-        React.createElement(AuthProvider, null,
-          React.createElement(Sidebar, {
-            activeSection: 'dashboard',
-            onNavigate: vi.fn(),
-            isCollapsed: false,
-            onToggleCollapse: onToggle,
-          })
-        )
-      );
-      expect(html).toContain('Class Diary');
-      expect(html).toContain('Dashboard');
-      expect(html).toContain('Collapse sidebar');
-    });
-
-    it('renders collapsed sidebar hiding label text and displaying expand button', () => {
-      const onToggle = vi.fn();
-      const html = renderToString(
-        React.createElement(AuthProvider, null,
-          React.createElement(Sidebar, {
-            activeSection: 'dashboard',
-            onNavigate: vi.fn(),
-            isCollapsed: true,
-            onToggleCollapse: onToggle,
-          })
-        )
-      );
-      expect(html).toContain('Expand sidebar');
-      expect(html).toContain('aria-label="Dashboard"');
-    });
-
-    it('verifies all configured navigation items remain rendered in expanded state', () => {
+  describe('Change 2: Always-Expanded Sidebar', () => {
+    it('renders expanded sidebar with all navigation labels and no collapse toggle button', () => {
       const items = ['Dashboard', 'Calendar', 'Students', 'Class Schedule', 'Finances'];
       const html = renderToString(
         React.createElement(AuthProvider, null,
           React.createElement(Sidebar, {
             activeSection: 'students',
             onNavigate: vi.fn(),
-            isCollapsed: false,
           })
         )
       );
       expect(html).toContain('Class Diary');
-      expect(html).toContain('Collapse sidebar');
+      expect(html).not.toContain('Collapse sidebar');
+      expect(html).not.toContain('Expand sidebar');
       items.forEach((item) => expect(html).toContain(item));
       expect(html).toContain('navItemActive');
     });

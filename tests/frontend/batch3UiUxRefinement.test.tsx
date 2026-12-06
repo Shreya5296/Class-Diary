@@ -35,32 +35,6 @@ describe('Batch 3 UI/UX Refinement Suite', () => {
     expect(html).toContain('disabled=""');
   });
 
-  it('Change 2: Sidebar collapse control renders accessible labels and chevron toggle', () => {
-    const mockAuth: any = {
-      status: 'authenticated',
-      user: { email: 'shreya@example.com', name: 'Shreya Agarwal', isAdmin: true },
-      token: 'tok_1',
-      signInWithToken: vi.fn(),
-      signOut: vi.fn(),
-    };
-
-    const htmlExpanded = renderToString(
-      <AuthContext.Provider value={mockAuth}>
-        <Sidebar activeSection="dashboard" onNavigate={vi.fn()} isCollapsed={false} />
-      </AuthContext.Provider>
-    );
-    expect(htmlExpanded).toContain('aria-label="Collapse sidebar"');
-    expect(htmlExpanded).toContain('title="Collapse sidebar"');
-
-    const htmlCollapsed = renderToString(
-      <AuthContext.Provider value={mockAuth}>
-        <Sidebar activeSection="dashboard" onNavigate={vi.fn()} isCollapsed={true} />
-      </AuthContext.Provider>
-    );
-    expect(htmlCollapsed).toContain('aria-label="Expand sidebar"');
-    expect(htmlCollapsed).toContain('title="Expand sidebar"');
-  });
-
   it('Change 4: Sidebar profile picture renders avatar container for 56px visual styling', () => {
     const mockAuth: any = {
       status: 'authenticated',
@@ -72,7 +46,7 @@ describe('Batch 3 UI/UX Refinement Suite', () => {
 
     const html = renderToString(
       <AuthContext.Provider value={mockAuth}>
-        <Sidebar activeSection="dashboard" onNavigate={vi.fn()} isCollapsed={false} initials="SA" displayName="Shreya Agarwal" />
+        <Sidebar activeSection="dashboard" onNavigate={vi.fn()} initials="SA" displayName="Shreya Agarwal" />
       </AuthContext.Provider>
     );
     expect(html).toContain('SA');

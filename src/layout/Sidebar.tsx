@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import styles from './layout.module.css';
 import { useAuth } from '../auth/AuthProvider';
 import {
@@ -8,7 +8,7 @@ import {
   FeesIcon,
   ClassesIcon,
 } from '../components/icons/NavIcons';
-import { CloseIcon, ChevronLeftIcon, ChevronRightIcon } from '../components/icons/ActionIcons';
+import { CloseIcon } from '../components/icons/ActionIcons';
 import { useProfileImage } from '../domains/dashboard/useProfileImage';
 import { getUserProfileIdentity } from '../auth/userProfileStorage';
 import { SidebarFooter } from './SidebarFooter';
@@ -31,8 +31,6 @@ export interface SidebarProps {
   profileImage?: string | null;
   initials?: string;
   displayName?: string;
-  isCollapsed?: boolean;
-  onToggleCollapse?: () => void;
 }
 
 const navItems = [
@@ -51,8 +49,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
   profileImage: propProfileImage,
   initials: propInitials,
   displayName: propDisplayName,
-  isCollapsed: propIsCollapsed,
-  onToggleCollapse,
 }) => {
   const { user, signOut } = useAuth();
   const fallbackIdentity = getUserProfileIdentity(user?.name, user?.email);
@@ -60,17 +56,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const initials = propInitials ?? fallbackIdentity.initials;
   const hookImage = useProfileImage();
   const profileImage = propProfileImage !== undefined ? propProfileImage : hookImage;
-
-  const [internalCollapsed, setInternalCollapsed] = useState(false);
-  const isCollapsed = propIsCollapsed !== undefined ? propIsCollapsed : internalCollapsed;
-
-  const handleToggle = () => {
-    if (onToggleCollapse) {
-      onToggleCollapse();
-    } else {
-      setInternalCollapsed((prev) => !prev);
-    }
-  };
 
   const handleNav = (section: NavSection) => {
     onNavigate(section);
@@ -82,24 +67,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {isOpen && onClose && (
         <div className={styles.sidebarBackdrop} onClick={onClose} aria-hidden="true" />
       )}
-      <aside className={`${styles.sidebar} ${!isOpen ? styles.sidebarClosed : ''} ${isCollapsed ? styles.sidebarCollapsed : ''}`}>
+      <aside className={`${styles.sidebar} ${!isOpen ? styles.sidebarClosed : ''}`}>
         <div className={styles.sidebarHeader}>
           <div className={styles.brandWrapper}>
             <img
-              src={isCollapsed ? '/icons/icon-192.png' : '/icons/wordmark-96.png'}
+              src="/icons/wordmark-96.png"
               alt="Class Diary"
-              className={isCollapsed ? styles.brandLogoCollapsed : styles.brandLogo}
+              className={styles.brandLogo}
             />
           </div>
-          <button
-            type="button"
-            className={styles.desktopCollapseToggle}
-            onClick={handleToggle}
-            aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          >
-            {isCollapsed ? <ChevronRightIcon size={16} /> : <ChevronLeftIcon size={16} />}
-          </button>
           {onClose && (
             <button type="button" className={styles.menuToggle} onClick={onClose} aria-label="Close sidebar">
               <CloseIcon size={18} />
@@ -133,7 +109,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
             displayName={displayName}
             initials={initials}
             activeSection={activeSection}
-            isCollapsed={isCollapsed}
             onNavigate={handleNav}
             onSignOut={signOut}
           />

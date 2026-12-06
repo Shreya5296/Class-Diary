@@ -6,6 +6,7 @@ import path from 'node:path';
 import { DashboardDoodles } from '../../src/domains/dashboard/DashboardDoodles';
 import { DashboardWelcomePanel } from '../../src/domains/dashboard/DashboardWelcomePanel';
 import { ActiveStudentsCard } from '../../src/domains/dashboard/ActiveStudentsCard';
+import { Sidebar } from '../../src/layout/Sidebar';
 
 vi.mock('../../src/auth/AuthProvider', () => ({
   useAuth: () => ({
@@ -66,13 +67,35 @@ describe('v94 Dashboard Restyle', () => {
     }
   });
 
-  it('updates sidebar CSS for softer gradient, gold active accent, and stacked collapsed header', () => {
-    const layoutCss = fs.readFileSync(path.join(process.cwd(), 'src/layout/layout.module.css'), 'utf8');
+  it('updates sidebar CSS for softer gradient, gold active accent, and always-expanded width without collapse rules', () => {
+    const root = process.cwd();
+    const layoutCss = fs.readFileSync(path.join(root, 'src/layout/layout.module.css'), 'utf8');
+    const footerCss = fs.readFileSync(path.join(root, 'src/layout/sidebarFooter.module.css'), 'utf8');
     expect(layoutCss).toContain('linear-gradient(180deg, #1e3a8a 0%, #1e40af 55%, #1d4ed8 100%)');
     expect(layoutCss).toContain('inset 3px 0 0 #f5ad16');
     expect(layoutCss).toContain('outline: 2px solid #f5ad16;');
     expect(layoutCss).toContain('min-height: 44px;');
-    expect(layoutCss).toContain('width: 32px; height: 32px;');
-    expect(layoutCss).toContain('height: 88px;');
+    expect(layoutCss).toContain('width: var(--sidebar-width);');
+    expect(layoutCss).toContain('height: 40px;');
+    expect(layoutCss).not.toContain('sidebarCollapsed');
+    expect(layoutCss).not.toContain('desktopCollapseToggle');
+    expect(layoutCss).not.toContain('brandLogoCollapsed');
+    expect(layoutCss).not.toContain('68px');
+    expect(layoutCss).not.toContain('height: 88px;');
+    expect(footerCss).not.toContain('Collapsed');
+  });
+
+  it('sidebar has no collapse button and always shows all navigation labels', () => {
+    const html = renderToString(
+      <Sidebar activeSection="dashboard" onNavigate={vi.fn()} />
+    );
+    expect(html).not.toContain('Collapse sidebar');
+    expect(html).not.toContain('Expand sidebar');
+    expect(html).not.toContain('desktopCollapseToggle');
+    expect(html).toContain('src="/icons/wordmark-96.png"');
+    expect(html).not.toContain('icon-192.png');
+    for (const label of ['Dashboard', 'Calendar', 'Students', 'Class Schedule', 'Finances']) {
+      expect(html).toContain(`>${label}<`);
+    }
   });
 });

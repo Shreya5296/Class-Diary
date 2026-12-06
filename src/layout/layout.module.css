@@ -11,10 +11,6 @@
   border-right: none;
   display: flex; flex-direction: column; flex-shrink: 0; z-index: 40;
   position: relative; overflow: hidden; box-shadow: 4px 0 24px rgba(30, 58, 138, 0.18);
-  transition: width 200ms ease;
-}
-.sidebarCollapsed {
-  width: 68px;
 }
 .sidebar::before {
   content: ''; position: absolute; top: -20%; left: -20%; width: 140%; height: 140%;
@@ -36,10 +32,6 @@
   object-fit: contain; display: block; image-rendering: auto;
   --wordmark-level: 1.1deg;
   transform: rotate(var(--wordmark-level));
-}
-.brandLogoCollapsed {
-  width: 32px; height: 32px;
-  object-fit: contain; display: block; image-rendering: auto;
 }
 
 .nav {
@@ -89,28 +81,6 @@
 }
 .menuToggle:hover { background: rgba(255, 255, 255, 0.12); color: #ffffff; }
 .menuToggle:focus-visible { outline: 2px solid #f5ad16; outline-offset: 2px; }
-.desktopCollapseToggle {
-  display: flex; align-items: center; justify-content: center;
-  width: 28px; height: 28px; border-radius: var(--radius-full);
-  background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.20);
-  color: #e0e7ff; cursor: pointer; padding: 0;
-  transition: all 140ms ease; flex-shrink: 0;
-}
-.desktopCollapseToggle:hover {
-  background: rgba(255, 255, 255, 0.20); color: #ffffff;
-  border-color: rgba(255, 255, 255, 0.32);
-  box-shadow: 0 2px 8px rgba(30, 58, 138, 0.25);
-}
-.desktopCollapseToggle:focus-visible {
-  outline: 2px solid #f5ad16; outline-offset: 2px;
-}
-.sidebarCollapsed .sidebarHeader {
-  flex-direction: column; justify-content: center; align-items: center;
-  height: 88px; min-height: 88px; max-height: 88px; padding: 10px 0; gap: 8px;
-}
-.sidebarCollapsed .brandWrapper { justify-content: center; }
-.sidebarCollapsed .navItem { justify-content: center; padding: 0.625rem 0; }
-.sidebarCollapsed .navLabel { display: none; }
 .mobileMenuToggle { display: none; }
 
 .pageHeader {
@@ -133,7 +103,6 @@
     transition: transform 220ms ease-in-out; box-shadow: var(--shadow-lg); z-index: 50;
   }
   .sidebarClosed { transform: translateX(-100%); }
-  .desktopCollapseToggle { display: none; }
   .menuToggle { display: flex; align-items: center; justify-content: center; }
   .mobileMenuToggle {
     display: inline-flex; align-items: center; justify-content: center;

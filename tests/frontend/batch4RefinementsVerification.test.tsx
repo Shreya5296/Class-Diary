@@ -14,36 +14,22 @@ import { Student } from '../../src/domains/students/studentTypes';
 
 describe('Batch 4 UI/UX Refinements Verification', () => {
   describe('Change 1: Remove Email from Sidebar', () => {
-    it('renders name, date/time and actions but does not render user email in expanded or collapsed states', () => {
+    it('renders name, date/time and actions but does not render user email', () => {
       const mockUser = { uid: 'u1', email: 'shreya.admin@example.com', displayName: 'Shreya Agarwal' };
-      const expandedHtml = renderToString(
+      const html = renderToString(
         <SidebarFooter
           user={mockUser as any}
           displayName="Shreya Agarwal"
           initials="SA"
           activeSection="dashboard"
-          isCollapsed={false}
           onNavigate={() => {}}
           onSignOut={() => {}}
         />
       );
 
-      expect(expandedHtml).toContain('Shreya Agarwal');
-      expect(expandedHtml).not.toContain('shreya.admin@example.com');
-      expect(expandedHtml).not.toContain('Administrator');
-
-      const collapsedHtml = renderToString(
-        <SidebarFooter
-          user={mockUser as any}
-          displayName="Shreya Agarwal"
-          initials="SA"
-          activeSection="dashboard"
-          isCollapsed={true}
-          onNavigate={() => {}}
-          onSignOut={() => {}}
-        />
-      );
-      expect(collapsedHtml).not.toContain('shreya.admin@example.com');
+      expect(html).toContain('Shreya Agarwal');
+      expect(html).not.toContain('shreya.admin@example.com');
+      expect(html).not.toContain('Administrator');
     });
   });
 
