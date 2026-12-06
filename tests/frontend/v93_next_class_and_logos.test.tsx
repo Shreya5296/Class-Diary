@@ -126,7 +126,7 @@ describe('v93 Item 1: Next Scheduled Class skips cancelled & finished classes', 
 });
 
 describe('v93 Items 2 & 4: Login screen logo & favicon', () => {
-  it('login screen shows img with /icons/icon-320.png, no dark card box, and no padlock SVG', () => {
+  it('login screen shows icon-320.png, wordmark-login.png, sr-only h1, no visible text heading, and no padlock SVG', () => {
     const mockAuth: any = {
       status: 'unauthenticated',
       user: null,
@@ -141,17 +141,19 @@ describe('v93 Items 2 & 4: Login screen logo & favicon', () => {
     );
     expect(html).toContain('<img');
     expect(html).toContain('src="/icons/icon-320.png"');
+    expect(html).toContain('src="/icons/wordmark-login.png"');
     expect(html).toContain('alt="Class Diary"');
     expect(html).toContain('width:150px');
     expect(html).toContain('height:150px');
-    expect(html).toContain('color:#0f172a');
+    expect(html).toContain('width:280px');
+    expect(html).toMatch(/<h1[^>]*clip:rect\(0, 0, 0, 0\)[^>]*>Class Diary<\/h1>/);
+    expect(html).not.toContain('font-size:1.5rem');
     expect(html).not.toContain('linear-gradient(135deg, #0f172a');
     expect(html).not.toContain('<svg');
-    expect(html).toContain('Class Diary');
     expect(html).toContain('Sign In as Administrator');
   });
 
-  it('index.html references /icons/icon-32.png and public/icons holds only optimized icons', () => {
+  it('index.html references /icons/icon-32.png and public/icons holds only optimized icons & wordmarks', () => {
     const root = process.cwd();
     const indexHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
     expect(indexHtml).toContain('href="/icons/icon-32.png"');
@@ -162,10 +164,13 @@ describe('v93 Items 2 & 4: Login screen logo & favicon', () => {
     expect(fs.existsSync(path.join(root, 'public/icons/icon-192.png'))).toBe(true);
     expect(fs.existsSync(path.join(root, 'public/icons/icon-32.png'))).toBe(true);
     expect(fs.existsSync(path.join(root, 'public/icons/icon-64.png'))).toBe(true);
-    expect(fs.existsSync(path.join(root, 'public/icons/name-96.png'))).toBe(true);
+    expect(fs.existsSync(path.join(root, 'public/icons/wordmark-96.png'))).toBe(true);
+    expect(fs.existsSync(path.join(root, 'public/icons/wordmark-login.png'))).toBe(true);
+    expect(fs.existsSync(path.join(root, 'public/icons/name-96.png'))).toBe(false);
     expect(fs.existsSync(path.join(root, 'public/icons/icon.png'))).toBe(false);
     expect(fs.existsSync(path.join(root, 'public/icons/name.png'))).toBe(false);
     expect(fs.existsSync(path.join(root, 'design-assets/icon.original.png'))).toBe(true);
     expect(fs.existsSync(path.join(root, 'design-assets/name.original.png'))).toBe(true);
+    expect(fs.existsSync(path.join(root, 'design-assets/wordmark.original.png'))).toBe(true);
   });
 });

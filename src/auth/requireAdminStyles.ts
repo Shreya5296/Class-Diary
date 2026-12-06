@@ -29,12 +29,25 @@ export const logoImgStyle: React.CSSProperties = {
   margin: '0 auto var(--space-4)',
 };
 
-export const headingStyle: React.CSSProperties = {
-  fontSize: '1.5rem',
-  fontWeight: 700,
-  margin: '0 0 var(--space-5)',
-  color: '#0f172a',
-  letterSpacing: '-0.02em',
+export const wordmarkImgStyle: React.CSSProperties = {
+  width: '280px',
+  maxWidth: '100%',
+  height: 'auto',
+  objectFit: 'contain',
+  display: 'block',
+  margin: '0 auto var(--space-5)',
+};
+
+export const srOnlyStyle: React.CSSProperties = {
+  position: 'absolute',
+  width: '1px',
+  height: '1px',
+  padding: 0,
+  margin: '-1px',
+  overflow: 'hidden',
+  clip: 'rect(0, 0, 0, 0)',
+  whiteSpace: 'nowrap',
+  border: 0,
 };
 
 export const inputStyle: React.CSSProperties = {
