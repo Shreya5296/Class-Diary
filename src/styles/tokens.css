@@ -15,10 +15,17 @@
   --color-bg-muted: #f1f5f9;
   --color-bg-hover: #e2e8f0;
 
-  --color-sidebar-bg: #1e3a8a;
-  --color-sidebar-text: #e0e7ff;
-  --color-sidebar-active: #2563eb;
-  --color-sidebar-active-text: #ffffff;
+  --color-sidebar-bg: #eaf2ff;
+  --color-sidebar-text: #1e3a8a;
+  --color-sidebar-icon: #3b5bb5;
+  --color-sidebar-active: #dbeafe;
+  --color-sidebar-active-text: #1d4ed8;
+  --color-sidebar-border: rgba(37, 99, 235, 0.10);
+
+  --app-bg-base: #eaf2ff;
+  --app-bg-glow-blue: rgba(37, 99, 235, 0.12);
+  --app-bg-glow-gold: rgba(245, 173, 22, 0.18);
+  --app-bg-gradient: linear-gradient(180deg, #dcebff 0%, #eaf2ff 45%, #fff6dd 100%);
 
   --color-border: #dce3f0;
   --color-border-subtle: #dce3f0;

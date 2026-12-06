@@ -1,58 +1,64 @@
 .doodlesLayer {
   position: absolute;
-  top: 0;
-  left: -1.5rem;
-  right: -1.5rem;
-  bottom: 0;
+  inset: 0;
   overflow: hidden;
   pointer-events: none;
   z-index: 0;
 }
 
-.doodleItem {
+.doodleSlot {
   position: absolute;
+  width: 108px;
+  height: 108px;
   display: flex;
   align-items: center;
   justify-content: center;
-  opacity: var(--doodle-opacity, 0.13);
+  opacity: var(--doodle-opacity, 0.52);
 }
 
-.doodleItem svg {
+.doodleInner {
+  width: 85%;
+  height: 85%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(var(--base-rot, 0deg)) scale(calc(var(--doodle-scale, 1) * var(--doodle-size-step, 1)));
+}
+
+.doodleInner svg {
   width: 100%;
   height: 100%;
   display: block;
 }
 
-.tiltNeg24 { transform: rotate(-24deg); }
-.tiltNeg18 { transform: rotate(-18deg); }
-.tiltNeg12 { transform: rotate(-12deg); }
-.tiltNeg6 { transform: rotate(-6deg); }
-.tiltPos6 { transform: rotate(6deg); }
-.tiltPos12 { transform: rotate(12deg); }
-.tiltPos18 { transform: rotate(18deg); }
-.tiltPos24 { transform: rotate(24deg); }
-
-.slot1 { top: 4px; right: 10px; width: 76px; height: 76px; --doodle-opacity: 0.14; }
-.slot2 { top: 550px; right: 10%; width: 104px; height: 104px; --doodle-opacity: 0.15; }
-.slot3 { top: 8px; left: 10px; width: 74px; height: 74px; --doodle-opacity: 0.13; }
-.slot4 { bottom: 12px; left: 46%; width: 94px; height: 94px; --doodle-opacity: 0.14; }
-.slot5 { bottom: 16px; left: 6%; width: 88px; height: 88px; --doodle-opacity: 0.12; }
-.slot6 { top: 44%; right: 2px; width: 78px; height: 78px; --doodle-opacity: 0.12; }
-
-@media (max-width: 1024px) {
-  .slot2 { top: 540px; right: 12px; width: 82px; height: 82px; }
-}
+.slot1 { bottom: calc(37% + 28px); right: calc(16% + 28px); --doodle-opacity: 0.54; }
+.slot2 { bottom: calc(24% + 28px); right: 44px; --doodle-opacity: 0.56; }
+.slot3 { bottom: calc(10% + 28px); right: calc(16% + 28px); --doodle-opacity: 0.50; }
+.slot4 { bottom: 44px; right: 44px; --doodle-opacity: 0.52; }
 
 @media (max-width: 899px) {
-  .slot3, .slot4, .slot5, .slot6 {
+  .doodleSlot {
+    width: 92px;
+    height: 92px;
+  }
+  .slot3,
+  .slot4 {
     display: none;
   }
-  .slot1 { top: 4px; right: 8px; width: 72px; height: 72px; }
-  .slot2 { bottom: 12px; left: 12px; top: auto; right: auto; width: 84px; height: 84px; }
+  .slot1 { bottom: calc(20% + 28px); right: 44px; }
+  .slot2 { bottom: 44px; left: 44px; right: auto; }
 }
 
 @media (max-width: 639px) {
   .doodlesLayer {
     display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .doodleSlot,
+  .doodleInner {
+    animation: none !important;
+    transition: none !important;
   }
 }

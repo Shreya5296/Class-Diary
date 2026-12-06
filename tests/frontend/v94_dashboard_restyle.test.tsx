@@ -18,12 +18,25 @@ vi.mock('../../src/auth/AuthProvider', () => ({
 }));
 
 describe('v94 Dashboard Restyle', () => {
-  it('renders 6 static faint doodles with aria-hidden and no inline style', () => {
+  it('renders 4 doodles using login helpers, CSS variables, aria-hidden, and edge-safe slots', () => {
     const html = renderToString(<DashboardDoodles random={() => 0.37} />);
     expect(html).toContain('aria-hidden="true"');
     const slots = html.match(/data-dashboard-slot="slot\d+"/g) || [];
-    expect(slots).toHaveLength(6);
-    expect(html).not.toMatch(/<div[^>]*style="/);
+    expect(slots).toHaveLength(4);
+    expect(html).toContain('--base-rot:');
+    expect(html).toContain('--doodle-scale:');
+    expect(html).toContain('--doodle-size-step:');
+
+    const doodlesCss = fs.readFileSync(
+      path.join(process.cwd(), 'src/domains/dashboard/dashboardDoodles.module.css'),
+      'utf8'
+    );
+    expect(doodlesCss).toContain('inset: 0;');
+    expect(doodlesCss).not.toContain('-1.5rem');
+    expect(doodlesCss).not.toMatch(/top:\s*\d+px/);
+    expect(doodlesCss).not.toContain('tiltNeg');
+    expect(doodlesCss).not.toContain('tiltPos');
+    expect(doodlesCss).toContain('prefers-reduced-motion: reduce');
   });
 
   it('renders tagline in DashboardWelcomePanel and no inline styles in ActiveStudentsCard', () => {
@@ -67,11 +80,20 @@ describe('v94 Dashboard Restyle', () => {
     }
   });
 
-  it('updates sidebar CSS for softer gradient, gold active accent, and always-expanded width without collapse rules', () => {
+  it('uses light login-matched sidebar, gold active accent, and login-style app background without collapse rules', () => {
     const root = process.cwd();
+    const tokens = fs.readFileSync(path.join(root, 'src/styles/tokens.css'), 'utf8');
     const layoutCss = fs.readFileSync(path.join(root, 'src/layout/layout.module.css'), 'utf8');
     const footerCss = fs.readFileSync(path.join(root, 'src/layout/sidebarFooter.module.css'), 'utf8');
-    expect(layoutCss).toContain('linear-gradient(180deg, #1e3a8a 0%, #1e40af 55%, #1d4ed8 100%)');
+    const clockCss = fs.readFileSync(path.join(root, 'src/domains/dashboard/dashboardLiveClock.module.css'), 'utf8');
+
+    expect(tokens).toContain('--color-sidebar-text: #1e3a8a;');
+    expect(tokens).toContain('--color-sidebar-active: #dbeafe;');
+    expect(tokens).toContain('--app-bg-base: #eaf2ff;');
+    expect(layoutCss).toContain('linear-gradient(180deg, #f4f8ff 0%, #eaf2ff 60%, #fff6dd 100%)');
+    expect(layoutCss).toContain('var(--app-bg-base)');
+    expect(layoutCss).not.toContain('139, 92, 246');
+    expect(layoutCss).not.toContain('13, 148, 136');
     expect(layoutCss).toContain('inset 3px 0 0 #f5ad16');
     expect(layoutCss).toContain('outline: 2px solid #f5ad16;');
     expect(layoutCss).toContain('min-height: 44px;');
@@ -83,6 +105,9 @@ describe('v94 Dashboard Restyle', () => {
     expect(layoutCss).not.toContain('68px');
     expect(layoutCss).not.toContain('height: 88px;');
     expect(footerCss).not.toContain('Collapsed');
+    expect(footerCss).toContain('background-color: #ffffff;');
+    expect(clockCss).toContain('color: #475569;');
+    expect(clockCss).toContain('background: #dbeafe;');
   });
 
   it('sidebar has no collapse button and always shows all navigation labels', () => {
