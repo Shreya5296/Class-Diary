@@ -126,7 +126,7 @@ describe('v93 Item 1: Next Scheduled Class skips cancelled & finished classes', 
 });
 
 describe('v93 Items 2 & 4: Login screen logo & favicon', () => {
-  it('login screen shows icon-320.png, wordmark-login.png, sr-only h1, no visible text heading, and no padlock SVG', () => {
+  it('login screen shows icon-320.png and wordmark-login.png side by side in one row, sr-only h1, no visible text heading, and no padlock SVG', () => {
     const mockAuth: any = {
       status: 'unauthenticated',
       user: null,
@@ -143,9 +143,9 @@ describe('v93 Items 2 & 4: Login screen logo & favicon', () => {
     expect(html).toContain('src="/icons/icon-320.png"');
     expect(html).toContain('src="/icons/wordmark-login.png"');
     expect(html).toContain('alt="Class Diary"');
-    expect(html).toContain('width:150px');
-    expect(html).toContain('height:150px');
-    expect(html).toContain('width:280px');
+    expect(html).toMatch(/<div class="[^"]*logoRow[^"]*"><img[^>]*src="\/icons\/icon-320\.png"[^>]*\/><img[^>]*src="\/icons\/wordmark-login\.png"[^>]*\/><\/div>/);
+    expect(html).toContain('max-width:560px');
+    expect(html).toContain('max-width:360px');
     expect(html).toMatch(/<h1[^>]*clip:rect\(0, 0, 0, 0\)[^>]*>Class Diary<\/h1>/);
     expect(html).not.toContain('font-size:1.5rem');
     expect(html).not.toContain('linear-gradient(135deg, #0f172a');

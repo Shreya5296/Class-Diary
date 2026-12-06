@@ -15,27 +15,46 @@ export const bgStyle: React.CSSProperties = {
 };
 
 export const containerStyle: React.CSSProperties = {
-  maxWidth: '360px',
+  maxWidth: '560px',
   width: '100%',
   textAlign: 'center',
   boxSizing: 'border-box',
 };
 
+export const formWrapperStyle: React.CSSProperties = {
+  maxWidth: '360px',
+  width: '100%',
+  margin: '0 auto',
+};
+
+export const logoRowStyle: React.CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: '16px',
+  maxWidth: '540px',
+  width: '100%',
+  margin: '0 auto var(--space-5)',
+};
+
 export const logoImgStyle: React.CSSProperties = {
-  width: '150px',
-  height: '150px',
+  width: '140px',
+  height: 'auto',
+  aspectRatio: '1 / 1',
+  flex: '0 1 140px',
+  minWidth: 0,
   objectFit: 'contain',
   display: 'block',
-  margin: '0 auto var(--space-4)',
 };
 
 export const wordmarkImgStyle: React.CSSProperties = {
-  width: '280px',
-  maxWidth: '100%',
+  width: '340px',
+  maxWidth: '340px',
   height: 'auto',
+  flex: '1 1 auto',
+  minWidth: 0,
   objectFit: 'contain',
   display: 'block',
-  margin: '0 auto var(--space-5)',
 };
 
 export const srOnlyStyle: React.CSSProperties = {

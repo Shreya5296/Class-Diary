@@ -8,7 +8,8 @@ import { useOptionalAppData } from '../context/AppDataContext';
 import { DashboardCombinedData } from '../api/combinedApi';
 import { Button } from '../components/buttons/Button';
 import formStyles from '../components/forms/forms.module.css';
-import { bgStyle, containerStyle, logoImgStyle, wordmarkImgStyle, srOnlyStyle, inputStyle, errorStyle } from './requireAdminStyles';
+import authStyles from './requireAdmin.module.css';
+import { bgStyle, containerStyle, formWrapperStyle, srOnlyStyle, inputStyle, errorStyle } from './requireAdminStyles';
 
 type LoginPayload = { token?: string; sessionToken?: string; user: AuthUser; dashboard?: DashboardCombinedData };
 
@@ -68,11 +69,13 @@ export const RequireAdmin: React.FC<{ children: React.ReactNode }> = ({ children
     return (
       <div style={bgStyle}>
         <div style={containerStyle}>
-          <img src="/icons/icon-320.png" alt="Class Diary" style={logoImgStyle} />
+          <div className={authStyles.logoRow}>
+            <img src="/icons/icon-320.png" alt="Class Diary" className={authStyles.logoImg} />
+            <img src="/icons/wordmark-login.png" alt="Class Diary" className={authStyles.wordmarkImg} />
+          </div>
           <h1 style={srOnlyStyle}>Class Diary</h1>
-          <img src="/icons/wordmark-login.png" alt="Class Diary" style={wordmarkImgStyle} />
 
-          <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', position: 'relative', zIndex: 1 }}>
+          <form onSubmit={handleLogin} style={{ ...formWrapperStyle, display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', position: 'relative', zIndex: 1 }}>
             <input
               type="password"
               placeholder="Administrator Access Key"
