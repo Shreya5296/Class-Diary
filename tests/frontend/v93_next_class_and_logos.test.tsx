@@ -7,6 +7,7 @@ import { TodayClassesSection } from '../../src/domains/dashboard/TodayClassesSec
 import { isUpcomingClass, splitDayClasses, getClassStatusTag } from '../../src/domains/dashboard/upcomingClassSplit';
 import { ClassSession } from '../../src/domains/classes/classTypes';
 import { RequireAdmin } from '../../src/auth/RequireAdmin';
+import { shouldAutoFocusField } from '../../src/auth/PasswordField';
 import { LoginDoodles } from '../../src/auth/LoginDoodles';
 import { AuthContext } from '../../src/auth/AuthProvider';
 import { toInputDateFormat } from '../../src/lib/dateFormat';
@@ -255,5 +256,38 @@ describe('v93 Items 2 & 4: Login screen logo & favicon', () => {
     expect(fs.existsSync(path.join(root, 'design-assets/icon.original.png'))).toBe(true);
     expect(fs.existsSync(path.join(root, 'design-assets/name.original.png'))).toBe(true);
     expect(fs.existsSync(path.join(root, 'design-assets/wordmark.original.png'))).toBe(true);
+  });
+
+  it('autofocuses only on fine-pointer desktop and sets clear disabled vs loading button & focus-visible styles', () => {
+    const root = process.cwd();
+    const pwTsx = fs.readFileSync(path.join(root, 'src/auth/PasswordField.tsx'), 'utf8');
+    const pwCss = fs.readFileSync(path.join(root, 'src/auth/passwordField.module.css'), 'utf8');
+    const adminCss = fs.readFileSync(path.join(root, 'src/auth/requireAdmin.module.css'), 'utf8');
+
+    expect(pwTsx).not.toContain('autoFocus');
+    expect(pwTsx).toContain('(hover: hover) and (pointer: fine)');
+    expect(shouldAutoFocusField()).toBe(true);
+
+    vi.stubGlobal('window', {
+      matchMedia: (q: string) => ({ matches: q.includes('pointer: fine') ? false : true }),
+    });
+    expect(shouldAutoFocusField()).toBe(false);
+
+    vi.stubGlobal('window', {
+      matchMedia: (q: string) => ({ matches: q === '(hover: hover) and (pointer: fine)' }),
+    });
+    expect(shouldAutoFocusField()).toBe(true);
+    vi.unstubAllGlobals();
+
+    expect(adminCss).toContain('linear-gradient(135deg, #2563eb 0%, #1e3a8a 100%)');
+    expect(adminCss).toContain('.submitBtn.submitBtn:disabled:not(.submitBtnLoading)');
+    expect(adminCss).toContain('background: #cbd5e1; color: #64748b; opacity: 1;');
+    expect(adminCss).toContain('.submitBtn.submitBtn.submitBtnLoading');
+    expect(adminCss).toContain('.submitBtn.submitBtn:focus-visible');
+    expect(adminCss).toContain('outline: 3px solid rgba(37, 99, 235, 0.45);');
+    expect(pwCss).toContain('.passwordInput:focus-visible');
+    expect(pwCss).toContain('box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.35);');
+    expect(pwCss).toContain('.eyeBtn:focus-visible');
+    expect(pwCss).toContain('outline: 2px solid #2563eb;');
   });
 });

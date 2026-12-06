@@ -1,5 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import styles from './passwordField.module.css';
+
+export function shouldAutoFocusField(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return true;
+  }
+  return window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+}
 
 export interface PasswordFieldProps {
   value: string;
@@ -15,16 +22,23 @@ export const PasswordField: React.FC<PasswordFieldProps> = ({
   placeholder = 'Administrator Access Key',
 }) => {
   const [showKey, setShowKey] = useState(false);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!disabled && shouldAutoFocusField()) {
+      inputRef.current?.focus();
+    }
+  }, [disabled]);
 
   return (
     <div className={styles.passwordWrap}>
       <input
+        ref={inputRef}
         type={showKey ? 'text' : 'password'}
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         disabled={disabled}
-        autoFocus
         className={styles.passwordInput}
       />
       <button

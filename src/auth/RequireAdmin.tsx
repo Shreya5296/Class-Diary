@@ -108,9 +108,10 @@ export const RequireAdmin: React.FC<{ children: React.ReactNode; doodleRandom?: 
               <Button
                 type="submit"
                 variant="primary"
-                className={authStyles.submitBtn}
+                className={`${authStyles.submitBtn} ${isSubmitting ? authStyles.submitBtnLoading : ''}`.trim()}
                 disabled={isBtnDisabled}
                 isLoading={isSubmitting}
+                data-loading={isSubmitting ? 'true' : undefined}
               >
                 Sign In as Administrator
               </Button>

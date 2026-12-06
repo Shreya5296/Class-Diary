@@ -43,13 +43,20 @@
 
 .submitBtn.submitBtn {
   width: 100%; height: 44px; border-radius: 12px; font-size: var(--font-size-sm); font-weight: 600;
-  border: none; box-shadow: none; color: #ffffff;
-  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  border: none; box-shadow: none; color: #ffffff; opacity: 1;
+  background: linear-gradient(135deg, #2563eb 0%, #1e3a8a 100%);
   transition: background 140ms ease, box-shadow 140ms ease, transform 140ms ease, opacity 140ms ease;
 }
-.submitBtn.submitBtn:disabled {
-  background: linear-gradient(135deg, rgba(37, 99, 235, 0.55) 0%, rgba(29, 78, 216, 0.55) 100%);
-  color: rgba(255, 255, 255, 0.85); border: none; box-shadow: none; opacity: 0.85; cursor: not-allowed;
+.submitBtn.submitBtn:disabled:not(.submitBtnLoading) {
+  background: #cbd5e1; color: #64748b; opacity: 1; border: none; box-shadow: none; cursor: not-allowed;
+}
+.submitBtn.submitBtn.submitBtnLoading {
+  background: linear-gradient(135deg, #2563eb 0%, #1e3a8a 100%);
+  color: #ffffff; opacity: 1; border: none; box-shadow: none; cursor: wait;
+}
+.submitBtn.submitBtn:focus-visible {
+  outline: 3px solid rgba(37, 99, 235, 0.45);
+  outline-offset: 2px;
 }
 
 .cardEnter { animation: cardFadeInUp 0.5s ease-out both; }
@@ -64,7 +71,7 @@
 @media (max-width: 480px), (max-height: 600px) { .container { transform: none; } }
 @media (hover: hover) {
   .submitBtn.submitBtn:not(:disabled):hover {
-    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+    background: linear-gradient(135deg, #2563eb 0%, #1e3a8a 100%);
     box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.18), 0 8px 20px rgba(37, 99, 235, 0.35);
     transform: translateY(-1px);
   }
