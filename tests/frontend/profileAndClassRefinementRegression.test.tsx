@@ -7,6 +7,8 @@ import { ClassSession } from '../../src/domains/classes/classTypes';
 import { SettingsPage } from '../../src/domains/settings/SettingsPage';
 import { validateImageFile } from '../../src/domains/dashboard/profileImageStorage';
 
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { AuthProvider } from '../../src/auth/AuthProvider';
 
 describe('Class Schedule & Profile Refinement Regression Suite', () => {
@@ -64,7 +66,9 @@ describe('Class Schedule & Profile Refinement Regression Suite', () => {
 
     // Exactly one Save Changes button in right-aligned footer row
     expect(html).toContain('Save Changes');
-    expect(html).toContain('justify-content:flex-end');
+    expect(html).toContain('saveRow');
+    const settingsCss = readFileSync(resolve(process.cwd(), 'src/domains/settings/settingsPage.module.css'), 'utf8');
+    expect(settingsCss).toMatch(/\.saveRow\s*\{[^}]*justify-content:\s*flex-end/);
     const saveCount = (html.match(/Save Changes/g) || []).length;
     expect(saveCount).toBe(1);
     expect(html).not.toContain('Save Display Name');
