@@ -189,6 +189,8 @@ describe('v93 Items 2 & 4: Login screen logo & favicon', () => {
     expect(adminCss).toContain('prefers-reduced-motion: reduce');
     expect(adminCss).toContain('overflow-x: hidden;');
     expect(adminCss).toContain('flex-wrap: nowrap;');
+    expect(adminCss).toMatch(/\.container\s*\{[^}]*transform:\s*translateY\(var\(--block-shift/);
+    expect(adminCss).toMatch(/@media\s*\(max-width:\s*480px\),\s*\(max-height:\s*600px\)\s*\{\s*\.container\s*\{\s*transform:\s*none;\s*\}\s*\}/);
     expect(adminCss).toMatch(/\.logoRow\s*\{[^}]*flex-direction:\s*column/);
     expect(adminCss).toContain('clamp(96px, 9vw, 140px)');
     expect(adminCss).toContain('clamp(200px, 22vw, 320px)');

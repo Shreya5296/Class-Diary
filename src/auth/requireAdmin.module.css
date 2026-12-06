@@ -17,7 +17,7 @@
     linear-gradient(180deg, #dcebff 0%, #eaf2ff 45%, #fff6dd 100%);
 }
 
-.container { position: relative; z-index: 1; max-width: 560px; width: 100%; text-align: center; box-sizing: border-box; }
+.container { position: relative; z-index: 1; max-width: 560px; width: 100%; text-align: center; box-sizing: border-box; transform: translateY(var(--block-shift, 0px)); }
 .logoRow { display: flex; flex-direction: column; flex-wrap: nowrap; align-items: center; justify-content: center; gap: clamp(8px, 1.2vw, 12px); max-width: 540px; width: 100%; margin: 0 auto 16px; }
 .logoImg { width: clamp(96px, 9vw, 140px); height: auto; aspect-ratio: 1 / 1; flex: 0 0 auto; object-fit: contain; display: block; }
 .wordmarkImg { --wordmark-level: 1.4deg; width: clamp(200px, 22vw, 320px); max-width: 100%; height: auto; object-fit: contain; display: block; transform: rotate(var(--wordmark-level)); }
@@ -61,6 +61,7 @@
 @keyframes cardShakeKeyB { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(4px); } }
 
 @media (max-width: 480px) { .card { padding: 24px; } }
+@media (max-width: 480px), (max-height: 600px) { .container { transform: none; } }
 @media (hover: hover) {
   .submitBtn.submitBtn:not(:disabled):hover {
     background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);

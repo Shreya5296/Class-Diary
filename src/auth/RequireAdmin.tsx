@@ -10,6 +10,7 @@ import { DashboardCombinedData } from '../api/combinedApi';
 import { Button } from '../components/buttons/Button';
 import authStyles from './requireAdmin.module.css';
 import { LoginDoodles } from './LoginDoodles';
+import { LOGIN_BLOCK_SHIFT_CSS } from './loginDoodleSlotGeometry';
 import { PasswordField } from './PasswordField';
 import { srOnlyStyle } from './requireAdminStyles';
 
@@ -89,7 +90,10 @@ export const RequireAdmin: React.FC<{ children: React.ReactNode; doodleRandom?: 
     return (
       <div className={authStyles.page}>
         <LoginDoodles random={doodleRandom} />
-        <div className={authStyles.container}>
+        <div
+          className={authStyles.container}
+          style={{ '--block-shift': LOGIN_BLOCK_SHIFT_CSS } as React.CSSProperties}
+        >
           <div className={authStyles.logoRow}>
             <img src="/icons/icon-320.png" alt="Class Diary" className={authStyles.logoImg} />
             <img src="/icons/wordmark-login.png" alt="Class Diary" className={authStyles.wordmarkImg} />

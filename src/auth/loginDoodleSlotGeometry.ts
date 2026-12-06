@@ -73,6 +73,23 @@ export const LOGIN_CARD_HEIGHT = {
   errorExtra: 55,
 } as const;
 
+export const LOGIN_BLOCK_SHIFT = {
+  vhPercent: 5,
+  maxPx: 48,
+  minWidthAbovePhone: 481,
+  minHeightAboveShort: 601,
+} as const;
+
+export const LOGIN_BLOCK_SHIFT_CSS =
+  `calc(-1 * clamp(0px, ${LOGIN_BLOCK_SHIFT.vhPercent}vh, ${LOGIN_BLOCK_SHIFT.maxPx}px))`;
+
+export function computeLoginBlockShiftPx(vw: number, vh: number): number {
+  if (vw < LOGIN_BLOCK_SHIFT.minWidthAbovePhone || vh < LOGIN_BLOCK_SHIFT.minHeightAboveShort) {
+    return 0;
+  }
+  return Math.min(LOGIN_BLOCK_SHIFT.maxPx, (LOGIN_BLOCK_SHIFT.vhPercent / 100) * vh);
+}
+
 export interface AvoidBox {
   left: number;
   top: number;
@@ -93,7 +110,7 @@ export function buildLoginAvoidBoxes(vw: number, vh: number, withError = false):
   const cardH = (vw <= 480 ? LOGIN_CARD_HEIGHT.phone : LOGIN_CARD_HEIGHT.desktop)
     + (withError ? LOGIN_CARD_HEIGHT.errorExtra : 0);
   const totalH = logoH + 16 + cardH;
-  const topY = (vh - totalH) / 2;
+  const topY = (vh - totalH) / 2 - computeLoginBlockShiftPx(vw, vh);
   return [
     { left: (vw - logoW) / 2, top: topY, right: (vw + logoW) / 2, bottom: topY + logoH },
     { left: (vw - cardW) / 2, top: topY + logoH + 16, right: (vw + cardW) / 2, bottom: topY + totalH },

@@ -9,11 +9,13 @@ import {
 } from '../../src/auth/loginDoodleShuffle';
 import { LoginDoodles } from '../../src/auth/LoginDoodles';
 import {
+  LOGIN_BLOCK_SHIFT_CSS,
   LOGIN_CARD_HEIGHT,
   PHONE_SLOTS,
   TABLET_SLOTS,
   WIDE_SLOTS,
   buildLoginAvoidBoxes,
+  computeLoginBlockShiftPx,
   getVisibleSlotsForViewport,
 } from '../../src/auth/loginDoodleSlotGeometry';
 
@@ -99,6 +101,12 @@ describe('v93 Follow-up 10: Centered equal-cell slots, random size steps & talle
     }
     for (const s of TABLET_SLOTS) expect(s.size).toBe(90);
     for (const s of PHONE_SLOTS) expect(s.size).toBe(60);
+
+    expect(LOGIN_BLOCK_SHIFT_CSS).toBe('calc(-1 * clamp(0px, 5vh, 48px))');
+    expect(computeLoginBlockShiftPx(1280, 720)).toBe(36);
+    expect(computeLoginBlockShiftPx(1920, 1080)).toBe(48);
+    expect(computeLoginBlockShiftPx(375, 812)).toBe(0);
+    expect(computeLoginBlockShiftPx(1024, 580)).toBe(0);
   });
 
   const sizes: Array<{ name: string; w: number; h: number; expectedCount: number }> = [
