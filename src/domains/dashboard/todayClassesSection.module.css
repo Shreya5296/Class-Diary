@@ -1,12 +1,9 @@
 .sectionCard {
-  background: #ffffff;
-  background: rgba(255, 255, 255, 0.78);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  border-radius: var(--radius-xl);
-  padding: 1.125rem 1.35rem;
-  box-shadow: 0 8px 24px rgba(23, 37, 84, 0.05), 0 0 16px rgba(37, 99, 235, 0.04);
+  background: var(--card-bg);
+  border: var(--card-border);
+  border-radius: var(--card-radius);
+  padding: 1.25rem 1.35rem;
+  box-shadow: var(--card-shadow);
 }
 
 .sectionHeader {

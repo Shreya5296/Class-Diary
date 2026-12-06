@@ -1,11 +1,9 @@
 .container {
-  background: rgba(255, 255, 255, 0.78);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  border-radius: var(--radius-xl);
+  background: var(--card-bg);
+  border: var(--card-border);
+  border-radius: var(--card-radius);
   padding: 1.25rem 1.5rem;
-  box-shadow: 0 8px 24px rgba(23, 37, 84, 0.05), 0 0 16px rgba(139, 92, 246, 0.04);
+  box-shadow: var(--card-shadow);
 }
 
 .header {
@@ -50,7 +48,7 @@
 .categoryGroup { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.85rem; }
 .categoryHeader { display: flex; align-items: center; gap: 0.5rem; padding-bottom: 0.25rem; border-bottom: 1px dashed rgba(220, 227, 240, 0.8); }
 .categoryName { font-size: var(--font-size-xs); font-weight: 700; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
-.categoryCount { font-size: 10px; font-weight: 700; color: var(--color-text-subtle); }
+.categoryCount { font-size: 10px; font-weight: 700; color: var(--color-text-muted); }
 .alertList { display: flex; flex-direction: column; gap: 0.4rem; }
 
 .alertRow {
@@ -65,6 +63,7 @@
 .alertDetails { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .alertStudent { font-size: var(--font-size-xs); font-weight: 700; color: var(--color-text-main); }
 .alertReason { font-size: 11px; color: var(--color-text-muted); font-weight: 500; }
+.alertDateRange { font-size: 11px; color: var(--color-text-muted); }
 
 .zeroState {
   display: flex; align-items: center; gap: var(--space-3); padding: 0.875rem 1.125rem;

@@ -15,8 +15,8 @@
   --color-bg-muted: #f1f5f9;
   --color-bg-hover: #e2e8f0;
 
-  --color-sidebar-bg: #172554;
-  --color-sidebar-text: #cbd5e1;
+  --color-sidebar-bg: #1e3a8a;
+  --color-sidebar-text: #e0e7ff;
   --color-sidebar-active: #2563eb;
   --color-sidebar-active-text: #ffffff;
 
@@ -115,6 +115,13 @@
   --neu-raised: 2px 2px 6px rgba(23, 37, 84, 0.05), -2px -2px 6px rgba(255, 255, 255, 0.85);
   --neu-inset: inset 1px 1px 3px rgba(23, 37, 84, 0.08), inset -1px -1px 3px rgba(255, 255, 255, 0.9);
   --neu-pressed: inset 2px 2px 5px rgba(23, 37, 84, 0.12);
+
+  /* Shared Dashboard & Login Card Tokens */
+  --card-bg: #ffffff;
+  --card-radius: 20px;
+  --card-border: 1px solid rgba(37, 99, 235, 0.10);
+  --card-shadow: 0 12px 32px rgba(30, 58, 138, 0.12), 0 2px 6px rgba(30, 58, 138, 0.06);
+  --card-shadow-hover: 0 16px 36px rgba(30, 58, 138, 0.16), 0 4px 10px rgba(30, 58, 138, 0.08);
 
   /* Transitions & Animation */
   --transition-fast: 120ms cubic-bezier(0.4, 0, 0.2, 1);

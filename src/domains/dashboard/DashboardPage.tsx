@@ -4,6 +4,7 @@ import { usePageTitle } from '../../hooks/usePageTitle';
 import { useDashboardData } from './useDashboardData';
 import { generateAttentionAlerts } from './attentionAlerts';
 import { DashboardSummary } from './DashboardSummary';
+import { DashboardDoodles } from './DashboardDoodles';
 import { TodayClassesSection } from './TodayClassesSection';
 import { ThingsThatNeedAttention } from './ThingsThatNeedAttention';
 import { DashboardMiniCalendar } from './DashboardMiniCalendar';
@@ -80,12 +81,16 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
 
   return (
     <div className={styles.container}>
+      <DashboardDoodles />
+
       {/* SECTION 1 — TOP ROW: Welcome Back (50%) + Active Students (50%) */}
-      <DashboardSummary
-        overview={defaultOverview}
-        students={students}
-        loading={loading}
-      />
+      <div className={styles.summaryLayer}>
+        <DashboardSummary
+          overview={defaultOverview}
+          students={students}
+          loading={loading}
+        />
+      </div>
 
       {/* SECTION 2 & 3 & CALENDAR — TWO-COLUMN RESPONSIVE LAYOUT */}
       <div className={styles.mainGrid}>

@@ -53,7 +53,7 @@ export const ActiveStudentsCard: React.FC<ActiveStudentsCardProps> = ({
             {totalStudents === 0 ? 'No registered students yet' : `${pct}% of total students are active`}
           </p>
           {!isDataLoading && holdStudents > 0 && (
-            <p data-testid="active-students-hold-count" style={{ margin: '0.15rem 0 0', fontSize: 'var(--font-size-xs)', color: 'rgba(191, 219, 254, 0.85)', fontWeight: 500 }}>
+            <p data-testid="active-students-hold-count" className={styles.holdSubtext}>
               {holdStudents.toLocaleString()} on hold
             </p>
           )}
@@ -67,7 +67,8 @@ export const ActiveStudentsCard: React.FC<ActiveStudentsCardProps> = ({
               cx="29"
               cy="29"
               r="24"
-              style={{ strokeDasharray: CIRCUMFERENCE, strokeDashoffset: strokeOffset }}
+              strokeDasharray={CIRCUMFERENCE}
+              strokeDashoffset={strokeOffset}
             />
           </svg>
           <span className={styles.ringText}>{isDataLoading ? '—' : `${pct}%`}</span>

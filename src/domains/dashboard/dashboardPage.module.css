@@ -3,6 +3,14 @@
   flex-direction: column;
   gap: var(--space-6);
   padding-top: 1.75rem;
+  position: relative;
+  min-height: 100%;
+  box-sizing: border-box;
+}
+
+.summaryLayer {
+  position: relative;
+  z-index: 1;
 }
 
 .mainGrid {
@@ -13,6 +21,8 @@
     "attention calendar";
   gap: var(--space-6);
   align-items: start;
+  position: relative;
+  z-index: 1;
 }
 
 .scheduleArea {

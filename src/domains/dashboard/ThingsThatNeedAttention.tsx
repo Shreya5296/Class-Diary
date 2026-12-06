@@ -70,7 +70,7 @@ export const ThingsThatNeedAttention: React.FC<ThingsThatNeedAttentionProps> = (
             <span className={styles.alertStudent}>{alert.studentName}</span>
             <span className={styles.alertReason}>{alert.reason}</span>
             {alert.formattedDateRange && (
-              <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
+              <span className={styles.alertDateRange}>
                 {alert.formattedDateRange}
               </span>
             )}

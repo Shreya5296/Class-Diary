@@ -1,7 +1,7 @@
 .sidebarFooter {
   padding: 0.875rem 0.75rem 0.75rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  background: linear-gradient(180deg, rgba(15, 23, 42, 0.4) 0%, rgba(15, 23, 42, 0.8) 100%);
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  background: linear-gradient(180deg, rgba(30, 58, 138, 0.22) 0%, rgba(30, 58, 138, 0.48) 100%);
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -44,7 +44,7 @@
   width: 56px;
   height: 56px;
   border-radius: var(--radius-full);
-  background: linear-gradient(135deg, #1d4ed8, #2563eb);
+  background: linear-gradient(135deg, #2563eb, #3b82f6);
   color: #ffffff;
   font-weight: 700;
   font-size: 1.15rem;
@@ -52,8 +52,8 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  border: 2px solid rgba(255, 255, 255, 0.3);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 0 4px 12px rgba(30, 58, 138, 0.28);
   overflow: hidden;
   margin-top: 0;
 }
@@ -75,7 +75,7 @@
 .userName {
   font-size: 13.5px;
   font-weight: 700;
-  color: #f8fafc;
+  color: #ffffff;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -102,34 +102,35 @@
   cursor: pointer;
   text-align: center;
   transition: all 140ms ease;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background-color: rgba(255, 255, 255, 0.08);
-  color: #cbd5e1;
+  border: 1px solid rgba(255, 255, 255, 0.20);
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #e0e7ff;
   box-sizing: border-box;
-  box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.2), -1px -1px 3px rgba(255, 255, 255, 0.06);
+  box-shadow: 0 2px 6px rgba(30, 58, 138, 0.22);
 }
+.settingsAction:focus-visible, .logoutAction:focus-visible { outline: 2px solid #f5ad16; outline-offset: 2px; }
 
 .settingsAction:hover {
-  background-color: rgba(255, 255, 255, 0.16);
+  background-color: rgba(255, 255, 255, 0.20);
   color: #ffffff;
-  border-color: rgba(255, 255, 255, 0.24);
-  box-shadow: 0 0 8px rgba(37, 99, 235, 0.3);
+  border-color: rgba(255, 255, 255, 0.32);
+  box-shadow: 0 4px 10px rgba(30, 58, 138, 0.28);
 }
 
 .settingsActionActive {
-  background: linear-gradient(135deg, #1d4ed8, #2563eb);
+  background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
   color: #ffffff;
   border-color: rgba(255, 255, 255, 0.25);
-  box-shadow: 0 0 10px rgba(37, 99, 235, 0.45);
+  box-shadow: inset 3px 0 0 #f5ad16, 0 6px 16px rgba(30, 58, 138, 0.35);
 }
 
 .logoutAction {
-  color: #f87171;
+  color: #fecaca;
 }
 
 .logoutAction:hover {
-  background-color: rgba(239, 68, 68, 0.16);
-  border-color: rgba(239, 68, 68, 0.35);
-  color: #fca5a5;
-  box-shadow: 0 0 8px rgba(239, 68, 68, 0.3);
+  background-color: rgba(239, 68, 68, 0.24);
+  border-color: rgba(254, 202, 202, 0.50);
+  color: #ffffff;
+  box-shadow: 0 4px 10px rgba(185, 28, 28, 0.25);
 }

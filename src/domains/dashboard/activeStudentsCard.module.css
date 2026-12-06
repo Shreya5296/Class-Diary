@@ -1,9 +1,9 @@
 .featuredCard {
-  background: linear-gradient(135deg, #172554 0%, #1e3a8a 52%, #2563eb 100%);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: var(--radius-xl);
+  background: var(--card-bg);
+  border: var(--card-border);
+  border-radius: var(--card-radius);
   padding: 1.25rem 1.5rem;
-  box-shadow: 0 10px 25px -4px rgba(37, 99, 235, 0.32), 0 4px 12px rgba(23, 37, 84, 0.18);
+  box-shadow: var(--card-shadow);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -14,7 +14,7 @@
 
 .featuredCard:hover {
   transform: translateY(-1px);
-  box-shadow: 0 12px 28px -4px rgba(37, 99, 235, 0.4), 0 6px 16px rgba(23, 37, 84, 0.22);
+  box-shadow: var(--card-shadow-hover);
 }
 
 .featuredHeader {
@@ -27,7 +27,7 @@
 .featuredLabel {
   font-size: var(--font-size-xs);
   font-weight: 700;
-  color: #93c5fd;
+  color: #64748b;
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -36,12 +36,11 @@
   width: 32px;
   height: 32px;
   border-radius: var(--radius-lg);
-  background: rgba(255, 255, 255, 0.14);
-  color: #bfdbfe;
+  background: rgba(37, 99, 235, 0.10);
+  color: #2563eb;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 0 10px rgba(59, 130, 246, 0.35);
 }
 
 .featuredBody {
@@ -67,7 +66,7 @@
 .featuredValue {
   font-size: 2rem;
   font-weight: 700;
-  color: #ffffff;
+  color: #1e3a8a;
   letter-spacing: -0.03em;
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
@@ -76,16 +75,19 @@
 .featuredTotal {
   font-size: 1.2rem;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.65);
+  color: #94a3b8;
   letter-spacing: -0.02em;
 }
 
-.featuredSubtext {
+.featuredSubtext,
+.holdSubtext {
   margin: 0.25rem 0 0;
   font-size: var(--font-size-xs);
-  color: #bfdbfe;
+  color: #475569;
   font-weight: 500;
 }
+
+.holdSubtext { margin-top: 0.15rem; }
 
 .ringWrapper {
   position: relative;
@@ -105,24 +107,23 @@
 
 .ringBg {
   fill: none;
-  stroke: rgba(255, 255, 255, 0.18);
+  stroke: rgba(37, 99, 235, 0.12);
   stroke-width: 4.5;
 }
 
 .ringFill {
   fill: none;
-  stroke: #38bdf8;
+  stroke: #2563eb;
   stroke-width: 4.5;
   stroke-linecap: round;
   transition: stroke-dashoffset 350ms ease;
-  filter: drop-shadow(0 0 3px rgba(56, 189, 248, 0.6));
 }
 
 .ringText {
   position: absolute;
   font-size: 11px;
   font-weight: 700;
-  color: #ffffff;
+  color: #1e3a8a;
   font-variant-numeric: tabular-nums;
 }
 
@@ -130,7 +131,7 @@
   width: 90px;
   height: 2rem;
   border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.15);
+  background: rgba(37, 99, 235, 0.10);
   animation: shimmer 1.5s infinite;
 }
 

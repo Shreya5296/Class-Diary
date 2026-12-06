@@ -1,0 +1,78 @@
+import { describe, it, expect, vi } from 'vitest';
+import React from 'react';
+import { renderToString, renderToStaticMarkup } from 'react-dom/server';
+import fs from 'node:fs';
+import path from 'node:path';
+import { DashboardDoodles } from '../../src/domains/dashboard/DashboardDoodles';
+import { DashboardWelcomePanel } from '../../src/domains/dashboard/DashboardWelcomePanel';
+import { ActiveStudentsCard } from '../../src/domains/dashboard/ActiveStudentsCard';
+
+vi.mock('../../src/auth/AuthProvider', () => ({
+  useAuth: () => ({
+    user: { email: 'shreya@example.com', name: 'Shreya', isAdmin: true },
+    token: 'tok_1',
+    signInWithToken: vi.fn(),
+    signOut: vi.fn(),
+  }),
+}));
+
+describe('v94 Dashboard Restyle', () => {
+  it('renders 6 static faint doodles with aria-hidden and no inline style', () => {
+    const html = renderToString(<DashboardDoodles random={() => 0.37} />);
+    expect(html).toContain('aria-hidden="true"');
+    const slots = html.match(/data-dashboard-slot="slot\d+"/g) || [];
+    expect(slots).toHaveLength(6);
+    expect(html).not.toMatch(/<div[^>]*style="/);
+  });
+
+  it('renders tagline in DashboardWelcomePanel and no inline styles in ActiveStudentsCard', () => {
+    const welcomeHtml = renderToString(<DashboardWelcomePanel />);
+    expect(welcomeHtml).toContain('Teach More. Worry Less.');
+    expect(welcomeHtml).toContain('Welcome back,');
+
+    const activeHtml = renderToStaticMarkup(
+      <ActiveStudentsCard
+        overview={{ activeStudentsCount: 3, classesUpcoming7Days: 0, outstandingFeesTotal: 0, currency: 'INR' }}
+        students={[
+          { student_id: 's1', student_name: 'A', status: 'ACTIVE' },
+          { student_id: 's2', student_name: 'B', status: 'HOLD' },
+        ]}
+      />
+    );
+    expect(activeHtml).toContain('1 on hold');
+    expect(activeHtml).not.toContain('style="');
+  });
+
+  it('uses shared --card-* tokens in tokens.css across all 5 dashboard cards without duplicating shadow strings', () => {
+    const root = process.cwd();
+    const tokens = fs.readFileSync(path.join(root, 'src/styles/tokens.css'), 'utf8');
+    expect(tokens).toContain('--card-radius: 20px;');
+    expect(tokens).toContain('--card-border: 1px solid rgba(37, 99, 235, 0.10);');
+    expect(tokens).toContain('--card-shadow: 0 12px 32px rgba(30, 58, 138, 0.12), 0 2px 6px rgba(30, 58, 138, 0.06);');
+
+    const cardCssFiles = [
+      'src/domains/dashboard/dashboardWelcomePanel.module.css',
+      'src/domains/dashboard/activeStudentsCard.module.css',
+      'src/domains/dashboard/todayClassesSection.module.css',
+      'src/domains/dashboard/thingsThatNeedAttention.module.css',
+      'src/domains/dashboard/dashboardMiniCalendar.module.css',
+    ];
+    for (const rel of cardCssFiles) {
+      const css = fs.readFileSync(path.join(root, rel), 'utf8');
+      expect(css).toContain('var(--card-radius)');
+      expect(css).toContain('var(--card-border)');
+      expect(css).toContain('var(--card-shadow)');
+      expect(css).not.toContain('0 12px 32px rgba(30, 58, 138, 0.12)');
+    }
+  });
+
+  it('updates sidebar CSS for softer gradient, gold active accent, and stacked collapsed header', () => {
+    const layoutCss = fs.readFileSync(path.join(process.cwd(), 'src/layout/layout.module.css'), 'utf8');
+    expect(layoutCss).toContain('linear-gradient(180deg, #1e3a8a 0%, #1e40af 55%, #1d4ed8 100%)');
+    expect(layoutCss).toContain('inset 3px 0 0 #f5ad16');
+    expect(layoutCss).toContain('outline: 2px solid #f5ad16;');
+    expect(layoutCss).toContain('min-height: 44px;');
+    expect(layoutCss).toContain('width: 32px; height: 32px;');
+    expect(layoutCss).toContain('height: 88px;');
+  });
+});
