@@ -227,16 +227,16 @@ describe('v93 Items 2 & 4: Login screen logo & favicon', () => {
     expect(renderA).toBe(renderB);
   });
 
-  it('index.html references new CD favicon links (?v=3) with valid PNG/ICO headers and deleted icons absent', () => {
+  it('index.html references new CD favicon links (?v=4) with valid PNG/ICO headers and deleted icons absent', () => {
     const root = process.cwd();
     const indexHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-    expect(indexHtml).toContain('<link rel="icon" href="/favicon.ico?v=3" sizes="48x48" />');
-    expect(indexHtml).toContain('<link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png?v=3" />');
-    expect(indexHtml).toContain('<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=3" />');
-    expect(indexHtml).toContain('<link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png?v=3" />');
-    expect(indexHtml).toContain('<link rel="icon" type="image/png" sizes="192x192" href="/icons/favicon-192.png?v=3" />');
-    expect(indexHtml).toContain('<link rel="icon" type="image/png" sizes="320x320" href="/icons/favicon-320.png?v=3" />');
-    expect(indexHtml).toContain('<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png?v=3" />');
+    expect(indexHtml).toContain('<link rel="icon" href="/favicon.ico?v=4" sizes="48x48" />');
+    expect(indexHtml).toContain('<link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png?v=4" />');
+    expect(indexHtml).toContain('<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=4" />');
+    expect(indexHtml).toContain('<link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png?v=4" />');
+    expect(indexHtml).toContain('<link rel="icon" type="image/png" sizes="192x192" href="/icons/favicon-192.png?v=4" />');
+    expect(indexHtml).toContain('<link rel="icon" type="image/png" sizes="320x320" href="/icons/favicon-320.png?v=4" />');
+    expect(indexHtml).toContain('<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png?v=4" />');
     expect(indexHtml).not.toContain('app-icon.svg');
     expect(indexHtml).not.toContain('/icons/icon-32.png');
     expect(indexHtml).not.toContain('/icons/icon-64.png');
