@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import formStyles from '../components/forms/forms.module.css';
 import styles from './passwordField.module.css';
 
 export interface PasswordFieldProps {
@@ -26,7 +25,7 @@ export const PasswordField: React.FC<PasswordFieldProps> = ({
         onChange={(e) => onChange(e.target.value)}
         disabled={disabled}
         autoFocus
-        className={`${formStyles.input} ${styles.passwordInput}`}
+        className={styles.passwordInput}
       />
       <button
         type="button"

@@ -103,6 +103,6 @@ describe('Class Schedule & Profile Refinement Regression Suite', () => {
     ));
     expect(html).toContain('Class Diary');
     expect(html).toContain('Sign In as Administrator');
-    expect(html).toContain('Teach more. Track less.');
+    expect(html).toContain('Teach More. Worry Less.');
   });
 });

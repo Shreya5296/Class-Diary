@@ -11,13 +11,3 @@ export const srOnlyStyle: React.CSSProperties = {
   whiteSpace: 'nowrap',
   border: 0,
 };
-
-export const errorStyle: React.CSSProperties = {
-  color: '#b91c1c',
-  backgroundColor: 'rgba(239, 68, 68, 0.1)',
-  padding: '0.625rem 0.875rem',
-  borderRadius: 'var(--radius-md)',
-  fontSize: 'var(--font-size-xs)',
-  textAlign: 'left',
-  border: '1px solid rgba(239, 68, 68, 0.35)',
-};

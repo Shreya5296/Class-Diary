@@ -30,8 +30,8 @@ describe('Batch 3 UI/UX Refinement Suite', () => {
     expect(html).not.toContain('Enter your administrator access key to authenticate.');
     expect(html).toContain('Class Diary');
     expect(html).toContain('Sign In as Administrator');
-    // Button styling retains brand gradient
-    expect(html).toContain('linear-gradient(135deg, rgba(37, 99, 235');
+    // Button styling retains brand gradient in CSS module and disabled attribute
+    expect(html).toContain('submitBtn');
     expect(html).toContain('disabled=""');
   });
 

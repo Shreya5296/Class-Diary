@@ -16,20 +16,20 @@
 }
 
 @keyframes starSpinPop {
-  0% { transform: rotate(var(--base-rot, -12deg)) scale(1); }
-  45% { transform: rotate(calc(var(--base-rot, -12deg) + 190deg)) scale(1.15); }
-  100% { transform: rotate(calc(var(--base-rot, -12deg) + 360deg)) scale(1); }
+  0% { transform: rotate(var(--base-rot, -12deg)) scale(var(--doodle-scale, 1)); }
+  45% { transform: rotate(calc(var(--base-rot, -12deg) + 190deg)) scale(calc(var(--doodle-scale, 1) * 1.15)); }
+  100% { transform: rotate(calc(var(--base-rot, -12deg) + 360deg)) scale(var(--doodle-scale, 1)); }
 }
 
 @keyframes capToss {
-  0%, 100% { transform: translateY(0) rotate(var(--base-rot, 11deg)); }
-  45% { transform: translateY(-18px) rotate(calc(var(--base-rot, 11deg) + 15deg)); }
+  0%, 100% { transform: translateY(0) rotate(var(--base-rot, 11deg)) scale(var(--doodle-scale, 1)); }
+  45% { transform: translateY(-18px) rotate(calc(var(--base-rot, 11deg) + 15deg)) scale(var(--doodle-scale, 1)); }
 }
 
 @keyframes booksWobble {
-  0%, 100% { transform: rotate(var(--base-rot, -7deg)); }
-  25% { transform: rotate(calc(var(--base-rot, -7deg) - 6deg)); }
-  65% { transform: rotate(calc(var(--base-rot, -7deg) + 6deg)); }
+  0%, 100% { transform: rotate(var(--base-rot, -7deg)) scale(var(--doodle-scale, 1)); }
+  25% { transform: rotate(calc(var(--base-rot, -7deg) - 6deg)) scale(var(--doodle-scale, 1)); }
+  65% { transform: rotate(calc(var(--base-rot, -7deg) + 6deg)) scale(var(--doodle-scale, 1)); }
 }
 
 @keyframes bulbGlow {
@@ -38,16 +38,16 @@
 }
 
 @keyframes blockBounce {
-  0%, 100% { transform: rotate(var(--base-rot, -9deg)) translateY(0) scale(1, 1); }
-  25% { transform: rotate(var(--base-rot, -9deg)) translateY(-12px) scale(0.95, 1.07); }
-  45% { transform: rotate(var(--base-rot, -9deg)) translateY(0) scale(1.06, 0.94); }
-  70% { transform: rotate(var(--base-rot, -9deg)) translateY(-7px) scale(0.97, 1.04); }
+  0%, 100% { transform: rotate(var(--base-rot, -9deg)) translateY(0) scale(var(--doodle-scale, 1)); }
+  25% { transform: rotate(var(--base-rot, -9deg)) translateY(-12px) scale(calc(var(--doodle-scale, 1) * 0.95), calc(var(--doodle-scale, 1) * 1.07)); }
+  45% { transform: rotate(var(--base-rot, -9deg)) translateY(0) scale(calc(var(--doodle-scale, 1) * 1.06), calc(var(--doodle-scale, 1) * 0.94)); }
+  70% { transform: rotate(var(--base-rot, -9deg)) translateY(-7px) scale(calc(var(--doodle-scale, 1) * 0.97), calc(var(--doodle-scale, 1) * 1.04)); }
 }
 
 @keyframes calWiggle {
-  0%, 100% { transform: rotate(var(--base-rot, 8deg)); }
-  25% { transform: rotate(calc(var(--base-rot, 8deg) - 7deg)); }
-  75% { transform: rotate(calc(var(--base-rot, 8deg) + 7deg)); }
+  0%, 100% { transform: rotate(var(--base-rot, 8deg)) scale(var(--doodle-scale, 1)); }
+  25% { transform: rotate(calc(var(--base-rot, 8deg) - 7deg)) scale(var(--doodle-scale, 1)); }
+  75% { transform: rotate(calc(var(--base-rot, 8deg) + 7deg)) scale(var(--doodle-scale, 1)); }
 }
 
 @keyframes clockTick {
@@ -56,10 +56,10 @@
 }
 
 @keyframes pencilWrite {
-  0%, 100% { transform: rotate(var(--base-rot, 14deg)) translate(0, 0); }
-  25% { transform: rotate(calc(var(--base-rot, 14deg) - 6deg)) translate(-3px, 2px); }
-  50% { transform: rotate(calc(var(--base-rot, 14deg) + 5deg)) translate(3px, -2px); }
-  75% { transform: rotate(calc(var(--base-rot, 14deg) - 4deg)) translate(-2px, 1px); }
+  0%, 100% { transform: rotate(var(--base-rot, 14deg)) translate(0, 0) scale(var(--doodle-scale, 1)); }
+  25% { transform: rotate(calc(var(--base-rot, 14deg) - 6deg)) translate(-3px, 2px) scale(var(--doodle-scale, 1)); }
+  50% { transform: rotate(calc(var(--base-rot, 14deg) + 5deg)) translate(3px, -2px) scale(var(--doodle-scale, 1)); }
+  75% { transform: rotate(calc(var(--base-rot, 14deg) - 4deg)) translate(-2px, 1px) scale(var(--doodle-scale, 1)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -67,7 +67,13 @@
   .hoverBlock:hover, .hoverCalendar:hover, .hoverPencil:hover,
   .hoverClock:hover .clockMinuteHand, .hoverStar:hover .starSmile, .hoverBooks:hover .topBook {
     animation: none !important;
-    transform: none !important;
     filter: none !important;
+  }
+  .hoverStar:hover, .hoverCap:hover, .hoverBooks:hover, .hoverBulb:hover,
+  .hoverBlock:hover, .hoverCalendar:hover, .hoverPencil:hover {
+    transform: rotate(var(--base-rot, 0deg)) scale(var(--doodle-scale, 1)) !important;
+  }
+  .hoverClock:hover .clockMinuteHand, .hoverStar:hover .starSmile, .hoverBooks:hover .topBook {
+    transform: none !important;
   }
 }

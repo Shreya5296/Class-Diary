@@ -1,8 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import styles from './loginDoodles.module.css';
 import motion from './loginDoodleMotion.module.css';
-import { DoodleKey, DoodlePlacement } from './loginDoodleSpecs';
-import { useLoginAvoidRects } from './useLoginAvoidRects';
+import { DOODLE_IDS, DOODLE_SCALE, DoodleId, pickDoodleTilts, shuffleDoodles } from './loginDoodleShuffle';
 import { StarDoodle } from './doodles/StarDoodle';
 import { CapDoodle } from './doodles/CapDoodle';
 import { BooksDoodle } from './doodles/BooksDoodle';
@@ -12,7 +11,7 @@ import { CalendarDoodle } from './doodles/CalendarDoodle';
 import { ClockDoodle } from './doodles/ClockDoodle';
 import { PencilDoodle } from './doodles/PencilDoodle';
 
-const DOODLE_COMPONENTS: Record<DoodleKey, { hover: string; Comp: React.FC }> = {
+const DOODLE_MAP: Record<DoodleId, { hover: string; Comp: React.FC }> = {
   star: { hover: motion.hoverStar, Comp: StarDoodle },
   cap: { hover: motion.hoverCap, Comp: CapDoodle },
   books: { hover: motion.hoverBooks, Comp: BooksDoodle },
@@ -23,47 +22,43 @@ const DOODLE_COMPONENTS: Record<DoodleKey, { hover: string; Comp: React.FC }> = 
   pencil: { hover: motion.hoverPencil, Comp: PencilDoodle },
 };
 
+const SLOT_CLASSES = [
+  styles.slot1,
+  styles.slot2,
+  styles.slot3,
+  styles.slot4,
+  styles.slot5,
+  styles.slot6,
+  styles.slot7,
+  styles.slot8,
+];
+
 export interface LoginDoodlesProps {
-  layerRef?: React.RefObject<HTMLDivElement>;
-  placements?: DoodlePlacement[];
-  isMeasured?: boolean;
   random?: () => number;
 }
 
-export const LoginDoodles: React.FC<LoginDoodlesProps> = ({
-  layerRef: propLayerRef,
-  placements: propPlacements,
-  isMeasured: propIsMeasured,
-  random,
-}) => {
-  const internal = useLoginAvoidRects(random);
-  const layerRef = propLayerRef ?? internal.layerRef;
-  const placements = propPlacements ?? internal.placements;
-  const isMeasured = propIsMeasured ?? internal.isMeasured;
+export const LoginDoodles: React.FC<LoginDoodlesProps> = ({ random = Math.random }) => {
+  const [assignment] = useState(() => ({
+    order: shuffleDoodles(DOODLE_IDS, random),
+    tilts: pickDoodleTilts(DOODLE_IDS.length, random),
+  }));
 
   return (
-    <div
-      ref={layerRef}
-      className={styles.doodlesLayer}
-      aria-hidden="true"
-      style={{ visibility: isMeasured ? 'visible' : 'hidden' }}
-    >
-      {placements.map((p) => {
-        const { hover, Comp } = DOODLE_COMPONENTS[p.key];
+    <div className={styles.doodlesLayer} aria-hidden="true">
+      {assignment.order.map((id, idx) => {
+        const { hover, Comp } = DOODLE_MAP[id];
         const vars = {
-          '--left': `${p.leftPct}%`,
-          '--top': `${p.topPct}%`,
-          '--w': `${p.width}px`,
-          '--h': `${p.height}px`,
-          '--base-rot': `${p.rotDeg}deg`,
-          '--float-dur': `${p.floatDurSec}s`,
-          '--float-delay': `${p.floatDelaySec}s`,
-          '--float-dist': `${p.floatDistPx}px`,
-          '--doodle-opacity': String(p.opacity),
+          '--base-rot': `${assignment.tilts[idx]}deg`,
+          '--doodle-scale': String(DOODLE_SCALE[id]),
         } as React.CSSProperties;
         return (
-          <div key={p.key} className={styles.doodleFloat} style={vars} data-doodle={p.key}>
-            <div className={`${styles.doodleInner} ${hover}`}>
+          <div
+            key={id}
+            className={`${styles.doodleFloat} ${SLOT_CLASSES[idx]}`}
+            data-doodle={id}
+            data-slot={`slot${idx + 1}`}
+          >
+            <div className={`${styles.doodleInner} ${hover}`} style={vars}>
               <Comp />
             </div>
           </div>
