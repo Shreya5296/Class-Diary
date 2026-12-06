@@ -1,0 +1,49 @@
+.doodlesLayer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.doodle {
+  position: absolute;
+}
+
+.doodleStar {
+  top: 6%;
+  left: 5%;
+  width: 72px;
+  height: 72px;
+  transform: rotate(-14deg);
+}
+
+.doodleCalendar {
+  top: 7%;
+  right: 6%;
+  width: 82px;
+  height: 82px;
+  transform: rotate(10deg);
+}
+
+.doodleClock {
+  bottom: 7%;
+  left: 6%;
+  width: 78px;
+  height: 78px;
+  transform: rotate(-8deg);
+}
+
+.doodlePencil {
+  bottom: 6%;
+  right: 6%;
+  width: 74px;
+  height: 74px;
+  transform: rotate(16deg);
+}
+
+@media (max-width: 480px) {
+  .doodlesLayer {
+    display: none;
+  }
+}

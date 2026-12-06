@@ -9,7 +9,8 @@ import { DashboardCombinedData } from '../api/combinedApi';
 import { Button } from '../components/buttons/Button';
 import formStyles from '../components/forms/forms.module.css';
 import authStyles from './requireAdmin.module.css';
-import { bgStyle, containerStyle, formWrapperStyle, srOnlyStyle, inputStyle, errorStyle } from './requireAdminStyles';
+import { LoginDoodles } from './LoginDoodles';
+import { srOnlyStyle, inputStyle, errorStyle } from './requireAdminStyles';
 
 type LoginPayload = { token?: string; sessionToken?: string; user: AuthUser; dashboard?: DashboardCombinedData };
 
@@ -67,47 +68,51 @@ export const RequireAdmin: React.FC<{ children: React.ReactNode }> = ({ children
     const isBtnDisabled = isSubmitting || !accessKey.trim();
 
     return (
-      <div style={bgStyle}>
-        <div style={containerStyle}>
+      <div className={authStyles.page}>
+        <LoginDoodles />
+        <div className={authStyles.container}>
           <div className={authStyles.logoRow}>
             <img src="/icons/icon-320.png" alt="Class Diary" className={authStyles.logoImg} />
             <img src="/icons/wordmark-login.png" alt="Class Diary" className={authStyles.wordmarkImg} />
           </div>
           <h1 style={srOnlyStyle}>Class Diary</h1>
+          <p className={authStyles.tagline}>Your classes, one diary.</p>
 
-          <form onSubmit={handleLogin} style={{ ...formWrapperStyle, display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', position: 'relative', zIndex: 1 }}>
-            <input
-              type="password"
-              placeholder="Administrator Access Key"
-              value={accessKey}
-              onChange={(e) => setAccessKey(e.target.value)}
-              disabled={isSubmitting}
-              autoFocus
-              className={formStyles.input}
-              style={inputStyle}
-            />
-            {loginError && (
-              <div style={errorStyle}>
-                {loginError}
-              </div>
-            )}
-            <Button
-              type="submit"
-              variant="primary"
-              disabled={isBtnDisabled}
-              isLoading={isSubmitting}
-              style={{
-                width: '100%', height: '42px', fontSize: 'var(--font-size-sm)', fontWeight: 600,
-                background: isBtnDisabled ? 'linear-gradient(135deg, rgba(37, 99, 235, 0.55) 0%, rgba(29, 78, 216, 0.55) 100%)' : 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
-                color: isBtnDisabled ? 'rgba(255, 255, 255, 0.85)' : '#ffffff',
-                border: '1px solid rgba(255, 255, 255, 0.22)',
-                boxShadow: isBtnDisabled ? 'none' : '0 4px 12px rgba(37, 99, 235, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.3)',
-                cursor: isBtnDisabled ? 'not-allowed' : 'pointer', opacity: isBtnDisabled ? 0.8 : 1, transition: 'all 140ms ease',
-              }}
-            >
-              Sign In as Administrator
-            </Button>
-          </form>
+          <div className={authStyles.card}>
+            <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', position: 'relative', zIndex: 1 }}>
+              <input
+                type="password"
+                placeholder="Administrator Access Key"
+                value={accessKey}
+                onChange={(e) => setAccessKey(e.target.value)}
+                disabled={isSubmitting}
+                autoFocus
+                className={formStyles.input}
+                style={inputStyle}
+              />
+              {loginError && (
+                <div style={errorStyle}>
+                  {loginError}
+                </div>
+              )}
+              <Button
+                type="submit"
+                variant="primary"
+                disabled={isBtnDisabled}
+                isLoading={isSubmitting}
+                style={{
+                  width: '100%', height: '42px', fontSize: 'var(--font-size-sm)', fontWeight: 600,
+                  background: isBtnDisabled ? 'linear-gradient(135deg, rgba(37, 99, 235, 0.55) 0%, rgba(29, 78, 216, 0.55) 100%)' : 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
+                  color: isBtnDisabled ? 'rgba(255, 255, 255, 0.85)' : '#ffffff',
+                  border: '1px solid rgba(255, 255, 255, 0.22)',
+                  boxShadow: isBtnDisabled ? 'none' : '0 4px 12px rgba(37, 99, 235, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.3)',
+                  cursor: isBtnDisabled ? 'not-allowed' : 'pointer', opacity: isBtnDisabled ? 0.8 : 1, transition: 'all 140ms ease',
+                }}
+              >
+                Sign In as Administrator
+              </Button>
+            </form>
+          </div>
         </div>
       </div>
     );

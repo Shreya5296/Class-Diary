@@ -1,3 +1,30 @@
+.page {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  padding: var(--space-6);
+  box-sizing: border-box;
+  font-family: var(--font-sans);
+  background-color: #eaf2ff;
+  background-image:
+    radial-gradient(ellipse 620px 440px at 12% 10%, rgba(37, 99, 235, 0.12) 0%, transparent 65%),
+    radial-gradient(ellipse 620px 460px at 88% 88%, rgba(245, 173, 22, 0.18) 0%, transparent 65%),
+    linear-gradient(180deg, #dcebff 0%, #eaf2ff 45%, #fff6dd 100%);
+}
+
+.container {
+  position: relative;
+  z-index: 1;
+  max-width: 560px;
+  width: 100%;
+  text-align: center;
+  box-sizing: border-box;
+}
+
 .logoRow {
   display: flex;
   align-items: center;
@@ -5,7 +32,7 @@
   gap: 16px;
   max-width: 540px;
   width: 100%;
-  margin: 0 auto var(--space-5);
+  margin: 0 auto 8px;
 }
 
 .logoImg {
@@ -26,6 +53,26 @@
   min-width: 0;
   object-fit: contain;
   display: block;
+}
+
+.tagline {
+  margin: 0 0 20px;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #1e3a8a;
+  letter-spacing: -0.01em;
+}
+
+.card {
+  max-width: 400px;
+  width: 100%;
+  margin: 0 auto;
+  background: #ffffff;
+  border-radius: 20px;
+  padding: 28px;
+  border: 1px solid rgba(37, 99, 235, 0.10);
+  box-shadow: 0 12px 32px rgba(30, 58, 138, 0.12), 0 2px 6px rgba(30, 58, 138, 0.06);
+  box-sizing: border-box;
 }
 
 @media (max-width: 480px) {
