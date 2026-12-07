@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { getSavedTimezone } from '../lib/userPreferences';
+import { formatClockTime12Hour } from '../lib/time12Format';
 
 export interface HeaderTimeInfo {
   dateStr: string;
@@ -46,16 +47,10 @@ export function useLiveHeaderTime(): HeaderTimeInfo {
       year: 'numeric',
     }).format(now);
 
-    timeStr = new Intl.DateTimeFormat('en-IN', {
-      timeZone,
-      hour: 'numeric',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: true,
-    }).format(now);
+    timeStr = formatClockTime12Hour(now, timeZone);
   } catch {
     dateStr = now.toLocaleDateString();
-    timeStr = now.toLocaleTimeString();
+    timeStr = formatClockTime12Hour(now, timeZone);
   }
 
   const tzAbbr = getTzAbbreviation(timeZone, now);

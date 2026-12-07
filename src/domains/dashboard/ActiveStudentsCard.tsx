@@ -32,7 +32,7 @@ export const ActiveStudentsCard: React.FC<ActiveStudentsCardProps> = ({
     : holdStudents > 0 && denominator === 0
     ? 'All students are on hold'
     : holdStudents > 0
-    ? `${pct}% of non-hold students are active`
+    ? `${pct}% of students (not on hold) are active`
     : `${pct}% of registered students are active`;
 
   return (
