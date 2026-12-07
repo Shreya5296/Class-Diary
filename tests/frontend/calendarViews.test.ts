@@ -106,7 +106,7 @@ describe('Fix 4 — Calendar Views & Navigation', () => {
     expect(html).not.toContain('more');
   });
 
-  it('renders Cancelled with strikethrough (no "(Cancelled)"), No-Show with No-show tag, and full long student names', () => {
+  it('renders Cancelled as red without strikethrough (no "(Cancelled)"), No-Show with No-show tag, and full long student names', () => {
     const html = renderToStaticMarkup(
       React.createElement(MonthCalendarView, {
         yearMonthStr: '2026-11',
@@ -122,7 +122,8 @@ describe('Fix 4 — Calendar Views & Navigation', () => {
       })
     );
     const calCss = fs.readFileSync(path.join(process.cwd(), 'src/domains/calendar/calendarViews.module.css'), 'utf8');
-    expect(calCss).toMatch(/\.pillCancelled\s*\{[^}]*text-decoration:\s*line-through/);
+    expect(calCss).toMatch(/\.pillCancelled\s*\{[^}]*--color-danger-text/);
+    expect(calCss).not.toMatch(/\.pillCancelled\s*\{[^}]*line-through/);
     expect(calCss).toMatch(/\.pillNoShow\s*\{/);
     expect(calCss).not.toMatch(/\.pillNoShow\s*\{[^}]*line-through/);
 
