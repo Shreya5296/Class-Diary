@@ -76,12 +76,12 @@ export const TodayClassesSection: React.FC<TodayClassesSectionProps> = ({
         <div className={styles.classesList}>
           {imminent ? (
             <div className={styles.imminentBanner}>
-              <div>
+              <div className={styles.rowText}>
                 <div className={styles.imminentBadge}>Next Scheduled Class</div>
                 <span className={styles.imminentTitle}>{imminent.student_name || imminent.student_id} — {getSubject(imminent)}</span>
                 <span className={styles.imminentMeta}>{formatSessionTimeRange(imminent, imminentPkg, activeTz)} ({getSessionDuration(imminent, imminentPkg)} min)</span>
               </div>
-              <TodayClassActions session={imminent} packageDuration={getSessionDuration(imminent, imminentPkg)} joinUrl={getMeetingUrl(imminent.student_id, imminent.meeting_url)} canJoin={isEligible(imminent)} isImminent activeTz={activeTz} token={token} onRefresh={onRefresh} />
+              <TodayClassActions session={imminent} packageDuration={getSessionDuration(imminent, imminentPkg)} joinUrl={getMeetingUrl(imminent.student_id, imminent.meeting_url)} canJoin={isEligible(imminent)} activeTz={activeTz} token={token} onRefresh={onRefresh} />
             </div>
           ) : (
             <div className={styles.noMoreCard}>
@@ -100,7 +100,7 @@ export const TodayClassesSection: React.FC<TodayClassesSectionProps> = ({
                 const rowClass = upcoming ? styles.otherClassRow : `${styles.otherClassRow} ${styles.otherClassRowMuted}`;
                 return (
                   <div key={`${c.session_id || idx}_${c.student_id}`} className={rowClass}>
-                    <div>
+                    <div className={styles.rowText}>
                       <span className={styles.otherClassName}>{c.student_name || c.student_id} — {getSubject(c)}</span>
                       <span className={styles.otherClassMeta}>{formatSessionTimeRange(c, pkg, activeTz)} • {getClassStatusTag(c)}</span>
                     </div>

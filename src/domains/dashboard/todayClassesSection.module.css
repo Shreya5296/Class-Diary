@@ -69,12 +69,13 @@
 }
 .emptyText { color: #475569; font-size: var(--font-size-sm); font-weight: 500; }
 
-.classesList { display: flex; flex-direction: column; gap: var(--space-3); }
+.classesList { display: flex; flex-direction: column; gap: var(--space-3); container-type: inline-size; }
+.rowText { flex: 1 1 0; min-width: 0; }
 .imminentBanner {
-  padding: 0.875rem 1.125rem; background: rgba(239, 246, 255, 0.9);
+  padding: 0.75rem 1rem; background: rgba(239, 246, 255, 0.9);
   border: 1px solid #bfdbfe; border-left: 4px solid var(--color-primary);
   border-radius: var(--radius-lg); display: flex; justify-content: space-between;
-  align-items: center; flex-wrap: wrap; gap: var(--space-3);
+  align-items: center; flex-wrap: nowrap; gap: var(--space-3);
   box-shadow: 2px 2px 8px rgba(37, 99, 235, 0.06);
 }
 .imminentBadge {
@@ -91,9 +92,9 @@
 }
 .otherClassRow {
   display: flex; justify-content: space-between; align-items: center;
-  padding: 0.625rem 0.875rem; border-radius: var(--radius-md);
+  padding: 0.75rem 1rem; border-radius: var(--radius-md);
   background: rgba(37, 99, 235, 0.06); border: 1px solid rgba(37, 99, 235, 0.14);
-  box-shadow: 1px 1px 4px rgba(23, 37, 84, 0.03); flex-wrap: wrap; gap: var(--space-2);
+  box-shadow: 1px 1px 4px rgba(23, 37, 84, 0.03); flex-wrap: nowrap; gap: var(--space-3);
 }
 .otherClassRowMuted {
   opacity: 0.72;
@@ -111,3 +112,7 @@
 }
 .otherClassName { font-weight: 600; font-size: var(--font-size-sm); color: var(--color-text-main); display: block; }
 .otherClassMeta { font-size: var(--font-size-xs); color: #475569; }
+@container (max-width: 559px) {
+  .imminentBanner, .otherClassRow { flex-wrap: wrap; align-items: flex-start; gap: var(--space-2); }
+  .rowText { flex: 1 1 100%; }
+}
