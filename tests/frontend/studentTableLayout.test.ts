@@ -10,11 +10,11 @@ describe('Fix 1 — Students Table Layout, Alignment and Sizing', () => {
 
   it('uses content-balanced percentage column definitions summing to 100%', () => {
     expect(STUDENT_TABLE_COLUMNS.student.width).toBe('18%');
-    expect(STUDENT_TABLE_COLUMNS.subject.width).toBe('28%');
+    expect(STUDENT_TABLE_COLUMNS.subject.width).toBe('20%');
     expect(STUDENT_TABLE_COLUMNS.schedule.width).toBe('22%');
     expect(STUDENT_TABLE_COLUMNS.classes.width).toBe('12%');
-    expect(STUDENT_TABLE_COLUMNS.meetingLink.width).toBe('20%');
-    expect(STUDENT_TABLE_GRID_TEMPLATE).toBe('18% 28% 22% 12% 20%');
+    expect(STUDENT_TABLE_COLUMNS.meetingLink.width).toBe('28%');
+    expect(STUDENT_TABLE_GRID_TEMPLATE).toBe('18% 20% 22% 12% 28%');
   });
 
   it('reserves balanced width for multi-subject tags and meeting link', () => {

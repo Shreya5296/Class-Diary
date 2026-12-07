@@ -32,7 +32,8 @@
 }
 
 .idBadge {
-  font-family: var(--font-mono);
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
   background-color: var(--brand-ice);
   border: 1px solid var(--color-border);

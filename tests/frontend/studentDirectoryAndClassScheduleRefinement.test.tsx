@@ -111,14 +111,11 @@ describe('Student Directory Alignment & Class Schedule Refinement Suite', () => 
     // Row uses CSS grid with alignItems: stretch so all cells share row height
     const stuCss = fs.readFileSync(path.join(process.cwd(), 'src/domains/students/studentsPage.module.css'), 'utf8');
     expect(stuCss).toContain('align-items: stretch');
-    expect(stuCss).toContain('flex-wrap: wrap');
+    expect(stuCss).toContain('white-space: normal');
     expect(html).toContain('headerRow');
     expect(html).toContain('headerCell');
-    expect(html).toContain('subjectList');
-    expect(html).toContain('Maths');
-    expect(html).toContain('Physics');
-    expect(html).toContain('Chemistry');
-    expect(html).toContain('Biology');
+    expect(html).toContain('subjectText');
+    expect(html).toContain('Maths, Physics, Chemistry, Biology');
     expect(html).not.toContain('+1');
     // All 3 schedule lines rendered
     expect(html).toContain('Mon - 4:00 - 5:00 PM');

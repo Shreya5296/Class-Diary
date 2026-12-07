@@ -9,6 +9,7 @@ import formStyles from '../../components/forms/forms.module.css';
 import modalStyles from './classModals.module.css';
 import { formatTimeTo12Hour } from '../../lib/time12Format';
 import { TimePicker12 } from '../../components/forms/TimePicker12';
+import { DateField } from '../../components/forms/DateField';
 
 export interface ClassSessionFormProps {
   studentId?: string;
@@ -30,7 +31,7 @@ export const ClassSessionForm: React.FC<ClassSessionFormProps> = ({
   const { token } = useAuth();
   const {
     selectedStudentId, setSelectedStudentId, students, selectedStudent,
-    classDate, setClassDate, startTime, setStartTime, timeSource,
+    classDate, setClassDate, startTime, setStartTime,
     durationMinutes, hasPackageDuration, endTime,
   } = useClassScheduling(initialStudentId, token);
 
@@ -89,14 +90,11 @@ export const ClassSessionForm: React.FC<ClassSessionFormProps> = ({
 
       <div className={modalStyles.formGrid}>
         <FormField label="Class Date" required>
-          <input className={formStyles.input} type="date" value={classDate} onChange={(e) => setClassDate(e.target.value)} />
+          <DateField id="class-date" aria-label="Class Date" value={classDate} onChange={setClassDate} disabled={isLoading} required />
         </FormField>
 
         <FormField label="Class Start Time" required>
           <TimePicker12 id="class-start-time" aria-label="Class Start Time" value={startTime} onChange={(val) => setStartTime(val)} />
-          <span className={modalStyles.formHint}>
-            {timeSource === 'recurring' ? 'Derived from recurring schedule' : 'Set manually (no recurring schedule match)'}
-          </span>
         </FormField>
       </div>
 

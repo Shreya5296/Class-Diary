@@ -5,10 +5,10 @@ export interface ColumnStyle {
 
 export const STUDENT_TABLE_COLUMNS = {
   student: { width: '18%' },
-  subject: { width: '28%' },
+  subject: { width: '20%' },
   schedule: { width: '22%' },
   classes: { width: '12%' },
-  meetingLink: { width: '20%' },
+  meetingLink: { width: '28%' },
 } as const;
 
 export const STUDENT_TABLE_GRID_TEMPLATE = [

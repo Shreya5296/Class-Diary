@@ -19,7 +19,7 @@ export function isSessionSelectableForBatch(
   const sStatus = String(session.session_status || session.status || '').trim().toUpperCase();
   const aStatus = String(session.attendance_status || '').trim().toUpperCase();
   if (sStatus === 'CANCELLED' || aStatus === 'CANCELLED') return false;
-  if (sStatus === 'COMPLETED') return false;
+  if (sStatus && sStatus !== 'SCHEDULED' && sStatus !== 'NOT_MARKED') return false;
   if (aStatus && aStatus !== 'NOT_MARKED') return false;
   if (isFutureSession(session, nowMs, activeTz)) return false;
   return Boolean(getSessionSelectionKey(session));

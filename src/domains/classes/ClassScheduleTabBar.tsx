@@ -1,4 +1,6 @@
 import React from 'react';
+import { MonthFilterOption } from './pastClassFilters';
+import formStyles from '../../components/forms/forms.module.css';
 import styles from './classSchedule.module.css';
 
 export interface ClassScheduleTabBarProps {
@@ -8,6 +10,11 @@ export interface ClassScheduleTabBarProps {
   pastCount: number;
   hasPastLoaded: boolean;
   toolbarRight?: React.ReactNode;
+  monthFilter?: {
+    value: string;
+    options: MonthFilterOption[];
+    onChange: (val: string) => void;
+  };
   onTabChange: (tab: 'upcoming' | 'past') => void;
 }
 
@@ -18,6 +25,7 @@ export const ClassScheduleTabBar: React.FC<ClassScheduleTabBarProps> = ({
   pastCount,
   hasPastLoaded,
   toolbarRight,
+  monthFilter,
   onTabChange,
 }) => (
   <div className={styles.singleToolbar} data-doodle-avoid="true">
@@ -40,6 +48,24 @@ export const ClassScheduleTabBar: React.FC<ClassScheduleTabBarProps> = ({
       </button>
     </div>
     <div className={styles.flexibleSpacer} />
-    {toolbarRight && <div className={styles.toolbarControls}>{toolbarRight}</div>}
+    {(toolbarRight || (activeTab === 'past' && monthFilter)) && (
+      <div className={styles.toolbarControls}>
+        {activeTab === 'past' && monthFilter && (
+          <select
+            id="filter-past-month"
+            className={`${formStyles.select} ${styles.monthFilterSelect}`}
+            value={monthFilter.value}
+            onChange={(e) => monthFilter.onChange(e.target.value)}
+            aria-label="Filter past classes by month"
+          >
+            <option value="">All months</option>
+            {monthFilter.options.map((opt) => (
+              <option key={opt.value} value={opt.value}>{opt.label}</option>
+            ))}
+          </select>
+        )}
+        {toolbarRight}
+      </div>
+    )}
   </div>
 );

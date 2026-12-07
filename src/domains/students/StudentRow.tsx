@@ -42,6 +42,7 @@ export const StudentRow: React.FC<StudentRowProps> = ({
   const rowClass = `${rowStyles.row} ${isExpanded ? rowStyles.rowExpanded : ''}`.trim();
   const rawSubjects = student.subject ? student.subject.split(',').map((s) => s.trim()).filter(Boolean) : [];
   const subjects = rawSubjects.length > 0 ? rawSubjects : ['General'];
+  const subjectsText = subjects.join(', ');
 
   return (
     <>
@@ -57,13 +58,9 @@ export const StudentRow: React.FC<StudentRowProps> = ({
         </td>
 
         <td className={pageStyles.headerCell}>
-          <div className={pageStyles.subjectList}>
-            {subjects.map((subj, i) => (
-              <span key={i} title={subj} className={pageStyles.subjectPill}>
-                {subj}
-              </span>
-            ))}
-          </div>
+          <span title={subjectsText} className={`${pageStyles.scheduleLine} ${pageStyles.subjectText}`}>
+            {subjectsText}
+          </span>
         </td>
 
         <td className={pageStyles.headerCell}>

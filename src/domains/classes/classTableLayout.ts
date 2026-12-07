@@ -1,3 +1,5 @@
+export const CLASS_SELECT_COLUMN_WIDTH = '4%';
+
 export const CLASS_TABLE_COLUMNS = {
   student: {
     key: 'student',
@@ -35,3 +37,13 @@ export const CLASS_TABLE_COLUMNS = {
 } as const;
 
 export type ClassTableColumnKey = keyof typeof CLASS_TABLE_COLUMNS;
+
+export function getClassColumnWidth(key: ClassTableColumnKey, withSelect: boolean): string {
+  if (!withSelect) return CLASS_TABLE_COLUMNS[key].width;
+  if (key === 'notes') {
+    const base = parseInt(CLASS_TABLE_COLUMNS.notes.width, 10);
+    const select = parseInt(CLASS_SELECT_COLUMN_WIDTH, 10);
+    return `${base - select}%`;
+  }
+  return CLASS_TABLE_COLUMNS[key].width;
+}

@@ -5,6 +5,7 @@ import viewStyles from './calendarViews.module.css';
 import { Button } from '../../components/buttons/Button';
 import { ConfirmDialog } from '../../components/overlays/ConfirmDialog';
 import { TimePicker12 } from '../../components/forms/TimePicker12';
+import { DateField } from '../../components/forms/DateField';
 import { Student, isBookableStudent } from '../students/studentTypes';
 import { Package } from '../packages/packageTypes';
 import { ClassSession } from '../classes/classTypes';
@@ -80,7 +81,7 @@ export const ScheduleExtraClassModal: React.FC<ScheduleExtraClassModalProps> = (
             <div className={viewStyles.extraRow}>
               <div className={viewStyles.extraField}>
                 <label className={formStyles.label} htmlFor="sec-date">Class Date</label>
-                <input id="sec-date" className={formStyles.input} type="date" value={date} onChange={(e) => setDate(e.target.value)} disabled={isSubmitting} />
+                <DateField id="sec-date" aria-label="Class Date" value={date} onChange={setDate} disabled={isSubmitting} />
               </div>
               <div className={viewStyles.extraField}>
                 <label className={formStyles.label} htmlFor="sec-time">Start Time</label>

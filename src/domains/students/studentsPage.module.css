@@ -31,16 +31,11 @@
 .expandedTr { display: block; width: 100%; border-bottom: 1px solid var(--color-border-subtle); }
 .expandedTd { display: block; width: 100%; padding: 0; border-bottom: none; }
 
-.subjectList { display: flex; flex-wrap: wrap; gap: 4px; width: 100%; align-items: flex-start; }
-.subjectPill {
-  font-size: var(--font-size-xs); font-weight: 500; line-height: 1.3; padding: 2px 8px; border-radius: var(--radius-pill);
-  background-color: var(--brand-ice); color: var(--brand-navy); border: 1px solid var(--color-border);
-  white-space: nowrap; display: inline-flex; align-items: center;
-}
 .scheduleStack { display: flex; flex-direction: column; gap: 2px; width: 100%; }
 .scheduleLine { font-size: var(--font-size-xs); color: var(--color-text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; line-height: 1.3; }
+.subjectText { white-space: normal; overflow: visible; text-overflow: clip; word-break: normal; overflow-wrap: break-word; width: 100%; min-width: 0; }
 .mutedItalic { font-size: var(--font-size-xs); color: var(--color-text-subtle); font-style: italic; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
-.monoBalance { font-family: var(--font-mono); font-size: var(--font-size-xs); font-weight: 600; color: var(--brand-navy); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.monoBalance { font-family: inherit; font-size: var(--font-size-xs); font-weight: 600; color: var(--brand-navy); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .remainingOk { font-size: 11px; font-weight: 600; color: var(--color-success-text); white-space: nowrap; }
 .remainingZero { font-size: 11px; font-weight: 500; color: var(--brand-slate); white-space: nowrap; }
 
