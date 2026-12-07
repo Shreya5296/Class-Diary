@@ -2,6 +2,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: var(--space-3);
   margin-bottom: var(--space-4);
   width: 100%;
@@ -11,7 +12,9 @@
 .leftGroup {
   display: flex;
   align-items: center;
-  flex-shrink: 0;
+  flex: 0 1 auto;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .rightGroup {
@@ -19,15 +22,16 @@
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-2);
-  flex-shrink: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-wrap: wrap;
 }
 
 .searchWrapper {
   position: relative;
-  width: 260px;
-  max-width: 320px;
-  min-width: 180px;
-  flex: 0 1 260px;
+  flex: 1 1 160px;
+  min-width: 130px;
+  max-width: 260px;
 }
 
 .searchInput {
@@ -49,30 +53,34 @@
   align-items: center;
   gap: var(--space-2);
   flex-shrink: 0;
+  flex-wrap: nowrap;
 }
 
 @media (max-width: 1100px) {
-  .toolbar {
-    flex-wrap: wrap;
-    gap: var(--space-3);
+  .rightGroup {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 640px) {
+  .leftGroup {
+    width: 100%;
   }
 
   .rightGroup {
     width: 100%;
     justify-content: flex-start;
-    flex-wrap: wrap;
   }
-}
 
-@media (max-width: 640px) {
   .searchWrapper {
     width: 100%;
     max-width: 100%;
+    min-width: 0;
     flex: 1 1 100%;
   }
 
   .actions {
     width: 100%;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
   }
 }

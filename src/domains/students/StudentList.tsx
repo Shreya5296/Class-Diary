@@ -3,9 +3,9 @@ import { Student } from './studentTypes';
 import { useAuth } from '../../auth/AuthProvider';
 import { useStudentAggregates } from './useStudentAggregates';
 import { StudentRow } from './StudentRow';
-import { StudentStatusTab, filterStudentsByTab } from './studentStatusClassifier';
+import { StudentStatusTab, filterStudentsByTab, isStudentActive, isStudentOnHold } from './studentStatusClassifier';
 import { EmptyState } from '../../components/feedback/EmptyState';
-import { STUDENT_TABLE_COLUMNS, STUDENT_TABLE_GRID_TEMPLATE } from './studentTableLayout';
+import { STUDENT_TABLE_GRID_TEMPLATE } from './studentTableLayout';
 import styles from '../../components/tables/tables.module.css';
 import pageStyles from './studentsPage.module.css';
 
@@ -83,22 +83,23 @@ export const StudentList: React.FC<StudentListProps> = ({
       <table className={`${styles.table} ${pageStyles.tableBlock}`}>
         <thead className={pageStyles.tableHead}>
           <tr className={pageStyles.headerRow} style={{ gridTemplateColumns: STUDENT_TABLE_GRID_TEMPLATE }}>
-            <th className={pageStyles.headerCell} style={STUDENT_TABLE_COLUMNS.student}>Student Name</th>
-            <th className={pageStyles.headerCell} style={STUDENT_TABLE_COLUMNS.subject}>Subject</th>
-            <th className={pageStyles.headerCell} style={STUDENT_TABLE_COLUMNS.schedule}>Class Schedule</th>
-            <th className={pageStyles.headerCell} style={STUDENT_TABLE_COLUMNS.classes}>Classes</th>
-            <th className={pageStyles.headerCell} style={STUDENT_TABLE_COLUMNS.meetingLink}>Meeting Link</th>
+            <th className={pageStyles.headerCell}>Student Name</th>
+            <th className={pageStyles.headerCell}>Subject</th>
+            <th className={pageStyles.headerCell}>Class Schedule</th>
+            <th className={pageStyles.headerCell}>Classes</th>
+            <th className={pageStyles.headerCell}>Meeting Link</th>
           </tr>
         </thead>
         <tbody className={pageStyles.tableBody}>
           {displayedStudents.map((student) => {
             const bal = getStudentBalance(student.student_id);
-            const isAct = (student.status || '').trim().toUpperCase() === 'ACTIVE';
+            const isAct = !isStudentOnHold(student) && isStudentActive(student, { balance: bal });
             return (
               <StudentRow
                 key={student.student_id}
                 student={student}
                 isActive={isAct}
+                showStatusPill={activeTab === 'ALL'}
                 isExpanded={expandedStudentId === student.student_id}
                 onToggleExpand={handleToggleExpand}
                 onSelectStudent={onSelectStudent}

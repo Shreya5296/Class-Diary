@@ -4,6 +4,7 @@ import styles from './tables.module.css';
 export interface Column<T> {
   key: string;
   header: string;
+  headerTitle?: string;
   width?: string;
   render?: (row: T) => React.ReactNode;
 }
@@ -35,7 +36,7 @@ export function DataTable<T>({ columns, data, keyExtractor, fixedLayout, minWidt
         <thead>
           <tr>
             {columns.map((col) => (
-              <th key={col.key} style={col.width ? { width: col.width } : undefined}>
+              <th key={col.key} title={col.headerTitle} style={col.width ? { width: col.width } : undefined}>
                 {col.header}
               </th>
             ))}

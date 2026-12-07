@@ -116,7 +116,7 @@ describe('v88 Item 1: Yearly plan in Add Student', () => {
     }
   });
 
-  it('renders Package End Date, read-only calculated classes (188), and exact rate (531.9149 stored, 531.915 shown)', () => {
+  it('renders Package End Date, read-only calculated classes (188), and exact rate (531.9149 stored, 531.91 shown)', () => {
     const html = renderToStaticMarkup(
       React.createElement(PackageDetailsSection, {
         values: {
@@ -138,7 +138,7 @@ describe('v88 Item 1: Yearly plan in Add Student', () => {
     expect(html).toContain('value="188 classes"');
     expect(html).toContain('readonly=""');
     expect(html).toContain('value="531.9149"');
-    expect(html).toContain('₹531.915 / class');
+    expect(html).toContain('₹531.91 / class');
 
     const missingHtml = renderToStaticMarkup(
       React.createElement(PackageDetailsSection, {

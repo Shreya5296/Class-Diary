@@ -124,7 +124,7 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({
 
       {displayedSessions.length > 0 && (
         <>
-          <DataTable fixedLayout minWidth="800px" columns={columns} data={displayedSessions} keyExtractor={(c, idx) => getSessionSelectionKey(c) || `${c.student_id}_${c.schedule_date}_${idx}`} rowStyle={rowStyle} />
+          <DataTable fixedLayout minWidth="900px" columns={columns} data={displayedSessions} keyExtractor={(c, idx) => getSessionSelectionKey(c) || `${c.student_id}_${c.schedule_date}_${idx}`} rowStyle={rowStyle} />
           {activeTab === 'past' && pagedPast.length < past.length && (
             <div className={styles.loadMoreWrap}>
               <button type="button" className={styles.tabButton} onClick={() => setPastPage((p) => p + 1)}>

@@ -1,5 +1,5 @@
 .attCol { display: flex; flex-direction: column; align-items: flex-start; }
-.attBtns { display: flex; gap: var(--space-1); align-items: center; flex-wrap: wrap; }
+.attBtns { display: flex; gap: var(--space-1); align-items: center; flex-wrap: nowrap; }
 .attMarkedRow { display: flex; align-items: center; gap: var(--space-2); }
 .attError { color: var(--color-danger); font-size: 11px; margin-top: 4px; max-width: 240px; line-height: 1.2; }
 

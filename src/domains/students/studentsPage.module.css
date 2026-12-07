@@ -5,7 +5,7 @@
   margin-bottom: var(--space-4); font-size: var(--font-size-sm);
 }
 
-.tabList { display: flex; gap: var(--space-1); align-items: center; flex-shrink: 0; }
+.tabList { display: flex; gap: var(--space-1); align-items: center; flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
 .tabBtn {
   height: var(--control-height); padding: 0 12px; background: none; border: none;
   border-bottom: 3px solid transparent; color: var(--brand-slate); font-weight: 500;
@@ -18,24 +18,24 @@
   font-size: 11px; padding: 1px 6px; border-radius: var(--radius-pill);
   background-color: var(--brand-ice); color: var(--brand-navy); font-weight: 600;
 }
-.holdCount { font-size: var(--font-size-xs); color: var(--brand-slate); margin-left: 6px; white-space: nowrap; }
 
 .toolbarInput { width: 100%; height: var(--control-height); padding: 0 0.75rem; font-size: var(--font-size-sm); box-sizing: border-box; text-align: left; }
 .toolbarSelect { width: auto; min-width: 135px; height: var(--control-height); padding: 0 2rem 0 0.75rem; font-size: var(--font-size-sm); box-sizing: border-box; flex-shrink: 0; }
 
-.tableBlock { display: block; width: 100%; min-width: 820px; }
+.tableBlock { display: block; width: 100%; min-width: 900px; }
 .tableHead { display: block; width: 100%; }
 .tableBody { display: block; width: 100%; }
 .headerRow { display: grid; width: 100%; border-bottom: 1px solid var(--color-border); align-items: stretch; }
-.headerCell { border-bottom: none; display: flex; align-items: center; width: 100%; box-sizing: border-box; }
+.headerCell { border-bottom: none; display: flex; align-items: flex-start; justify-content: flex-start; text-align: left; min-width: 0; width: 100%; box-sizing: border-box; }
+.tableHead .headerCell { align-items: center; padding: 0.75rem 1rem; }
 .expandedTr { display: block; width: 100%; border-bottom: 1px solid var(--color-border-subtle); }
 .expandedTd { display: block; width: 100%; padding: 0; border-bottom: none; }
 
-.subjectGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; width: 100%; align-items: start; }
+.subjectList { display: flex; flex-wrap: wrap; gap: 4px; width: 100%; align-items: flex-start; max-height: 48px; overflow: hidden; }
 .subjectPill {
-  font-size: var(--font-size-xs); font-weight: 500; padding: 2px 6px; border-radius: var(--radius-sm);
+  font-size: var(--font-size-xs); font-weight: 500; line-height: 1.3; padding: 2px 8px; border-radius: var(--radius-pill);
   background-color: var(--brand-ice); color: var(--brand-navy); border: 1px solid var(--color-border);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; display: block;
+  white-space: nowrap; display: inline-flex; align-items: center;
 }
 .scheduleStack { display: flex; flex-direction: column; gap: 2px; width: 100%; }
 .scheduleLine { font-size: var(--font-size-xs); color: var(--color-text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; line-height: 1.3; }

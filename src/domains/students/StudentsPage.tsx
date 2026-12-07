@@ -57,7 +57,6 @@ export const StudentsPage: React.FC = () => {
 
   const activeCount = useMemo(() => filterStudentsByTab(students, 'ACTIVE', aggregates.getStudentBalance).length, [students, aggregates.getStudentBalance]);
   const inactiveCount = useMemo(() => filterStudentsByTab(students, 'INACTIVE', aggregates.getStudentBalance).length, [students, aggregates.getStudentBalance]);
-  const holdCount = useMemo(() => filterStudentsByTab(students, 'HOLD', aggregates.getStudentBalance).length, [students, aggregates.getStudentBalance]);
 
   const handleStatusFilterChange = (val: string) => setActiveTab(val === 'ACTIVE' ? 'ACTIVE' : val === 'INACTIVE' ? 'INACTIVE' : val === 'HOLD' ? 'HOLD' : 'ALL');
   const handleFeedback = (msg: string) => { setFeedback(msg); setRefreshKey((k) => k + 1); setTimeout(() => setFeedback(null), 4000); loadStudents(); aggregates.refetch(); };
@@ -113,7 +112,6 @@ export const StudentsPage: React.FC = () => {
           onTabChange={setActiveTab}
           activeCount={activeCount}
           inactiveCount={inactiveCount}
-          holdCount={holdCount}
           allCount={students.length}
           statusFilter={statusDropdownVal}
           onStatusFilterChange={handleStatusFilterChange}

@@ -5,7 +5,7 @@
 .tabButton {
   height: var(--control-height); padding: 0 16px; background: none; border: none;
   border-bottom: 3px solid transparent; color: var(--brand-slate);
-  font-family: var(--font-sans); font-size: var(--font-size-sm); font-weight: 500;
+  font-family: inherit; font-size: var(--font-size-sm); font-weight: 500;
   cursor: pointer; transition: color 140ms ease, border-color 140ms ease;
   outline: none; display: inline-flex; align-items: center; gap: 6px;
   border-radius: var(--radius-sm) var(--radius-sm) 0 0; user-select: none; white-space: nowrap; box-sizing: border-box;

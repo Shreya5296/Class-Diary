@@ -13,7 +13,6 @@ export interface StudentToolbarProps {
   onTabChange: (tab: StudentStatusTab) => void;
   activeCount: number;
   inactiveCount: number;
-  holdCount?: number;
   allCount: number;
   statusFilter: string;
   onStatusFilterChange: (status: string) => void;
@@ -28,7 +27,6 @@ export const StudentToolbar: React.FC<StudentToolbarProps> = ({
   onTabChange,
   activeCount,
   inactiveCount,
-  holdCount = 0,
   allCount,
   statusFilter,
   onStatusFilterChange,
@@ -42,7 +40,6 @@ export const StudentToolbar: React.FC<StudentToolbarProps> = ({
           activeTab={activeTab}
           activeCount={activeCount}
           inactiveCount={inactiveCount}
-          holdCount={holdCount}
           allCount={allCount}
           onTabChange={onTabChange}
         />

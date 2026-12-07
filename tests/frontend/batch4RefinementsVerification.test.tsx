@@ -63,7 +63,7 @@ describe('Batch 4 UI/UX Refinements Verification', () => {
       const rate = calculateStudentPerClassRate('STU_004', packages, []);
       expect(rate.hasRate).toBe(true);
       expect(rate.inrRate).toBe(390.625);
-      expect(rate.inrDisplay).toBe('₹390.625 / class');
+      expect(rate.inrDisplay).toBe('₹390.63 / class');
 
       const balances = [
         {
@@ -82,7 +82,7 @@ describe('Batch 4 UI/UX Refinements Verification', () => {
 
       expect(html).toContain('Per-Class Rate');
       expect(html).toContain('INR');
-      expect(html).toContain('₹390.625 / class');
+      expect(html).toContain('₹390.63 / class');
       expect(html).not.toContain('Available Credit / Excess');
     });
 

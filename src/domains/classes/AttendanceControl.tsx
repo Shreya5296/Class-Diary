@@ -89,8 +89,8 @@ export const AttendanceControl: React.FC<AttendanceControlProps> = ({
       <div className={styles.attCol}>
         <div className={styles.attBtns}>
           <Button variant="primary" size="sm" onClick={() => handleOpenNotes('PRESENT')} disabled={loading}>Attended</Button>
-          <Button variant="outline" size="sm" onClick={() => handleOpenNotes('NO_SHOW')} disabled={loading}>No-Show</Button>
-          <Button variant="ghost" size="sm" onClick={() => { setErrorMessage(null); setShowCancelModal(true); }} disabled={loading} data-testid="cancel-class-button">Cancel</Button>
+          <Button variant="secondary" size="sm" onClick={() => handleOpenNotes('NO_SHOW')} disabled={loading}>No-Show</Button>
+          <Button variant="dangerOutline" size="sm" onClick={() => { setErrorMessage(null); setShowCancelModal(true); }} disabled={loading} data-testid="cancel-class-button">Cancel</Button>
           <AttendanceNotesModal isOpen={Boolean(notesTargetOutcome)} outcome={notesTargetOutcome} isLoading={loading} onConfirm={handleConfirmNotes} onCancel={() => setNotesTargetOutcome(null)} />
           <CancelClassModal isOpen={showCancelModal} isLoading={loading} onConfirm={handleConfirmCancel} onCancel={() => setShowCancelModal(false)} />
         </div>

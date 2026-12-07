@@ -28,16 +28,21 @@ export const PaymentList: React.FC<{ studentId?: string }> = ({ studentId }) => 
     loadData();
   }, [studentId, token]);
 
-  const columns: Column<Payment>[] = [
-    { key: 'payment_date', header: 'Date', width: '22%', render: (p) => formatDate(p.payment_date) },
+  const hasNonInr = payments.some((p) => String(p.currency || 'INR').trim().toUpperCase() !== 'INR');
+
+  const baseColumns: Column<Payment>[] = [
+    { key: 'payment_date', header: 'Date', width: hasNonInr ? '22%' : '40%', render: (p) => formatDate(p.payment_date) },
     {
       key: 'amount',
       header: 'Amount',
-      width: '28%',
+      width: hasNonInr ? '28%' : '60%',
       render: (p) => (
         <span className={styles.cellSuccess}>{formatCurrency(p.amount, true, p.currency || 'INR')}</span>
       ),
     },
+  ];
+
+  const currencyColumns: Column<Payment>[] = hasNonInr ? [
     {
       key: 'currency',
       header: 'Currency',
@@ -57,7 +62,9 @@ export const PaymentList: React.FC<{ studentId?: string }> = ({ studentId }) => 
         );
       },
     },
-  ];
+  ] : [];
+
+  const columns: Column<Payment>[] = [...baseColumns, ...currencyColumns];
 
   if (loading) return <StudentsTableSkeleton />;
   if (payments.length === 0) return <EmptyState title="No payments recorded" description="No transactions in the ledger." />;

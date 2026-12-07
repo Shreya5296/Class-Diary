@@ -8,7 +8,7 @@ import { formatScheduleLines } from './scheduleFormatter';
 import { StudentCell } from './StudentCell';
 import { StudentExpandedDetails } from './StudentExpandedDetails';
 import { MeetingLinkButton } from '../meeting-links/MeetingLinkButton';
-import { STUDENT_TABLE_COLUMNS, STUDENT_TABLE_GRID_TEMPLATE } from './studentTableLayout';
+import { STUDENT_TABLE_GRID_TEMPLATE } from './studentTableLayout';
 import rowStyles from './studentRow.module.css';
 import pageStyles from './studentsPage.module.css';
 
@@ -16,6 +16,7 @@ export interface StudentRowProps {
   student: Student;
   isExpanded: boolean;
   isActive?: boolean;
+  showStatusPill?: boolean;
   onToggleExpand: (studentId: string) => void;
   onSelectStudent: (student: Student) => void;
   onEditStudent: (student: Student) => void;
@@ -27,7 +28,7 @@ export interface StudentRowProps {
 }
 
 export const StudentRow: React.FC<StudentRowProps> = ({
-  student, isExpanded, isActive, onToggleExpand, onSelectStudent,
+  student, isExpanded, isActive, showStatusPill = false, onToggleExpand, onSelectStudent,
   onEditStudent, onRenewStudent, schedule, balance, financials, meetingLink,
 }) => {
   const scheduleLines = formatScheduleLines(schedule);
@@ -40,6 +41,10 @@ export const StudentRow: React.FC<StudentRowProps> = ({
   const dataStatus = statusUpper === 'HOLD' || statusUpper === 'PAUSED' ? 'hold' : (effectiveActive ? 'active' : 'inactive');
   const primaryLink = (student.primary_meeting_link || meetingLink?.meeting_link_1 || meetingLink?.meeting_url || '').trim();
   const rowClass = `${rowStyles.row} ${isExpanded ? rowStyles.rowExpanded : ''}`.trim();
+  const rawSubjects = student.subject ? student.subject.split(',').map((s) => s.trim()).filter(Boolean) : [];
+  const subjects = rawSubjects.length > 0 ? rawSubjects : ['General'];
+  const visibleSubjects = subjects.length > 3 ? subjects.slice(0, 3) : subjects;
+  const hiddenCount = subjects.length > 3 ? subjects.length - 3 : 0;
 
   return (
     <>
@@ -50,21 +55,26 @@ export const StudentRow: React.FC<StudentRowProps> = ({
         data-status={dataStatus}
         aria-expanded={isExpanded}
       >
-        <td className={pageStyles.headerCell} style={STUDENT_TABLE_COLUMNS.student}>
-          <StudentCell student={student} onSelect={onSelectStudent} />
+        <td className={pageStyles.headerCell}>
+          <StudentCell student={student} onSelect={onSelectStudent} statusBadge={showStatusPill ? dataStatus : undefined} />
         </td>
 
-        <td className={pageStyles.headerCell} style={STUDENT_TABLE_COLUMNS.subject}>
-          <div className={pageStyles.subjectGrid}>
-            {(student.subject ? student.subject.split(',') : ['General']).map((subj, i) => (
-              <span key={i} title={subj.trim()} className={pageStyles.subjectPill}>
-                {subj.trim()}
+        <td className={pageStyles.headerCell}>
+          <div className={pageStyles.subjectList}>
+            {visibleSubjects.map((subj, i) => (
+              <span key={i} title={subj} className={pageStyles.subjectPill}>
+                {subj}
               </span>
             ))}
+            {hiddenCount > 0 && (
+              <span title={subjects.join(', ')} className={pageStyles.subjectPill}>
+                {`+${hiddenCount}`}
+              </span>
+            )}
           </div>
         </td>
 
-        <td className={pageStyles.headerCell} style={STUDENT_TABLE_COLUMNS.schedule}>
+        <td className={pageStyles.headerCell}>
           {scheduleLines.length > 0 ? (
             <div className={pageStyles.scheduleStack}>
               {scheduleLines.map((line, idx) => (
@@ -80,7 +90,7 @@ export const StudentRow: React.FC<StudentRowProps> = ({
           )}
         </td>
 
-        <td className={pageStyles.headerCell} style={STUDENT_TABLE_COLUMNS.classes}>
+        <td className={pageStyles.headerCell}>
           <div className={pageStyles.scheduleStack}>
             <span
               className={pageStyles.monoBalance}
@@ -94,7 +104,7 @@ export const StudentRow: React.FC<StudentRowProps> = ({
           </div>
         </td>
 
-        <td className={pageStyles.headerCell} style={STUDENT_TABLE_COLUMNS.meetingLink}>
+        <td className={pageStyles.headerCell}>
           {primaryLink ? (
             <MeetingLinkButton url={primaryLink} compact />
           ) : (

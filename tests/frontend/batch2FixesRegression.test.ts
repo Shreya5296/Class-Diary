@@ -11,16 +11,16 @@ import { isStudentActive } from '../../src/domains/students/studentStatusClassif
 describe('Fix Batch 2 Comprehensive Verification', () => {
   describe('Fix 1: Students Table Column Widths & Layout', () => {
     it('uses shared consistent column definitions with target proportions', () => {
-      expect(STUDENT_TABLE_COLUMNS.student.minWidth).toBe('180px');
-      expect(STUDENT_TABLE_COLUMNS.subject.minWidth).toBe('150px');
-      expect(STUDENT_TABLE_COLUMNS.schedule.minWidth).toBe('170px');
-      expect(STUDENT_TABLE_COLUMNS.classes.minWidth).toBe('85px');
-      expect(STUDENT_TABLE_COLUMNS.meetingLink.minWidth).toBe('190px');
+      expect(STUDENT_TABLE_COLUMNS.student.width).toBe('22%');
+      expect(STUDENT_TABLE_COLUMNS.subject.width).toBe('22%');
+      expect(STUDENT_TABLE_COLUMNS.schedule.width).toBe('24%');
+      expect(STUDENT_TABLE_COLUMNS.classes.width).toBe('12%');
+      expect(STUDENT_TABLE_COLUMNS.meetingLink.width).toBe('20%');
     });
 
-    it('ensures Meeting Link has minWidth and student column is fluid', () => {
-      expect(STUDENT_TABLE_COLUMNS.student.maxWidth).toBe('220px');
-      expect(STUDENT_TABLE_COLUMNS.meetingLink.minWidth).toBe('190px');
+    it('ensures column widths sum to 100%', () => {
+      const total = Object.values(STUDENT_TABLE_COLUMNS).reduce((s, c) => s + parseInt(c.width, 10), 0);
+      expect(total).toBe(100);
     });
   });
 

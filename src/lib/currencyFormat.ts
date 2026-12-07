@@ -36,7 +36,7 @@ export function formatRateAmount(
   const locale = currencyCode === 'INR' ? 'en-IN' : 'en-US';
   const formatted = new Intl.NumberFormat(locale, {
     minimumFractionDigits: 2,
-    maximumFractionDigits: 3,
+    maximumFractionDigits: 2,
   }).format(amount);
 
   return showSymbol ? `${symbol}${formatted}` : formatted;
