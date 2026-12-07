@@ -115,8 +115,8 @@ export const ProfilePictureModal: React.FC<ProfilePictureModalProps> = ({
               Remove Picture
             </button>
           )}
-          <Button variant="secondary" size="sm" onClick={onClose} disabled={saving}>Cancel</Button>
-          <Button variant="primary" size="sm" onClick={handleSave} disabled={!isDirty || saving}>
+          <Button variant="secondary" onClick={onClose} disabled={saving}>Cancel</Button>
+          <Button variant="primary" onClick={handleSave} disabled={!isDirty || saving}>
             {saving ? 'Saving…' : 'Apply Picture'}
           </Button>
         </div>

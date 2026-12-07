@@ -101,9 +101,9 @@ export const GeneratePackageClassesModal: React.FC<GeneratePackageClassesModalPr
         )}
 
         <div className={styles.actions}>
-          <Button variant="ghost" size="sm" onClick={onClose} disabled={executing}>Cancel</Button>
+          <Button variant="secondary" onClick={onClose} disabled={executing}>Cancel</Button>
           {count > 0 && (
-            <Button variant="primary" size="sm" onClick={handleConfirm} disabled={executing || loadingPreview}>
+            <Button variant="primary" onClick={handleConfirm} disabled={executing || loadingPreview}>
               {executing ? 'Generating…' : `Confirm & Generate (${count})`}
             </Button>
           )}

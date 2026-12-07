@@ -12,7 +12,7 @@
 @media (max-width: 480px) { .grid { grid-template-columns: 1fr; } }
 
 .saveRow { display: flex; justify-content: flex-end; padding-top: var(--space-2); width: 100%; }
-.saveBtn { height: 38px; min-width: 140px; }
+.saveBtn { min-width: 140px; }
 
 .card { display: flex; flex-direction: column; gap: var(--space-4); height: 100%; box-sizing: border-box; }
 .cardTitle { margin: 0; font-size: var(--font-size-base); font-weight: 700; color: var(--brand-navy); }
@@ -28,7 +28,7 @@
   cursor: pointer;
   border: var(--card-border);
   box-shadow: var(--shadow-md);
-  background: var(--btn-primary-bg);
+  background: var(--avatar-bg);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -81,8 +81,8 @@
   color: var(--color-text-muted);
 }
 .emailValue { color: var(--color-text-main); font-weight: 600; word-break: break-all; }
-.nameInput { height: 38px; border-radius: var(--radius-control); flex: 1; min-width: 160px; box-sizing: border-box; }
+.nameInput { height: var(--control-height); border-radius: var(--radius-control); flex: 1; min-width: 160px; box-sizing: border-box; }
 .prefsBody { display: flex; flex-direction: column; gap: var(--space-3); flex: 1; justify-content: center; }
 .prefField { margin-bottom: 0; }
 .prefLabel { margin-bottom: var(--space-1); }
-.prefSelect { height: 38px; border-radius: var(--radius-control); }
+.prefSelect { height: var(--control-height); border-radius: var(--radius-control); }

@@ -3,12 +3,12 @@ import { CalendarEventItem } from './calendarTypes';
 import { EmptyState } from '../../components/feedback/EmptyState';
 import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 import { UntimedClassesStrip } from './UntimedClassesStrip';
+import { Button } from '../../components/buttons/Button';
 import styles from './calendarViews.module.css';
 
 export interface DayCalendarViewProps {
   selectedDateStr: string;
   events: CalendarEventItem[];
-  isToday: boolean;
 }
 
 function getDayCardConfig(evt: CalendarEventItem) {
@@ -28,14 +28,15 @@ function getDayCardConfig(evt: CalendarEventItem) {
 const DayCalendarViewComponent: React.FC<DayCalendarViewProps> = ({
   selectedDateStr,
   events,
-  isToday,
 }) => {
   if (events.length === 0) {
     return (
-      <EmptyState
-        title="No classes scheduled"
-        description={`There are no classes scheduled for ${formatDateDdMmYyyy(selectedDateStr)}.`}
-      />
+      <div className={styles.dayViewWrap} data-doodle-avoid="true">
+        <EmptyState
+          title="No classes scheduled"
+          description={`There are no classes scheduled for ${formatDateDdMmYyyy(selectedDateStr)}.`}
+        />
+      </div>
     );
   }
 
@@ -44,11 +45,6 @@ const DayCalendarViewComponent: React.FC<DayCalendarViewProps> = ({
 
   return (
     <div className={styles.dayViewWrap} data-doodle-avoid="true">
-      {isToday && (
-        <div className={styles.todayChip}>
-          <span className={styles.todayDot} /> Today
-        </div>
-      )}
       <UntimedClassesStrip events={untimedEvents} />
       <div className={styles.dayEventsList}>
         {timedEvents.map((evt) => {
@@ -72,19 +68,17 @@ const DayCalendarViewComponent: React.FC<DayCalendarViewProps> = ({
               </div>
 
               <div className={styles.dayActionsCol}>
-                {!cfg.isCancelled && (
-                  <span className={`${styles.dayBadge} ${cfg.badgeCls}`}>{cfg.badgeLabel}</span>
-                )}
+                <span className={`${styles.dayBadge} ${cfg.badgeCls}`}>{cfg.badgeLabel}</span>
 
                 {evt.canJoin && evt.meetingUrl && (
-                  <a
+                  <Button
+                    variant="primary"
                     href={evt.meetingUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={styles.dayJoinLink}
                   >
                     Join Class ↗
-                  </a>
+                  </Button>
                 )}
               </div>
             </div>

@@ -1,0 +1,56 @@
+:root {
+  /* Shared Control & Button Size Tokens */
+  --control-height: 38px;
+  --btn-action-height: 36px;
+  --btn-padding-x: 12px;
+  --btn-sm-height: 30px;
+  --btn-sm-padding-x: 10px;
+  --btn-radius: var(--radius-md);
+  --btn-font-size: 13px;
+  --btn-font-weight: 600;
+  --badge-font-size: var(--font-size-xs);
+
+  /* Shared Button Color Tokens */
+  --btn-primary-bg: var(--brand-blue);
+  --btn-primary-hover: var(--brand-blue-hover);
+  --btn-primary-text: var(--card-bg-solid);
+  --btn-secondary-border: var(--color-border-strong);
+  --btn-secondary-hover-border: var(--brand-blue);
+  --btn-disabled-bg: #cbd5e1;
+  --btn-disabled-text: #64748b;
+
+  /* Calendar Bar Leftovers */
+  --nav-arrow-font-size: 14px;
+  --tab-font-weight: 500;
+
+  /* Semantic Outline Button Tokens (Attention Rows) */
+  --btn-success: #16a34a;
+  --btn-success-hover: #16a34a;
+  --btn-success-text: #15803d;
+  --btn-success-bg: rgba(22, 163, 74, 0.12);
+  --btn-success-border: rgba(22, 163, 74, 0.35);
+  --btn-success-shadow: 0 1px 3px rgba(22, 163, 74, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  --btn-success-hover-shadow: 0 2px 8px rgba(22, 163, 74, 0.3);
+
+  --btn-danger: var(--color-danger);
+  --btn-danger-hover: var(--color-danger);
+  --btn-danger-text: var(--color-danger-hover);
+  --btn-danger-bg: rgba(220, 38, 38, 0.12);
+  --btn-danger-border: rgba(220, 38, 38, 0.35);
+  --btn-danger-shadow: 0 1px 3px rgba(220, 38, 38, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  --btn-danger-hover-shadow: 0 2px 8px rgba(220, 38, 38, 0.3);
+
+  --btn-info: var(--color-primary);
+  --btn-info-hover: var(--color-primary);
+  --btn-info-text: var(--brand-blue-hover);
+  --btn-info-bg: rgba(37, 99, 235, 0.12);
+  --btn-info-border: rgba(37, 99, 235, 0.35);
+  --btn-info-shadow: 0 1px 3px rgba(37, 99, 235, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  --btn-info-hover-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
+
+  --btn-neutral-text: var(--brand-slate);
+  --btn-neutral-bg: rgba(148, 163, 184, 0.12);
+  --btn-neutral-hover-bg: rgba(148, 163, 184, 0.25);
+  --btn-neutral-border: rgba(148, 163, 184, 0.35);
+  --btn-neutral-shadow: 0 1px 3px rgba(71, 85, 105, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}

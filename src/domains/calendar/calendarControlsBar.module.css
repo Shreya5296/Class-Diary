@@ -6,16 +6,18 @@
 }
 .segmentedControl {
   display: inline-flex; align-items: center; gap: 3px; padding: 3px;
+  height: var(--btn-action-height); box-sizing: border-box;
   background: var(--card-bg);
   backdrop-filter: var(--card-blur);
   -webkit-backdrop-filter: var(--card-blur);
   border: var(--card-border);
-  border-radius: var(--radius-control);
+  border-radius: var(--btn-radius);
   box-shadow: var(--shadow-sm);
 }
 .tabBtn {
-  padding: 5px 14px; font-size: var(--font-size-xs); font-weight: 500;
-  border: 1px solid transparent; border-radius: calc(var(--radius-control) - 3px);
+  height: 100%; display: inline-flex; align-items: center; justify-content: center;
+  padding: 0 14px; font-size: var(--btn-font-size); font-weight: var(--tab-font-weight);
+  border: 1px solid transparent; border-radius: calc(var(--btn-radius) - 3px);
   cursor: pointer; background: transparent; color: var(--brand-slate);
   transition: all var(--transition-fast); text-transform: capitalize;
 }
@@ -24,37 +26,22 @@
 }
 .tabBtnActive {
   background: var(--btn-primary-bg);
-  color: var(--card-bg-solid); font-weight: 600;
+  color: var(--card-bg-solid); font-weight: var(--btn-font-weight);
   box-shadow: var(--shadow-sm);
   border-color: transparent;
 }
 .navGroup { display: flex; align-items: center; gap: var(--space-2); }
-.scheduleExtraBtn {
-  height: 32px;
-  max-height: 32px;
-  padding: 0 12px;
-  font-size: var(--font-size-xs);
-  font-weight: 600;
-  border-radius: var(--radius-control);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  line-height: 1;
-}
 .navButtonGroup {
-  display: inline-flex; align-items: center; height: 32px; box-sizing: border-box;
-  border: var(--card-border);
-  border-radius: var(--radius-control); overflow: hidden;
-  background: var(--card-bg);
-  backdrop-filter: var(--card-blur);
-  -webkit-backdrop-filter: var(--card-blur);
-  box-shadow: var(--shadow-sm);
+  display: inline-flex; align-items: center; height: var(--btn-action-height); box-sizing: border-box;
+  border: 1px solid var(--btn-secondary-border);
+  border-radius: var(--btn-radius); overflow: hidden;
+  background: var(--card-bg-solid);
+  box-shadow: var(--shadow-xs);
 }
 .navArrowBtn {
   display: inline-flex; align-items: center; justify-content: center;
-  height: 32px; padding: 0 10px; border: none; background: transparent;
-  color: var(--brand-navy); cursor: pointer; font-size: 14px; font-weight: 600;
+  height: 100%; padding: 0 10px; border: none; background: transparent;
+  color: var(--brand-navy); cursor: pointer; font-size: var(--nav-arrow-font-size); font-weight: var(--btn-font-weight);
   transition: all var(--transition-fast);
 }
 .navArrowBtn:hover { background: var(--brand-ice); color: var(--brand-blue); }
@@ -62,10 +49,10 @@
 .navArrowBtn:focus-visible { outline: var(--focus-ring-outline); outline-offset: -2px; }
 .navTodayBtn {
   display: inline-flex; align-items: center; justify-content: center;
-  height: 32px; padding: 0 12px; border: none; border-left: 1px solid var(--color-border-subtle);
-  border-right: 1px solid var(--color-border-subtle); background: transparent;
-  color: var(--brand-navy); cursor: pointer; font-size: var(--font-size-xs);
-  font-weight: 600; white-space: nowrap; transition: all var(--transition-fast);
+  height: 100%; padding: 0 var(--btn-padding-x); border: none; border-left: 1px solid var(--btn-secondary-border);
+  border-right: 1px solid var(--btn-secondary-border); background: transparent;
+  color: var(--brand-navy); cursor: pointer; font-size: var(--btn-font-size);
+  font-weight: var(--btn-font-weight); white-space: nowrap; transition: all var(--transition-fast);
 }
 .navTodayBtn:hover { background: var(--brand-ice); color: var(--brand-blue); }
 .navTodayBtn:active { background: var(--brand-ice-strong); transform: scale(0.97); }

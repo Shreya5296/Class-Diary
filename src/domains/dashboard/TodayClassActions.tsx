@@ -5,6 +5,7 @@ import { isFutureSession } from '../classes/sessionFutureValidator';
 import { recordAttendance, scheduleClass } from '../classes/classApi';
 import { invalidateAppData } from '../../context/AppDataContext';
 import { getSessionStartTime } from '../classes/sessionTimeNormalizer';
+import { Button } from '../../components/buttons/Button';
 import styles from './todayClassActions.module.css';
 
 export interface TodayClassActionsProps {
@@ -94,28 +95,29 @@ export const TodayClassActions: React.FC<TodayClassActionsProps> = ({
           </span>
         ) : hasNotStarted ? null : (
           <>
-            <button className={`${styles.actionBtn} ${styles.btnPresent}`} onClick={() => handleOpen('PRESENT')} disabled={loading}>
+            <Button variant="secondary" className={styles.btnPresent} onClick={() => handleOpen('PRESENT')} disabled={loading}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>
               Attended
-            </button>
-            <button className={`${styles.actionBtn} ${styles.btnNoShow}`} onClick={() => handleOpen('NO_SHOW')} disabled={loading}>
+            </Button>
+            <Button variant="secondary" className={styles.btnNoShow} onClick={() => handleOpen('NO_SHOW')} disabled={loading}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
               No-Show
-            </button>
+            </Button>
           </>
         )}
         {!isDone && (canJoin && joinUrl ? (
-          <a href={joinUrl} target="_blank" rel="noopener noreferrer" className={styles.joinLink}>
-            <button className={`${styles.actionBtn} ${styles.btnJoinPrimary}`}>Join Class ↗</button>
-          </a>
+          <Button variant="primary" href={joinUrl} target="_blank" rel="noopener noreferrer" className={styles.btnJoinPrimary}>
+            Join Class ↗
+          </Button>
         ) : (
-          <button
-            className={`${styles.actionBtn} ${styles.btnJoinPrimary}`}
+          <Button
+            variant="primary"
+            className={styles.btnJoinPrimary}
             disabled
             title={joinUrl ? 'Not open yet' : 'No meeting link'}
           >
             Join Class
-          </button>
+          </Button>
         ))}
       </div>
       {errorMsg && <div role="alert" className={styles.errorMsg}>{errorMsg}</div>}

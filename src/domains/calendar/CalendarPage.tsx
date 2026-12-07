@@ -82,7 +82,6 @@ export const CalendarPage: React.FC = () => {
   }, [viewMode, classes, schedules, students, selectedDateStr, activeTz, packages]);
 
   const dayEvents = dayCol ? dayCol.events : [];
-  const isDayToday = selectedDateStr === toInputDateFormat(new Date(), activeTz);
 
   const monthGridDates = useMemo(() => {
     if (viewMode !== 'month') return [];
@@ -126,7 +125,7 @@ export const CalendarPage: React.FC = () => {
         />
         {loading && classes.length === 0 && schedules.length === 0 && <CalendarSkeleton />}
         {error && !loading && classes.length === 0 && <ErrorState message={error} onRetry={loadCalendarData} />}
-        {(!loading || classes.length > 0 || schedules.length > 0) && viewMode === 'day' && <DayCalendarView selectedDateStr={selectedDateStr} events={dayEvents} isToday={isDayToday} />}
+        {(!loading || classes.length > 0 || schedules.length > 0) && viewMode === 'day' && <DayCalendarView selectedDateStr={selectedDateStr} events={dayEvents} />}
         {(!loading || classes.length > 0 || schedules.length > 0) && viewMode === 'week' && <WeeklyTimeGrid dayColumns={dayColumns} />}
         {(!loading || classes.length > 0 || schedules.length > 0) && viewMode === 'month' && (
           <MonthCalendarView

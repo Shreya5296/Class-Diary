@@ -1,11 +1,16 @@
 .timePickerContainer {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 4px;
+  width: 100%;
 }
 
 .select,
 .periodSelect {
+  flex: 1 1 0;
+  min-width: 0;
+  height: var(--control-height);
+  box-sizing: border-box;
   font-family: var(--font-sans);
   font-size: var(--font-size-sm);
   line-height: 1.25rem;
@@ -32,6 +37,9 @@
 }
 
 .separator {
+  flex: 0 0 auto;
+  text-align: center;
+  padding: 0 2px;
   font-weight: 600;
   color: var(--color-text-muted);
 }

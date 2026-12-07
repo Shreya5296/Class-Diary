@@ -90,10 +90,10 @@ export const InlineAttendanceAlertRow: React.FC<InlineAttendanceAlertRowProps> =
           <Button variant="secondary" size="sm" onClick={onToggle} aria-expanded={false}>{`${alert.actionLabel} →`}</Button>
         ) : !isRescheduling ? (
           <div className={styles.actionButtonsRow}>
-            <button type="button" className={styles.btnPresent} onClick={() => submitStatus('PRESENT', 'Present')} disabled={loading}>{loading ? 'Marking…' : 'Present'}</button>
-            <button type="button" className={styles.btnAbsent} onClick={() => submitStatus('NO_SHOW', 'Absent')} disabled={loading}>{loading ? 'Marking…' : 'Absent'}</button>
-            <button type="button" className={styles.btnRescheduled} onClick={() => { setIsRescheduling(true); setValidationErr(null); }} disabled={loading}>Rescheduled</button>
-            <button type="button" className={styles.btnCancel} onClick={handleCancel} disabled={loading}>Cancel</button>
+            <Button variant="successOutline" size="sm" onClick={() => submitStatus('PRESENT', 'Present')} disabled={loading}>{loading ? 'Marking…' : 'Present'}</Button>
+            <Button variant="dangerOutline" size="sm" onClick={() => submitStatus('NO_SHOW', 'Absent')} disabled={loading}>{loading ? 'Marking…' : 'Absent'}</Button>
+            <Button variant="infoOutline" size="sm" onClick={() => { setIsRescheduling(true); setValidationErr(null); }} disabled={loading}>Rescheduled</Button>
+            <Button variant="neutral" size="sm" onClick={handleCancel} disabled={loading}>Cancel</Button>
           </div>
         ) : null}
       </div>
@@ -116,9 +116,9 @@ export const InlineAttendanceAlertRow: React.FC<InlineAttendanceAlertRowProps> =
           </div>
           {validationErr && <span className={styles.validationText}>{validationErr}</span>}
           <div className={styles.actionButtonsRow}>
-            <button type="button" className={styles.btnRescheduled} onClick={handleConfirmReschedule} disabled={loading}>{loading ? 'Rescheduling…' : 'Confirm Reschedule'}</button>
-            <button type="button" className={styles.btnCancel} onClick={() => { setIsRescheduling(false); setValidationErr(null); }} disabled={loading}>Back</button>
-            <button type="button" className={styles.btnCancel} onClick={handleCancel} disabled={loading}>Cancel</button>
+            <Button variant="infoOutline" size="sm" onClick={handleConfirmReschedule} disabled={loading}>{loading ? 'Rescheduling…' : 'Confirm Reschedule'}</Button>
+            <Button variant="neutral" size="sm" onClick={() => { setIsRescheduling(false); setValidationErr(null); }} disabled={loading}>Back</Button>
+            <Button variant="neutral" size="sm" onClick={handleCancel} disabled={loading}>Cancel</Button>
           </div>
         </div>
       )}

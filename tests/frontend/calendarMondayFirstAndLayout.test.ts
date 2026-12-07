@@ -90,10 +90,10 @@ describe('Calendar Page Refinement — Monday-First, Layout & Profile Sync', () 
     // Both Upcoming and Join Class rendered
     expect(html).toContain('Upcoming');
     expect(html).toContain('Join Class ↗');
-    // Standardized 32px height and control radius in calendarViews.module.css
+    // Standardized button height and button radius tokens in calendarViews.module.css
     const calCss = fs.readFileSync(path.join(process.cwd(), 'src/domains/calendar/calendarViews.module.css'), 'utf8');
-    expect(calCss).toContain('height: 32px;');
-    expect(calCss).toContain('border-radius: var(--radius-control);');
+    expect(calCss).toContain('height: var(--btn-action-height);');
+    expect(calCss).toContain('border-radius: var(--btn-radius);');
   });
 
   it('4. profile image update event dispatches to synchronize sidebar and dashboard', () => {

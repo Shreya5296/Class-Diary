@@ -43,7 +43,7 @@
 
 .slotRow { display: flex; align-items: center; gap: var(--space-3); padding: 8px 12px; background-color: var(--color-bg-subtle); border-radius: var(--radius-md); flex-wrap: wrap; }
 .slotDayCol { flex: 1 1 140px; }
-.slotTimeCol { flex: 1 1 120px; }
+.slotTimeCol { flex: 1.5 1 180px; }
 .slotEndCol { flex: 1 1 130px; }
 .slotEndBox { padding: 0.45rem 0.65rem; background-color: var(--color-bg-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); font-size: var(--font-size-sm); color: var(--color-text-main); line-height: 1.25rem; white-space: nowrap; }
 .slotEndEmpty { color: var(--color-text-muted); }

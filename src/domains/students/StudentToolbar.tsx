@@ -72,10 +72,10 @@ export const StudentToolbar: React.FC<StudentToolbarProps> = ({
         </select>
 
         <div className={styles.actions}>
-          <Button variant="secondary" onClick={onRenew} className={pageStyles.toolbarBtn}>
+          <Button variant="secondary" onClick={onRenew}>
             Renew Package
           </Button>
-          <Button variant="primary" onClick={onAddStudent} className={pageStyles.toolbarBtn}>
+          <Button variant="primary" onClick={onAddStudent}>
             + Add Student
           </Button>
         </div>

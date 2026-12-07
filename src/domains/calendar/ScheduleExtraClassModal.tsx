@@ -63,7 +63,7 @@ export const ScheduleExtraClassModal: React.FC<ScheduleExtraClassModalProps> = (
           <p className={`${styles.body} ${viewStyles.extraBody}`}>Schedule a one-time dated session using a package credit. If all remaining credits are already reserved by scheduled classes, you will be asked to confirm removing the last scheduled class first.</p>
           {error && <div className={viewStyles.extraError}>{error}</div>}
           <form onSubmit={handleSubmit} className={viewStyles.extraForm}>
-            <div>
+            <div className={viewStyles.extraField}>
               <label className={formStyles.label} htmlFor="sec-student">Student</label>
               <select id="sec-student" className={formStyles.select} value={studentId} onChange={(e) => setStudentId(e.target.value)} disabled={isSubmitting}>
                 <option value="" disabled>Select a student…</option>
@@ -78,16 +78,16 @@ export const ScheduleExtraClassModal: React.FC<ScheduleExtraClassModalProps> = (
               ) : <div className={viewStyles.noPkgError}>No package found for student.</div>
             ) : null}
             <div className={viewStyles.extraRow}>
-              <div>
+              <div className={viewStyles.extraField}>
                 <label className={formStyles.label} htmlFor="sec-date">Class Date</label>
                 <input id="sec-date" className={formStyles.input} type="date" value={date} onChange={(e) => setDate(e.target.value)} disabled={isSubmitting} />
               </div>
-              <div>
+              <div className={viewStyles.extraField}>
                 <label className={formStyles.label} htmlFor="sec-time">Start Time</label>
                 <TimePicker12 id="sec-time" aria-label="Start Time" value={startTime} onChange={(val) => setStartTime(val)} disabled={isSubmitting} />
               </div>
             </div>
-            <div>
+            <div className={viewStyles.extraField}>
               <label className={formStyles.label} htmlFor="sec-duration">Duration (Minutes)</label>
               <select id="sec-duration" className={formStyles.select} value={duration} onChange={(e) => setDuration(Number(e.target.value))} disabled={isSubmitting}>
                 <option value={30}>30 minutes</option><option value={45}>45 minutes</option><option value={60}>60 minutes</option><option value={90}>90 minutes</option>

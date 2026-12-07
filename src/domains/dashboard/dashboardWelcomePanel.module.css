@@ -30,7 +30,7 @@
   width: 120px; height: 120px; border-radius: var(--radius-full); overflow: hidden;
   border: 3px solid var(--card-bg-solid); box-shadow: var(--shadow-lg);
   display: flex; align-items: center; justify-content: center;
-  background: var(--btn-primary-bg); cursor: pointer; padding: 0;
+  background: var(--avatar-bg); cursor: pointer; padding: 0;
   transition: transform 200ms ease, box-shadow 200ms ease;
 }
 .avatarCircle:hover { transform: scale(1.03); box-shadow: var(--shadow-lg); }
