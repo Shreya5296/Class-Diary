@@ -1,0 +1,61 @@
+.formStack { display: flex; flex-direction: column; gap: var(--space-4); }
+.formStackSm { display: flex; flex-direction: column; gap: var(--space-2); }
+.sectionCol { display: flex; flex-direction: column; gap: var(--space-3); }
+.sectionDivider { border-bottom: 1px solid var(--color-border-subtle); padding-bottom: 6px; }
+.sectionHeaderBetween { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--color-border-subtle); padding-bottom: 6px; }
+.sectionHeading { margin: 0; font-size: var(--font-size-sm); font-weight: 600; color: var(--color-text-main); }
+.sectionHeadingDivider { margin: 0; font-size: var(--font-size-sm); font-weight: 600; color: var(--color-text-main); border-bottom: 1px solid var(--color-border-subtle); padding-bottom: 6px; }
+.sectionSub { margin: 2px 0 0; font-size: 11px; color: var(--color-text-muted); }
+
+.grid180 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-3); }
+.grid200 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-3); }
+.grid220 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-3); }
+.grid240 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-3); }
+
+.errorAlert { padding: 0.75rem 1rem; background-color: var(--color-danger-bg); border: 1px solid var(--color-danger-border); border-radius: var(--radius-md); color: var(--color-danger-text); font-size: var(--font-size-sm); }
+.actionsEnd { display: flex; justify-content: flex-end; gap: var(--space-3); margin-top: var(--space-2); }
+.actionsEndLg { display: flex; justify-content: flex-end; gap: var(--space-3); margin-top: var(--space-3); }
+.deleteConfirmActions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+
+.selectArrowPad { padding-right: 2.5rem; }
+.readonlyStrong { background-color: var(--color-bg-subtle); font-weight: 600; }
+.readonlyDisabled { background-color: var(--color-bg-subtle); cursor: not-allowed; }
+.hintSm { font-size: 11px; color: var(--color-text-muted); }
+.hintSubtle { font-size: 11px; color: var(--color-text-subtle); margin-right: 8px; }
+.italicMuted { font-size: 12px; color: var(--color-text-muted); font-style: italic; margin: 0; }
+.previewRow { margin-top: 8px; min-height: 28px; display: flex; align-items: center; }
+
+.deletePrompt { margin: 0 0 12px; font-size: 14px; color: var(--color-text-main); }
+.deleteHeading { font-weight: 600; margin-bottom: 6px; }
+.deleteLoading { font-size: 13px; color: var(--brand-slate); }
+.confirmGroup { margin-top: 16px; }
+.confirmLabel { display: block; margin-bottom: 6px; }
+.pkgModeSelected { font-weight: 600; }
+
+.schedDateRow { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.schedDateLabel { font-size: var(--font-size-xs); font-weight: 600; color: var(--color-text-main); }
+.reqMark { color: var(--color-danger); }
+.schedDateInput { max-width: 200px; }
+.schedErr { font-size: 11px; color: var(--color-danger); font-weight: 500; }
+.schedErrPlain { font-size: 11px; color: var(--color-danger); }
+.autoSchedLabel { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: var(--font-size-xs); color: var(--color-text-main); margin-top: 4px; }
+.autoSchedText { font-weight: 500; }
+
+.slotRow { display: flex; align-items: center; gap: var(--space-3); padding: 8px 12px; background-color: var(--color-bg-subtle); border-radius: var(--radius-md); flex-wrap: wrap; }
+.slotDayCol { flex: 1 1 140px; }
+.slotTimeCol { flex: 1 1 120px; }
+.slotEndCol { flex: 1 1 130px; }
+.slotEndBox { padding: 0.45rem 0.65rem; background-color: var(--color-bg-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); font-size: var(--font-size-sm); color: var(--color-text-main); line-height: 1.25rem; white-space: nowrap; }
+.slotEndEmpty { color: var(--color-text-muted); }
+
+.pkgHeaderRow { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-4); }
+.pkgHeaderTitle { margin: 0; font-size: var(--font-size-base); font-weight: 600; }
+.pkgHeaderBtns { display: flex; gap: 8px; }
+.pkgBold { font-weight: 600; }
+.pkgTabular { font-variant-numeric: tabular-nums; }
+.pkgTabularBold { font-variant-numeric: tabular-nums; font-weight: 600; }
+.pkgStatusPill { font-size: var(--font-size-xs); font-weight: 600; padding: 2px 8px; border-radius: var(--radius-full); border: 1px solid var(--color-border); }
+.pkgStatusActive { background-color: var(--color-success-bg); color: var(--color-success-text); border-color: var(--color-success-border); }
+.pkgStatusInactive { background-color: var(--color-danger-bg); color: var(--color-danger-text); border-color: var(--color-danger-border); }
+.pkgStatusOther { background-color: var(--color-bg-subtle); color: var(--color-text-muted); }
+.pkgFormCard { padding: 1.25rem; background-color: var(--color-bg-surface); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-xl); margin-bottom: var(--space-5); box-shadow: var(--shadow-sm); }

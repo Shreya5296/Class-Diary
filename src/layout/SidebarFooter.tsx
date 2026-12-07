@@ -12,7 +12,6 @@ export interface SidebarFooterProps {
   displayName: string;
   initials: string;
   activeSection: NavSection;
-  isCollapsed: boolean;
   onNavigate: (section: NavSection) => void;
   onSignOut: () => void;
 }
@@ -23,12 +22,11 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
   displayName,
   initials,
   activeSection,
-  isCollapsed,
   onNavigate,
   onSignOut,
 }) => {
   return (
-    <div className={`${footerStyles.sidebarFooter} ${isCollapsed ? footerStyles.sidebarFooterCollapsed : ''}`}>
+    <div className={footerStyles.sidebarFooter}>
       <div className={footerStyles.userProfileRow} title={displayName}>
         <div className={footerStyles.userAvatar} aria-hidden="true">
           {profileImage ? (
@@ -37,12 +35,12 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
             initials
           )}
         </div>
-        <div className={`${footerStyles.userInfo} ${isCollapsed ? footerStyles.userInfoCollapsed : ''}`}>
+        <div className={footerStyles.userInfo}>
           <span className={footerStyles.userName} title={displayName}>{displayName}</span>
           <DashboardLiveClock variant="sidebar" />
         </div>
       </div>
-      <div className={`${footerStyles.sidebarActions} ${isCollapsed ? footerStyles.sidebarActionsCollapsed : ''}`}>
+      <div className={footerStyles.sidebarActions}>
         <button
           type="button"
           className={`${footerStyles.settingsAction} ${activeSection === 'settings' ? footerStyles.settingsActionActive : ''}`}

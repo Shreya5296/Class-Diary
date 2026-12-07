@@ -25,12 +25,8 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
           </svg>
         )}
       </div>
-      <h3 style={{ fontSize: 'var(--font-size-base)', fontWeight: 600, color: 'var(--color-text-main)', margin: '0 0 var(--space-1)' }}>
-        {title}
-      </h3>
-      <p style={{ margin: '0 0 var(--space-3)', fontSize: 'var(--font-size-sm)', maxWidth: '420px', lineHeight: 1.4 }}>
-        {description}
-      </p>
+      <h3 className={styles.emptyTitle}>{title}</h3>
+      <p className={styles.emptyDesc}>{description}</p>
       {action && <div>{action}</div>}
     </div>
   );

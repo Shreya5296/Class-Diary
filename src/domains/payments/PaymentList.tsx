@@ -7,6 +7,7 @@ import { formatCurrency } from '../../lib/currencyFormat';
 import { formatDate } from '../../lib/dateFormat';
 import { StudentsTableSkeleton } from '../../components/feedback/Skeleton';
 import { EmptyState } from '../../components/feedback/EmptyState';
+import styles from '../finances/financesPage.module.css';
 
 export const PaymentList: React.FC<{ studentId?: string }> = ({ studentId }) => {
   const { token } = useAuth();
@@ -34,20 +35,14 @@ export const PaymentList: React.FC<{ studentId?: string }> = ({ studentId }) => 
       header: 'Amount',
       width: '28%',
       render: (p) => (
-        <span style={{ fontVariantNumeric: 'tabular-nums', fontWeight: 600, color: 'var(--color-success)' }}>
-          {formatCurrency(p.amount, true, p.currency || 'INR')}
-        </span>
+        <span className={styles.cellSuccess}>{formatCurrency(p.amount, true, p.currency || 'INR')}</span>
       ),
     },
     {
       key: 'currency',
       header: 'Currency',
       width: '22%',
-      render: (p) => (
-        <span style={{ fontSize: 'var(--font-size-xs)', fontWeight: 600, color: 'var(--color-text-muted)' }}>
-          {String(p.currency || 'INR').toUpperCase()}
-        </span>
-      ),
+      render: (p) => <span className={styles.cellCurr}>{String(p.currency || 'INR').toUpperCase()}</span>,
     },
     {
       key: 'in_inr',
@@ -56,9 +51,9 @@ export const PaymentList: React.FC<{ studentId?: string }> = ({ studentId }) => 
       render: (p) => {
         const hasInr = p.in_inr !== undefined && p.in_inr !== null && Number(p.in_inr) > 0;
         return hasInr ? (
-          <span style={{ fontVariantNumeric: 'tabular-nums' }}>₹{Number(p.in_inr).toLocaleString('en-IN')}</span>
+          <span className={styles.cellNum}>₹{Number(p.in_inr).toLocaleString('en-IN')}</span>
         ) : (
-          <span style={{ color: 'var(--color-text-muted)' }}>—</span>
+          <span className={styles.cellMuted}>—</span>
         );
       },
     },

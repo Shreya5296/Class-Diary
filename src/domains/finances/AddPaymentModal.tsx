@@ -16,6 +16,7 @@ import { invalidateAppData } from '../../context/AppDataContext';
 import { UnverifiedPaymentNotice } from './UnverifiedPaymentNotice';
 import { usePaymentModalForm } from './usePaymentModalForm';
 import { backdropStyle, dialogStyle, headerStyle, closeButtonStyle, serverErrorStyle, actionRowStyle } from './paymentModalStyles';
+import styles from './financesPage.module.css';
 
 export interface AddPaymentModalProps {
   isOpen: boolean;
@@ -37,10 +38,7 @@ export const AddPaymentModal: React.FC<AddPaymentModalProps> = ({
   const [overpaymentWarning, setOverpaymentWarning] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const {
-    values, setValues, idempKey, currentPending, setCurrentPending,
-    handleStudentChange, handleDismissPending,
-  } = usePaymentModalForm(isOpen, packages, adminId);
+  const { values, setValues, idempKey, currentPending, setCurrentPending, handleStudentChange, handleDismissPending } = usePaymentModalForm(isOpen, packages, adminId);
 
   useEffect(() => {
     if (isOpen) fetchStudents({}, token).then((data) => setStudents(data)).catch(() => {});
@@ -109,7 +107,7 @@ export const AddPaymentModal: React.FC<AddPaymentModalProps> = ({
     <div style={backdropStyle} role="dialog" aria-modal="true" aria-labelledby="add-payment-title">
       <div style={dialogStyle}>
         <div style={headerStyle}>
-          <h3 id="add-payment-title" style={{ margin: 0, fontSize: 'var(--font-size-base)', fontWeight: 600 }}>Record Student Payment</h3>
+          <h3 id="add-payment-title" className={styles.modalTitle}>Record Student Payment</h3>
           <button type="button" onClick={onClose} disabled={isSubmitting} style={closeButtonStyle} aria-label="Close">✕</button>
         </div>
         {isFrozen && currentPending && (
@@ -121,15 +119,15 @@ export const AddPaymentModal: React.FC<AddPaymentModalProps> = ({
         )}
         {serverError && !isFrozen && <div style={serverErrorStyle}>⚠️ {serverError}</div>}
         {overpaymentWarning && !isFrozen && (
-          <div style={{ padding: '10px 14px', backgroundColor: '#fffbeb', border: '1px solid #fde68a', borderRadius: 'var(--radius-md)', color: '#92400e', fontSize: 'var(--font-size-sm)' }}>
-            <div style={{ fontWeight: 600 }}>⚠️ {overpaymentWarning}</div>
-            <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
+          <div className={styles.overpayBox}>
+            <div className={styles.overpayTitle}>⚠️ {overpaymentWarning}</div>
+            <div className={styles.overpayActions}>
               <Button size="sm" variant="primary" type="button" onClick={() => handleExecuteSubmit(true)} disabled={isSubmitting}>Confirm</Button>
               <Button size="sm" variant="secondary" type="button" onClick={() => setOverpaymentWarning(null)} disabled={isSubmitting}>Go back</Button>
             </div>
           </div>
         )}
-        <form onSubmit={(e) => { e.preventDefault(); handleExecuteSubmit(false); }} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+        <form onSubmit={(e) => { e.preventDefault(); handleExecuteSubmit(false); }} noValidate className={styles.modalForm}>
           <PaymentFormFields
             values={values} errors={errors} students={students}
             onStudentChange={(id) => { handleStudentChange(id); setOverpaymentWarning(null); setErrors((p) => ({ ...p, student_id: undefined })); }}

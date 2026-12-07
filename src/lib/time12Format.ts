@@ -7,7 +7,7 @@ export function formatTimeTo12Hour(timeStr: string | null | undefined): string {
   if (!timeStr) return '—';
   const clean = cleanTime(timeStr);
   if (!clean || !clean.includes(':')) {
-    if (/am|pm/i.test(timeStr)) return timeStr.trim();
+    if (/am|pm/i.test(timeStr)) return timeStr.trim().replace(/\b(am|pm)\b/gi, (m) => m.toUpperCase());
     return timeStr;
   }
 
@@ -53,6 +53,24 @@ export function formatIsoTo12Hour(isoString: string | null | undefined, timeZone
     }).format(d);
   } catch {
     return '—';
+  }
+}
+
+/**
+ * Formats a Date into 12-hour clock with seconds and uppercase AM/PM ("11:49:11 AM").
+ */
+export function formatClockTime12Hour(date: Date, timeZone = 'Asia/Kolkata'): string {
+  try {
+    const formatted = new Intl.DateTimeFormat('en-IN', {
+      timeZone,
+      hour: 'numeric',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true,
+    }).format(date);
+    return formatted.replace(/\b(am|pm)\b/gi, (m) => m.toUpperCase());
+  } catch {
+    return date.toLocaleTimeString().replace(/\b(am|pm)\b/gi, (m) => m.toUpperCase());
   }
 }
 

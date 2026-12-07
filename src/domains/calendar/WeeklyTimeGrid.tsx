@@ -58,7 +58,7 @@ const WeeklyTimeGridComponent: React.FC<WeeklyTimeGridProps> = ({ dayColumns, st
   const untimedEvents = dayColumns.flatMap((c) => c.events.filter((e) => e.missingTime || e.startHour < 0));
 
   return (
-    <div className={styles.calendarOuter}>
+    <div className={styles.calendarOuter} data-doodle-avoid="true">
       <UntimedClassesStrip events={untimedEvents} showDay />
       <div className={styles.scrollContainer}>
         <div className={styles.gridTable}>
@@ -93,16 +93,16 @@ const WeeklyTimeGridComponent: React.FC<WeeklyTimeGridProps> = ({ dayColumns, st
                     return (
                       <div
                         key={evt.id}
-                        className={`${styles.eventCard} ${cardClass}`}
+                        className={`${styles.eventCard} ${cardClass} ${isCompact ? styles.eventCardCompact : ''}`.trim()}
                         style={{
-                          position: 'absolute', top: `${topPx}px`, left: '2px', right: '2px',
-                          height: `${heightPx}px`, overflow: 'hidden', margin: 0,
-                          padding: isCompact ? '2px 4px' : '4px 6px', zIndex: evt.isRecurring ? 5 : 6,
+                          top: `${topPx}px`,
+                          height: `${heightPx}px`,
+                          zIndex: evt.isRecurring ? 5 : 6,
                         }}
                         title={`${evt.studentName} — ${evt.subject} (${evt.timeRange12})`}
                       >
                         {isCompact ? (
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+                          <div className={styles.compactRow}>
                             <span className={styles.eventStudent}>{evt.studentName}</span>
                             <span className={styles.eventTime}>{evt.startTime12 || evt.timeRange12}</span>
                           </div>

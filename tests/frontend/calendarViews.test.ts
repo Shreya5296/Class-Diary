@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import fs from 'node:fs';
+import path from 'node:path';
 import { CalendarPage } from '../../src/domains/calendar/CalendarPage';
 import { MonthCalendarView } from '../../src/domains/calendar/MonthCalendarView';
 
@@ -96,10 +98,40 @@ describe('Fix 4 — Calendar Views & Navigation', () => {
         onSelectDate: () => {},
       })
     );
-    expect(html).toContain('repeat(7, minmax(0, 1fr))');
+    const calCss = fs.readFileSync(path.join(process.cwd(), 'src/domains/calendar/calendarViews.module.css'), 'utf8');
+    expect(calCss).toContain('repeat(7, minmax(0, 1fr))');
     expect(html).toContain('Saieesh');
     expect(html).toContain('Rehaan');
     expect(html).toContain('Viwaan');
     expect(html).not.toContain('more');
+  });
+
+  it('renders Cancelled as red without strikethrough (no "(Cancelled)"), No-Show with No-show tag, and full long student names', () => {
+    const html = renderToStaticMarkup(
+      React.createElement(MonthCalendarView, {
+        yearMonthStr: '2026-11',
+        students: [
+          { student_id: 'S_C', student_name: 'Saieesh Venkateshwar', status: 'ACTIVE' } as any,
+          { student_id: 'S_N', student_name: 'Sudarshini Krishnamurthy', status: 'ACTIVE' } as any,
+        ],
+        sessions: [
+          { session_id: 'c1', student_id: 'S_C', schedule_date: '2026-11-12', schedule_time: '16:00', start_time: '16:00', duration_minutes: 60, status: 'CANCELLED', session_status: 'CANCELLED', attendance_status: 'CANCELLED' } as any,
+          { session_id: 'c2', student_id: 'S_N', schedule_date: '2026-11-12', schedule_time: '18:00', start_time: '18:00', duration_minutes: 60, status: 'COMPLETED', session_status: 'COMPLETED', attendance_status: 'NO_SHOW' } as any,
+        ],
+        onSelectDate: () => {},
+      })
+    );
+    const calCss = fs.readFileSync(path.join(process.cwd(), 'src/domains/calendar/calendarViews.module.css'), 'utf8');
+    expect(calCss).toMatch(/\.pillCancelled\s*\{[^}]*--color-danger-text/);
+    expect(calCss).not.toMatch(/\.pillCancelled\s*\{[^}]*line-through/);
+    expect(calCss).toMatch(/\.pillNoShow\s*\{/);
+    expect(calCss).not.toMatch(/\.pillNoShow\s*\{[^}]*line-through/);
+
+    expect(html).toContain('4:00 PM Saieesh Venkateshwar');
+    expect(html).toContain('6:00 PM Sudarshini Krishnamurthy');
+    expect(html).not.toContain('(Cancelled)');
+    expect(html).toContain('title="4:00 PM Saieesh Venkateshwar, Cancelled"');
+    expect(html).toContain('title="6:00 PM Sudarshini Krishnamurthy, No-show"');
+    expect(html).toContain('>No-show</span>');
   });
 });

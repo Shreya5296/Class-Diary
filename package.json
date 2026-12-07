@@ -9,9 +9,12 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "check:doodles": "playwright test tests/e2e/doodlesNotClipped.spec.ts",
+    "check:blobs": "playwright test tests/e2e/cardBlobsInset.spec.ts",
     "typecheck": "tsc --noEmit",
     "check:lines": "node scripts/check-line-limits.js",
-    "check": "npm run check:lines && npm run typecheck && npm run test"
+    "check:tokens": "node scripts/checkCssTokens.mjs",
+    "check": "npm run check:lines && npm run check:tokens && npm run typecheck && npm run test"
   },
   "dependencies": {
     "react": "^18.3.1",

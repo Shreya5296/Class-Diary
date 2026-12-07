@@ -53,9 +53,9 @@ export function detectMeetingPlatform(rawUrl: string | null | undefined): Platfo
     return {
       platform: 'OTHER',
       label: 'Other meeting platform',
-      dotColor: '#7c3aed',
-      badgeBg: '#f5f3ff',
-      badgeText: '#6d28d9',
+      dotColor: '#b45309',
+      badgeBg: '#fffbeb',
+      badgeText: '#92400e',
     };
   } catch {
     return null;

@@ -4,6 +4,7 @@ const VALID_SECTIONS: readonly NavSection[] = [
   'dashboard',
   'calendar',
   'students',
+  'library',
   'finances',
   'classes',
   'settings',

@@ -6,9 +6,9 @@
 .bone {
   background: linear-gradient(
     90deg,
-    rgba(226, 232, 240, 0.75) 0%,
-    rgba(241, 245, 249, 0.95) 50%,
-    rgba(226, 232, 240, 0.75) 100%
+    var(--brand-ice-strong) 0%,
+    var(--brand-ice) 50%,
+    var(--brand-ice-strong) 100%
   );
   background-size: 200% 100%;
   animation: shimmer 1.6s ease-in-out infinite;
@@ -19,7 +19,7 @@
 @media (prefers-reduced-motion: reduce) {
   .bone {
     animation: none;
-    background: rgba(226, 232, 240, 0.8);
+    background: var(--brand-ice-strong);
   }
 }
 
@@ -39,18 +39,23 @@
 }
 
 .card {
-  border-radius: var(--radius-xl);
-  border: 1px solid var(--color-border-subtle);
-  background-color: var(--color-bg-surface);
-  box-shadow: var(--shadow-sm);
+  border-radius: var(--card-radius);
+  border: var(--card-border);
+  background: var(--card-bg);
+  -webkit-backdrop-filter: var(--card-blur);
+  backdrop-filter: var(--card-blur);
+  box-shadow: var(--card-shadow);
   padding: 1.25rem 1.5rem;
   box-sizing: border-box;
 }
 
 .tableContainer {
-  background-color: var(--color-bg-surface);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-xl);
+  background: var(--card-bg);
+  -webkit-backdrop-filter: var(--card-blur);
+  backdrop-filter: var(--card-blur);
+  border: var(--card-border);
+  border-radius: var(--card-radius);
+  box-shadow: var(--card-shadow);
   overflow: hidden;
 }
 
@@ -58,8 +63,8 @@
   display: flex;
   align-items: center;
   padding: 0.75rem 1rem;
-  background-color: var(--color-bg-subtle);
-  border-bottom: 1px solid var(--color-border-subtle);
+  background-color: var(--brand-ice);
+  border-bottom: 1px solid var(--color-border);
   gap: 1rem;
 }
 

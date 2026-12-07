@@ -11,6 +11,7 @@ import { useEditStudentInitialData } from './useEditStudentInitialData';
 import { submitEditStudent } from './editStudentSubmitter';
 import { Button } from '../../components/buttons/Button';
 import { FormSkeleton } from '../../components/feedback/Skeleton';
+import modalStyles from './studentForms.module.css';
 
 export interface EditStudentFormProps {
   student: Student;
@@ -109,8 +110,8 @@ export const EditStudentForm: React.FC<EditStudentFormProps> = ({ student, onSuc
   if (loadingInitial) return <FormSkeleton />;
 
   return (
-    <form onSubmit={handleSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-      {serverError && <div style={{ padding: '0.75rem 1rem', backgroundColor: 'var(--color-danger-bg)', border: '1px solid var(--color-danger-border)', borderRadius: 'var(--radius-md)', color: 'var(--color-danger-text)', fontSize: 'var(--font-size-sm)' }}>⚠️ {serverError}</div>}
+    <form onSubmit={handleSubmit} noValidate className={modalStyles.formStack}>
+      {serverError && <div className={modalStyles.errorAlert}>⚠️ {serverError}</div>}
       <EditStudentPersonalSection values={studentData} errors={errors} onChange={(f, v) => setStudentData((p) => ({ ...p, [f]: v }))} disabled={isSubmitting} />
       <EditStudentLinksSection meetingLink={meetingLink} errors={errors} onChange={setMeetingLink} disabled={isSubmitting} />
       <EditStudentPackageSection
@@ -137,7 +138,7 @@ export const EditStudentForm: React.FC<EditStudentFormProps> = ({ student, onSuc
         onAutoScheduleChange={setAutoSchedule}
         disabled={isSubmitting}
       />
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-3)', marginTop: 'var(--space-2)' }}>
+      <div className={modalStyles.actionsEnd}>
         <Button variant="secondary" type="button" onClick={onCancel} disabled={isSubmitting}>Cancel</Button>
         <Button variant="primary" type="submit" isLoading={isSubmitting}>Save Changes</Button>
       </div>

@@ -3,7 +3,9 @@ import {
   SUPPORTED_TIMEZONES,
   SUPPORTED_CURRENCIES,
 } from '../../lib/userPreferences';
+import { PageCard } from '../../components/layout/PageCard';
 import formStyles from '../../components/forms/forms.module.css';
+import styles from './settingsPage.module.css';
 
 export interface RegionalPreferencesCardProps {
   timezone: string;
@@ -19,33 +21,21 @@ export const RegionalPreferencesCard: React.FC<RegionalPreferencesCardProps> = (
   onCurrencyChange,
 }) => {
   return (
-    <div style={{
-      backgroundColor: 'var(--color-bg-surface)',
-      padding: '1.5rem',
-      borderRadius: 'var(--radius-xl)',
-      border: '1px solid var(--color-border-subtle)',
-      boxShadow: 'var(--shadow-xs)',
-      display: 'flex',
-      flexDirection: 'column',
-      gap: 'var(--space-4)',
-      height: '100%',
-      boxSizing: 'border-box',
-    }}>
-      <h3 style={{ margin: 0, fontSize: 'var(--font-size-base)', fontWeight: 600, color: 'var(--color-text-main)' }}>
+    <PageCard padding="lg" className={styles.card}>
+      <h3 className={styles.cardTitle}>
         Regional Defaults & Preferences
       </h3>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)', flex: 1, justifyContent: 'center' }}>
-        <div className={formStyles.field} style={{ marginBottom: 0 }}>
-          <label htmlFor="timezoneSelect" className={formStyles.label} style={{ marginBottom: '4px' }}>
+      <div className={styles.prefsBody}>
+        <div className={`${formStyles.field} ${styles.prefField}`}>
+          <label htmlFor="timezoneSelect" className={`${formStyles.label} ${styles.prefLabel}`}>
             Application Timezone
           </label>
           <select
             id="timezoneSelect"
             value={timezone}
             onChange={(e) => onTimezoneChange(e.target.value)}
-            className={formStyles.select}
-            style={{ height: '38px', borderRadius: 'var(--radius-md)' }}
+            className={`${formStyles.select} ${styles.prefSelect}`}
           >
             {SUPPORTED_TIMEZONES.map((tz) => (
               <option key={tz.value} value={tz.value}>
@@ -55,16 +45,15 @@ export const RegionalPreferencesCard: React.FC<RegionalPreferencesCardProps> = (
           </select>
         </div>
 
-        <div className={formStyles.field} style={{ marginBottom: 0 }}>
-          <label htmlFor="currencySelect" className={formStyles.label} style={{ marginBottom: '4px' }}>
+        <div className={`${formStyles.field} ${styles.prefField}`}>
+          <label htmlFor="currencySelect" className={`${formStyles.label} ${styles.prefLabel}`}>
             Display Currency Preference
           </label>
           <select
             id="currencySelect"
             value={currency}
             onChange={(e) => onCurrencyChange(e.target.value)}
-            className={formStyles.select}
-            style={{ height: '38px', borderRadius: 'var(--radius-md)' }}
+            className={`${formStyles.select} ${styles.prefSelect}`}
           >
             {SUPPORTED_CURRENCIES.map((c) => (
               <option key={c.code} value={c.code}>
@@ -74,6 +63,6 @@ export const RegionalPreferencesCard: React.FC<RegionalPreferencesCardProps> = (
           </select>
         </div>
       </div>
-    </div>
+    </PageCard>
   );
 };

@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
+import fs from 'node:fs';
+import path from 'node:path';
 import { getMondayForDateStr, getWeekDates } from '../../src/domains/dashboard/calendarEventGenerator';
 import { getMonthGridDates } from '../../src/domains/calendar/calendarDateUtils';
 import { CalendarControlsBar } from '../../src/domains/calendar/CalendarControlsBar';
@@ -88,9 +90,10 @@ describe('Calendar Page Refinement — Monday-First, Layout & Profile Sync', () 
     // Both Upcoming and Join Class rendered
     expect(html).toContain('Upcoming');
     expect(html).toContain('Join Class ↗');
-    // Standardized 32px height and font-size: var(--font-size-xs)
-    expect(html).toContain('height:32px');
-    expect(html).toContain('border-radius:var(--radius-md)');
+    // Standardized 32px height and control radius in calendarViews.module.css
+    const calCss = fs.readFileSync(path.join(process.cwd(), 'src/domains/calendar/calendarViews.module.css'), 'utf8');
+    expect(calCss).toContain('height: 32px;');
+    expect(calCss).toContain('border-radius: var(--radius-control);');
   });
 
   it('4. profile image update event dispatches to synchronize sidebar and dashboard', () => {

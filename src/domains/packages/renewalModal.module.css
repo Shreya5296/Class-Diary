@@ -1,0 +1,74 @@
+.modalBody { overflow-y: auto; padding: 1.5rem; flex: 1; display: flex; flex-direction: column; gap: var(--space-3); }
+.modalFooter { padding: 1rem 1.5rem; border-top: 1px solid var(--color-border-subtle); display: flex; justify-content: space-between; background-color: var(--brand-ice); }
+.footerActions { display: flex; gap: 8px; }
+.serverError { padding: 0.625rem 0.875rem; background-color: var(--color-danger-bg); border: 1px solid var(--color-danger-border); color: var(--color-danger-text); border-radius: var(--radius-control); font-size: 13px; }
+.stepWrap { display: flex; flex-direction: column; gap: var(--space-3); }
+.stepHeading { margin: 0; font-size: var(--font-size-sm); font-weight: 700; color: var(--brand-navy); }
+.stepHeaderRow { display: flex; justify-content: space-between; align-items: center; }
+.fieldLabel { font-size: 12px; font-weight: 600; color: var(--brand-navy); display: block; margin-bottom: 4px; }
+.gridTwo { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+.gridTwoCompact { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+.hintText { font-size: 11px; color: var(--brand-slate); }
+.errText { font-size: 11px; color: var(--color-danger); }
+
+.candidateList { display: flex; flex-direction: column; gap: var(--space-2); max-height: 200px; overflow-y: auto; }
+.candidateCard {
+  padding: 0.625rem 0.875rem; border-radius: var(--radius-control); border: 1px solid var(--color-border-subtle);
+  background-color: var(--card-bg-solid); cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+}
+.candidateSelected { border: 2px solid var(--brand-blue); background-color: var(--brand-ice); }
+.candidateName { font-size: var(--font-size-sm); color: var(--brand-navy); }
+.candidateId { margin-left: 8px; font-size: 11px; color: var(--brand-slate); font-family: var(--font-mono); }
+.candidateMeta { font-size: 11px; color: var(--brand-slate); }
+.pillActive { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: var(--radius-pill); background-color: var(--color-success-bg); color: var(--color-success-text); }
+.pillInactive { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: var(--radius-pill); background-color: var(--color-danger-bg); color: var(--color-danger-text); }
+.selectedBanner { padding: 0.75rem 1rem; border-radius: var(--radius-control); background-color: var(--color-success-bg); border: 1px solid var(--color-success-border); font-size: var(--font-size-sm); color: var(--color-success-text); }
+
+.balanceSummary { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); padding: 0.875rem; background-color: var(--brand-ice); border-radius: var(--radius-control); border: 1px solid var(--color-border); text-align: center; }
+.metricLabel { font-size: 11px; color: var(--brand-slate); }
+.metricNum { font-size: 1.25rem; font-weight: 700; color: var(--brand-navy); font-variant-numeric: tabular-nums; }
+.metricDanger { color: var(--color-danger); }
+.metricSuccess { color: var(--color-success-text); }
+.metricWarn { color: var(--color-warning-text); }
+
+.infoBox { padding: 0.75rem; border-radius: var(--radius-control); border: 1px solid var(--color-border-subtle); font-size: 12px; color: var(--color-text-main); }
+.infoBoxTitle { font-weight: 600; color: var(--brand-navy); margin-bottom: 4px; }
+.infoGrid { color: var(--brand-slate); display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.carryNote { margin-top: 6px; font-size: 11px; color: var(--brand-navy); background-color: var(--brand-ice); padding: 4px 8px; border-radius: var(--radius-sm); }
+.payList { display: flex; flex-direction: column; gap: 3px; max-height: 100px; overflow-y: auto; }
+.payRow { display: flex; justify-content: space-between; color: var(--brand-slate); }
+.payAmt { color: var(--color-success-text); }
+
+.slotEmpty { padding: 0.75rem; border-radius: var(--radius-control); background-color: var(--brand-ice); color: var(--brand-slate); font-size: 12px; font-style: italic; }
+.slotRow { display: flex; gap: 8px; align-items: center; padding: 6px 8px; border-radius: var(--radius-control); border: 1px solid var(--color-border-subtle); background-color: var(--card-bg-solid); }
+.slotSelect { flex: 1; padding: 5px; font-size: 12px; }
+.slotRemove { background: none; border: none; color: var(--color-danger); cursor: pointer; font-size: 14px; padding: 0 4px; }
+
+.payCard { display: flex; flex-direction: column; gap: var(--space-3); padding: 0.875rem; border-radius: var(--radius-control); background-color: var(--brand-ice); border: 1px solid var(--color-border); }
+.fillBtn { padding: 3px 8px; font-size: 11px; border-radius: var(--radius-sm); border: 1px solid var(--brand-blue); background: var(--card-bg-solid); color: var(--brand-blue); cursor: pointer; font-weight: 600; }
+.payOptNote { padding: 0.75rem; border-radius: var(--radius-control); background-color: var(--brand-ice); color: var(--brand-navy); font-size: 12px; }
+
+.rolloverCard { padding: 0.875rem; border-radius: var(--radius-control); background-color: var(--color-success-bg); border: 1px solid var(--color-success-border); display: flex; flex-direction: column; gap: 6px; }
+.rolloverTitle { font-weight: 700; color: var(--color-success-text); font-size: 13px; }
+.rolloverMath { display: flex; align-items: center; justify-content: space-around; font-size: 13px; text-align: center; color: var(--color-success-text); }
+.rolloverNum { font-size: 1.125rem; color: var(--color-success-text); }
+.detailCard { padding: 8px; border-radius: var(--radius-control); border: 1px solid var(--color-border-subtle); background-color: var(--brand-ice); }
+.confirmLabel { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 10px 12px; border-radius: var(--radius-control); background-color: var(--brand-ice); border: 1px solid var(--color-border); font-size: 13px; font-weight: 500; }
+.confirmLabelChecked { border-color: var(--brand-blue); background-color: var(--brand-ice-strong); }
+
+.annualCard { padding: 8px 12px; background-color: var(--brand-ice); border: 1px solid var(--color-info-border); border-radius: var(--radius-control); font-size: var(--font-size-xs); display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.annualLabel { color: var(--brand-navy); font-weight: 600; }
+
+.pkgBalCard { margin-bottom: var(--space-5); }
+.pkgBalGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: var(--space-3); }
+.pkgBalLabel { font-size: var(--font-size-xs); color: var(--brand-slate); font-weight: 500; display: block; }
+.pkgBalVal { font-size: 1.25rem; font-weight: 700; color: var(--brand-navy); margin-top: 2px; font-variant-numeric: tabular-nums; }
+.pkgBalBlue { color: var(--brand-blue); }
+.mathOp { font-size: 1.25rem; font-weight: 700; }
+.gridCompactSm { font-size: var(--font-size-xs); }
+.idLeftZero { margin-left: 0; }
+.statusActiveNote { font-weight: 600; margin-top: 2px; }
+.italicHint { font-style: italic; }
+.payToggleLabel { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; font-weight: 500; }
+.payHintSm { font-size: 11px; }
+.footerCenter { align-items: center; }

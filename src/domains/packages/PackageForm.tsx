@@ -6,6 +6,7 @@ import { toInputDateFormat } from '../../lib/dateFormat';
 import formStyles from '../../components/forms/forms.module.css';
 import { calculatePerClassRate } from './packageCalculations';
 import { formatRateAmount } from '../../lib/currencyFormat';
+import modalStyles from '../students/studentForms.module.css';
 
 export interface PackageFormProps {
   studentId: string;
@@ -44,7 +45,7 @@ export const PackageForm: React.FC<PackageFormProps> = ({
   };
 
   return (
-    <form noValidate onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+    <form noValidate onSubmit={handleSubmit} className={modalStyles.formStackSm}>
       <FormField label="Package Name" required>
         <input
           className={formStyles.input}
@@ -55,7 +56,7 @@ export const PackageForm: React.FC<PackageFormProps> = ({
         />
       </FormField>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 'var(--space-3)' }}>
+      <div className={modalStyles.grid200}>
         <FormField label="Total Classes" required>
           <input
             className={formStyles.input}
@@ -79,7 +80,7 @@ export const PackageForm: React.FC<PackageFormProps> = ({
         </FormField>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 'var(--space-3)' }}>
+      <div className={modalStyles.grid180}>
         <FormField label="Price (₹ INR)">
           <input
             className={formStyles.input}
@@ -92,12 +93,11 @@ export const PackageForm: React.FC<PackageFormProps> = ({
         </FormField>
         <FormField label="Per-Class Rate (Calculated)">
           <input
-            className={formStyles.input}
+            className={`${formStyles.input} ${modalStyles.readonlyDisabled}`}
             type="text"
             readOnly
             value={autoRate > 0 ? formatRateAmount(autoRate, true, 'INR') : 'Calculated automatically'}
             disabled
-            style={{ backgroundColor: 'var(--color-bg-subtle)', cursor: 'not-allowed' }}
           />
         </FormField>
         <FormField label="Start Date" required>
@@ -110,7 +110,7 @@ export const PackageForm: React.FC<PackageFormProps> = ({
         </FormField>
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-3)', marginTop: 'var(--space-3)' }}>
+      <div className={modalStyles.actionsEndLg}>
         <Button variant="secondary" type="button" onClick={onCancel} disabled={isLoading}>
           Cancel
         </Button>

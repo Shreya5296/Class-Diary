@@ -288,7 +288,8 @@ describe('v86 Item 2: Dashboard & Calendar use package class_duration (numeric o
         activeTz: 'Asia/Kolkata',
       })
     );
-    expect(dashHtml).toContain('4:30 PM – 5:00 PM (30 min)');
+    expect(dashHtml).toContain('4:30 PM – 5:00 PM');
+    expect(dashHtml).not.toContain('(30 min)');
     expect(dashHtml).not.toContain('(60 min)');
 
     const cols = buildDayColumns({
@@ -315,7 +316,8 @@ describe('v86 Item 2: Dashboard & Calendar use package class_duration (numeric o
         activeTz: 'Asia/Kolkata',
       })
     );
-    expect(multiDashHtml).toContain('4:30 PM – 5:00 PM (30 min)');
+    expect(multiDashHtml).toContain('4:30 PM – 5:00 PM');
+    expect(multiDashHtml).not.toContain('(30 min)');
   });
 
   it('uses package duration in dashboard.combined, classes.schedule, and classes.batchSchedule when duration_minutes is omitted', () => {

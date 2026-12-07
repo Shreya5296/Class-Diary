@@ -91,7 +91,7 @@ describe('v89: Remaining classes formatting & Active/HOLD student counts', () =>
     expect(html).toContain('<option value="HOLD">On Hold</option>');
   });
 
-  it('Item 2.2: Dashboard ActiveStudentsCard shows 5 / 9, percentage, and "2 on hold" (omitted when 0)', () => {
+  it('Item 2.2: Dashboard ActiveStudentsCard shows 5 / 7 (excl. hold), percentage, and "2 on hold" chip beside count', () => {
     const html = renderToStaticMarkup(
       <ActiveStudentsCard
         overview={{ activeStudentsCount: 5, classesUpcoming7Days: 0, outstandingFeesTotal: 0, currency: 'INR' }}
@@ -99,8 +99,8 @@ describe('v89: Remaining classes formatting & Active/HOLD student counts', () =>
       />
     );
     expect(html).toContain('>5</span>');
-    expect(html).toContain('/ 9</span>');
-    expect(html).toContain('56% of total students are active');
+    expect(html).toContain('/ 7</span>');
+    expect(html).toContain('71% of students (not on hold) are active');
     expect(html).toContain('2 on hold');
 
     const noHoldHtml = renderToStaticMarkup(

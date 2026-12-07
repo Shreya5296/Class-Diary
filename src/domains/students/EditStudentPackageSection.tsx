@@ -7,6 +7,7 @@ import { isYearlyPackage, calculateYearlyOccurrencesCount, yearlyExtraClassCount
 import { AnnualPackageMetricsCard } from '../packages/AnnualPackageMetricsCard';
 import { EditStudentPackageModeCard } from './EditStudentPackageModeCard';
 import { EditStudentPackageFields } from './EditStudentPackageFields';
+import modalStyles from './studentForms.module.css';
 
 export interface PackageFormData {
   package_id?: string;
@@ -111,10 +112,10 @@ export const EditStudentPackageSection: React.FC<EditStudentPackageSectionProps>
     : null;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-      <div style={{ borderBottom: '1px solid var(--color-border-subtle)', paddingBottom: '6px' }}>
-        <h4 style={{ margin: 0, fontSize: 'var(--font-size-sm)', fontWeight: 600, color: 'var(--color-text-main)' }}>3. Package & Class Plan</h4>
-        <p style={{ margin: '2px 0 0', fontSize: '11px', color: 'var(--color-text-muted)' }}>
+    <div className={modalStyles.sectionCol}>
+      <div className={modalStyles.sectionDivider}>
+        <h4 className={modalStyles.sectionHeading}>3. Package & Class Plan</h4>
+        <p className={modalStyles.sectionSub}>
           {isYearly ? 'Yearly package class count is calculated automatically from date range and schedule.' : 'Rate per class and projected last class date are calculated automatically.'}
         </p>
       </div>

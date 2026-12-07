@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
+import fs from 'node:fs';
+import path from 'node:path';
 import { Payment } from '../../src/domains/payments/paymentTypes';
 import {
   calculateMonthlyAndYearlyEarnings,
@@ -26,7 +28,9 @@ describe('Profile, Finances & Class Schedule Refinements Regression', () => {
     expect(html).not.toContain('Filter by Student:');
     expect(html).toContain('filter-schedule-student');
     expect(html).toContain('+ Schedule Class');
-    expect(html).toContain('justify-content:flex-end');
+    expect(html).toContain('toolbarRight');
+    const classCss = fs.readFileSync(path.join(process.cwd(), 'src/domains/classes/classSchedule.module.css'), 'utf8');
+    expect(classCss).toContain('justify-content: flex-end');
   });
 
   it('verifies Finance summary cards render 3 cards without foreign currencies or descriptions', () => {

@@ -6,6 +6,7 @@ import { CancelClassModal } from './CancelClassModal';
 import { AttendanceNotesModal } from './AttendanceNotesModal';
 import { getSessionStatusStyle } from './sessionStatusStyles';
 import { isFutureSession } from './sessionFutureValidator';
+import styles from './classModals.module.css';
 
 export interface AttendanceControlProps {
   status: string;
@@ -80,15 +81,13 @@ export const AttendanceControl: React.FC<AttendanceControlProps> = ({
   };
 
   const errorEl = errorMessage ? (
-    <div role="alert" style={{ color: 'var(--color-danger, #ef4444)', fontSize: '11px', marginTop: '4px', maxWidth: '240px', lineHeight: '1.2' }}>
-      {errorMessage}
-    </div>
+    <div role="alert" className={styles.attError}>{errorMessage}</div>
   ) : null;
 
   if (status === 'SCHEDULED' || status === 'NOT_MARKED') {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
-        <div style={{ display: 'flex', gap: 'var(--space-1)', alignItems: 'center', flexWrap: 'wrap' }}>
+      <div className={styles.attCol}>
+        <div className={styles.attBtns}>
           <Button variant="primary" size="sm" onClick={() => handleOpenNotes('PRESENT')} disabled={loading}>Attended</Button>
           <Button variant="outline" size="sm" onClick={() => handleOpenNotes('NO_SHOW')} disabled={loading}>No-Show</Button>
           <Button variant="ghost" size="sm" onClick={() => { setErrorMessage(null); setShowCancelModal(true); }} disabled={loading} data-testid="cancel-class-button">Cancel</Button>
@@ -113,8 +112,8 @@ export const AttendanceControl: React.FC<AttendanceControlProps> = ({
   })();
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+    <div className={styles.attCol}>
+      <div className={styles.attMarkedRow}>
         <span style={statusStyle.badgeStyle}>{badgeLabel}</span>
         {creditEffect === 'CONSUME' && (
           <Button variant="outline" size="sm" onClick={() => setShowRestoreConfirm(true)} disabled={loading}>Restore Credit</Button>

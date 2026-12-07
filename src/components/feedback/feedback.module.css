@@ -1,77 +1,66 @@
 .centerContainer {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-8) var(--space-6);
-  text-align: center;
-  color: var(--color-text-muted);
-  background-color: var(--color-bg-surface);
-  border: 1px dashed var(--color-border);
-  border-radius: var(--radius-lg);
-  margin: var(--space-2) 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: var(--space-8) var(--space-6); text-align: center; color: var(--color-text-muted);
+  background: var(--card-bg); -webkit-backdrop-filter: var(--card-blur); backdrop-filter: var(--card-blur);
+  border: 1px dashed var(--color-border-strong); border-radius: var(--card-radius);
+  box-shadow: var(--card-shadow); margin: var(--space-2) 0;
 }
 
 .emptyIconCircle {
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-full);
-  background-color: var(--color-bg-subtle);
-  color: var(--color-text-subtle);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: var(--space-3);
+  width: 44px; height: 44px; border-radius: var(--radius-full);
+  background-color: var(--brand-ice); color: var(--brand-blue);
+  display: flex; align-items: center; justify-content: center; margin-bottom: var(--space-3);
 }
+
+.emptyTitle { font-size: var(--font-size-base); font-weight: 700; color: var(--brand-navy); margin: 0 0 var(--space-1); }
+.emptyDesc { margin: 0 0 var(--space-3); font-size: var(--font-size-sm); max-width: 420px; line-height: 1.4; color: var(--brand-slate); }
+.errorTitle { font-size: var(--font-size-base); font-weight: 700; color: var(--color-danger); margin: 0; }
+.errorDesc { margin-top: var(--space-1); margin-bottom: 0; color: var(--brand-slate); }
+.errorDescWithAction { margin-top: var(--space-1); margin-bottom: var(--space-4); color: var(--brand-slate); }
 
 .spinner {
-  width: 2rem;
-  height: 2rem;
-  border: 3px solid var(--color-border-subtle);
-  border-top-color: var(--color-primary);
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-  margin-bottom: var(--space-4);
+  width: 2rem; height: 2rem; border: 3px solid var(--brand-ice-strong);
+  border-top-color: var(--brand-blue); border-radius: 50%;
+  animation: spin 0.8s linear infinite; margin-bottom: var(--space-4);
 }
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
+@keyframes spin { to { transform: rotate(360deg); } }
 
 .inlineNotice {
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  font-size: var(--font-size-sm);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-  box-shadow: var(--shadow-xs);
+  padding: var(--space-3) var(--space-4); border-radius: var(--radius-control); font-size: var(--font-size-sm);
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+  margin-bottom: var(--space-4); box-shadow: var(--shadow-xs);
 }
+.noticeMessage { flex: 1; }
+.noticeDismiss { background: none; border: none; cursor: pointer; font-weight: 700; color: inherit; }
+.noticeInfo { background-color: var(--color-info-bg); color: var(--color-info-text); border: 1px solid var(--color-info-border); }
+.noticeSuccess { background-color: var(--color-success-bg); color: var(--color-success-text); border: 1px solid var(--color-success-border); }
+.noticeWarning { background-color: var(--color-warning-bg); color: var(--color-warning-text); border: 1px solid var(--color-warning-border); }
+.noticeDanger { background-color: var(--color-danger-bg); color: var(--color-danger-text); border: 1px solid var(--color-danger-border); }
 
-.noticeInfo {
-  background-color: var(--color-info-bg);
-  color: var(--color-info-text);
-  border: 1px solid var(--color-info-border);
+.errorBoundaryPage {
+  display: flex; justify-content: center; align-items: center; min-height: 100vh;
+  padding: var(--space-6); background: var(--app-bg-gradient);
 }
+.errorBoundaryCard {
+  max-width: 440px; width: 100%; background: var(--card-bg-solid);
+  border-radius: var(--card-radius); border: 1px solid var(--color-border);
+  box-shadow: var(--card-shadow); padding: 2rem; text-align: center;
+}
+.errorBoundaryIcon { font-size: 2rem; margin-bottom: var(--space-2); }
+.errorBoundaryTitle { font-size: 1.25rem; font-weight: 700; color: var(--brand-navy); margin: 0 0 var(--space-2); }
+.errorBoundaryMessage { font-size: var(--font-size-sm); color: var(--brand-slate); margin: 0 0 var(--space-4); }
 
-.noticeSuccess {
-  background-color: var(--color-success-bg);
-  color: var(--color-success-text);
-  border: 1px solid var(--color-success-border);
+.toast {
+  position: fixed; bottom: 24px; right: 24px; z-index: 9999;
+  border-radius: var(--radius-control); padding: 12px 18px; box-shadow: var(--card-shadow);
+  max-width: 380px; display: flex; flex-direction: column; gap: 6px; font-size: var(--font-size-xs);
 }
-
-.noticeWarning {
-  background-color: var(--color-warning-bg);
-  color: var(--color-warning-text);
-  border: 1px solid var(--color-warning-border);
-}
-
-.noticeDanger {
-  background-color: var(--color-danger-bg);
-  color: var(--color-danger-text);
-  border: 1px solid var(--color-danger-border);
-}
+.toastRunning { background-color: var(--brand-ice); border: 1px solid var(--color-info-border); color: var(--brand-navy); }
+.toastSuccess { background-color: var(--color-success-bg); border: 1px solid var(--color-success-border); color: var(--color-success-text); }
+.toastError { background-color: var(--color-danger-bg); border: 1px solid var(--color-danger-border); color: var(--color-danger-text); }
+.toastHeader { display: flex; justify-content: space-between; align-items: center; }
+.toastTitle { font-size: var(--font-size-sm); }
+.toastPct { font-weight: 600; }
+.toastTrack { height: 4px; background-color: var(--color-border); border-radius: 2px; overflow: hidden; }
+.toastFill { height: 100%; background-color: var(--brand-blue); transition: width 0.2s ease; }
+.toastFillError { background-color: var(--color-danger); }

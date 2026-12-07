@@ -26,6 +26,12 @@ export const ROUTE_CONFIGS: Record<NavSection, RouteConfig> = {
     subtitle: 'Manage student enrollments, class packages, contact details, and records.',
     requiresAdmin: true,
   },
+  library: {
+    id: 'library',
+    title: 'Library',
+    subtitle: 'Your teaching resources will live here.',
+    requiresAdmin: true,
+  },
   finances: {
     id: 'finances',
     title: 'Finances',

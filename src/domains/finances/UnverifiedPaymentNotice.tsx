@@ -3,6 +3,7 @@ import { Button } from '../../components/buttons/Button';
 import { formatCurrency } from '../../lib/currencyFormat';
 import { ErrorPersistenceClass } from './paymentIdempotency';
 import { formatPaymentAge } from './paymentAge';
+import styles from './financesPage.module.css';
 
 export interface UnverifiedPaymentNoticeProps {
   amount: number;
@@ -25,11 +26,11 @@ export const UnverifiedPaymentNotice: React.FC<UnverifiedPaymentNoticeProps> = (
   const ageInfo = formatPaymentAge(dispatchedAt || Date.now());
 
   return (
-    <div style={containerStyle} role="alert" aria-live="assertive">
-      <div style={titleStyle}>
+    <div className={styles.unverifiedBox} role="alert" aria-live="assertive">
+      <div className={styles.unverifiedTitle}>
         {isAlreadyPersisted ? '✓ Payment Recorded in Sheet (Completion Interrupted)' : '⚠️ Ambiguous Payment Status (Network Timeout)'}
       </div>
-      <p style={descStyle}>
+      <p className={styles.unverifiedDesc}>
         {isAlreadyPersisted ? (
           <>A payment of <strong>{formatted}</strong> for <strong>{studentName}</strong> was already inserted into Google Sheets. Durable completion persistence failed (<code>DURABLE_PERSIST_FAILED</code>). <strong>Do not re-dispatch.</strong></>
         ) : (
@@ -37,11 +38,11 @@ export const UnverifiedPaymentNotice: React.FC<UnverifiedPaymentNoticeProps> = (
         )}
       </p>
       {ageInfo.isOld && !isAlreadyPersisted && (
-        <div style={oldAgeNoticeStyle}>
+        <div className={styles.unverifiedOld}>
           ⚠️ This attempt was dispatched <strong>{ageInfo.formatted}</strong>. Server-side outcome remains unconfirmed. Before re-dispatching, inspect Google Sheets manually, as server intent may have expired or been evicted.
         </div>
       )}
-      <div style={isAlreadyPersisted ? noticeSuccessStyle : noticeDetailStyle}>
+      <div className={isAlreadyPersisted ? styles.unverifiedSuccess : styles.unverifiedDetail}>
         {isAlreadyPersisted ? (
           <>This transaction is already committed to Google Sheets. Re-submitting or re-dispatching will append a duplicate row. Clear this alert once verified.</>
         ) : (
@@ -49,19 +50,19 @@ export const UnverifiedPaymentNotice: React.FC<UnverifiedPaymentNoticeProps> = (
         )}
       </div>
       {!isAlreadyPersisted && (
-        <label style={checkboxLabelStyle}>
+        <label className={styles.unverifiedCheck}>
           <input
             type="checkbox"
             checked={acknowledged}
             onChange={(e) => setAcknowledged(e.target.checked)}
-            style={{ cursor: 'pointer', marginTop: '2px' }}
+            className={styles.checkInput}
           />
           <span>
             I have checked the Google Sheet payment ledger, understand that dismissal only removes local browser tracking and does not cancel server transactions, and accept duplicate risks.
           </span>
         </label>
       )}
-      <div style={btnRowStyle}>
+      <div className={styles.unverifiedBtns}>
         {isAlreadyPersisted ? (
           <Button variant="primary" size="sm" type="button" onClick={onDismiss}>
             Acknowledge &amp; Clear Alert
@@ -80,23 +81,3 @@ export const UnverifiedPaymentNotice: React.FC<UnverifiedPaymentNoticeProps> = (
     </div>
   );
 };
-
-const containerStyle: React.CSSProperties = {
-  padding: '12px 14px', backgroundColor: '#fffbeb', border: '1px solid #fde68a',
-  borderRadius: 'var(--radius-md)', marginBottom: 'var(--space-3)', display: 'flex', flexDirection: 'column', gap: '8px',
-};
-const titleStyle: React.CSSProperties = { fontSize: 'var(--font-size-xs)', fontWeight: 700, color: '#b45309' };
-const descStyle: React.CSSProperties = { margin: 0, fontSize: 'var(--font-size-xs)', color: '#78350f', lineHeight: 1.4 };
-const oldAgeNoticeStyle: React.CSSProperties = {
-  fontSize: '11px', color: '#7c2d12', backgroundColor: '#ffedd5', padding: '6px 8px', borderRadius: 'var(--radius-sm)', lineHeight: 1.4, border: '1px solid #fed7aa',
-};
-const noticeDetailStyle: React.CSSProperties = {
-  fontSize: '11px', color: '#92400e', backgroundColor: '#fef3c7', padding: '6px 8px', borderRadius: 'var(--radius-sm)', lineHeight: 1.4,
-};
-const noticeSuccessStyle: React.CSSProperties = {
-  fontSize: '11px', color: '#065f46', backgroundColor: '#ecfdf5', padding: '6px 8px', borderRadius: 'var(--radius-sm)', lineHeight: 1.4, border: '1px solid #a7f3d0',
-};
-const checkboxLabelStyle: React.CSSProperties = {
-  display: 'flex', alignItems: 'flex-start', gap: '8px', fontSize: '11px', color: '#92400e', cursor: 'pointer', marginTop: '4px',
-};
-const btnRowStyle: React.CSSProperties = { display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '6px' };

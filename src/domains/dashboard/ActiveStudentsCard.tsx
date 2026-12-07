@@ -2,8 +2,8 @@ import React from 'react';
 import styles from './activeStudentsCard.module.css';
 import { DashboardOverviewData } from './dashboardTypes';
 import { Student } from '../students/studentTypes';
-import { isStudentOnHold } from '../students/studentStatusClassifier';
 import { StudentsIcon } from '../../components/icons/NavIcons';
+import { computeActiveStudentsRatio } from './activeStudentsRatio';
 
 export interface ActiveStudentsCardProps {
   overview: DashboardOverviewData;
@@ -11,7 +11,7 @@ export interface ActiveStudentsCardProps {
   loading?: boolean;
 }
 
-const CIRCUMFERENCE = 150.8;
+const CIRCUMFERENCE = 163.36;
 
 export const ActiveStudentsCard: React.FC<ActiveStudentsCardProps> = ({
   overview,
@@ -19,21 +19,24 @@ export const ActiveStudentsCard: React.FC<ActiveStudentsCardProps> = ({
   loading = false,
 }) => {
   const isDataLoading = loading || students === undefined;
-  let activeStudents = 0, totalStudents = 0, holdStudents = 0, pct = 0;
+  const { active: activeStudents, denominator, hold: holdStudents, pct } = isDataLoading
+    ? { active: 0, denominator: 0, hold: 0, pct: 0 }
+    : computeActiveStudentsRatio(students!, overview.activeStudentsCount);
 
-  if (!isDataLoading && students) {
-    totalStudents = students.length;
-    holdStudents = students.filter((s) => isStudentOnHold(s)).length;
-    const activeFromList = students.filter((s) => (s.status || 'ACTIVE').trim().toUpperCase() === 'ACTIVE').length;
-    const rawActive = overview.activeStudentsCount !== undefined ? overview.activeStudentsCount : activeFromList;
-    activeStudents = totalStudents > 0 ? Math.min(Math.max(0, rawActive), totalStudents) : 0;
-    pct = totalStudents > 0 ? Math.min(100, Math.max(0, Math.round((activeStudents / totalStudents) * 100))) : 0;
-  }
+  const strokeOffset = isDataLoading || denominator === 0
+    ? CIRCUMFERENCE
+    : Math.max(0, CIRCUMFERENCE - (CIRCUMFERENCE * pct) / 100);
 
-  const strokeOffset = isDataLoading || totalStudents === 0 ? CIRCUMFERENCE : Math.max(0, CIRCUMFERENCE - (CIRCUMFERENCE * pct) / 100);
+  const subtextMsg = students?.length === 0
+    ? 'No students yet'
+    : holdStudents > 0 && denominator === 0
+    ? 'All students are on hold'
+    : holdStudents > 0
+    ? `${pct}% of students (not on hold) are active`
+    : `${pct}% of registered students are active`;
 
   return (
-    <div className={styles.featuredCard}>
+    <div className={styles.featuredCard} data-glass-card="true" data-card-tint="gold">
       <div className={styles.featuredHeader}>
         <span className={styles.featuredLabel}>Active Students</span>
         <div className={styles.featuredIconWrapper}><StudentsIcon size={16} /></div>
@@ -46,28 +49,27 @@ export const ActiveStudentsCard: React.FC<ActiveStudentsCardProps> = ({
           ) : (
             <div className={styles.ratioValueWrapper}>
               <span className={styles.featuredValue}>{activeStudents.toLocaleString()}</span>
-              <span className={styles.featuredTotal}>/ {totalStudents.toLocaleString()}</span>
+              <span className={styles.featuredTotal}>/ {denominator.toLocaleString()}</span>
+              {holdStudents > 0 && (
+                <p data-testid="active-students-hold-count" className={styles.holdSubtext}>
+                  {holdStudents.toLocaleString()} on hold
+                </p>
+              )}
             </div>
           )}
-          <p className={styles.featuredSubtext}>
-            {totalStudents === 0 ? 'No registered students yet' : `${pct}% of total students are active`}
-          </p>
-          {!isDataLoading && holdStudents > 0 && (
-            <p data-testid="active-students-hold-count" style={{ margin: '0.15rem 0 0', fontSize: 'var(--font-size-xs)', color: 'rgba(191, 219, 254, 0.85)', fontWeight: 500 }}>
-              {holdStudents.toLocaleString()} on hold
-            </p>
-          )}
+          <p className={styles.featuredSubtext}>{subtextMsg}</p>
         </div>
 
         <div className={styles.ringWrapper} aria-hidden="true">
-          <svg className={styles.ringSvg} width="58" height="58" viewBox="0 0 58 58">
-            <circle className={styles.ringBg} cx="29" cy="29" r="24" />
+          <svg className={styles.ringSvg} width="64" height="64" viewBox="0 0 64 64">
+            <circle className={styles.ringBg} cx="32" cy="32" r="26" />
             <circle
               className={styles.ringFill}
-              cx="29"
-              cy="29"
-              r="24"
-              style={{ strokeDasharray: CIRCUMFERENCE, strokeDashoffset: strokeOffset }}
+              cx="32"
+              cy="32"
+              r="26"
+              strokeDasharray={CIRCUMFERENCE}
+              strokeDashoffset={strokeOffset}
             />
           </svg>
           <span className={styles.ringText}>{isDataLoading ? '—' : `${pct}%`}</span>

@@ -27,9 +27,9 @@ export const MeetingLinkButton: React.FC<MeetingLinkButtonProps> = ({
 
   // Yellow pill styling with high-contrast dark text across all platforms
   const yellowStyles = {
-    bg: isHovered ? '#fde68a' : '#fef3c7',
-    color: '#78350f',
-    border: isHovered ? '#f59e0b' : '#fcd34d',
+    bg: isHovered ? 'var(--color-warning-border)' : 'var(--color-warning-bg)',
+    color: 'var(--color-warning-text)',
+    border: isHovered ? 'var(--color-warning)' : 'var(--color-warning-border)',
   };
 
   const stylesByPlatform = {
@@ -113,7 +113,7 @@ export const MeetingLinkButton: React.FC<MeetingLinkButtonProps> = ({
             type="button" onClick={handleDeleteClick} disabled={disabled || isDeleting}
             aria-label="Delete meeting link"
             style={{
-              border: '1px solid #f87171', background: 'rgba(254, 242, 242, 0.9)', color: '#dc2626',
+              border: '1px solid var(--color-danger-border)', background: 'var(--color-danger-bg)', color: 'var(--color-danger-text)',
               borderRadius: 'var(--radius-sm)', padding: '2px 7px', fontSize: '11px', fontWeight: 700,
               cursor: disabled || isDeleting ? 'not-allowed' : 'pointer', lineHeight: 1.2, opacity: disabled || isDeleting ? 0.6 : 1,
             }}

@@ -4,12 +4,14 @@ import { usePageTitle } from '../../hooks/usePageTitle';
 import { PageHeader } from '../../layout/PageHeader';
 import { Button } from '../../components/buttons/Button';
 import { InlineNotice } from '../../components/feedback/InlineNotice';
+import { PageDoodles } from '../../components/decor/PageDoodles';
 import { AdminProfileCard } from './AdminProfileCard';
 import { RegionalPreferencesCard } from './RegionalPreferencesCard';
 import { useProfileImage } from '../dashboard/useProfileImage';
 import { saveStoredProfileImage, deleteStoredProfileImage } from '../dashboard/profileImageStorage';
 import { ProfilePictureModal } from '../dashboard/ProfilePictureModal';
 import { getSavedTimezone, saveTimezone, getSavedCurrency, saveCurrency } from '../../lib/userPreferences';
+import styles from './settingsPage.module.css';
 
 function getInitials(name?: string, email?: string): string {
   if (name && name.trim()) {
@@ -77,47 +79,45 @@ export const SettingsPage: React.FC = () => {
   const initials = getInitials(nameInput, user?.email);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)', width: '100%' }}>
-      <PageHeader title="Profile & Preferences" />
+    <div className={styles.pageRoot}>
+      <div className={styles.foreground}>
+        <PageHeader title="Profile & Preferences" />
 
-      {saveSuccess && (
-        <InlineNotice type="success" message="Settings saved successfully." onDismiss={() => setSaveSuccess(false)} />
-      )}
-      {errorMessage && (
-        <InlineNotice type="danger" message={errorMessage} onDismiss={() => setErrorMessage(null)} />
-      )}
+        {saveSuccess && (
+          <InlineNotice type="success" message="Settings saved successfully." onDismiss={() => setSaveSuccess(false)} />
+        )}
+        {errorMessage && (
+          <InlineNotice type="danger" message={errorMessage} onDismiss={() => setErrorMessage(null)} />
+        )}
 
-      <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)', width: '100%' }}>
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))',
-          gap: 'var(--space-6)',
-          alignItems: 'stretch',
-          width: '100%',
-        }}>
-          <AdminProfileCard
-            name={nameInput}
-            onNameChange={(val) => { setNameInput(val); setSaveSuccess(false); setErrorMessage(null); }}
-            email={user?.email || 'ashreya0502@gmail.com'}
-            profileImage={profileImage}
-            initials={initials}
-            onOpenPhotoModal={() => setIsPhotoModalOpen(true)}
-            onRemovePhoto={handleRemoveImage}
-          />
-          <RegionalPreferencesCard
-            timezone={timezone}
-            onTimezoneChange={(val) => { setTimezone(val); setSaveSuccess(false); setErrorMessage(null); }}
-            currency={currency}
-            onCurrencyChange={(val) => { setCurrency(val); setSaveSuccess(false); setErrorMessage(null); }}
-          />
-        </div>
+        <form onSubmit={handleSave} className={styles.form}>
+          <div className={styles.grid}>
+            <AdminProfileCard
+              name={nameInput}
+              onNameChange={(val) => { setNameInput(val); setSaveSuccess(false); setErrorMessage(null); }}
+              email={user?.email || 'ashreya0502@gmail.com'}
+              profileImage={profileImage}
+              initials={initials}
+              onOpenPhotoModal={() => setIsPhotoModalOpen(true)}
+              onRemovePhoto={handleRemoveImage}
+            />
+            <RegionalPreferencesCard
+              timezone={timezone}
+              onTimezoneChange={(val) => { setTimezone(val); setSaveSuccess(false); setErrorMessage(null); }}
+              currency={currency}
+              onCurrencyChange={(val) => { setCurrency(val); setSaveSuccess(false); setErrorMessage(null); }}
+            />
+          </div>
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: 'var(--space-2)', width: '100%' }}>
-          <Button type="submit" variant="primary" disabled={isUnchanged || !nameInput.trim()} style={{ height: '38px', minWidth: '140px' }}>
-            Save Changes
-          </Button>
-        </div>
-      </form>
+          <div className={styles.saveRow} data-doodle-avoid="true">
+            <Button type="submit" variant="primary" disabled={isUnchanged || !nameInput.trim()} className={styles.saveBtn}>
+              Save Changes
+            </Button>
+          </div>
+        </form>
+      </div>
+
+      <PageDoodles count={4} />
 
       <ProfilePictureModal
         isOpen={isPhotoModalOpen}

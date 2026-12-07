@@ -1,0 +1,88 @@
+.pageRoot { display: flex; flex-direction: column; flex: 1; min-height: 100%; width: 100%; position: relative; }
+.foreground { position: relative; z-index: 1; display: flex; flex-direction: column; gap: var(--space-5); width: 100%; }
+.form { display: flex; flex-direction: column; gap: var(--space-5); width: 100%; }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  gap: var(--space-6);
+  align-items: stretch;
+  width: 100%;
+}
+@media (max-width: 480px) { .grid { grid-template-columns: 1fr; } }
+
+.saveRow { display: flex; justify-content: flex-end; padding-top: var(--space-2); width: 100%; }
+.saveBtn { height: 38px; min-width: 140px; }
+
+.card { display: flex; flex-direction: column; gap: var(--space-4); height: 100%; box-sizing: border-box; }
+.cardTitle { margin: 0; font-size: var(--font-size-base); font-weight: 700; color: var(--brand-navy); }
+.profileBody { display: flex; align-items: center; gap: var(--space-6); flex-wrap: wrap; flex: 1; }
+
+.avatarBtn {
+  position: relative;
+  width: 110px;
+  height: 110px;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  flex-shrink: 0;
+  cursor: pointer;
+  border: var(--card-border);
+  box-shadow: var(--shadow-md);
+  background: var(--btn-primary-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+.avatarBtn:hover { transform: scale(1.02); }
+.avatarBtn:focus-visible { outline: var(--focus-ring-gold); outline-offset: 2px; }
+.avatarImg { width: 100%; height: 100%; object-fit: cover; display: block; }
+.avatarInitials {
+  font-size: 2.25rem;
+  font-weight: 700;
+  color: var(--card-bg-solid);
+  letter-spacing: -0.02em;
+  user-select: none;
+}
+
+.avatarOverlay {
+  position: absolute;
+  inset: 0;
+  background-color: var(--modal-backdrop);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+  color: var(--card-bg-solid);
+  gap: 3px;
+}
+.avatarBtn:hover .avatarOverlay,
+.avatarBtn:focus-visible .avatarOverlay { opacity: 1; }
+.overlayText { font-size: var(--font-size-xs); font-weight: 600; }
+
+.profileFields { display: flex; flex-direction: column; gap: var(--space-3); flex: 1; min-width: 240px; }
+.fieldRow { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.emailRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  min-height: 38px;
+  font-size: var(--font-size-sm);
+}
+.inlineLabel { margin-bottom: 0; white-space: nowrap; min-width: 105px; flex-shrink: 0; }
+.emailLabel {
+  white-space: nowrap;
+  min-width: 105px;
+  flex-shrink: 0;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+.emailValue { color: var(--color-text-main); font-weight: 600; word-break: break-all; }
+.nameInput { height: 38px; border-radius: var(--radius-control); flex: 1; min-width: 160px; box-sizing: border-box; }
+.prefsBody { display: flex; flex-direction: column; gap: var(--space-3); flex: 1; justify-content: center; }
+.prefField { margin-bottom: 0; }
+.prefLabel { margin-bottom: var(--space-1); }
+.prefSelect { height: 38px; border-radius: var(--radius-control); }

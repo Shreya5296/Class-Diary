@@ -4,6 +4,7 @@ import { PaymentFormValues, PaymentFormErrors } from './paymentFormValidation';
 import { SearchableStudentSelect } from './SearchableStudentSelect';
 import { errorStyle } from './paymentModalStyles';
 import formStyles from '../../components/forms/forms.module.css';
+import styles from './financesPage.module.css';
 
 const SUPPORTED_CURRENCIES = ['INR', 'USD', 'GBP', 'EUR', 'CAD', 'AUD', 'SGD', 'AED'];
 
@@ -29,7 +30,7 @@ export const PaymentFormFields: React.FC<PaymentFormFieldsProps> = ({
   const isForeign = values.currency.toUpperCase() !== 'INR';
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+    <div className={styles.modalForm}>
       <div>
         <SearchableStudentSelect
           students={students}
@@ -41,7 +42,7 @@ export const PaymentFormFields: React.FC<PaymentFormFieldsProps> = ({
         {errors.student_id && <div style={errorStyle}>{errors.student_id}</div>}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-3)' }}>
+      <div className={styles.gridTwo}>
         <div>
           <input
             type="date"
@@ -58,8 +59,7 @@ export const PaymentFormFields: React.FC<PaymentFormFieldsProps> = ({
         <div>
           <select
             aria-label="Currency"
-            className={formStyles.select}
-            style={{ paddingRight: '2.5rem' }}
+            className={`${formStyles.select} ${styles.selectPad}`}
             value={values.currency}
             onChange={(e) => onValuesChange({ ...values, currency: e.target.value })}
             disabled={disabled}
@@ -71,7 +71,7 @@ export const PaymentFormFields: React.FC<PaymentFormFieldsProps> = ({
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: isForeign ? '1fr 1fr' : '1fr', gap: 'var(--space-3)' }}>
+      <div className={isForeign ? styles.gridTwo : styles.gridOne}>
         <div>
           <input
             type="number"

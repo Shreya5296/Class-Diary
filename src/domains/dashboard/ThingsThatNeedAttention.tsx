@@ -70,7 +70,7 @@ export const ThingsThatNeedAttention: React.FC<ThingsThatNeedAttentionProps> = (
             <span className={styles.alertStudent}>{alert.studentName}</span>
             <span className={styles.alertReason}>{alert.reason}</span>
             {alert.formattedDateRange && (
-              <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
+              <span className={styles.alertDateRange}>
                 {alert.formattedDateRange}
               </span>
             )}
@@ -88,7 +88,7 @@ export const ThingsThatNeedAttention: React.FC<ThingsThatNeedAttentionProps> = (
   };
 
   return (
-    <section className={styles.container} aria-label="Things That Need Attention">
+    <section className={styles.container} aria-label="Things That Need Attention" data-glass-card="true" data-card-tint="gold">
       <div className={styles.header}>
         <div className={styles.titleGroup}>
           <h3 className={styles.title}>Things That Need Attention</h3>

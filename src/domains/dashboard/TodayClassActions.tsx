@@ -1,35 +1,43 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { AttendanceStatus, ClassSession } from '../classes/classTypes';
-import { Button } from '../../components/buttons/Button';
 import { AttendanceNotesModal } from '../classes/AttendanceNotesModal';
 import { isFutureSession } from '../classes/sessionFutureValidator';
 import { recordAttendance, scheduleClass } from '../classes/classApi';
 import { invalidateAppData } from '../../context/AppDataContext';
 import { getSessionStartTime } from '../classes/sessionTimeNormalizer';
+import styles from './todayClassActions.module.css';
 
 export interface TodayClassActionsProps {
   session: ClassSession & { is_recurring?: boolean };
   packageDuration?: number;
   joinUrl?: string;
   canJoin: boolean;
-  isImminent?: boolean;
   activeTz?: string;
   token?: string | null;
   onRefresh?: () => Promise<void>;
 }
 
 export const TodayClassActions: React.FC<TodayClassActionsProps> = ({
-  session, packageDuration, joinUrl, canJoin, isImminent = false, activeTz = 'Asia/Kolkata', token, onRefresh,
+  session, packageDuration, joinUrl, canJoin, activeTz = 'Asia/Kolkata', token, onRefresh,
 }) => {
   const [notesTarget, setNotesTarget] = useState<AttendanceStatus | null>(null);
   const [localOutcome, setLocalOutcome] = useState<AttendanceStatus | null>(null);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
   const effStatus = localOutcome ? 'COMPLETED' : String(session.session_status || session.status || 'SCHEDULED').toUpperCase();
   const effAtt = String(localOutcome || session.attendance_status || '').toUpperCase();
   const isDone = effStatus === 'COMPLETED' || effStatus === 'CANCELLED' || effAtt === 'CANCELLED' ||
     effAtt === 'PRESENT' || effAtt === 'ATTENDED' || effAtt === 'NO_SHOW' || effAtt.startsWith('ABSENT');
+
+  useEffect(() => {
+    if (isDone) return;
+    const timer = setInterval(() => setNowMs(Date.now()), 60000);
+    return () => clearInterval(timer);
+  }, [isDone]);
+
+  const hasNotStarted = !isDone && isFutureSession(session, nowMs, activeTz);
 
   const handleOpen = (outcome: AttendanceStatus) => {
     setErrorMsg(null);
@@ -74,34 +82,43 @@ export const TodayClassActions: React.FC<TodayClassActionsProps> = ({
     }
   };
 
-  const badgeText = effStatus === 'CANCELLED' ? 'Cancelled' : (effAtt === 'PRESENT' || effAtt === 'ATTENDED' ? 'Attended' : 'No-Show');
+  const isAttended = effAtt === 'PRESENT' || effAtt === 'ATTENDED';
+  const badgeText = effStatus === 'CANCELLED' ? 'Cancelled' : (isAttended ? 'Attended' : 'No-Show');
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
-        {!isDone ? (
-          <>
-            <Button variant="primary" size="sm" onClick={() => handleOpen('PRESENT')} disabled={loading}>Attended</Button>
-            <Button variant="outline" size="sm" onClick={() => handleOpen('NO_SHOW')} disabled={loading}>No-Show</Button>
-          </>
-        ) : (
-          <span style={{ fontSize: 'var(--font-size-xs)', fontWeight: 700, padding: '3px 8px', borderRadius: 'var(--radius-md)', background: effAtt === 'PRESENT' || effAtt === 'ATTENDED' ? '#ecfdf5' : '#fef2f2', color: effAtt === 'PRESENT' || effAtt === 'ATTENDED' ? '#065f46' : '#991b1b' }}>
+    <div className={styles.wrapper}>
+      <div className={styles.actionsRow}>
+        {isDone ? (
+          <span className={`${styles.doneBadge} ${isAttended ? styles.doneBadgePresent : styles.doneBadgeAbsent}`}>
             {badgeText}
           </span>
+        ) : hasNotStarted ? null : (
+          <>
+            <button className={`${styles.actionBtn} ${styles.btnPresent}`} onClick={() => handleOpen('PRESENT')} disabled={loading}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>
+              Attended
+            </button>
+            <button className={`${styles.actionBtn} ${styles.btnNoShow}`} onClick={() => handleOpen('NO_SHOW')} disabled={loading}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+              No-Show
+            </button>
+          </>
         )}
         {!isDone && (canJoin && joinUrl ? (
-          <a href={joinUrl} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none' }}>
-            <Button variant={isImminent ? 'primary' : 'secondary'} size={isImminent ? 'md' : 'sm'}>Join Class ↗</Button>
+          <a href={joinUrl} target="_blank" rel="noopener noreferrer" className={styles.joinLink}>
+            <button className={`${styles.actionBtn} ${styles.btnJoinPrimary}`}>Join Class ↗</button>
           </a>
-        ) : isImminent ? (
-          <Button variant="secondary" size="md" disabled style={{ opacity: 0.6, cursor: 'not-allowed' }}>Join Class</Button>
         ) : (
-          <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-subtle)', fontStyle: 'italic' }}>
-            {joinUrl ? 'Scheduled' : 'No meeting link'}
-          </span>
+          <button
+            className={`${styles.actionBtn} ${styles.btnJoinPrimary}`}
+            disabled
+            title={joinUrl ? 'Not open yet' : 'No meeting link'}
+          >
+            Join Class
+          </button>
         ))}
       </div>
-      {errorMsg && <div role="alert" style={{ color: 'var(--color-danger, #ef4444)', fontSize: '11px', maxWidth: '280px', textAlign: 'right' }}>{errorMsg}</div>}
+      {errorMsg && <div role="alert" className={styles.errorMsg}>{errorMsg}</div>}
       <AttendanceNotesModal isOpen={Boolean(notesTarget)} outcome={notesTarget} isLoading={loading} onConfirm={handleConfirm} onCancel={() => setNotesTarget(null)} />
     </div>
   );

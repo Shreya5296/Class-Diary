@@ -11,6 +11,7 @@ import { Button } from '../../components/buttons/Button';
 import { StudentsTableSkeleton } from '../../components/feedback/Skeleton';
 import { EmptyState } from '../../components/feedback/EmptyState';
 import { getPackagePlanDetails } from './packagePlanCalculations';
+import formCss from '../students/studentForms.module.css';
 
 export interface PackageListProps {
   studentId: string;
@@ -65,14 +66,14 @@ export const PackageList: React.FC<PackageListProps> = ({ studentId, studentStat
   };
 
   const columns: Column<Package>[] = [
-    { key: 'package_name', header: 'Package Name', width: '20%', render: (p) => <span style={{ fontWeight: 600 }}>{p.package_name}</span> },
+    { key: 'package_name', header: 'Package Name', width: '20%', render: (p) => <span className={formCss.pkgBold}>{p.package_name}</span> },
     {
       key: 'total_classes',
       header: 'Total Classes in Plan',
       width: '14%',
       render: (p) => {
         const d = getPackagePlanDetails(p);
-        return <span style={{ fontVariantNumeric: 'tabular-nums' }}>{d.totalClasses} classes</span>;
+        return <span className={formCss.pkgTabular}>{d.totalClasses} classes</span>;
       },
     },
     {
@@ -81,10 +82,10 @@ export const PackageList: React.FC<PackageListProps> = ({ studentId, studentStat
       width: '14%',
       render: (p) => {
         const d = getPackagePlanDetails(p);
-        return <span style={{ fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>{d.ratePerClass > 0 ? formatRateAmount(d.ratePerClass, true, p.currency) : '—'}</span>;
+        return <span className={formCss.pkgTabularBold}>{d.ratePerClass > 0 ? formatRateAmount(d.ratePerClass, true, p.currency) : '—'}</span>;
       },
     },
-    { key: 'price', header: 'Package Price', width: '14%', render: (p) => <span style={{ fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>{formatCurrency(p.price, true, p.currency)}</span> },
+    { key: 'price', header: 'Package Price', width: '14%', render: (p) => <span className={formCss.pkgTabularBold}>{formatCurrency(p.price, true, p.currency)}</span> },
     { key: 'start_date', header: 'Start Date', width: '13%', render: (p) => formatDateDdMmYyyy(p.start_date) },
     { key: 'end_date', header: 'End Date', width: '13%', render: (p) => formatDateDdMmYyyy(p.end_date || p.expiry_date) },
     {
@@ -93,20 +94,13 @@ export const PackageList: React.FC<PackageListProps> = ({ studentId, studentStat
       width: '12%',
       render: (p) => {
         const displayStatus = resolvePackageDisplayStatus(p, studentStatus);
-        const isActive = displayStatus === 'ACTIVE';
-        const isInactive = displayStatus === 'INACTIVE';
+        const pillCls = displayStatus === 'ACTIVE'
+          ? formCss.pkgStatusActive
+          : displayStatus === 'INACTIVE'
+            ? formCss.pkgStatusInactive
+            : formCss.pkgStatusOther;
         return (
-          <span
-            style={{
-              fontSize: 'var(--font-size-xs)',
-              fontWeight: 600,
-              padding: '2px 8px',
-              borderRadius: 'var(--radius-full)',
-              backgroundColor: isActive ? 'var(--color-success-bg)' : isInactive ? 'var(--color-danger-bg)' : 'var(--color-bg-subtle)',
-              color: isActive ? 'var(--color-success-text)' : isInactive ? 'var(--color-danger-text)' : 'var(--color-text-muted)',
-              border: `1px solid ${isActive ? 'var(--color-success-border)' : isInactive ? 'var(--color-danger-border)' : 'var(--color-border)'}`,
-            }}
-          >
+          <span className={`${formCss.pkgStatusPill} ${pillCls}`}>
             {displayStatus}
           </span>
         );
@@ -118,9 +112,9 @@ export const PackageList: React.FC<PackageListProps> = ({ studentId, studentStat
     <div>
       {balance && <PackageBalance balance={balance} />}
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-4)' }}>
-        <h4 style={{ margin: 0, fontSize: 'var(--font-size-base)', fontWeight: 600 }}>Class Packages</h4>
-        <div style={{ display: 'flex', gap: '8px' }}>
+      <div className={formCss.pkgHeaderRow}>
+        <h4 className={formCss.pkgHeaderTitle}>Class Packages</h4>
+        <div className={formCss.pkgHeaderBtns}>
           {onRenew && (
             <Button variant="primary" size="sm" onClick={onRenew}>
               Renew Package
@@ -133,7 +127,7 @@ export const PackageList: React.FC<PackageListProps> = ({ studentId, studentStat
       </div>
 
       {isAdding && (
-        <div style={{ padding: '1.25rem', backgroundColor: 'var(--color-bg-surface)', border: '1px solid var(--color-border-subtle)', borderRadius: 'var(--radius-xl)', marginBottom: 'var(--space-5)', boxShadow: 'var(--shadow-sm)' }}>
+        <div className={formCss.pkgFormCard}>
           <PackageForm studentId={studentId} onSubmit={handleCreate} onCancel={() => setIsAdding(false)} isLoading={formLoading} />
         </div>
       )}

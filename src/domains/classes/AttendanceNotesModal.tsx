@@ -3,6 +3,7 @@ import styles from '../../components/overlays/confirmDialog.module.css';
 import formStyles from '../../components/forms/forms.module.css';
 import { Button } from '../../components/buttons/Button';
 import { AttendanceStatus } from './classTypes';
+import modalStyles from './classModals.module.css';
 
 export interface AttendanceNotesModalProps {
   isOpen: boolean;
@@ -65,28 +66,22 @@ export const AttendanceNotesModal: React.FC<AttendanceNotesModalProps> = ({
         if (e.target === e.currentTarget && !isLoading) onCancel();
       }}
     >
-      <div
-        className={styles.dialog}
-        style={{ maxWidth: '600px', width: '92%', padding: '1.75rem 2rem', boxSizing: 'border-box', textAlign: 'left' }}
-      >
-        <h2 id="attendance-notes-dialog-title" className={styles.title} style={{ textAlign: 'left', margin: '0 0 var(--space-2)' }}>
+      <div className={`${styles.dialog} ${modalStyles.modalWide}`}>
+        <h2 id="attendance-notes-dialog-title" className={`${styles.title} ${modalStyles.modalLeftTitle}`}>
           Mark Attendance: {actionLabel}
         </h2>
-        <p className={styles.body} style={{ textAlign: 'left', margin: '0 0 var(--space-5)', lineHeight: 1.5 }}>
+        <p className={`${styles.body} ${modalStyles.modalLeftBody}`}>
           Please enter attendance notes before marking the student as {actionLabel}.
         </p>
 
-        <div style={{ marginBottom: 'var(--space-6)', width: '100%', boxSizing: 'border-box', textAlign: 'left' }}>
-          <label
-            htmlFor="attendance-notes-input"
-            style={{ display: 'block', fontSize: 'var(--font-size-sm)', fontWeight: 600, marginBottom: '6px', color: 'var(--color-text-main)', textAlign: 'left' }}
-          >
-            Notes <span style={{ color: 'var(--color-danger)' }}>*</span>
+        <div className={modalStyles.modalFieldGroup}>
+          <label htmlFor="attendance-notes-input" className={modalStyles.modalLabel}>
+            Notes <span className={modalStyles.reqMark}>*</span>
           </label>
           <textarea
             id="attendance-notes-input"
             data-testid="attendance-notes-input"
-            className={formStyles.textarea}
+            className={`${formStyles.textarea} ${modalStyles.modalTextarea}`}
             rows={4}
             value={notes}
             onChange={(e) => {
@@ -96,16 +91,15 @@ export const AttendanceNotesModal: React.FC<AttendanceNotesModalProps> = ({
             placeholder={isAttended ? 'e.g. Covered Chapter 4 exercises; completed homework.' : 'e.g. Student absent without prior notice.'}
             disabled={isLoading}
             autoFocus
-            style={{ width: '100%', minHeight: '90px', boxSizing: 'border-box', display: 'block' }}
           />
           {error && (
-            <span role="alert" style={{ display: 'block', color: 'var(--color-danger)', fontSize: '11px', marginTop: '6px', textAlign: 'left' }}>
+            <span role="alert" className={modalStyles.modalFieldErr}>
               {error}
             </span>
           )}
         </div>
 
-        <div className={styles.actions} style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-3)', width: '100%' }}>
+        <div className={`${styles.actions} ${modalStyles.modalActionsEnd}`}>
           <Button variant="secondary" onClick={onCancel} disabled={isLoading}>
             Cancel
           </Button>

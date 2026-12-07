@@ -215,8 +215,11 @@ describe('v85 Student Entry & Schedule Fixes', () => {
       );
       expect(reasonOnlyHtml).toContain('Rescheduled, class taken on 05/09/2026');
       expect(reasonOnlyHtml).not.toContain('No notes');
-      expect(reasonOnlyHtml).toContain('font-style:italic');
-      expect(reasonOnlyHtml).toContain('color:var(--color-text-muted)');
+      expect(reasonOnlyHtml).toContain('colNotesMuted');
+      const fs = require('node:fs');
+      const classCss = fs.readFileSync('src/domains/classes/classSchedule.module.css', 'utf8');
+      expect(classCss).toContain('font-style: italic');
+      expect(classCss).toContain('color: var(--brand-slate)');
 
       const bothHtml = renderToStaticMarkup(
         <DataTable

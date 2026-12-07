@@ -1,0 +1,31 @@
+.cardsLayer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.clipBox {
+  position: absolute;
+  border-radius: var(--card-radius);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(24px);
+  pointer-events: none;
+}
+
+.tintBlue { background: rgba(37, 99, 235, 0.22); }
+.tintGold { background: rgba(245, 173, 22, 0.23); }
+.tintSky { background: rgba(96, 165, 250, 0.20); }
+
+@media (max-width: 639px) {
+  .cardsLayer { display: none; }
+}

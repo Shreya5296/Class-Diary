@@ -7,11 +7,11 @@
 
 .row:hover td,
 .row:hover {
-  background-color: #f8fafc;
+  background-color: var(--card-bg-inner);
 }
 
 .row td {
-  border-bottom: none !important;
+  border-bottom: none;
   display: flex;
   align-items: center;
   box-sizing: border-box;
@@ -26,10 +26,10 @@
 
 .rowExpanded,
 .rowExpanded td {
-  background-color: var(--color-bg-subtle) !important;
+  background-color: var(--brand-ice);
 }
 
 .rowExpanded:hover td,
 .rowExpanded:hover {
-  background-color: #e2e8f0 !important;
+  background-color: var(--brand-ice-strong);
 }

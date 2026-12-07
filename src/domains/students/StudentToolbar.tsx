@@ -4,6 +4,7 @@ import { StudentTabs } from './StudentTabs';
 import { StudentStatusTab } from './studentStatusClassifier';
 import formStyles from '../../components/forms/forms.module.css';
 import styles from './studentToolbar.module.css';
+import pageStyles from './studentsPage.module.css';
 
 export interface StudentToolbarProps {
   searchQuery: string;
@@ -44,7 +45,6 @@ export const StudentToolbar: React.FC<StudentToolbarProps> = ({
           holdCount={holdCount}
           allCount={allCount}
           onTabChange={onTabChange}
-          style={{ flexShrink: 0 }}
         />
       </div>
 
@@ -55,16 +55,7 @@ export const StudentToolbar: React.FC<StudentToolbarProps> = ({
             placeholder="Search by student name"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            className={`${formStyles.input} ${styles.searchInput}`}
-            style={{
-              width: '100%',
-              height: '38px',
-              padding: '0 0.75rem',
-              borderRadius: 'var(--radius-md)',
-              fontSize: 'var(--font-size-sm)',
-              boxSizing: 'border-box',
-              textAlign: 'left',
-            }}
+            className={`${formStyles.input} ${styles.searchInput} ${pageStyles.toolbarInput}`}
           />
         </div>
 
@@ -72,17 +63,7 @@ export const StudentToolbar: React.FC<StudentToolbarProps> = ({
           value={statusFilter}
           onChange={(e) => onStatusFilterChange(e.target.value)}
           aria-label="Filter students by status"
-          className={formStyles.select}
-          style={{
-            width: 'auto',
-            minWidth: '135px',
-            height: '38px',
-            padding: '0 2rem 0 0.75rem',
-            borderRadius: 'var(--radius-md)',
-            fontSize: 'var(--font-size-sm)',
-            boxSizing: 'border-box',
-            flexShrink: 0,
-          }}
+          className={`${formStyles.select} ${pageStyles.toolbarSelect}`}
         >
           <option value="">All Statuses</option>
           <option value="ACTIVE">Active Only</option>
@@ -91,18 +72,10 @@ export const StudentToolbar: React.FC<StudentToolbarProps> = ({
         </select>
 
         <div className={styles.actions}>
-          <Button
-            variant="secondary"
-            onClick={onRenew}
-            style={{ height: '38px', whiteSpace: 'nowrap', flexShrink: 0 }}
-          >
+          <Button variant="secondary" onClick={onRenew} className={pageStyles.toolbarBtn}>
             Renew Package
           </Button>
-          <Button
-            variant="primary"
-            onClick={onAddStudent}
-            style={{ height: '38px', whiteSpace: 'nowrap', flexShrink: 0 }}
-          >
+          <Button variant="primary" onClick={onAddStudent} className={pageStyles.toolbarBtn}>
             + Add Student
           </Button>
         </div>

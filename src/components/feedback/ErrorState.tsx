@@ -15,12 +15,8 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
 }) => {
   return (
     <div className={styles.centerContainer} role="alert">
-      <h3 style={{ fontSize: 'var(--font-size-base)', fontWeight: 600, color: 'var(--color-danger)' }}>
-        {title}
-      </h3>
-      <p style={{ marginTop: 'var(--space-1)', marginBottom: onRetry ? 'var(--space-4)' : 0 }}>
-        {message}
-      </p>
+      <h3 className={styles.errorTitle}>{title}</h3>
+      <p className={onRetry ? styles.errorDescWithAction : styles.errorDesc}>{message}</p>
       {onRetry && (
         <Button variant="secondary" onClick={onRetry}>
           Try Again

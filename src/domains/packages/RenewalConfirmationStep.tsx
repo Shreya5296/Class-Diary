@@ -3,6 +3,7 @@ import { RenewalFormData, RenewalStudentSummary } from './packageRenewalTypes';
 import { formatCurrency, formatRateAmount } from '../../lib/currencyFormat';
 import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 import { formatWeeklySchedule } from '../students/scheduleFormatter';
+import styles from './renewalModal.module.css';
 
 export interface RenewalConfirmationStepProps {
   summary: RenewalStudentSummary;
@@ -19,81 +20,65 @@ export const RenewalConfirmationStep: React.FC<RenewalConfirmationStepProps> = (
   const curr = data.currency || 'INR';
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-      <h4 style={{ margin: 0, fontSize: 'var(--font-size-sm)', fontWeight: 600, color: 'var(--color-text-main)' }}>
-        Step 6: Renewal Confirmation Summary
-      </h4>
+    <div className={styles.stepWrap}>
+      <h4 className={styles.stepHeading}>Step 6: Renewal Confirmation Summary</h4>
 
-      {/* Credit Rollover Math Card */}
-      <div style={{
-        padding: '0.875rem', borderRadius: 'var(--radius-md)',
-        backgroundColor: '#f0fdf4', border: '1px solid #86efac', display: 'flex', flexDirection: 'column', gap: '6px',
-      }}>
-        <div style={{ fontWeight: 600, color: '#15803d', fontSize: '13px' }}>
-          Cumulative Credit Rollover Formula:
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-around', fontSize: '13px', textAlign: 'center' }}>
+      <div className={styles.rolloverCard}>
+        <div className={styles.rolloverTitle}>Cumulative Credit Rollover Formula:</div>
+        <div className={styles.rolloverMath}>
           <div>
-            <div style={{ fontSize: '11px', color: '#166534' }}>Previous Balance</div>
-            <strong style={{ fontSize: '1.125rem', color: '#15803d' }}>{prevAvailable}</strong>
+            <div className={styles.hintText}>Previous Balance</div>
+            <strong className={styles.rolloverNum}>{prevAvailable}</strong>
           </div>
-          <span style={{ fontSize: '1.25rem', fontWeight: 700, color: '#166534' }}>+</span>
+          <span className={styles.mathOp}>+</span>
           <div>
-            <div style={{ fontSize: '11px', color: '#166534' }}>Newly Purchased</div>
-            <strong style={{ fontSize: '1.125rem', color: '#15803d' }}>{newPurchased}</strong>
+            <div className={styles.hintText}>Newly Purchased</div>
+            <strong className={styles.rolloverNum}>{newPurchased}</strong>
           </div>
-          <span style={{ fontSize: '1.25rem', fontWeight: 700, color: '#166534' }}>=</span>
+          <span className={styles.mathOp}>=</span>
           <div>
-            <div style={{ fontSize: '11px', color: '#166534' }}>New Available Balance</div>
-            <strong style={{ fontSize: '1.25rem', color: '#15803d' }}>{newAvailable} classes</strong>
+            <div className={styles.hintText}>New Available Balance</div>
+            <strong className={styles.rolloverNum}>{newAvailable} classes</strong>
           </div>
         </div>
       </div>
 
-      {/* Details Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-2)', fontSize: '12px' }}>
-        <div style={{ padding: '8px', borderRadius: '4px', border: '1px solid var(--color-border-subtle)', backgroundColor: 'var(--color-bg-subtle)' }}>
-          <div style={{ fontWeight: 600, marginBottom: '2px' }}>Student Identity</div>
+      <div className={`${styles.gridTwoCompact} ${styles.gridCompactSm}`}>
+        <div className={styles.detailCard}>
+          <div className={styles.infoBoxTitle}>Student Identity</div>
           <div>{data.student?.student_name || data.student?.full_name}</div>
-          <div style={{ fontFamily: 'monospace', color: 'var(--color-text-muted)' }}>ID: {data.student?.student_id}</div>
-          <div style={{ color: '#15803d', fontWeight: 600, marginTop: '2px' }}>Status will be: ACTIVE</div>
+          <div className={`${styles.candidateId} ${styles.idLeftZero}`}>ID: {data.student?.student_id}</div>
+          <div className={`${styles.metricSuccess} ${styles.statusActiveNote}`}>Status will be: ACTIVE</div>
         </div>
 
-        <div style={{ padding: '8px', borderRadius: '4px', border: '1px solid var(--color-border-subtle)', backgroundColor: 'var(--color-bg-subtle)' }}>
-          <div style={{ fontWeight: 600, marginBottom: '2px' }}>New Package Terms</div>
+        <div className={styles.detailCard}>
+          <div className={styles.infoBoxTitle}>New Package Terms</div>
           <div>{data.plan_type} ({data.class_duration} min/session)</div>
           <div>Price: <strong>{formatCurrency(Number(data.package_price || 0), true, curr)}</strong></div>
           {data.per_class ? <div>Rate: {formatRateAmount(Number(data.per_class), true, curr)}/class</div> : null}
         </div>
 
-        <div style={{ padding: '8px', borderRadius: '4px', border: '1px solid var(--color-border-subtle)', backgroundColor: 'var(--color-bg-subtle)' }}>
-          <div style={{ fontWeight: 600, marginBottom: '2px' }}>New Weekly Schedule</div>
+        <div className={styles.detailCard}>
+          <div className={styles.infoBoxTitle}>New Weekly Schedule</div>
           <div>{formatWeeklySchedule(data.schedules)}</div>
-          <div style={{ color: 'var(--color-text-muted)', fontSize: '11px' }}>Effective from: {data.start_date ? formatDateDdMmYyyy(data.start_date) : 'immediate'}</div>
+          <div className={styles.hintText}>Effective from: {data.start_date ? formatDateDdMmYyyy(data.start_date) : 'immediate'}</div>
         </div>
 
-        <div style={{ padding: '8px', borderRadius: '4px', border: '1px solid var(--color-border-subtle)', backgroundColor: 'var(--color-bg-subtle)' }}>
-          <div style={{ fontWeight: 600, marginBottom: '2px' }}>Payment Recording</div>
+        <div className={styles.detailCard}>
+          <div className={styles.infoBoxTitle}>Payment Recording</div>
           {data.payment.record_payment && Number(data.payment.amount) > 0 ? (
             <div>
-              <strong style={{ color: '#059669' }}>{formatCurrency(Number(data.payment.amount), true, data.payment.currency || curr)}</strong>
-              <div style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>Date: {formatDateDdMmYyyy(data.payment.payment_date)}</div>
-              {data.payment.in_inr ? <div style={{ fontSize: '11px' }}>INR: ₹{data.payment.in_inr}</div> : null}
+              <strong className={styles.payAmt}>{formatCurrency(Number(data.payment.amount), true, data.payment.currency || curr)}</strong>
+              <div className={styles.hintText}>Date: {formatDateDdMmYyyy(data.payment.payment_date)}</div>
+              {data.payment.in_inr ? <div className={styles.hintText}>INR: ₹{data.payment.in_inr}</div> : null}
             </div>
           ) : (
-            <div style={{ color: 'var(--color-text-muted)', fontStyle: 'italic' }}>No payment recorded at this time.</div>
+            <div className={`${styles.hintText} ${styles.italicHint}`}>No payment recorded at this time.</div>
           )}
         </div>
       </div>
 
-      {/* Confirmation Checkbox */}
-      <label style={{
-        display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer',
-        padding: '10px 12px', borderRadius: 'var(--radius-md)',
-        backgroundColor: data.confirmed ? '#eff6ff' : 'var(--color-bg-subtle)',
-        border: data.confirmed ? '1px solid #3b82f6' : '1px solid var(--color-border)',
-        fontSize: '13px', fontWeight: 500,
-      }}>
+      <label className={`${styles.confirmLabel} ${data.confirmed ? styles.confirmLabelChecked : ''}`.trim()}>
         <input
           type="checkbox"
           checked={data.confirmed}

@@ -1,10 +1,38 @@
+.tableCard {
+  position: relative;
+  width: 100%;
+  border: var(--card-border);
+  border-radius: var(--card-radius);
+  box-shadow: var(--card-shadow);
+  overflow: hidden;
+}
+
+.tableGlassBg {
+  position: absolute;
+  inset: 0;
+  background: var(--card-bg);
+  -webkit-backdrop-filter: var(--card-blur);
+  backdrop-filter: var(--card-blur);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.tableScroll {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  overflow-x: auto;
+}
+
 .tableWrapper {
   width: 100%;
   overflow-x: auto;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-lg);
-  background-color: var(--color-bg-surface);
-  box-shadow: var(--shadow-xs);
+  border: var(--card-border);
+  border-radius: var(--card-radius);
+  background: var(--card-bg);
+  -webkit-backdrop-filter: var(--card-blur);
+  backdrop-filter: var(--card-blur);
+  box-shadow: var(--card-shadow);
 }
 
 .table {
@@ -27,14 +55,14 @@
 }
 
 .table th {
-  background-color: var(--color-bg-subtle);
-  color: var(--color-text-muted);
+  background-color: var(--brand-ice);
+  color: var(--brand-navy);
   font-size: var(--font-size-xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   padding: 0.75rem 1rem;
-  border-bottom: 1px solid var(--color-border-subtle);
+  border-bottom: 1px solid var(--color-border);
   white-space: nowrap;
 }
 
@@ -54,7 +82,7 @@
 }
 
 .table tbody tr:hover td {
-  background-color: #f8fafc;
+  background-color: var(--card-bg-inner);
 }
 
 .pagination {
@@ -65,9 +93,9 @@
   border-top: 1px solid var(--color-border-subtle);
   font-size: var(--font-size-sm);
   color: var(--color-text-muted);
-  background-color: var(--color-bg-surface);
-  border-bottom-left-radius: var(--radius-lg);
-  border-bottom-right-radius: var(--radius-lg);
+  background-color: transparent;
+  border-bottom-left-radius: var(--card-radius);
+  border-bottom-right-radius: var(--card-radius);
 }
 
 .paginationButtons {

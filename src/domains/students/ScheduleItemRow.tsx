@@ -4,6 +4,7 @@ import { Button } from '../../components/buttons/Button';
 import formStyles from '../../components/forms/forms.module.css';
 import { formatTimeTo12Hour } from '../../lib/time12Format';
 import { TimePicker12 } from '../../components/forms/TimePicker12';
+import modalStyles from './studentForms.module.css';
 
 const DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
 
@@ -30,21 +31,10 @@ export const ScheduleItemRow: React.FC<ScheduleItemRowProps> = ({
   const timeErr = errors[`entry_${entry.id}_time`];
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 'var(--space-3)',
-        padding: '8px 12px',
-        backgroundColor: 'var(--color-bg-subtle)',
-        borderRadius: 'var(--radius-md)',
-        flexWrap: 'wrap',
-      }}
-    >
-      <div style={{ flex: '1 1 140px' }}>
+    <div className={modalStyles.slotRow}>
+      <div className={modalStyles.slotDayCol}>
         <select
-          className={formStyles.select}
-          style={{ paddingRight: '2.5rem' }}
+          className={`${formStyles.select} ${modalStyles.selectArrowPad}`}
           value={entry.day_of_week}
           onChange={(e) => onChange(entry.id, 'day_of_week', e.target.value)}
           disabled={disabled}
@@ -56,36 +46,27 @@ export const ScheduleItemRow: React.FC<ScheduleItemRowProps> = ({
             </option>
           ))}
         </select>
-        {dayErr && <span style={{ fontSize: '11px', color: 'var(--color-danger)' }}>{dayErr}</span>}
+        {dayErr && <span className={modalStyles.schedErrPlain}>{dayErr}</span>}
       </div>
 
-      <div style={{ flex: '1 1 120px' }}>
+      <div className={modalStyles.slotTimeCol}>
         <TimePicker12
           value={entry.start_time}
           onChange={(val) => onChange(entry.id, 'start_time', val)}
           disabled={disabled}
           aria-label={`Schedule entry ${idx + 1} start time`}
         />
-        {startErr && <span style={{ fontSize: '11px', color: 'var(--color-danger)' }}>{startErr}</span>}
+        {startErr && <span className={modalStyles.schedErrPlain}>{startErr}</span>}
       </div>
 
-      <div style={{ flex: '1 1 130px' }}>
+      <div className={modalStyles.slotEndCol}>
         <div
-          style={{
-            padding: '0.45rem 0.65rem',
-            backgroundColor: 'var(--color-bg-surface)',
-            border: '1px solid var(--color-border)',
-            borderRadius: 'var(--radius-md)',
-            fontSize: 'var(--font-size-sm)',
-            color: entry.end_time ? 'var(--color-text-main)' : 'var(--color-text-muted)',
-            lineHeight: '1.25rem',
-            whiteSpace: 'nowrap',
-          }}
+          className={`${modalStyles.slotEndBox} ${!entry.end_time ? modalStyles.slotEndEmpty : ''}`.trim()}
           title="End time is automatically calculated from duration"
         >
           {entry.end_time ? `End: ${formatTimeTo12Hour(entry.end_time)}` : 'End: --:--'}
         </div>
-        {endErr && <span style={{ fontSize: '11px', color: 'var(--color-danger)' }}>{endErr}</span>}
+        {endErr && <span className={modalStyles.schedErrPlain}>{endErr}</span>}
       </div>
 
       <Button
@@ -100,7 +81,7 @@ export const ScheduleItemRow: React.FC<ScheduleItemRowProps> = ({
       </Button>
 
       {timeErr && (
-        <div style={{ width: '100%', fontSize: '11px', color: 'var(--color-danger)' }}>
+        <div className={modalStyles.schedErrPlain}>
           {timeErr}
         </div>
       )}

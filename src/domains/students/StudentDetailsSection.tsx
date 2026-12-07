@@ -3,6 +3,7 @@ import { StudentDetails } from './registrationTypes';
 import { FormField } from '../../components/forms/FormField';
 import formStyles from '../../components/forms/forms.module.css';
 import { SubjectMultiSelect, parseSubjectList } from './SubjectMultiSelect';
+import modalStyles from './studentForms.module.css';
 
 export interface StudentDetailsSectionProps {
   values: StudentDetails;
@@ -20,12 +21,12 @@ export const StudentDetailsSection: React.FC<StudentDetailsSectionProps> = ({
   const selectedSubjects = parseSubjectList(values.subject);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-      <h4 style={{ margin: 0, fontSize: 'var(--font-size-sm)', fontWeight: 600, color: 'var(--color-text-main)', borderBottom: '1px solid var(--color-border-subtle)', paddingBottom: '6px' }}>
+    <div className={modalStyles.sectionCol}>
+      <h4 className={modalStyles.sectionHeadingDivider}>
         1. Student Details
       </h4>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 'var(--space-3)' }}>
+      <div className={modalStyles.grid240}>
         <FormField label="Student Name" required error={errors?.student_name}>
           <input
             type="text"
@@ -46,7 +47,7 @@ export const StudentDetailsSection: React.FC<StudentDetailsSectionProps> = ({
         </FormField>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 'var(--space-3)' }}>
+      <div className={modalStyles.grid240}>
         <FormField label="Student Phone" error={errors?.student_phone}>
           <input
             type="tel"
