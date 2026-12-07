@@ -45,8 +45,7 @@ describe('Item 4: Dashboard TodayClassesSection Attended / No-Show Buttons & Syn
       <TodayClassesSection classes={futureSessions} selectedDateKey={todayKey} activeTz="Asia/Kolkata" />
     );
     expect(futureHtml.match(/Join Class ↗/g)?.length).toBe(2);
-    expect(futureHtml).toContain('Starts 4:00 PM');
-    expect(futureHtml).toContain('Starts 6:00 PM');
+    expect(futureHtml).not.toContain('Starts');
     expect(futureHtml).not.toContain('Attended');
     expect(futureHtml).not.toContain('No-Show');
 
@@ -155,8 +154,8 @@ describe('Item 4: Dashboard TodayClassesSection Attended / No-Show Buttons & Syn
       });
 
       const beforeText = readText(container);
-      expect(beforeText).toContain('Starts 6:30 PM');
       expect(beforeText).toContain('Join Class ↗');
+      expect(beforeText).not.toContain('Starts');
       expect(beforeText).not.toContain('Attended');
       expect(beforeText).not.toContain('No-Show');
 
@@ -168,7 +167,7 @@ describe('Item 4: Dashboard TodayClassesSection Attended / No-Show Buttons & Syn
       expect(afterText).toContain('Attended');
       expect(afterText).toContain('No-Show');
       expect(afterText).toContain('Join Class ↗');
-      expect(afterText).not.toContain('Starts 6:30 PM');
+      expect(afterText).not.toContain('Starts');
 
       await act(async () => {
         root.render(

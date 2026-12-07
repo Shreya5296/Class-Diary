@@ -79,7 +79,7 @@ export const TodayClassesSection: React.FC<TodayClassesSectionProps> = ({
               <div className={styles.rowText}>
                 <div className={styles.imminentBadge}>Next Scheduled Class</div>
                 <span className={styles.imminentTitle}>{imminent.student_name || imminent.student_id} — {getSubject(imminent)}</span>
-                <span className={styles.imminentMeta}>{formatSessionTimeRange(imminent, imminentPkg, activeTz)} ({getSessionDuration(imminent, imminentPkg)} min)</span>
+                <span className={styles.imminentMeta}>{formatSessionTimeRange(imminent, imminentPkg, activeTz)}</span>
               </div>
               <TodayClassActions session={imminent} packageDuration={getSessionDuration(imminent, imminentPkg)} joinUrl={getMeetingUrl(imminent.student_id, imminent.meeting_url)} canJoin={isEligible(imminent)} activeTz={activeTz} token={token} onRefresh={onRefresh} />
             </div>

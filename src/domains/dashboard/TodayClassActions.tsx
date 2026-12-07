@@ -5,7 +5,6 @@ import { isFutureSession } from '../classes/sessionFutureValidator';
 import { recordAttendance, scheduleClass } from '../classes/classApi';
 import { invalidateAppData } from '../../context/AppDataContext';
 import { getSessionStartTime } from '../classes/sessionTimeNormalizer';
-import { formatTimeTo12Hour } from '../../lib/time12Format';
 import styles from './todayClassActions.module.css';
 
 export interface TodayClassActionsProps {
@@ -39,8 +38,6 @@ export const TodayClassActions: React.FC<TodayClassActionsProps> = ({
   }, [isDone]);
 
   const hasNotStarted = !isDone && isFutureSession(session, nowMs, activeTz);
-  const startTime24 = getSessionStartTime(session, activeTz);
-  const futureLabel = startTime24 ? `Starts ${formatTimeTo12Hour(startTime24)}` : 'Scheduled';
 
   const handleOpen = (outcome: AttendanceStatus) => {
     setErrorMsg(null);
@@ -95,9 +92,7 @@ export const TodayClassActions: React.FC<TodayClassActionsProps> = ({
           <span className={`${styles.doneBadge} ${isAttended ? styles.doneBadgePresent : styles.doneBadgeAbsent}`}>
             {badgeText}
           </span>
-        ) : hasNotStarted ? (
-          <span className={styles.upcomingNote}>{futureLabel}</span>
-        ) : (
+        ) : hasNotStarted ? null : (
           <>
             <button className={`${styles.actionBtn} ${styles.btnPresent}`} onClick={() => handleOpen('PRESENT')} disabled={loading}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>
