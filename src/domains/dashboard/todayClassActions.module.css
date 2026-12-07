@@ -5,40 +5,6 @@
   flex-wrap: nowrap;
 }
 
-.actionBtn {
-  height: var(--btn-action-height);
-  font-size: var(--btn-font-size);
-  font-weight: var(--btn-font-weight);
-  border-radius: var(--btn-radius);
-  border: 1px solid transparent;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  padding: 0 12px;
-  transition: background 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
-  white-space: nowrap;
-  font-family: var(--font-sans);
-}
-
-.actionBtn:focus-visible {
-  outline: var(--focus-ring-gold);
-  outline-offset: 2px;
-}
-
-.actionBtn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.btnPresent,
-.btnNoShow {
-  background: var(--card-bg-solid);
-  border-color: var(--btn-secondary-border);
-  color: var(--brand-navy);
-}
-
 .btnPresent {
   min-width: 96px;
 }
@@ -47,28 +13,8 @@
   min-width: 88px;
 }
 
-.btnPresent:hover:not(:disabled),
-.btnNoShow:hover:not(:disabled) {
-  background: var(--brand-ice);
-  border-color: var(--btn-secondary-hover-border);
-}
-
 .btnJoinPrimary {
   min-width: 112px;
-  background: var(--btn-primary-bg);
-  border-color: transparent;
-  color: #ffffff;
-  box-shadow: var(--shadow-sm);
-}
-
-.btnJoinPrimary:hover:not(:disabled) {
-  background: var(--btn-primary-hover);
-  box-shadow: var(--shadow-md);
-}
-
-.joinLink {
-  display: inline-flex;
-  text-decoration: none;
 }
 
 .doneBadge {

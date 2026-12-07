@@ -81,8 +81,8 @@
   color: var(--color-text-muted);
 }
 .emailValue { color: var(--color-text-main); font-weight: 600; word-break: break-all; }
-.nameInput { height: 38px; border-radius: var(--radius-control); flex: 1; min-width: 160px; box-sizing: border-box; }
+.nameInput { height: var(--control-height); border-radius: var(--radius-control); flex: 1; min-width: 160px; box-sizing: border-box; }
 .prefsBody { display: flex; flex-direction: column; gap: var(--space-3); flex: 1; justify-content: center; }
 .prefField { margin-bottom: 0; }
 .prefLabel { margin-bottom: var(--space-1); }
-.prefSelect { height: 38px; border-radius: var(--radius-control); }
+.prefSelect { height: var(--control-height); border-radius: var(--radius-control); }

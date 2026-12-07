@@ -9,7 +9,7 @@
 .periodSelect {
   flex: 1 1 0;
   min-width: 0;
-  height: 38px;
+  height: var(--control-height);
   box-sizing: border-box;
   font-family: var(--font-sans);
   font-size: var(--font-size-sm);

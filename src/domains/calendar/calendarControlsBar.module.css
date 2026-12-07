@@ -16,7 +16,7 @@
 }
 .tabBtn {
   height: 100%; display: inline-flex; align-items: center; justify-content: center;
-  padding: 0 14px; font-size: var(--btn-font-size); font-weight: 500;
+  padding: 0 14px; font-size: var(--btn-font-size); font-weight: var(--tab-font-weight);
   border: 1px solid transparent; border-radius: calc(var(--btn-radius) - 3px);
   cursor: pointer; background: transparent; color: var(--brand-slate);
   transition: all var(--transition-fast); text-transform: capitalize;
@@ -41,7 +41,7 @@
 .navArrowBtn {
   display: inline-flex; align-items: center; justify-content: center;
   height: 100%; padding: 0 10px; border: none; background: transparent;
-  color: var(--brand-navy); cursor: pointer; font-size: 14px; font-weight: var(--btn-font-weight);
+  color: var(--brand-navy); cursor: pointer; font-size: var(--nav-arrow-font-size); font-weight: var(--btn-font-weight);
   transition: all var(--transition-fast);
 }
 .navArrowBtn:hover { background: var(--brand-ice); color: var(--brand-blue); }
@@ -49,7 +49,7 @@
 .navArrowBtn:focus-visible { outline: var(--focus-ring-outline); outline-offset: -2px; }
 .navTodayBtn {
   display: inline-flex; align-items: center; justify-content: center;
-  height: 100%; padding: 0 12px; border: none; border-left: 1px solid var(--btn-secondary-border);
+  height: 100%; padding: 0 var(--btn-padding-x); border: none; border-left: 1px solid var(--btn-secondary-border);
   border-right: 1px solid var(--btn-secondary-border); background: transparent;
   color: var(--brand-navy); cursor: pointer; font-size: var(--btn-font-size);
   font-weight: var(--btn-font-weight); white-space: nowrap; transition: all var(--transition-fast);

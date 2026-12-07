@@ -3,7 +3,7 @@
 .tabBar { display: flex; gap: var(--space-2); align-items: center; flex-shrink: 0; box-sizing: border-box; }
 
 .tabButton {
-  height: 38px; padding: 0 16px; background: none; border: none;
+  height: var(--control-height); padding: 0 16px; background: none; border: none;
   border-bottom: 3px solid transparent; color: var(--brand-slate);
   font-family: var(--font-sans); font-size: var(--font-size-sm); font-weight: 500;
   cursor: pointer; transition: color 140ms ease, border-color 140ms ease;
@@ -22,7 +22,7 @@
 .flexibleSpacer { flex: 1; min-width: var(--space-2); }
 .toolbarControls { display: flex; align-items: center; gap: var(--space-2); flex-shrink: 0; }
 .toolbarRight { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); flex-wrap: wrap; }
-.studentFilterSelect { width: auto; min-width: 220px; max-width: 340px; height: 38px; padding: 0 2rem 0 0.75rem; font-size: var(--font-size-sm); box-sizing: border-box; }
+.studentFilterSelect { width: auto; min-width: 220px; max-width: 340px; height: var(--control-height); padding: 0 2rem 0 0.75rem; font-size: var(--font-size-sm); box-sizing: border-box; }
 
 .scheduleFormCard { margin-bottom: var(--space-6); }
 .scheduleFormTitle { margin: 0 0 var(--space-4); font-size: var(--font-size-base); font-weight: 700; color: var(--brand-navy); }

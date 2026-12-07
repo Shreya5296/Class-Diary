@@ -34,7 +34,7 @@
 
 .input,
 .select {
-  height: 38px;
+  height: var(--control-height);
 }
 
 .input,

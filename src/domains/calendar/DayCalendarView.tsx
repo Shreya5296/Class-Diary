@@ -3,6 +3,7 @@ import { CalendarEventItem } from './calendarTypes';
 import { EmptyState } from '../../components/feedback/EmptyState';
 import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 import { UntimedClassesStrip } from './UntimedClassesStrip';
+import { Button } from '../../components/buttons/Button';
 import styles from './calendarViews.module.css';
 
 export interface DayCalendarViewProps {
@@ -70,14 +71,14 @@ const DayCalendarViewComponent: React.FC<DayCalendarViewProps> = ({
                 <span className={`${styles.dayBadge} ${cfg.badgeCls}`}>{cfg.badgeLabel}</span>
 
                 {evt.canJoin && evt.meetingUrl && (
-                  <a
+                  <Button
+                    variant="primary"
                     href={evt.meetingUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={styles.dayJoinLink}
                   >
                     Join Class ↗
-                  </a>
+                  </Button>
                 )}
               </div>
             </div>

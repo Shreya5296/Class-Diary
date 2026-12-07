@@ -117,17 +117,17 @@
   margin-right: auto;
   height: var(--btn-action-height);
   background: none;
-  border: 1px solid #fecaca;
-  color: #dc2626;
+  border: 1px solid var(--color-danger-border);
+  color: var(--color-danger);
   font-size: var(--btn-font-size);
   font-weight: var(--btn-font-weight);
-  padding: 0 12px;
+  padding: 0 var(--btn-padding-x);
   border-radius: var(--btn-radius);
   cursor: pointer;
   transition: all 120ms ease;
 }
 
 .removeBtn:hover {
-  background: #fef2f2;
-  border-color: #f87171;
+  background: var(--color-danger-bg);
+  border-color: var(--color-danger);
 }

@@ -7,26 +7,20 @@
   font-weight: var(--btn-font-weight);
   line-height: 1;
   height: var(--btn-action-height);
-  padding: 0 12px;
+  padding: 0 var(--btn-padding-x);
   border-radius: var(--btn-radius);
-  box-sizing: border-box;
   border: 1px solid transparent;
+  box-sizing: border-box;
   cursor: pointer;
   transition: background 140ms ease, border-color 140ms ease, color 140ms ease, box-shadow 140ms ease, transform 100ms ease;
   user-select: none;
   gap: var(--space-2);
   white-space: nowrap;
+  text-decoration: none;
 }
 
-.button:active:not(:disabled) {
-  transform: scale(0.98);
-}
-
-.button:focus-visible {
-  outline: var(--focus-ring-outline);
-  outline-offset: 2px;
-}
-
+.button:active:not(:disabled) { transform: scale(0.98); }
+.button:focus-visible { outline: var(--focus-ring-outline); outline-offset: 2px; }
 .button:disabled {
   background: var(--btn-disabled-bg);
   color: var(--btn-disabled-text);
@@ -37,104 +31,47 @@
 }
 
 .sizeSm {
-  height: 30px;
-  padding: 0 10px;
+  height: var(--btn-sm-height);
+  padding: 0 var(--btn-sm-padding-x);
   font-size: var(--font-size-xs);
   border-radius: var(--btn-radius);
 }
 
-.sizeMd {
-  height: var(--btn-action-height);
-  padding: 0 12px;
-  font-size: var(--btn-font-size);
-}
+.primary { background: var(--btn-primary-bg); color: var(--btn-primary-text); border: 1px solid transparent; box-shadow: var(--shadow-sm); }
+.primary:hover:not(:disabled) { background: var(--btn-primary-hover); box-shadow: var(--shadow-md); color: var(--btn-primary-text); }
+.primary:active:not(:disabled) { background: var(--brand-navy); box-shadow: var(--neu-pressed); }
 
-.primary {
-  background: var(--btn-primary-bg);
-  color: var(--card-bg-solid);
-  border: 1px solid transparent;
-  box-shadow: var(--shadow-sm);
-}
+.secondary { background: var(--card-bg-solid); color: var(--brand-navy); border: 1px solid var(--btn-secondary-border); box-shadow: var(--shadow-xs); }
+.secondary:hover:not(:disabled) { background: var(--brand-ice); border-color: var(--btn-secondary-hover-border); box-shadow: var(--shadow-sm); }
+.secondary:active:not(:disabled) { background: var(--brand-ice-strong); box-shadow: var(--neu-pressed); }
 
-.primary:hover:not(:disabled) {
-  background: var(--btn-primary-hover);
-  box-shadow: var(--shadow-md);
-}
+.outline { background: var(--glass-bg-hover); border: 1px solid var(--color-border-strong); color: var(--brand-navy); }
+.outline:hover:not(:disabled) { background: var(--brand-ice); border-color: var(--brand-blue); box-shadow: var(--shadow-sm); }
+.outline:active:not(:disabled) { background: var(--brand-ice-strong); box-shadow: var(--neu-pressed); }
 
-.primary:active:not(:disabled) {
-  background: var(--brand-navy);
-  box-shadow: var(--neu-pressed);
-}
+.danger { background: linear-gradient(135deg, var(--color-danger) 0%, var(--color-danger-hover) 100%); color: var(--btn-primary-text); border: 1px solid transparent; box-shadow: var(--shadow-sm); }
+.danger:hover:not(:disabled) { background: linear-gradient(135deg, var(--color-danger) 0%, var(--color-danger-hover) 100%); box-shadow: var(--shadow-md); }
+.danger:active:not(:disabled) { background: linear-gradient(135deg, var(--color-danger-hover) 0%, var(--color-danger-text) 100%); box-shadow: var(--neu-pressed); }
 
-.secondary {
-  background: var(--card-bg-solid);
-  color: var(--brand-navy);
-  border: 1px solid var(--btn-secondary-border);
-  box-shadow: var(--shadow-xs);
-}
+.ghost { background-color: transparent; border-color: transparent; color: var(--brand-slate); }
+.ghost:hover:not(:disabled) { background-color: var(--brand-ice); color: var(--brand-navy); }
+.ghost:active:not(:disabled) { background-color: var(--brand-ice-strong); }
 
-.secondary:hover:not(:disabled) {
-  background: var(--brand-ice);
-  border-color: var(--btn-secondary-hover-border);
-  box-shadow: var(--shadow-sm);
-}
+.successOutline { background: var(--btn-success-bg); color: var(--btn-success-text); border: 1px solid var(--btn-success-border); box-shadow: var(--btn-success-shadow); }
+.successOutline:hover:not(:disabled) { background: var(--btn-success-hover); color: var(--btn-primary-text); box-shadow: var(--btn-success-hover-shadow); }
+.successOutline:active:not(:disabled) { box-shadow: var(--neu-pressed); }
+.successOutline:focus-visible { outline: 2px solid var(--btn-success); outline-offset: 1px; }
 
-.secondary:active:not(:disabled) {
-  background: var(--brand-ice-strong);
-  box-shadow: var(--neu-pressed);
-}
+.dangerOutline { background: var(--btn-danger-bg); color: var(--btn-danger-text); border: 1px solid var(--btn-danger-border); box-shadow: var(--btn-danger-shadow); }
+.dangerOutline:hover:not(:disabled) { background: var(--btn-danger-hover); color: var(--btn-primary-text); box-shadow: var(--btn-danger-hover-shadow); }
+.dangerOutline:active:not(:disabled) { box-shadow: var(--neu-pressed); }
+.dangerOutline:focus-visible { outline: 2px solid var(--btn-danger); outline-offset: 1px; }
 
-.outline {
-  background: var(--glass-bg-hover);
-  border: 1px solid var(--color-border-strong);
-  color: var(--brand-navy);
-}
+.infoOutline { background: var(--btn-info-bg); color: var(--btn-info-text); border: 1px solid var(--btn-info-border); box-shadow: var(--btn-info-shadow); }
+.infoOutline:hover:not(:disabled) { background: var(--btn-info-hover); color: var(--btn-primary-text); box-shadow: var(--btn-info-hover-shadow); }
+.infoOutline:active:not(:disabled) { box-shadow: var(--neu-pressed); }
+.infoOutline:focus-visible { outline: 2px solid var(--btn-info); outline-offset: 1px; }
 
-.outline:hover:not(:disabled) {
-  background: var(--brand-ice);
-  border-color: var(--brand-blue);
-  box-shadow: var(--shadow-sm);
-}
-
-.outline:active:not(:disabled) {
-  background: var(--brand-ice-strong);
-  box-shadow: var(--neu-pressed);
-}
-
-.danger {
-  background: linear-gradient(135deg, var(--color-danger) 0%, var(--color-danger-hover) 100%);
-  color: var(--card-bg-solid);
-  border: 1px solid transparent;
-  box-shadow: var(--shadow-sm);
-}
-
-.danger:hover:not(:disabled) {
-  background: linear-gradient(135deg, var(--color-danger) 0%, var(--color-danger-hover) 100%);
-  box-shadow: var(--shadow-md);
-}
-
-.danger:active:not(:disabled) {
-  background: linear-gradient(135deg, var(--color-danger-hover) 0%, var(--color-danger-text) 100%);
-  box-shadow: var(--neu-pressed);
-}
-
-.ghost {
-  background-color: transparent;
-  border-color: transparent;
-  color: var(--brand-slate);
-}
-
-.ghost:hover:not(:disabled) {
-  background-color: var(--brand-ice);
-  color: var(--brand-navy);
-}
-
-.ghost:active:not(:disabled) {
-  background-color: var(--brand-ice-strong);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .primary:hover:not(:disabled) {
-    transform: none;
-  }
-}
+.neutral { background: var(--btn-neutral-bg); color: var(--btn-neutral-text); border: 1px solid var(--btn-neutral-border); box-shadow: var(--btn-neutral-shadow); }
+.neutral:hover:not(:disabled) { background: var(--btn-neutral-hover-bg); color: var(--color-text-main); }
+.neutral:active:not(:disabled) { box-shadow: var(--neu-pressed); }
