@@ -29,34 +29,38 @@ export const PastClassesBatchBar: React.FC<PastClassesBatchBarProps> = ({
     await onConfirmBatchMark();
   };
 
+  if (selectableCount === 0 && !feedback) return null;
+
   return (
     <div className={styles.batchWrap}>
-      <div className={styles.batchBar}>
-        <label className={`${styles.batchLabel} ${selectableCount === 0 || isSubmitting ? styles.batchLabelDisabled : ''}`.trim()}>
-          <input
-            type="checkbox"
-            checked={allPageSelected && selectableCount > 0}
-            disabled={selectableCount === 0 || isSubmitting}
-            onChange={onToggleSelectAll}
-          />
-          <span>Select all unmarked on this page ({selectableCount})</span>
-        </label>
+      {selectableCount > 0 && (
+        <div className={styles.batchBar}>
+          <label className={`${styles.batchLabel} ${isSubmitting ? styles.batchLabelDisabled : ''}`.trim()}>
+            <input
+              type="checkbox"
+              checked={allPageSelected}
+              disabled={isSubmitting}
+              onChange={onToggleSelectAll}
+            />
+            <span>Select all unmarked on this page ({selectableCount})</span>
+          </label>
 
-        <div className={styles.batchRight}>
-          {isSubmitting && (
-            <span className={styles.batchBusy}>Marking {selectedCount} classes Attended…</span>
-          )}
-          <Button
-            variant="primary"
-            size="sm"
-            disabled={selectedCount === 0 || isSubmitting}
-            isLoading={isSubmitting}
-            onClick={() => setConfirmOpen(true)}
-          >
-            {`Mark ${selectedCount} Attended`}
-          </Button>
+          <div className={styles.batchRight}>
+            {isSubmitting && (
+              <span className={styles.batchBusy}>Marking {selectedCount} classes Attended…</span>
+            )}
+            <Button
+              variant="primary"
+              size="sm"
+              disabled={selectedCount === 0 || isSubmitting}
+              isLoading={isSubmitting}
+              onClick={() => setConfirmOpen(true)}
+            >
+              {`Mark ${selectedCount} Attended`}
+            </Button>
+          </div>
         </div>
-      </div>
+      )}
 
       {feedback && (
         <div

@@ -2,7 +2,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--font-sans);
+  flex-shrink: 0;
+  font-family: inherit;
   font-size: var(--btn-font-size);
   font-weight: var(--btn-font-weight);
   line-height: 1;

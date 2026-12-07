@@ -11,6 +11,8 @@ export interface VisibleDoodlesOptions {
 
 const AVOID_SELECTOR = [
   '[data-doodle-avoid]',
+  '[data-glass-card]',
+  '[class*="pageHeader"]',
   '[class*="Card"]',
   '[class*="card"]',
   '[class*="tableCard"]',
@@ -49,9 +51,11 @@ export function evaluateDoodleVisibility(
     if (r.left < clip.left + margin || r.right > clip.right - margin) return false;
     if (r.top < clip.top + margin || r.bottom > clip.bottom - margin) return false;
     const area = (r.right - r.left) * (r.bottom - r.top);
+    const pad = maxOverlap <= 0 ? 8 : 0;
     let maxRatio = 0;
     for (const c of cards) {
-      const ratio = overlapArea(r, c) / area;
+      const padded = pad > 0 ? { left: c.left - pad, top: c.top - pad, right: c.right + pad, bottom: c.bottom + pad } : c;
+      const ratio = overlapArea(r, padded) / area;
       if (ratio > maxRatio) maxRatio = ratio;
     }
     if (maxRatio > 0) {

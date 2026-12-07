@@ -32,11 +32,11 @@ describe('Student Directory & Global Layout Refinement Suite', () => {
 
   it('1. verifies exactly five column proportions and absence of actions column', () => {
     expect(Object.keys(STUDENT_TABLE_COLUMNS)).toHaveLength(5);
-    expect(STUDENT_TABLE_COLUMNS.student.minWidth).toBe('180px');
-    expect(STUDENT_TABLE_COLUMNS.subject.minWidth).toBe('150px');
-    expect(STUDENT_TABLE_COLUMNS.schedule.minWidth).toBe('170px');
-    expect(STUDENT_TABLE_COLUMNS.classes.minWidth).toBe('85px');
-    expect(STUDENT_TABLE_COLUMNS.meetingLink.minWidth).toBe('190px');
+    expect(STUDENT_TABLE_COLUMNS.student.width).toBe('18%');
+    expect(STUDENT_TABLE_COLUMNS.subject.width).toBe('20%');
+    expect(STUDENT_TABLE_COLUMNS.schedule.width).toBe('22%');
+    expect(STUDENT_TABLE_COLUMNS.classes.width).toBe('12%');
+    expect(STUDENT_TABLE_COLUMNS.meetingLink.width).toBe('28%');
     expect((STUDENT_TABLE_COLUMNS as any).actions).toBeUndefined();
   });
 
@@ -72,7 +72,7 @@ describe('Student Directory & Global Layout Refinement Suite', () => {
     expect(html).toContain('Copy');
   });
 
-  it('3. verifies subject column displays maximum two badges per row using 2-column grid', () => {
+  it('3. verifies subject column displays all wrapped pills without "+N" overflow cap', () => {
     const html = renderToString(
       React.createElement('table', null,
         React.createElement('tbody', null,
@@ -91,12 +91,12 @@ describe('Student Directory & Global Layout Refinement Suite', () => {
     );
 
     const stuCss = fs.readFileSync(path.join(process.cwd(), 'src/domains/students/studentsPage.module.css'), 'utf8');
-    expect(stuCss).toContain('grid-template-columns: repeat(2, minmax(0, 1fr))');
-    expect(html).toContain('subjectGrid');
-    expect(html).toContain('English');
-    expect(html).toContain('Hindi');
-    expect(html).toContain('Science');
-    expect(html).toContain('Social Science');
+    expect(stuCss).toContain('white-space: normal');
+    expect(stuCss).not.toContain('max-height: 48px');
+    expect(html).toContain('subjectText');
+    expect(html).toContain('English, Hindi, Science, Social Science');
+    expect(html).not.toContain('subjectPill');
+    expect(html).not.toContain('+1');
   });
 
   it('4. verifies Meeting Link column fallback when student has no meeting link', () => {

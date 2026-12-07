@@ -9,7 +9,7 @@ export interface PageHeaderProps {
 
 export const PageHeader: React.FC<PageHeaderProps> = ({ title, subtitle, actions }) => {
   return (
-    <div className={styles.pageHeader}>
+    <div className={styles.pageHeader} data-doodle-avoid="true">
       <div className={styles.headingGroup}>
         <h1 className={styles.title}>{title}</h1>
         {subtitle && <p className={styles.subtitle}>{subtitle}</p>}

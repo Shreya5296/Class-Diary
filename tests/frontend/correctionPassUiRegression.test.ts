@@ -119,15 +119,18 @@ describe('Correction Pass UI Regression Suite', () => {
     ]);
   });
 
-  it('6. verifies complete primary meeting link visibility and non-truncation', () => {
+  it('6. verifies complete primary meeting link visibility and non-truncation', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
     const fullUrl = 'https://meet.google.com/abc-defg-hij';
     const html = renderToString(React.createElement(MeetingLinkButton, { url: fullUrl }));
+    const linkCss = fs.readFileSync(path.join(process.cwd(), 'src/domains/meeting-links/meetingLink.module.css'), 'utf8');
 
     // Must display full URL
     expect(html).toContain(fullUrl);
-    // Must contain wrapping styles
-    expect(html).toContain('word-break:break-all');
-    expect(html).toContain('overflow-wrap:anywhere');
+    // Must contain wrapping styles in shared CSS module
+    expect(linkCss).toContain('word-break: break-all');
+    expect(linkCss).toContain('overflow-wrap: anywhere');
     // Must contain Open ↗ action and Copy action
     expect(html).toContain('Open ↗');
     expect(html).toContain('Copy');

@@ -1,0 +1,135 @@
+.chipZoom {
+  background-color: var(--chip-zoom-bg);
+  color: var(--chip-zoom-text);
+  border: 1px solid var(--chip-zoom-border);
+}
+.chipZoom:hover {
+  background-color: var(--chip-zoom-hover-bg);
+}
+
+.chipMeet {
+  background-color: var(--chip-meet-bg);
+  color: var(--chip-meet-text);
+  border: 1px solid var(--chip-meet-border);
+}
+.chipMeet:hover {
+  background-color: var(--chip-meet-hover-bg);
+}
+
+.chipNeutral {
+  background-color: var(--chip-neutral-bg);
+  color: var(--chip-neutral-text);
+  border: 1px solid var(--chip-neutral-border);
+}
+.chipNeutral:hover {
+  background-color: var(--chip-neutral-hover-bg);
+}
+
+.compactWrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.compactChip {
+  font-family: inherit;
+  font-size: var(--font-size-xs);
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 210px;
+  display: inline-block;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+.compactChip:hover {
+  text-decoration: underline;
+}
+
+.copyBtn {
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 2px 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.copyBtnCopied {
+  color: var(--color-success);
+}
+
+.fullCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  font-family: var(--font-mono);
+  padding: 6px 10px;
+  border-radius: var(--radius-md);
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+  cursor: default;
+  position: relative;
+}
+
+.fullUrl {
+  word-break: break-all;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  color: inherit;
+  text-decoration: none;
+  line-height: 1.4;
+}
+
+.fullActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.fullActionBtn {
+  font-family: inherit;
+  border: 1px solid currentColor;
+  background: var(--glass-bg-hover);
+  color: inherit;
+  border-radius: var(--radius-sm);
+  padding: 2px 7px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  line-height: 1.2;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.fullDeleteBtn {
+  font-family: inherit;
+  border: 1px solid var(--color-danger-border);
+  background: var(--color-danger-bg);
+  color: var(--color-danger-text);
+  border-radius: var(--radius-sm);
+  padding: 2px 7px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  line-height: 1.2;
+}
+.fullDeleteBtn:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}

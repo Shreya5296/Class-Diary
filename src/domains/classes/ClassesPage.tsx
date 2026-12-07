@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { usePageTitle } from '../../hooks/usePageTitle';
 import { ClassSchedule } from './ClassSchedule';
-import { ClassSessionForm } from './ClassSessionForm';
+import { ScheduleClassModal } from './ScheduleClassModal';
 import { scheduleClass } from './classApi';
 import { ClassSessionInput } from './classTypes';
 import { fetchStudents } from '../students/studentApi';
@@ -10,7 +10,6 @@ import { useAuth } from '../../auth/AuthProvider';
 import { useOptionalAppData, invalidateAppData } from '../../context/AppDataContext';
 import { Button } from '../../components/buttons/Button';
 import { PageHeader } from '../../layout/PageHeader';
-import { PageCard } from '../../components/layout/PageCard';
 import { consumeClassesNavigationTarget } from './classesNavTarget';
 import formStyles from '../../components/forms/forms.module.css';
 import styles from './classSchedule.module.css';
@@ -22,7 +21,7 @@ export const ClassesPage: React.FC = () => {
   const { token } = useAuth();
   const appData = useOptionalAppData();
   const cachedStudents = appData?.dashboardData?.students;
-  const [isScheduling, setIsScheduling] = useState(false);
+  const [isScheduleOpen, setIsScheduleOpen] = useState(false);
   const [formLoading, setFormLoading] = useState(false);
   const [scheduleError, setScheduleError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -40,7 +39,7 @@ export const ClassesPage: React.FC = () => {
     try {
       await scheduleClass(input, token);
       invalidateAppData('dashboard');
-      setIsScheduling(false);
+      setIsScheduleOpen(false);
       setRefreshKey((k) => k + 1);
     } catch (err: unknown) {
       setScheduleError((err as Error).message || 'Failed to schedule class session');
@@ -48,21 +47,6 @@ export const ClassesPage: React.FC = () => {
       setFormLoading(false);
     }
   };
-
-  const scheduleForm = isScheduling && (
-    <PageCard padding="lg" className={styles.scheduleFormCard}>
-      <h3 className={styles.scheduleFormTitle}>Schedule New Class Session</h3>
-      {scheduleError && (
-        <div className={styles.scheduleErrorBanner}>⚠️ {scheduleError}</div>
-      )}
-      <ClassSessionForm
-        studentId={selectedStudentId || undefined}
-        onSubmit={handleScheduleSubmit}
-        onCancel={() => { setIsScheduling(false); setScheduleError(null); }}
-        isLoading={formLoading}
-      />
-    </PageCard>
-  );
 
   const toolbarRight = (
     <div className={styles.toolbarRight}>
@@ -73,7 +57,7 @@ export const ClassesPage: React.FC = () => {
         onChange={(e) => setSelectedStudentId(e.target.value)}
         aria-label="Filter schedule by student"
       >
-        <option value="">All Students (Showing all classes)</option>
+        <option value="">All students</option>
         {students.map((s) => (
           <option key={s.student_id} value={s.student_id}>
             {s.student_name || s.full_name} ({s.student_id})
@@ -85,24 +69,31 @@ export const ClassesPage: React.FC = () => {
           ✕ Clear
         </Button>
       )}
-      <Button variant="primary" onClick={() => setIsScheduling(!isScheduling)}>
-        {isScheduling ? 'Cancel' : '+ Schedule Class'}
+      <Button variant="primary" onClick={() => { setScheduleError(null); setIsScheduleOpen(true); }}>
+        + Schedule Class
       </Button>
     </div>
   );
 
   return (
     <div className={doodleStyles.pageHost}>
-      <PageDoodles count={4} />
+      <PageDoodles />
       <div className={doodleStyles.foreground}>
         <PageHeader title="Class Schedule & Attendance" />
         <ClassSchedule
-          key={`${refreshKey}_${selectedStudentId}`}
+          key={refreshKey}
           studentId={selectedStudentId || undefined}
           initialTab={initialNav?.tab}
           onRefreshTrigger={refreshKey}
           toolbarRight={toolbarRight}
-          scheduleForm={scheduleForm}
+        />
+        <ScheduleClassModal
+          isOpen={isScheduleOpen}
+          studentId={selectedStudentId || undefined}
+          isLoading={formLoading}
+          error={scheduleError}
+          onSubmit={handleScheduleSubmit}
+          onClose={() => { if (!formLoading) { setIsScheduleOpen(false); setScheduleError(null); } }}
         />
       </div>
     </div>

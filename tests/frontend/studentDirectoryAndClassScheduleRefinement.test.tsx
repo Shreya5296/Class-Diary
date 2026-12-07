@@ -111,12 +111,12 @@ describe('Student Directory Alignment & Class Schedule Refinement Suite', () => 
     // Row uses CSS grid with alignItems: stretch so all cells share row height
     const stuCss = fs.readFileSync(path.join(process.cwd(), 'src/domains/students/studentsPage.module.css'), 'utf8');
     expect(stuCss).toContain('align-items: stretch');
-    expect(stuCss).toContain('grid-template-columns: repeat(2, minmax(0, 1fr))');
+    expect(stuCss).toContain('white-space: normal');
     expect(html).toContain('headerRow');
     expect(html).toContain('headerCell');
-    expect(html).toContain('subjectGrid');
-    expect(html).toContain('Maths');
-    expect(html).toContain('Biology');
+    expect(html).toContain('subjectText');
+    expect(html).toContain('Maths, Physics, Chemistry, Biology');
+    expect(html).not.toContain('+1');
     // All 3 schedule lines rendered
     expect(html).toContain('Mon - 4:00 - 5:00 PM');
     expect(html).toContain('Wed - 4:00 - 5:00 PM');
@@ -171,11 +171,11 @@ describe('Student Directory Alignment & Class Schedule Refinement Suite', () => 
     expect(cols.map((c) => c.header)).toEqual(['Student Name', 'Date', 'Balance', 'Status', 'Notes']);
 
     // Content-aware column widths
-    expect(cols.find((c) => c.key === 'student')?.width).toBe('20%');
+    expect(cols.find((c) => c.key === 'student')?.width).toBe('19%');
     expect(cols.find((c) => c.key === 'date')?.width).toBe('15%');
-    expect(cols.find((c) => c.key === 'consumed')?.width).toBe('13%');
-    expect(cols.find((c) => c.key === 'notes')?.width).toBe('28%');
-    expect(cols.find((c) => c.key === 'attendance')?.width).toBe('24%');
+    expect(cols.find((c) => c.key === 'consumed')?.width).toBe('12%');
+    expect(cols.find((c) => c.key === 'notes')?.width).toBe('24%');
+    expect(cols.find((c) => c.key === 'attendance')?.width).toBe('30%');
 
     // Old columns absent
     expect(cols.find((c) => c.key === 'start_time')).toBeUndefined();

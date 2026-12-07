@@ -113,7 +113,7 @@ export const CalendarPage: React.FC = () => {
 
   return (
     <div className={`${viewStyles.page} ${doodleStyles.pageHost}`}>
-      <PageDoodles count={4} />
+      <PageDoodles />
       <div className={doodleStyles.foreground}>
         <div className={viewStyles.headerWrap}>
           <PageHeader title={titleText} />

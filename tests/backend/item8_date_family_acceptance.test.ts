@@ -13,6 +13,25 @@ import { cleanTime } from '../../src/domains/classes/scheduleApi';
 import { formatTimeTo12Hour } from '../../src/lib/time12Format';
 import { isFutureSession } from '../../src/domains/classes/sessionFutureValidator';
 
+function toKolkataYmd(date: Date): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date);
+}
+
+function getNextFutureMondayKolkata(): string {
+  for (let offsetDays = 1; offsetDays <= 7; offsetDays++) {
+    const candidateYmd = toKolkataYmd(new Date(Date.now() + offsetDays * 86400000));
+    if (new Date(`${candidateYmd}T12:00:00Z`).getUTCDay() === 1) {
+      return candidateYmd;
+    }
+  }
+  throw new Error('Could not resolve next Monday');
+}
+
 describe('Item 8 (VERIFICATION): Phase C — Date-Family Final Acceptance Pass', () => {
   let spreadsheet: any;
   const actor = { actorId: 'admin_test', email: 'admin@test.com' };
@@ -31,20 +50,20 @@ describe('Item 8 (VERIFICATION): Phase C — Date-Family Final Acceptance Pass',
       status: 'ACTIVE',
     }, actor);
 
-    // 2026-12-07 is a Monday
+    const futureMonday = getNextFutureMondayKolkata();
     const scheduleRes = ClassService.Classes_schedule(spreadsheet, {
       student_id: 'ZZ_TEST_STU',
-      schedule_date: '2026-12-07',
+      schedule_date: futureMonday,
       schedule_time: '18:30',
       duration_minutes: 60,
     }, actor);
 
     expect(scheduleRes.success).toBe(true);
-    expect(scheduleRes.data.schedule_date).toBe('2026-12-07');
+    expect(scheduleRes.data.schedule_date).toBe(futureMonday);
     expect(scheduleRes.data.schedule_time).toBe('18:30');
 
     // Verify day of week is Monday
-    const weekday = new Date('2026-12-07T12:00:00Z').getUTCDay();
+    const weekday = new Date(`${futureMonday}T12:00:00Z`).getUTCDay();
     expect(weekday).toBe(1); // 1 = Monday
 
     // Format to 12-hour display
@@ -87,10 +106,11 @@ describe('Item 8 (VERIFICATION): Phase C — Date-Family Final Acceptance Pass',
       status: 'ACTIVE',
     }, actor);
 
-    // Create a past class so attendance can be marked
+    // Create a past class (7 days ago) so attendance can be marked
+    const pastDate = toKolkataYmd(new Date(Date.now() - 7 * 86400000));
     const pastRes = ClassService.Classes_schedule(spreadsheet, {
       student_id: 'ZZ_TEST_STU',
-      schedule_date: '2026-11-20',
+      schedule_date: pastDate,
       schedule_time: '18:30',
       duration_minutes: 60,
     }, actor);

@@ -117,7 +117,7 @@ export const SettingsPage: React.FC = () => {
         </form>
       </div>
 
-      <PageDoodles count={4} />
+      <PageDoodles />
 
       <ProfilePictureModal
         isOpen={isPhotoModalOpen}

@@ -64,7 +64,7 @@ describe('v89: Remaining classes formatting & Active/HOLD student counts', () =>
     expect(holdList.map((s) => s.student_id)).toEqual(['H1', 'H2']);
   });
 
-  it('Item 2.1 & 2.5: StudentToolbar shows Active=5, Inactive=2, All=9, "2 on hold", and On Hold filter option', () => {
+  it('Item 2.1 & 2.5: StudentToolbar shows Active=5, Inactive=2, All=9, no "on hold" counter, and On Hold filter option', () => {
     const html = renderToStaticMarkup(
       <StudentToolbar
         searchQuery=""
@@ -73,7 +73,6 @@ describe('v89: Remaining classes formatting & Active/HOLD student counts', () =>
         onTabChange={() => {}}
         activeCount={5}
         inactiveCount={2}
-        holdCount={2}
         allCount={9}
         statusFilter="ACTIVE"
         onStatusFilterChange={() => {}}
@@ -87,7 +86,7 @@ describe('v89: Remaining classes formatting & Active/HOLD student counts', () =>
     expect(html).toContain('>2</span>');
     expect(html).toContain('All Students <span');
     expect(html).toContain('>9</span>');
-    expect(html).toContain('2 on hold');
+    expect(html).not.toContain('on hold');
     expect(html).toContain('<option value="HOLD">On Hold</option>');
   });
 

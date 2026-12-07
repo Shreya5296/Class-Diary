@@ -79,12 +79,13 @@ describe('v93 Item 1: Next Scheduled Class skips cancelled & finished classes', 
     expect(todayHtml).toContain('No more classes today');
     expect(todayHtml).toContain('otherClassRowMuted');
 
+    const otherDayKey = toInputDateFormat(new Date(Date.now() + 10 * 86400000), 'Asia/Kolkata');
     const otherDayClasses = [
-      makeSession({ session_id: 'oc1', schedule_date: '2026-12-20', status: 'COMPLETED', session_status: 'COMPLETED', attendance_status: 'PRESENT' }),
-      makeSession({ session_id: 'oc2', schedule_date: '2026-12-20', status: 'CANCELLED', session_status: 'CANCELLED' }),
+      makeSession({ session_id: 'oc1', schedule_date: otherDayKey, status: 'COMPLETED', session_status: 'COMPLETED', attendance_status: 'PRESENT' }),
+      makeSession({ session_id: 'oc2', schedule_date: otherDayKey, status: 'CANCELLED', session_status: 'CANCELLED' }),
     ];
     const otherDayHtml = renderToStaticMarkup(
-      <TodayClassesSection classes={otherDayClasses} selectedDateKey="2026-12-20" activeTz="Asia/Kolkata" />
+      <TodayClassesSection classes={otherDayClasses} selectedDateKey={otherDayKey} activeTz="Asia/Kolkata" />
     );
     expect(otherDayHtml).not.toContain('Next Scheduled Class');
     expect(otherDayHtml).toContain('No more classes on this day');
@@ -185,7 +186,9 @@ describe('v93 Items 2 & 4: Login screen logo & favicon', () => {
     const layoutCss = fs.readFileSync(path.join(root, 'src/layout/layout.module.css'), 'utf8');
     const adminTsx = fs.readFileSync(path.join(root, 'src/auth/RequireAdmin.tsx'), 'utf8');
     const pwTsx = fs.readFileSync(path.join(root, 'src/auth/PasswordField.tsx'), 'utf8');
-    expect(adminCss).toContain('linear-gradient(180deg, #dcebff 0%, #eaf2ff 45%, #fff6dd 100%)');
+    const tokensCss = fs.readFileSync(path.join(root, 'src/styles/tokens.css'), 'utf8');
+    expect(adminCss).toContain('var(--page-bg-image)');
+    expect(tokensCss).toContain('linear-gradient(180deg, #dcebff 0%, #eaf2ff 45%, #fff6dd 100%)');
     expect(adminCss).toContain('background: #ffffff;');
     expect(adminCss).toContain('prefers-reduced-motion: reduce');
     expect(adminCss).toContain('overflow-x: hidden;');

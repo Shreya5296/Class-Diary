@@ -53,9 +53,13 @@
   --color-sidebar-border: rgba(37, 99, 235, 0.10);
   --app-bg-base: #eaf2ff;
   --app-bg-glow-blue: rgba(37, 99, 235, 0.12);
-  --app-bg-glow-mid: rgba(37, 99, 235, 0.08);
   --app-bg-glow-gold: rgba(245, 173, 22, 0.18);
   --app-bg-gradient: linear-gradient(180deg, #dcebff 0%, #eaf2ff 45%, #fff6dd 100%);
+  --page-bg-base: var(--app-bg-base);
+  --page-bg-image:
+    radial-gradient(ellipse 620px 440px at 12% 10%, var(--app-bg-glow-blue) 0%, transparent 65%),
+    radial-gradient(ellipse 620px 460px at 88% 88%, var(--app-bg-glow-gold) 0%, transparent 65%),
+    var(--app-bg-gradient);
 
   /* Typography */
   --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;

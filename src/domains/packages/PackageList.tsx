@@ -66,11 +66,12 @@ export const PackageList: React.FC<PackageListProps> = ({ studentId, studentStat
   };
 
   const columns: Column<Package>[] = [
-    { key: 'package_name', header: 'Package Name', width: '20%', render: (p) => <span className={formCss.pkgBold}>{p.package_name}</span> },
+    { key: 'package_name', header: 'Package Name', width: '22%', render: (p) => <span className={formCss.pkgBold}>{p.package_name}</span> },
     {
       key: 'total_classes',
-      header: 'Total Classes in Plan',
-      width: '14%',
+      header: 'Classes',
+      headerTitle: 'Total Classes in Plan',
+      width: '11%',
       render: (p) => {
         const d = getPackagePlanDetails(p);
         return <span className={formCss.pkgTabular}>{d.totalClasses} classes</span>;
@@ -79,7 +80,7 @@ export const PackageList: React.FC<PackageListProps> = ({ studentId, studentStat
     {
       key: 'per_class',
       header: 'Rate per class',
-      width: '14%',
+      width: '15%',
       render: (p) => {
         const d = getPackagePlanDetails(p);
         return <span className={formCss.pkgTabularBold}>{d.ratePerClass > 0 ? formatRateAmount(d.ratePerClass, true, p.currency) : '—'}</span>;
@@ -112,7 +113,7 @@ export const PackageList: React.FC<PackageListProps> = ({ studentId, studentStat
     <div>
       {balance && <PackageBalance balance={balance} />}
 
-      <div className={formCss.pkgHeaderRow}>
+      <div className={formCss.pkgHeaderRow} data-doodle-avoid="true">
         <h4 className={formCss.pkgHeaderTitle}>Class Packages</h4>
         <div className={formCss.pkgHeaderBtns}>
           {onRenew && (
@@ -134,7 +135,7 @@ export const PackageList: React.FC<PackageListProps> = ({ studentId, studentStat
 
       {loading && <StudentsTableSkeleton />}
       {!loading && packages.length === 0 && <EmptyState title="No packages allocated" description="Create a package to assign classes to this student." />}
-      {!loading && packages.length > 0 && <DataTable fixedLayout columns={columns} data={packages} keyExtractor={(p) => p.package_id || `${p.student_id}_${p.start_date}`} />}
+      {!loading && packages.length > 0 && <DataTable fixedLayout minWidth="720px" columns={columns} data={packages} keyExtractor={(p) => p.package_id || `${p.student_id}_${p.start_date}`} />}
     </div>
   );
 };

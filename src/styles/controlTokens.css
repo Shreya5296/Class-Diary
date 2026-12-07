@@ -53,4 +53,20 @@
   --btn-neutral-hover-bg: rgba(148, 163, 184, 0.25);
   --btn-neutral-border: rgba(148, 163, 184, 0.35);
   --btn-neutral-shadow: 0 1px 3px rgba(71, 85, 105, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+
+  /* Shared Meeting Link Chip Tokens */
+  --chip-zoom-bg: var(--color-info-bg);
+  --chip-zoom-hover-bg: var(--brand-ice-strong);
+  --chip-zoom-text: var(--color-info-text);
+  --chip-zoom-border: var(--color-info-border);
+
+  --chip-meet-bg: var(--color-success-bg);
+  --chip-meet-hover-bg: var(--color-success-border);
+  --chip-meet-text: var(--color-success-text);
+  --chip-meet-border: var(--color-success-border);
+
+  --chip-neutral-bg: var(--btn-neutral-bg);
+  --chip-neutral-hover-bg: var(--btn-neutral-hover-bg);
+  --chip-neutral-text: var(--btn-neutral-text);
+  --chip-neutral-border: var(--btn-neutral-border);
 }

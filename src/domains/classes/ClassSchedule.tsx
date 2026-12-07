@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../auth/AuthProvider';
 import { ClassSession } from './classTypes';
 import { DataTable } from '../../components/tables/DataTable';
@@ -12,6 +12,7 @@ import { getSessionStatusStyle } from './sessionStatusStyles';
 import { EditSessionNotesModal } from './EditSessionNotesModal';
 import { splitAndSortSessions } from './classSorting';
 import { executeClassStatusUpdate, executeRestoreCredit, getSessionSelectionKey } from './pastClassSelection';
+import { filterPastClasses, getPastMonthOptions } from './pastClassFilters';
 import { usePastClassBatchSelection } from './usePastClassBatchSelection';
 import { PastClassesBatchBar } from './PastClassesBatchBar';
 import { ClassScheduleTabBar } from './ClassScheduleTabBar';
@@ -23,18 +24,15 @@ export interface ClassScheduleProps {
   initialTab?: 'upcoming' | 'past';
   onRefreshTrigger?: number;
   toolbarRight?: React.ReactNode;
-  scheduleForm?: React.ReactNode;
 }
 
 export const ClassSchedule: React.FC<ClassScheduleProps> = ({
-  studentId,
-  initialTab,
-  toolbarRight,
-  scheduleForm,
+  studentId, initialTab, toolbarRight,
 }) => {
   const { token } = useAuth();
   const [activeTab, setActiveTab] = useState<'upcoming' | 'past'>(initialTab || 'upcoming');
   const [pastPage, setPastPage] = useState(1);
+  const [selectedMonth, setSelectedMonth] = useState('');
   const [notesSession, setNotesSession] = useState<ClassSession | null>(null);
   const [cancelWarning, setCancelWarning] = useState<string | null>(null);
   const {
@@ -44,14 +42,20 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({
   const activeTz = 'Asia/Kolkata';
   const todayKey = toInputDateFormat(new Date(), activeTz);
   const nowMs = useMemo(() => Date.now(), [sessions]);
-
   const progressMap = useMemo(() => buildSessionProgressMap(sessions, packages), [sessions, packages]);
+  const { upcoming, past, invalid } = useMemo(() => splitAndSortSessions(sessions, nowMs, activeTz), [sessions, nowMs, activeTz]);
+  const monthOptions = useMemo(() => getPastMonthOptions(past, activeTz), [past, activeTz]);
 
-  const { upcoming, past, invalid } = useMemo(() => {
-    return splitAndSortSessions(sessions, nowMs, activeTz);
-  }, [sessions, nowMs, activeTz]);
+  useEffect(() => { setPastPage(1); }, [studentId, selectedMonth]);
+  useEffect(() => {
+    if (selectedMonth && !monthOptions.some((o) => o.value === selectedMonth)) setSelectedMonth('');
+  }, [selectedMonth, monthOptions]);
 
-  const pagedPast = useMemo(() => past.slice(0, pastPage * 50), [past, pastPage]);
+  const filteredPast = useMemo(
+    () => filterPastClasses(past, { studentId, monthKey: selectedMonth }, activeTz),
+    [past, studentId, selectedMonth, activeTz]
+  );
+  const pagedPast = useMemo(() => filteredPast.slice(0, pastPage * 50), [filteredPast, pastPage]);
   const displayedSessions = activeTab === 'upcoming' ? upcoming : pagedPast;
 
   const getProgress = (s: ClassSession) =>
@@ -71,9 +75,9 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({
     executeRestoreCredit({ sessionId, token, patchSessionsById, refetch });
 
   const columns = buildClassScheduleColumns({
-    todayKey, nowMs, getStudentConsumedClasses, getStudentMeetingLink, getProgress,
+    todayKey, nowMs, activeTab, getStudentConsumedClasses, getStudentMeetingLink, getProgress,
     handleUpdateStatus, handleRestore, onEditNotes: (s) => setNotesSession(s),
-    batchSelection: activeTab === 'past'
+    batchSelection: activeTab === 'past' && batch.selectableCount > 0
       ? { isSelectable: batch.isSelectable, isSelected: batch.isSelected, onToggle: batch.toggleOne, disabled: batch.isBatchSaving }
       : undefined,
   });
@@ -86,25 +90,17 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({
   return (
     <div className={styles.container}>
       <ClassScheduleTabBar
-        activeTab={activeTab}
-        loading={loading}
-        upcomingCount={upcoming.length}
-        pastCount={past.length}
-        hasPastLoaded={past.length > 0}
-        toolbarRight={toolbarRight}
+        activeTab={activeTab} loading={loading} upcomingCount={upcoming.length} pastCount={past.length}
+        hasPastLoaded={past.length > 0} toolbarRight={toolbarRight}
+        monthFilter={{ value: selectedMonth, options: monthOptions, onChange: setSelectedMonth }}
         onTabChange={setActiveTab}
       />
 
-      {scheduleForm}
-      {activeTab === 'past' && !loading && displayedSessions.length > 0 && (
+      {activeTab === 'past' && !loading && (displayedSessions.length > 0 || Boolean(batch.batchFeedback)) && (
         <PastClassesBatchBar
-          selectableCount={batch.selectableCount}
-          selectedCount={batch.selectedCount}
-          allPageSelected={batch.allPageSelected}
-          isSubmitting={batch.isBatchSaving}
-          feedback={batch.batchFeedback}
-          onToggleSelectAll={batch.toggleAll}
-          onConfirmBatchMark={batch.runBatchMark}
+          selectableCount={batch.selectableCount} selectedCount={batch.selectedCount}
+          allPageSelected={batch.allPageSelected} isSubmitting={batch.isBatchSaving}
+          feedback={batch.batchFeedback} onToggleSelectAll={batch.toggleAll} onConfirmBatchMark={batch.runBatchMark}
         />
       )}
       {loading && displayedSessions.length === 0 && <ClassScheduleSkeleton />}
@@ -118,17 +114,17 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({
       {!loading && displayedSessions.length === 0 && (
         <EmptyState
           title={activeTab === 'upcoming' ? 'No upcoming classes' : 'No past classes'}
-          description={activeTab === 'upcoming' ? 'No classes scheduled for now or in the future.' : 'No past scheduled classes recorded.'}
+          description={activeTab === 'upcoming' ? 'No classes scheduled for now or in the future.' : (selectedMonth ? 'No past classes found for the selected month.' : 'No past scheduled classes recorded.')}
         />
       )}
 
       {displayedSessions.length > 0 && (
         <>
-          <DataTable fixedLayout minWidth="800px" columns={columns} data={displayedSessions} keyExtractor={(c, idx) => getSessionSelectionKey(c) || `${c.student_id}_${c.schedule_date}_${idx}`} rowStyle={rowStyle} />
-          {activeTab === 'past' && pagedPast.length < past.length && (
+          <DataTable fixedLayout minWidth="900px" columns={columns} data={displayedSessions} keyExtractor={(c, idx) => getSessionSelectionKey(c) || `${c.student_id}_${c.schedule_date}_${idx}`} rowStyle={rowStyle} />
+          {activeTab === 'past' && pagedPast.length < filteredPast.length && (
             <div className={styles.loadMoreWrap}>
               <button type="button" className={styles.tabButton} onClick={() => setPastPage((p) => p + 1)}>
-                Load more past classes ({past.length - pagedPast.length} remaining)
+                Load more past classes ({filteredPast.length - pagedPast.length} remaining)
               </button>
             </div>
           )}

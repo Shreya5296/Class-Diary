@@ -16,6 +16,7 @@ import { BlockDoodle } from '../../auth/doodles/BlockDoodle';
 import { CalendarDoodle } from '../../auth/doodles/CalendarDoodle';
 import { ClockDoodle } from '../../auth/doodles/ClockDoodle';
 import { PencilDoodle } from '../../auth/doodles/PencilDoodle';
+import loginStyles from '../../auth/loginDoodles.module.css';
 import styles from './pageDoodles.module.css';
 
 const DOODLE_SVG: Record<DoodleId, React.ComponentType> = {
@@ -29,7 +30,16 @@ const DOODLE_SVG: Record<DoodleId, React.ComponentType> = {
   pencil: PencilDoodle,
 };
 
-const SLOT_CLASSES = [styles.slot1, styles.slot2, styles.slot3, styles.slot4] as const;
+const SLOT_CLASSES = [
+  loginStyles.slot1,
+  loginStyles.slot2,
+  loginStyles.slot3,
+  loginStyles.slot4,
+  loginStyles.slot5,
+  loginStyles.slot6,
+  loginStyles.slot7,
+  loginStyles.slot8,
+] as const;
 
 function defaultRandom(): number {
   const custom = (globalThis as { __v94DoodleRandom?: () => number }).__v94DoodleRandom;
@@ -37,14 +47,14 @@ function defaultRandom(): number {
 }
 
 export interface PageDoodlesProps {
-  count?: 3 | 4;
+  count?: number;
   random?: () => number;
 }
 
 /**
- * Shared decorative doodle layer anchored to bottom/right and guarded against clipping or card overlap.
+ * Shared scattered doodle layer reusing LoginDoodles slot geometry, guarded against clipping or card overlap.
  */
-export const PageDoodles: React.FC<PageDoodlesProps> = ({ count = 4, random }) => {
+export const PageDoodles: React.FC<PageDoodlesProps> = ({ count = DOODLE_IDS.length, random }) => {
   const layerRef = useRef<HTMLDivElement>(null);
   const [seedTick, setSeedTick] = useState(0);
 
@@ -56,15 +66,17 @@ export const PageDoodles: React.FC<PageDoodlesProps> = ({ count = 4, random }) =
 
   const layout = useMemo(() => {
     const rng = random ?? defaultRandom;
-    const ids = shuffleDoodles(DOODLE_IDS, rng).slice(0, count);
-    const tilts = pickDoodleTilts(count, rng);
-    const sizes = shuffleDoodles(SIZE_STEPS, rng).slice(0, count);
+    const slotCount = Math.min(Math.max(count, 1), SLOT_CLASSES.length);
+    const ids = shuffleDoodles(DOODLE_IDS, rng).slice(0, slotCount);
+    const tilts = pickDoodleTilts(slotCount, rng);
+    const sizes = shuffleDoodles(SIZE_STEPS, rng).slice(0, slotCount);
     return ids.map((id, idx) => ({
       id,
       tilt: tilts[idx],
       sizeStep: sizes[idx],
       scale: DOODLE_SCALE[id],
       slotClass: SLOT_CLASSES[idx],
+      slotName: `slot${idx + 1}`,
     }));
   }, [count, random, seedTick]);
 
@@ -76,7 +88,7 @@ export const PageDoodles: React.FC<PageDoodlesProps> = ({ count = 4, random }) =
   });
 
   return (
-    <div ref={layerRef} className={styles.bottomBand} aria-hidden="true" data-testid="page-doodles">
+    <div ref={layerRef} className={styles.pageLayer} aria-hidden="true" data-testid="page-doodles">
       {layout.map((item, idx) => {
         const Svg = DOODLE_SVG[item.id];
         const slotStyle = {
@@ -87,11 +99,12 @@ export const PageDoodles: React.FC<PageDoodlesProps> = ({ count = 4, random }) =
         return (
           <div
             key={`${item.id}-${idx}`}
-            className={`${styles.doodleSlot} ${item.slotClass}`}
+            className={`${loginStyles.doodleFloat} ${item.slotClass}`}
             data-doodle={item.id}
+            data-slot={item.slotName}
             data-doodle-hidden="false"
           >
-            <div className={styles.doodleInner} style={slotStyle}>
+            <div className={`${loginStyles.doodleInner} ${styles.doodleInner}`} style={slotStyle}>
               <Svg />
             </div>
           </div>

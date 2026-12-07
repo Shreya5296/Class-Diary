@@ -4,7 +4,7 @@ import { AttendanceControl } from './AttendanceControl';
 import { Button } from '../../components/buttons/Button';
 import { SessionProgress } from './sessionProgressCalculator';
 import { formatSessionTimeRange } from './sessionTimeNormalizer';
-import { CLASS_TABLE_COLUMNS } from './classTableLayout';
+import { CLASS_TABLE_COLUMNS, CLASS_SELECT_COLUMN_WIDTH, getClassColumnWidth } from './classTableLayout';
 import styles from './classSchedule.module.css';
 
 export function formatClassDate(rawDate?: string): string {
@@ -19,6 +19,7 @@ export function formatClassDate(rawDate?: string): string {
 
 export function buildClassScheduleColumns(params: {
   todayKey?: string; nowMs?: number;
+  activeTab?: 'upcoming' | 'past';
   getStudentConsumedClasses: (id: string) => { consumed: number; purchased: number };
   getStudentMeetingLink?: (id: string) => any;
   getProgress?: (session: ClassSession) => SessionProgress | undefined;
@@ -32,11 +33,13 @@ export function buildClassScheduleColumns(params: {
     disabled?: boolean;
   };
 }): Column<ClassSession>[] {
-  const { getStudentConsumedClasses, getProgress, handleUpdateStatus, handleRestore, onEditNotes, batchSelection } = params;
+  const { activeTab, getStudentConsumedClasses, getProgress, handleUpdateStatus, handleRestore, onEditNotes, batchSelection } = params;
+  const withSelect = Boolean(batchSelection);
+  const showBalanceRatio = activeTab !== 'upcoming';
 
   const baseColumns: Column<ClassSession>[] = [
     {
-      key: 'student', header: CLASS_TABLE_COLUMNS.student.header, width: CLASS_TABLE_COLUMNS.student.width,
+      key: 'student', header: CLASS_TABLE_COLUMNS.student.header, width: getClassColumnWidth('student', withSelect),
       render: (c) => (
         <div>
           <span className={styles.colPrimary}>{c.student_name || c.student_id}</span>
@@ -45,7 +48,7 @@ export function buildClassScheduleColumns(params: {
       ),
     },
     {
-      key: 'date', header: CLASS_TABLE_COLUMNS.date.header, width: CLASS_TABLE_COLUMNS.date.width,
+      key: 'date', header: CLASS_TABLE_COLUMNS.date.header, width: getClassColumnWidth('date', withSelect),
       render: (c) => (
         <span className={styles.colPrimary}>
           {formatClassDate(c.schedule_date || c.class_date || c.scheduled_start)}
@@ -53,13 +56,13 @@ export function buildClassScheduleColumns(params: {
       ),
     },
     {
-      key: 'consumed', header: CLASS_TABLE_COLUMNS.consumed.header, width: CLASS_TABLE_COLUMNS.consumed.width,
+      key: 'consumed', header: CLASS_TABLE_COLUMNS.consumed.header, width: getClassColumnWidth('consumed', withSelect),
       render: (c) => {
         const prog = getProgress ? getProgress(c) : undefined;
         if (prog) {
           return (
             <div>
-              <span className={styles.colBalance}>{prog.display}</span>
+              {showBalanceRatio && <span className={styles.colBalance}>{prog.display}</span>}
               <span className={styles.colRem}>{prog.remainingDisplay}</span>
             </div>
           );
@@ -68,14 +71,14 @@ export function buildClassScheduleColumns(params: {
         const rem = Math.max(0, purchased - consumed);
         return (
           <div>
-            <span className={styles.colBalance}>{consumed} / {purchased || '—'}</span>
+            {showBalanceRatio && <span className={styles.colBalance}>{consumed} / {purchased || '—'}</span>}
             <span className={styles.colRem}>{purchased ? `${rem} remaining` : 'No package'}</span>
           </div>
         );
       },
     },
     {
-      key: 'attendance', header: CLASS_TABLE_COLUMNS.attendance.header, width: CLASS_TABLE_COLUMNS.attendance.width,
+      key: 'attendance', header: CLASS_TABLE_COLUMNS.attendance.header, width: getClassColumnWidth('attendance', withSelect),
       render: (c) => (
         <AttendanceControl
           status={c.status}
@@ -87,7 +90,7 @@ export function buildClassScheduleColumns(params: {
       ),
     },
     {
-      key: 'notes', header: CLASS_TABLE_COLUMNS.notes.header, width: CLASS_TABLE_COLUMNS.notes.width,
+      key: 'notes', header: CLASS_TABLE_COLUMNS.notes.header, width: getClassColumnWidth('notes', withSelect),
       render: (c) => {
         const notesText = String(c.session_notes || c.notes || '').trim();
         const reasonText = String(c.cancellation_reason || '').trim();
@@ -116,7 +119,7 @@ export function buildClassScheduleColumns(params: {
     {
       key: 'select',
       header: '',
-      width: '4%',
+      width: CLASS_SELECT_COLUMN_WIDTH,
       render: (c) =>
         batchSelection.isSelectable(c) ? (
           <input

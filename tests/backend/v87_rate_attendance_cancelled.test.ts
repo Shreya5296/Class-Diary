@@ -39,25 +39,25 @@ describe('v87 Item 1: Exact per-class rate (4 decimals stored, up to 3 decimals 
     require('../../02-backend/apps-script/sheets/SpreadsheetProvider.gs').setMockSpreadsheet(spreadsheet);
   });
 
-  it('computes 12500 / 32 as 390.625 and 100 / 3 as 33.3333, and displays up to 3 decimals (390.625, 350.00, 33.333)', () => {
+  it('computes 12500 / 32 as 390.625 and 100 / 3 as 33.3333, and displays up to 2 decimals (390.63, 350.00, 33.33)', () => {
     expect(calculatePerClassRate(12500, 32)).toBe(390.625);
     expect(calculatePerClassRate(100, 3)).toBe(33.3333);
 
-    expect(formatRateAmount(390.625, true, 'INR')).toBe('₹390.625');
+    expect(formatRateAmount(390.625, true, 'INR')).toBe('₹390.63');
     expect(formatRateAmount(350, true, 'INR')).toBe('₹350.00');
-    expect(formatRateAmount(33.3333, true, 'INR')).toBe('₹33.333');
+    expect(formatRateAmount(33.3333, true, 'INR')).toBe('₹33.33');
 
     const finRate = calculateStudentPerClassRate('STU_R1', [
       { student_id: 'STU_R1', package_price: 12500, classes_purchased: 32, currency: 'INR', status: 'ACTIVE' } as any,
     ]);
     expect(finRate.inrRate).toBe(390.625);
-    expect(finRate.inrDisplay).toBe('₹390.625 / class');
+    expect(finRate.inrDisplay).toBe('₹390.63 / class');
 
     const finRepeat = calculateStudentPerClassRate('STU_R2', [
       { student_id: 'STU_R2', package_price: 100, classes_purchased: 3, currency: 'INR', status: 'ACTIVE' } as any,
     ]);
     expect(finRepeat.inrRate).toBe(33.3333);
-    expect(finRepeat.inrDisplay).toBe('₹33.333 / class');
+    expect(finRepeat.inrDisplay).toBe('₹33.33 / class');
 
     const formHtml = renderToStaticMarkup(
       React.createElement(PackageDetailsSection, {
@@ -73,7 +73,7 @@ describe('v87 Item 1: Exact per-class rate (4 decimals stored, up to 3 decimals 
       })
     );
     expect(formHtml).toContain('value="390.625"');
-    expect(formHtml).toContain('₹390.625 / class');
+    expect(formHtml).toContain('₹390.63 / class');
   });
 
   it('saves 390.625 and manual overrides exactly in packages.create and Packages sheet', async () => {

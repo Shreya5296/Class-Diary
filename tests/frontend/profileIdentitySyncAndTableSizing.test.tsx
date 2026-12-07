@@ -103,17 +103,16 @@ describe('Profile Identity Synchronization & Content-Aware Table Sizing', () => 
     expect(shellHtml).not.toContain('Welcome back,');
   });
 
-  it('4. verifies Student Directory table uses content-aware column styles', () => {
-    // Column definitions must have content-aware minWidth and grid template
-    expect(STUDENT_TABLE_GRID_TEMPLATE).toBeDefined();
-    expect(STUDENT_TABLE_COLUMNS.student.minWidth).toBe('180px');
-    expect(STUDENT_TABLE_COLUMNS.student.maxWidth).toBe('220px');
-    expect(STUDENT_TABLE_COLUMNS.classes.minWidth).toBe('85px');
-    expect(STUDENT_TABLE_COLUMNS.classes.maxWidth).toBe('105px');
-    expect(STUDENT_TABLE_COLUMNS.meetingLink.minWidth).toBe('190px');
+  it('4. verifies Student Directory table uses fixed percentage column styles', () => {
+    expect(STUDENT_TABLE_GRID_TEMPLATE).toBe('18% 20% 22% 12% 28%');
+    expect(STUDENT_TABLE_COLUMNS.student.width).toBe('18%');
+    expect(STUDENT_TABLE_COLUMNS.subject.width).toBe('20%');
+    expect(STUDENT_TABLE_COLUMNS.schedule.width).toBe('22%');
+    expect(STUDENT_TABLE_COLUMNS.classes.width).toBe('12%');
+    expect(STUDENT_TABLE_COLUMNS.meetingLink.width).toBe('28%');
   });
 
-  it('5. verifies StudentRow cells match STUDENT_TABLE_COLUMNS content-aware sizing', () => {
+  it('5. verifies StudentRow cells apply STUDENT_TABLE_GRID_TEMPLATE column sizing', () => {
     const mockStudent: Student = {
       student_id: 'STU_1',
       student_name: 'Aarav Sharma',
@@ -138,9 +137,6 @@ describe('Profile Identity Synchronization & Content-Aware Table Sizing', () => 
       )
     );
 
-    // Cells must have min-width constraints applied directly
-    expect(rowHtml).toContain('min-width:180px');
-    expect(rowHtml).toContain('min-width:85px');
-    expect(rowHtml).toContain('min-width:190px');
+    expect(rowHtml).toContain('grid-template-columns:18% 20% 22% 12% 28%');
   });
 });
