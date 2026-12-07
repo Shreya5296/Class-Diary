@@ -13,6 +13,8 @@ import styles from './dashboardPage.module.css';
 import { DashboardSkeleton } from '../../components/feedback/Skeleton';
 import { ErrorState } from '../../components/feedback/ErrorState';
 import { NavSection } from '../../layout/Sidebar';
+import { PageDoodles } from '../../components/decor/PageDoodles';
+import doodleStyles from '../../components/decor/pageDoodles.module.css';
 
 export interface DashboardPageProps {
   onNavigate: (section: NavSection) => void;
@@ -79,7 +81,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
   });
 
   return (
-    <div className={styles.container}>
+    <div className={doodleStyles.pageHost}>
+      <PageDoodles />
+      <div className={`${styles.container} ${doodleStyles.foreground}`}>
       {/* SECTION 1 — TOP ROW: Welcome Back (50%) + Active Students (50%) */}
       <div className={styles.summaryLayer}>
         <DashboardSummary
@@ -125,6 +129,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
             activeTz={activeTz}
           />
         </div>
+      </div>
       </div>
     </div>
   );

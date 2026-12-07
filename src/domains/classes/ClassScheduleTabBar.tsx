@@ -20,7 +20,7 @@ export const ClassScheduleTabBar: React.FC<ClassScheduleTabBarProps> = ({
   toolbarRight,
   onTabChange,
 }) => (
-  <div className={styles.singleToolbar}>
+  <div className={styles.singleToolbar} data-doodle-avoid="true">
     <div className={styles.tabBar} role="tablist" aria-label="Class schedule views">
       <button
         type="button" role="tab" aria-selected={activeTab === 'upcoming'}

@@ -11,9 +11,9 @@ import { isStudentActive } from '../../src/domains/students/studentStatusClassif
 describe('Fix Batch 2 Comprehensive Verification', () => {
   describe('Fix 1: Students Table Column Widths & Layout', () => {
     it('uses shared consistent column definitions with target proportions', () => {
-      expect(STUDENT_TABLE_COLUMNS.student.width).toBe('22%');
-      expect(STUDENT_TABLE_COLUMNS.subject.width).toBe('22%');
-      expect(STUDENT_TABLE_COLUMNS.schedule.width).toBe('24%');
+      expect(STUDENT_TABLE_COLUMNS.student.width).toBe('18%');
+      expect(STUDENT_TABLE_COLUMNS.subject.width).toBe('28%');
+      expect(STUDENT_TABLE_COLUMNS.schedule.width).toBe('22%');
       expect(STUDENT_TABLE_COLUMNS.classes.width).toBe('12%');
       expect(STUDENT_TABLE_COLUMNS.meetingLink.width).toBe('20%');
     });

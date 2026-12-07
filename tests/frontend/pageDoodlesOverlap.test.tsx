@@ -45,17 +45,21 @@ const VIEWPORTS = [
 ];
 
 describe('PageDoodles and useVisibleDoodles clip guard', () => {
-  it('renders 4 unique doodles inside an aria-hidden overflow:visible bottom/right anchored layer', () => {
+  it('renders 8 unique doodles reusing LoginDoodles scattered slot1..slot8 inside an aria-hidden overflow:visible layer', () => {
     const html = renderToString(React.createElement(PageDoodles, { random: mulberry32(42) }));
     expect(html).toContain('aria-hidden="true"');
     const matches = [...html.matchAll(/data-doodle="([^"]+)"/g)].map((m) => m[1]);
-    expect(matches).toHaveLength(4);
-    expect(new Set(matches).size).toBe(4);
-    const css = readFileSync(resolve(process.cwd(), 'src/components/decor/pageDoodles.module.css'), 'utf8');
-    expect(css).toContain('pointer-events: none;');
-    expect(css).toContain('overflow: visible;');
-    expect(css).toContain('bottom:');
-    expect(css).not.toMatch(/^\s*top:/m);
+    expect(matches).toHaveLength(8);
+    expect(new Set(matches).size).toBe(8);
+    const slotMatches = [...html.matchAll(/data-slot="(slot\d+)"/g)].map((m) => m[1]);
+    expect(slotMatches).toEqual(['slot1', 'slot2', 'slot3', 'slot4', 'slot5', 'slot6', 'slot7', 'slot8']);
+    const pageCss = readFileSync(resolve(process.cwd(), 'src/components/decor/pageDoodles.module.css'), 'utf8');
+    const loginCss = readFileSync(resolve(process.cwd(), 'src/auth/loginDoodles.module.css'), 'utf8');
+    expect(pageCss).toContain('pointer-events: none;');
+    expect(pageCss).toContain('overflow: visible;');
+    expect(pageCss).not.toContain('.slot1');
+    expect(loginCss).toContain('.slot1');
+    expect(loginCss).toContain('.slot8');
   });
 
   it('hides clipped, sub-28px margin, and card-overlapping doodles accurately via evaluateDoodleVisibility', () => {

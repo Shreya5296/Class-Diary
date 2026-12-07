@@ -93,7 +93,7 @@ export const ClassesPage: React.FC = () => {
 
   return (
     <div className={doodleStyles.pageHost}>
-      <PageDoodles count={4} />
+      <PageDoodles />
       <div className={doodleStyles.foreground}>
         <PageHeader title="Class Schedule & Attendance" />
         <ClassSchedule

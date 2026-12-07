@@ -52,7 +52,7 @@ export const FinancesPage: React.FC = () => {
 
   return (
     <div className={doodleStyles.pageHost}>
-      <PageDoodles count={4} />
+      <PageDoodles />
       <div className={doodleStyles.foreground}>
         <PageHeader title="Finances" />
       {isInitialLoading ? (

@@ -34,7 +34,19 @@ describe('v96: Students page & profile polish', () => {
     getStudentFinancials: () => ({ totalInvoiced: 1000, totalPaid: 1000, outstanding: 0, currency: 'INR' }),
   } as any;
 
-  it('Item 10: shows Active / Inactive / On Hold status pills only on All Students tab', () => {
+  it('v96 follow-up: renders no status pills in All Students, Active, or Inactive tabs while preserving data-status', () => {
+    for (const tab of ['ALL', 'ACTIVE', 'INACTIVE'] as const) {
+      const html = renderToStaticMarkup(
+        <StudentList
+          students={sampleStudents}
+          activeTab={tab}
+          onSelectStudent={() => {}}
+          onEditStudent={() => {}}
+          aggregates={mockAgg}
+        />
+      );
+      expect(html).not.toContain('data-testid="student-row-status-pill"');
+    }
     const allHtml = renderToStaticMarkup(
       <StudentList
         students={sampleStudents}
@@ -44,32 +56,9 @@ describe('v96: Students page & profile polish', () => {
         aggregates={mockAgg}
       />
     );
-    expect(allHtml).toContain('data-testid="student-row-status-pill"');
-    expect(allHtml).toContain('>Active<');
-    expect(allHtml).toContain('>On Hold<');
-    expect(allHtml).toContain('>Inactive<');
-
-    const activeHtml = renderToStaticMarkup(
-      <StudentList
-        students={sampleStudents}
-        activeTab="ACTIVE"
-        onSelectStudent={() => {}}
-        onEditStudent={() => {}}
-        aggregates={mockAgg}
-      />
-    );
-    expect(activeHtml).not.toContain('data-testid="student-row-status-pill"');
-
-    const inactiveHtml = renderToStaticMarkup(
-      <StudentList
-        students={sampleStudents}
-        activeTab="INACTIVE"
-        onSelectStudent={() => {}}
-        onEditStudent={() => {}}
-        aggregates={mockAgg}
-      />
-    );
-    expect(inactiveHtml).not.toContain('data-testid="student-row-status-pill"');
+    expect(allHtml).toContain('data-status="active"');
+    expect(allHtml).toContain('data-status="hold"');
+    expect(allHtml).toContain('data-status="inactive"');
   });
 
   it('Item 7: DataTable supports headerTitle and formatRateAmount rounds to 2 decimals max', () => {

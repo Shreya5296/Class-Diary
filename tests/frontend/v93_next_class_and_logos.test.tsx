@@ -185,7 +185,9 @@ describe('v93 Items 2 & 4: Login screen logo & favicon', () => {
     const layoutCss = fs.readFileSync(path.join(root, 'src/layout/layout.module.css'), 'utf8');
     const adminTsx = fs.readFileSync(path.join(root, 'src/auth/RequireAdmin.tsx'), 'utf8');
     const pwTsx = fs.readFileSync(path.join(root, 'src/auth/PasswordField.tsx'), 'utf8');
-    expect(adminCss).toContain('linear-gradient(180deg, #dcebff 0%, #eaf2ff 45%, #fff6dd 100%)');
+    const tokensCss = fs.readFileSync(path.join(root, 'src/styles/tokens.css'), 'utf8');
+    expect(adminCss).toContain('var(--page-bg-image)');
+    expect(tokensCss).toContain('linear-gradient(180deg, #dcebff 0%, #eaf2ff 45%, #fff6dd 100%)');
     expect(adminCss).toContain('background: #ffffff;');
     expect(adminCss).toContain('prefers-reduced-motion: reduce');
     expect(adminCss).toContain('overflow-x: hidden;');

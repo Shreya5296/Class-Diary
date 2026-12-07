@@ -113,7 +113,7 @@ export const PackageList: React.FC<PackageListProps> = ({ studentId, studentStat
     <div>
       {balance && <PackageBalance balance={balance} />}
 
-      <div className={formCss.pkgHeaderRow}>
+      <div className={formCss.pkgHeaderRow} data-doodle-avoid="true">
         <h4 className={formCss.pkgHeaderTitle}>Class Packages</h4>
         <div className={formCss.pkgHeaderBtns}>
           {onRenew && (

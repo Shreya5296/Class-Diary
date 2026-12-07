@@ -116,8 +116,10 @@ describe('Student Directory Alignment & Class Schedule Refinement Suite', () => 
     expect(html).toContain('headerCell');
     expect(html).toContain('subjectList');
     expect(html).toContain('Maths');
-    expect(html).toContain('+1');
-    expect(html).toContain('title="Maths, Physics, Chemistry, Biology"');
+    expect(html).toContain('Physics');
+    expect(html).toContain('Chemistry');
+    expect(html).toContain('Biology');
+    expect(html).not.toContain('+1');
     // All 3 schedule lines rendered
     expect(html).toContain('Mon - 4:00 - 5:00 PM');
     expect(html).toContain('Wed - 4:00 - 5:00 PM');

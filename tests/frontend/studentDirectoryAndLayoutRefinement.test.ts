@@ -32,9 +32,9 @@ describe('Student Directory & Global Layout Refinement Suite', () => {
 
   it('1. verifies exactly five column proportions and absence of actions column', () => {
     expect(Object.keys(STUDENT_TABLE_COLUMNS)).toHaveLength(5);
-    expect(STUDENT_TABLE_COLUMNS.student.width).toBe('22%');
-    expect(STUDENT_TABLE_COLUMNS.subject.width).toBe('22%');
-    expect(STUDENT_TABLE_COLUMNS.schedule.width).toBe('24%');
+    expect(STUDENT_TABLE_COLUMNS.student.width).toBe('18%');
+    expect(STUDENT_TABLE_COLUMNS.subject.width).toBe('28%');
+    expect(STUDENT_TABLE_COLUMNS.schedule.width).toBe('22%');
     expect(STUDENT_TABLE_COLUMNS.classes.width).toBe('12%');
     expect(STUDENT_TABLE_COLUMNS.meetingLink.width).toBe('20%');
     expect((STUDENT_TABLE_COLUMNS as any).actions).toBeUndefined();
@@ -72,7 +72,7 @@ describe('Student Directory & Global Layout Refinement Suite', () => {
     expect(html).toContain('Copy');
   });
 
-  it('3. verifies subject column displays wrapped pills capped at 3 plus overflow count with full tooltip', () => {
+  it('3. verifies subject column displays all wrapped pills without "+N" overflow cap', () => {
     const html = renderToString(
       React.createElement('table', null,
         React.createElement('tbody', null,
@@ -92,12 +92,13 @@ describe('Student Directory & Global Layout Refinement Suite', () => {
 
     const stuCss = fs.readFileSync(path.join(process.cwd(), 'src/domains/students/studentsPage.module.css'), 'utf8');
     expect(stuCss).toContain('flex-wrap: wrap');
+    expect(stuCss).not.toContain('max-height: 48px');
     expect(html).toContain('subjectList');
     expect(html).toContain('English');
     expect(html).toContain('Hindi');
     expect(html).toContain('Science');
-    expect(html).toContain('+1');
-    expect(html).toContain('title="English, Hindi, Science, Social Science"');
+    expect(html).toContain('Social Science');
+    expect(html).not.toContain('+1');
   });
 
   it('4. verifies Meeting Link column fallback when student has no meeting link', () => {

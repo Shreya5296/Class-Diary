@@ -99,7 +99,6 @@ export const StudentList: React.FC<StudentListProps> = ({
                 key={student.student_id}
                 student={student}
                 isActive={isAct}
-                showStatusPill={activeTab === 'ALL'}
                 isExpanded={expandedStudentId === student.student_id}
                 onToggleExpand={handleToggleExpand}
                 onSelectStudent={onSelectStudent}

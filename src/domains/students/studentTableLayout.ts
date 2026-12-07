@@ -4,9 +4,9 @@ export interface ColumnStyle {
 }
 
 export const STUDENT_TABLE_COLUMNS = {
-  student: { width: '22%' },
-  subject: { width: '22%' },
-  schedule: { width: '24%' },
+  student: { width: '18%' },
+  subject: { width: '28%' },
+  schedule: { width: '22%' },
   classes: { width: '12%' },
   meetingLink: { width: '20%' },
 } as const;

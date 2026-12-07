@@ -12,29 +12,32 @@ const VIEWPORTS = [
 ];
 
 const PAGES = [
+  { id: 'Dashboard', selector: 'aside button:has-text("Dashboard")', wait: 'text=Welcome back' },
   { id: 'Calendar', selector: 'aside button:has-text("Calendar")', wait: 'button[role="tab"]:has-text("week")' },
   { id: 'Students', selector: 'aside button:has-text("Students")', wait: 'h1:has-text("Students Directory")' },
   { id: 'Class Schedule', selector: 'aside button:has-text("Class Schedule")', wait: 'h1:has-text("Class Schedule & Attendance")' },
+  { id: 'Library', selector: 'aside button:has-text("Library")', wait: 'h1:has-text("Library")' },
   { id: 'Finances', selector: 'aside button:has-text("Finances")', wait: 'h1:has-text("Finances")' },
   { id: 'Settings', selector: 'button[aria-label="Settings & Regional Preferences"]', wait: 'h1:has-text("Profile & Preferences")' },
 ];
 
-test('every visible doodle is unclipped (>=28px margin, safe card overlap) across 5 pages x 6 viewports x 20 seeds at scroll top and bottom', async ({ page }) => {
-  await page.goto('/');
-  await page.evaluate((tok) => {
-    sessionStorage.setItem('smd_use_mock_data', 'true');
-    sessionStorage.setItem('smd_auth_token', tok);
-    sessionStorage.setItem('smd_auth_user', JSON.stringify({ email: 'ashreya0502@gmail.com', name: 'Authorized Administrator', isAdmin: true }));
-  }, MOCK_JWT);
+for (const vp of VIEWPORTS) {
+  test(`every visible doodle is unclipped (>=28px margin, safe card overlap) at ${vp.name} across 7 pages x 20 seeds`, async ({ page }) => {
+    test.setTimeout(180_000);
+    await page.goto('/');
+    await page.evaluate((tok) => {
+      sessionStorage.setItem('smd_use_mock_data', 'true');
+      sessionStorage.setItem('smd_auth_token', tok);
+      sessionStorage.setItem('smd_auth_user', JSON.stringify({ email: 'ashreya0502@gmail.com', name: 'Authorized Administrator', isAdmin: true }));
+    }, MOCK_JWT);
 
-  const summaryRows: Array<{ page: string; viewport: string; minMargin: string; visible: number; hidden: number }> = [];
+    const summaryRows: Array<{ page: string; viewport: string; minMargin: string; visible: number; hidden: number }> = [];
 
-  for (const vp of VIEWPORTS) {
     await page.setViewportSize({ width: vp.width, height: vp.height });
     await page.goto('/');
     await page.locator('button[aria-label="Log out of session"]').waitFor({ state: 'attached', timeout: 10000 });
     await page.locator('text=Welcome back').waitFor({ state: 'visible', timeout: 10000 });
-    expect(await page.locator('[data-testid="page-doodles"]').count()).toBe(0);
+    expect(await page.locator('[data-testid="page-doodles"]').count()).toBe(1);
 
     for (const p of PAGES) {
       if (vp.width <= 900) {
@@ -77,7 +80,7 @@ test('every visible doodle is unclipped (>=28px margin, safe card overlap) acros
               if (cs.overflowY !== 'visible') clip = { ...clip, top: Math.max(clip.top, r.top), bottom: Math.min(clip.bottom, r.bottom) };
               cur = cur.parentElement;
             }
-            const avoidSel = '[data-doodle-avoid], [class*="Card"], [class*="card"], [class*="tableCard"], [class*="tableWrapper"], [class*="toolbar"], [class*="Toolbar"], [class*="controlsBar"], [class*="tabContainer"], [class*="emptyState"], header';
+            const avoidSel = '[data-doodle-avoid], [data-glass-card], [class*="pageHeader"], [class*="Card"], [class*="card"], [class*="tableCard"], [class*="tableWrapper"], [class*="toolbar"], [class*="Toolbar"], [class*="controlsBar"], [class*="tabContainer"], [class*="emptyState"], header';
             const cards = Array.from(main.querySelectorAll<HTMLElement>(avoidSel))
               .filter((el) => el !== layer && !el.contains(layer) && !el.closest('[aria-hidden="true"]'))
               .map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
@@ -112,6 +115,6 @@ test('every visible doodle is unclipped (>=28px margin, safe card overlap) acros
       }
       summaryRows.push({ page: p.id, viewport: vp.name, minMargin: minMarginSeen === Infinity ? 'N/A' : `${minMarginSeen}px`, visible: lastVisible, hidden: lastHidden });
     }
-  }
-  console.table(summaryRows);
-});
+    console.table(summaryRows);
+  });
+}

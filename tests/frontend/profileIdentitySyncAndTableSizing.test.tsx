@@ -104,10 +104,10 @@ describe('Profile Identity Synchronization & Content-Aware Table Sizing', () => 
   });
 
   it('4. verifies Student Directory table uses fixed percentage column styles', () => {
-    expect(STUDENT_TABLE_GRID_TEMPLATE).toBe('22% 22% 24% 12% 20%');
-    expect(STUDENT_TABLE_COLUMNS.student.width).toBe('22%');
-    expect(STUDENT_TABLE_COLUMNS.subject.width).toBe('22%');
-    expect(STUDENT_TABLE_COLUMNS.schedule.width).toBe('24%');
+    expect(STUDENT_TABLE_GRID_TEMPLATE).toBe('18% 28% 22% 12% 20%');
+    expect(STUDENT_TABLE_COLUMNS.student.width).toBe('18%');
+    expect(STUDENT_TABLE_COLUMNS.subject.width).toBe('28%');
+    expect(STUDENT_TABLE_COLUMNS.schedule.width).toBe('22%');
     expect(STUDENT_TABLE_COLUMNS.classes.width).toBe('12%');
     expect(STUDENT_TABLE_COLUMNS.meetingLink.width).toBe('20%');
   });
@@ -137,6 +137,6 @@ describe('Profile Identity Synchronization & Content-Aware Table Sizing', () => 
       )
     );
 
-    expect(rowHtml).toContain('grid-template-columns:22% 22% 24% 12% 20%');
+    expect(rowHtml).toContain('grid-template-columns:18% 28% 22% 12% 20%');
   });
 });

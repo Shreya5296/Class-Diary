@@ -41,7 +41,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 140px;
+  max-width: 124px;
   display: inline-block;
   font-weight: 600;
   cursor: pointer;

@@ -5,22 +5,9 @@ import styles from './studentControls.module.css';
 export interface StudentCellProps {
   student: Student;
   onSelect?: (student: Student) => void;
-  statusBadge?: 'active' | 'inactive' | 'hold';
 }
 
-const STATUS_LABEL = {
-  active: 'Active',
-  inactive: 'Inactive',
-  hold: 'On Hold',
-} as const;
-
-const STATUS_CLASS = {
-  active: styles.statusPillActive,
-  inactive: styles.statusPillInactive,
-  hold: styles.statusPillHold,
-} as const;
-
-export const StudentCell: React.FC<StudentCellProps> = ({ student, onSelect, statusBadge }) => {
+export const StudentCell: React.FC<StudentCellProps> = ({ student, onSelect }) => {
   const name = student.student_name || student.full_name || 'Unnamed Student';
   const initial = name.charAt(0).toUpperCase();
 
@@ -40,14 +27,7 @@ export const StudentCell: React.FC<StudentCellProps> = ({ student, onSelect, sta
         >
           {name}
         </span>
-        <div className={styles.cellMetaRow}>
-          <span className={styles.cellMonoId}>{student.student_id}</span>
-          {statusBadge && (
-            <span data-testid="student-row-status-pill" className={`${styles.cellStatusPill} ${STATUS_CLASS[statusBadge]}`}>
-              {STATUS_LABEL[statusBadge]}
-            </span>
-          )}
-        </div>
+        <span className={styles.cellMonoId}>{student.student_id}</span>
       </div>
     </div>
   );

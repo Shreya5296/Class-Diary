@@ -10,6 +10,8 @@ import { PaymentList } from '../payments/PaymentList';
 import { ClassSchedule } from '../classes/ClassSchedule';
 import { GeneratePackageClassesModal } from '../classes/GeneratePackageClassesModal';
 import { DeleteStudentModal } from './DeleteStudentModal';
+import { PageDoodles } from '../../components/decor/PageDoodles';
+import doodleStyles from '../../components/decor/pageDoodles.module.css';
 import styles from './studentsPage.module.css';
 import ctrlStyles from './studentControls.module.css';
 
@@ -40,21 +42,23 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
   ];
 
   return (
-    <div className={ctrlStyles.profilePagePad}>
-      <div className={styles.profileTopBar}>
-        <Button variant="outline" size="sm" onClick={onBack}>
-          <ArrowLeftIcon size={14} /> Back to Directory
-        </Button>
-        <div className={styles.profileActions}>
-          {onRenew && <Button variant="secondary" size="sm" onClick={onRenew}>Renew Package</Button>}
-          <Button variant="primary" size="sm" onClick={onEdit}>Edit Profile</Button>
+    <div className={doodleStyles.pageHost}>
+      <PageDoodles />
+      <div className={`${ctrlStyles.profilePagePad} ${doodleStyles.foreground}`}>
+        <div className={styles.profileTopBar} data-doodle-avoid="true">
+          <Button variant="outline" size="sm" onClick={onBack}>
+            <ArrowLeftIcon size={14} /> Back to Directory
+          </Button>
+          <div className={styles.profileActions}>
+            {onRenew && <Button variant="secondary" size="sm" onClick={onRenew}>Renew Package</Button>}
+            <Button variant="primary" size="sm" onClick={onEdit}>Edit Profile</Button>
+          </div>
         </div>
-      </div>
 
-      <StudentSummary student={student} />
-      <StudentFinancialSummaryCard studentId={student.student_id} token={token} />
+        <StudentSummary student={student} />
+        <StudentFinancialSummaryCard studentId={student.student_id} token={token} />
 
-      <div className={styles.profileTabs}>
+        <div className={styles.profileTabs} data-doodle-avoid="true">
         {tabs.map((tab) => {
           const isActive = activeTab === tab.id;
           return (
@@ -95,7 +99,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
         onGenerated={() => setScheduleVersion((v) => v + 1)}
       />
 
-      <div className={styles.profileDangerZone}>
+      <div className={styles.profileDangerZone} data-doodle-avoid="true">
         <Button variant="danger" size="sm" onClick={() => setShowDeleteModal(true)}>
           Delete Student
         </Button>
@@ -112,6 +116,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
           else onBack();
         }}
       />
+      </div>
     </div>
   );
 };

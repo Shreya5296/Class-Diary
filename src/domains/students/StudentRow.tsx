@@ -16,7 +16,6 @@ export interface StudentRowProps {
   student: Student;
   isExpanded: boolean;
   isActive?: boolean;
-  showStatusPill?: boolean;
   onToggleExpand: (studentId: string) => void;
   onSelectStudent: (student: Student) => void;
   onEditStudent: (student: Student) => void;
@@ -28,7 +27,7 @@ export interface StudentRowProps {
 }
 
 export const StudentRow: React.FC<StudentRowProps> = ({
-  student, isExpanded, isActive, showStatusPill = false, onToggleExpand, onSelectStudent,
+  student, isExpanded, isActive, onToggleExpand, onSelectStudent,
   onEditStudent, onRenewStudent, schedule, balance, financials, meetingLink,
 }) => {
   const scheduleLines = formatScheduleLines(schedule);
@@ -43,8 +42,6 @@ export const StudentRow: React.FC<StudentRowProps> = ({
   const rowClass = `${rowStyles.row} ${isExpanded ? rowStyles.rowExpanded : ''}`.trim();
   const rawSubjects = student.subject ? student.subject.split(',').map((s) => s.trim()).filter(Boolean) : [];
   const subjects = rawSubjects.length > 0 ? rawSubjects : ['General'];
-  const visibleSubjects = subjects.length > 3 ? subjects.slice(0, 3) : subjects;
-  const hiddenCount = subjects.length > 3 ? subjects.length - 3 : 0;
 
   return (
     <>
@@ -56,21 +53,16 @@ export const StudentRow: React.FC<StudentRowProps> = ({
         aria-expanded={isExpanded}
       >
         <td className={pageStyles.headerCell}>
-          <StudentCell student={student} onSelect={onSelectStudent} statusBadge={showStatusPill ? dataStatus : undefined} />
+          <StudentCell student={student} onSelect={onSelectStudent} />
         </td>
 
         <td className={pageStyles.headerCell}>
           <div className={pageStyles.subjectList}>
-            {visibleSubjects.map((subj, i) => (
+            {subjects.map((subj, i) => (
               <span key={i} title={subj} className={pageStyles.subjectPill}>
                 {subj}
               </span>
             ))}
-            {hiddenCount > 0 && (
-              <span title={subjects.join(', ')} className={pageStyles.subjectPill}>
-                {`+${hiddenCount}`}
-              </span>
-            )}
           </div>
         </td>
 
