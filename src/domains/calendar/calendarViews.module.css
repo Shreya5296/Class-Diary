@@ -24,7 +24,9 @@
   transition: background var(--transition-fast);
 }
 .dayCell:hover { background: var(--brand-ice); }
-.dayCellToday { background: var(--card-bg-inner); }
+.dayCellToday { background: var(--calendar-today-bg); box-shadow: inset 0 0 0 2px var(--brand-blue); }
+.dayCellToday:hover { background: var(--brand-ice); }
+.dayCellToday .dayCount { color: var(--brand-blue-hover); }
 .dayCellOther { background: var(--glass-bg-subtle); opacity: 0.55; }
 .dayCellTop { display: flex; justify-content: space-between; align-items: center; }
 .dayNum {

@@ -62,14 +62,10 @@
   --font-family-sans: var(--font-sans);
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --font-family-mono: var(--font-mono);
-  --font-size-xs: 0.75rem;
-  --font-size-sm: 0.875rem;
-  --font-size-base: 0.9375rem;
-  --font-size-md: 1.0625rem;
-  --font-size-lg: 1.25rem;
-  --font-size-xl: 1.5rem;
-  --font-size-2xl: 1.75rem;
-  --font-size-3xl: 2rem;
+  --font-size-xs: 0.75rem; --font-size-sm: 0.875rem;
+  --font-size-base: 0.9375rem; --font-size-md: 1.0625rem;
+  --font-size-lg: 1.25rem; --font-size-xl: 1.5rem;
+  --font-size-2xl: 1.75rem; --font-size-3xl: 2rem;
 
   /* Spacing */
   --space-1: 0.25rem; --space-2: 0.5rem; --space-3: 0.75rem; --space-4: 1rem;
@@ -115,6 +111,7 @@
   --transition-normal: 200ms cubic-bezier(0.4, 0, 0.2, 1);
   --transition-slow: 320ms cubic-bezier(0.4, 0, 0.2, 1);
   --btn-action-height: 36px; /* uniform action button height */
+  --calendar-today-bg: rgba(37, 99, 235, 0.10);
   /* Legacy Aliases (mapped to the unified palette) */
   --color-primary: var(--brand-blue);
   --color-primary-hover: var(--brand-blue-hover);
