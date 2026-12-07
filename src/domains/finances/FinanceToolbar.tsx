@@ -57,7 +57,7 @@ export const FinanceToolbar: React.FC<FinanceToolbarProps> = ({
 
       <div className={styles.toolbarActions}>
         {(onAddPayment || onRecordPayment) && (
-          <Button variant="primary" size="sm" onClick={onAddPayment || onRecordPayment}>
+          <Button variant="primary" onClick={onAddPayment || onRecordPayment}>
             + Add Payment
           </Button>
         )}

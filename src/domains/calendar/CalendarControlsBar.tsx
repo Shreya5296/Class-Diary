@@ -53,10 +53,8 @@ export const CalendarControlsBar: React.FC<CalendarControlsBarProps> = ({
           {onScheduleExtraClass && (
             <Button
               variant="primary"
-              size="sm"
               onClick={onScheduleExtraClass}
               aria-label="Schedule Extra Class"
-              className={styles.scheduleExtraBtn}
             >
               + Schedule Extra Class
             </Button>

@@ -96,7 +96,9 @@
   --card-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 16px 36px rgba(30, 58, 138, 0.18), 0 4px 10px rgba(30, 58, 138, 0.08);
 
   /* Controls, Elevation, Focus & Transitions */
-  --btn-primary-bg: linear-gradient(135deg, #2563eb 0%, #1e3a8a 100%);
+  --avatar-bg: linear-gradient(135deg, #2563eb 0%, #1e3a8a 100%);
+  --btn-primary-bg: var(--brand-blue); --btn-primary-hover: var(--brand-blue-hover);
+  --btn-secondary-border: var(--color-border-strong); --btn-secondary-hover-border: var(--brand-blue);
   --btn-disabled-bg: #cbd5e1;
   --btn-disabled-text: #64748b;
   --modal-backdrop: rgba(15, 23, 42, 0.45);
@@ -110,7 +112,7 @@
   --transition-fast: 120ms cubic-bezier(0.4, 0, 0.2, 1);
   --transition-normal: 200ms cubic-bezier(0.4, 0, 0.2, 1);
   --transition-slow: 320ms cubic-bezier(0.4, 0, 0.2, 1);
-  --btn-action-height: 36px; /* uniform action button height */
+  --btn-action-height: 36px; --btn-radius: var(--radius-md); --btn-font-size: 13px; --btn-font-weight: 600;
   --calendar-today-bg: rgba(37, 99, 235, 0.10);
   /* Legacy Aliases (mapped to the unified palette) */
   --color-primary: var(--brand-blue);

@@ -332,7 +332,7 @@ describe('Calendar Final Fix — Correct Time Slots and Consistent Event Colors'
       expect(markup).toContain('height:54px');
     });
 
-    it('DayCalendarView renders cancelled event without redundant CANCELLED badge', () => {
+    it('DayCalendarView renders cancelled event with Cancelled badge', () => {
       const aksharaStudent: Student = {
         student_id: 'STU_003',
         student_name: 'Akshara',
@@ -366,9 +366,9 @@ describe('Calendar Final Fix — Correct Time Slots and Consistent Event Colors'
       expect(markup).toContain('Akshara');
       expect(markup).toContain('Math');
       expect(markup).toContain('2:00 pm');
-      // No redundant CANCELLED badge inside the card
-      expect(markup).not.toContain('>Cancelled<');
-      expect(markup).not.toContain('badgeCancelled');
+      // Renders Cancelled badge on the red card
+      expect(markup).toContain('>Cancelled<');
+      expect(markup).toContain('badgeCancelled');
     });
   });
 });

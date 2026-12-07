@@ -105,13 +105,13 @@ export const StudentRenewalModal: React.FC<StudentRenewalModalProps> = ({ initia
         </div>
 
         <div className={styles.modalFooter}>
-          <div>{step > 1 && <Button variant="outline" size="sm" type="button" onClick={handleBack} disabled={submitting}>Back</Button>}</div>
+          <div>{step > 1 && <Button variant="outline" type="button" onClick={handleBack} disabled={submitting}>Back</Button>}</div>
           <div className={styles.footerActions}>
-            <Button variant="secondary" size="sm" type="button" onClick={handleSafeClose} disabled={submitting}>Cancel</Button>
+            <Button variant="secondary" type="button" onClick={handleSafeClose} disabled={submitting}>Cancel</Button>
             {step < 6 ? (
-              <Button variant="primary" size="sm" type="button" onClick={handleNext} disabled={step === 1 && !student}>Next Step</Button>
+              <Button variant="primary" type="button" onClick={handleNext} disabled={step === 1 && !student}>Next Step</Button>
             ) : (
-              <Button variant="primary" size="sm" type="button" onClick={handleSubmit} isLoading={submitting} disabled={!formData.confirmed || submitting}>Confirm &amp; Apply Renewal</Button>
+              <Button variant="primary" type="button" onClick={handleSubmit} isLoading={submitting} disabled={!formData.confirmed || submitting}>Confirm &amp; Apply Renewal</Button>
             )}
           </div>
         </div>

@@ -22,7 +22,6 @@
 
 .toolbarInput { width: 100%; height: 38px; padding: 0 0.75rem; font-size: var(--font-size-sm); box-sizing: border-box; text-align: left; }
 .toolbarSelect { width: auto; min-width: 135px; height: 38px; padding: 0 2rem 0 0.75rem; font-size: var(--font-size-sm); box-sizing: border-box; flex-shrink: 0; }
-.toolbarBtn { height: 38px; white-space: nowrap; flex-shrink: 0; }
 
 .tableBlock { display: block; width: 100%; min-width: 820px; }
 .tableHead { display: block; width: 100%; }
@@ -60,7 +59,7 @@
 .summaryTop { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-4); margin-bottom: var(--space-5); }
 .summaryIdentity { display: flex; align-items: center; gap: var(--space-4); min-width: 0; }
 .summaryAvatar {
-  width: 52px; height: 52px; border-radius: var(--radius-pill); background: var(--btn-primary-bg);
+  width: 52px; height: 52px; border-radius: var(--radius-pill); background: var(--avatar-bg);
   color: var(--card-bg-solid); display: flex; align-items: center; justify-content: center; font-size: 1.25rem;
   font-weight: 700; border: 2px solid var(--card-bg-solid); box-shadow: var(--shadow-sm); flex-shrink: 0;
 }

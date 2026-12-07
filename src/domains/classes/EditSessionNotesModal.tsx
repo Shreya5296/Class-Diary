@@ -70,12 +70,12 @@ export const EditSessionNotesModal: React.FC<EditSessionNotesModalProps> = ({
           </FormField>
 
           <div className={styles.notesFooter}>
-            <Button variant="outline" size="sm" type="button" onClick={() => setNotes('')} disabled={isSaving || !notes}>
+            <Button variant="outline" type="button" onClick={() => setNotes('')} disabled={isSaving || !notes}>
               Clear Notes
             </Button>
             <div className={styles.notesActions}>
-              <Button variant="secondary" size="sm" type="button" onClick={onClose} disabled={isSaving}>Cancel</Button>
-              <Button variant="primary" size="sm" type="submit" isLoading={isSaving}>Save Notes</Button>
+              <Button variant="secondary" type="button" onClick={onClose} disabled={isSaving}>Cancel</Button>
+              <Button variant="primary" type="submit" isLoading={isSaving}>Save Notes</Button>
             </div>
           </div>
         </form>

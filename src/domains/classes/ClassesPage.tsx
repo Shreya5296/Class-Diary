@@ -81,11 +81,11 @@ export const ClassesPage: React.FC = () => {
         ))}
       </select>
       {selectedStudentId && (
-        <Button variant="ghost" size="sm" onClick={() => setSelectedStudentId('')} className={styles.toolbarBtn}>
+        <Button variant="ghost" onClick={() => setSelectedStudentId('')}>
           ✕ Clear
         </Button>
       )}
-      <Button variant="primary" size="md" onClick={() => setIsScheduling(!isScheduling)} className={styles.toolbarBtn}>
+      <Button variant="primary" onClick={() => setIsScheduling(!isScheduling)}>
         {isScheduling ? 'Cancel' : '+ Schedule Class'}
       </Button>
     </div>

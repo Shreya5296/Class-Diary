@@ -32,10 +32,17 @@ const DayCalendarViewComponent: React.FC<DayCalendarViewProps> = ({
 }) => {
   if (events.length === 0) {
     return (
-      <EmptyState
-        title="No classes scheduled"
-        description={`There are no classes scheduled for ${formatDateDdMmYyyy(selectedDateStr)}.`}
-      />
+      <div className={styles.dayViewWrap} data-doodle-avoid="true">
+        {isToday && (
+          <div className={styles.todayChip}>
+            <span className={styles.todayDot} /> Today
+          </div>
+        )}
+        <EmptyState
+          title="No classes scheduled"
+          description={`There are no classes scheduled for ${formatDateDdMmYyyy(selectedDateStr)}.`}
+        />
+      </div>
     );
   }
 
@@ -72,9 +79,7 @@ const DayCalendarViewComponent: React.FC<DayCalendarViewProps> = ({
               </div>
 
               <div className={styles.dayActionsCol}>
-                {!cfg.isCancelled && (
-                  <span className={`${styles.dayBadge} ${cfg.badgeCls}`}>{cfg.badgeLabel}</span>
-                )}
+                <span className={`${styles.dayBadge} ${cfg.badgeCls}`}>{cfg.badgeLabel}</span>
 
                 {evt.canJoin && evt.meetingUrl && (
                   <a
