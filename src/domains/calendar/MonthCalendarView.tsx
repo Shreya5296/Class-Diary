@@ -93,25 +93,31 @@ const MonthCalendarViewComponent: React.FC<MonthCalendarViewProps> = ({
                       const isPast = isEventPast(dateStr, sess.scheduled_end || sTime, activeTz);
                       const attStatus = ((sess as unknown as { attendance_status?: string }).attendance_status || '').toUpperCase();
                       const sessStat = (sess.session_status || sess.status || '').toUpperCase();
-                      const isCancelled = sessStat === 'CANCELLED' || attStatus === 'CANCELLED' || attStatus === 'ABSENT' || attStatus === 'NO_SHOW';
+                      const isCancelled = sessStat === 'CANCELLED' || attStatus === 'CANCELLED';
+                      const isExcused = attStatus === 'ABSENT_EXCUSED' || attStatus.includes('EXCUSED');
+                      const isNoShow = !isCancelled && !isExcused && (sessStat === 'NO_SHOW' || attStatus === 'NO_SHOW' || attStatus.startsWith('ABSENT'));
                       const isCompleted = sessStat === 'COMPLETED' || attStatus === 'PRESENT' || attStatus === 'ATTENDED';
 
                       const toneCls = isCancelled
                         ? styles.pillCancelled
+                        : isNoShow
+                        ? styles.pillNoShow
                         : isCompleted
                         ? styles.pillCompleted
                         : isPast
                         ? styles.pillUnrecorded
                         : styles.pillUpcoming;
-                      const pillText = `${time12 ? `${time12} ` : ''}${studentName}${isCancelled ? ' (Cancelled)' : ''}`;
+                      const baseText = `${time12 ? `${time12} ` : ''}${studentName}`;
+                      const titleText = isCancelled ? `${baseText}, Cancelled` : isNoShow ? `${baseText}, No-show` : baseText;
 
                       return (
                         <div
                           key={sess.session_id || idx}
-                          title={pillText}
-                          className={`${styles.monthPill} ${toneCls} ${isPast && !isCancelled ? styles.pillPast : ''}`.trim()}
+                          title={titleText}
+                          className={`${styles.monthPill} ${toneCls} ${isPast && !isCancelled && !isNoShow ? styles.pillPast : ''}`.trim()}
                         >
-                          {pillText}
+                          {baseText}
+                          {isNoShow && <span className={styles.noShowTag}>No-show</span>}
                         </div>
                       );
                     })}

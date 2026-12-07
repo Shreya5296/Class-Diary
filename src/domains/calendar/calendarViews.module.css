@@ -36,15 +36,27 @@
   box-shadow: var(--shadow-sm);
 }
 .dayCount { font-size: 10px; font-weight: 700; color: var(--brand-blue); }
-.dayPills { display: flex; flex-direction: column; gap: 3px; overflow: hidden; min-width: 0; }
+.dayPills { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .monthPill {
   font-size: 10px; padding: 2px 5px; border-radius: var(--radius-sm);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600;
+  white-space: normal; overflow-wrap: anywhere; line-height: 1.25; font-weight: 600;
 }
 .pillPast { opacity: 0.88; }
 .pillUpcoming { background: var(--brand-ice); border: 1px solid var(--color-info-border); border-left: 3px solid var(--brand-blue); color: var(--brand-navy); }
 .pillCompleted { background: var(--color-success-bg); border: 1px solid var(--color-success-border); border-left: 3px solid var(--color-success); color: var(--color-success-text); }
-.pillCancelled { background: var(--color-danger-bg); border: 1px solid var(--color-danger-border); border-left: 3px solid var(--color-danger); color: var(--color-danger-text); }
+.pillCancelled {
+  background: var(--color-danger-bg); border: 1px solid var(--color-danger-border);
+  border-left: 3px solid var(--color-danger); color: var(--color-danger-text); text-decoration: line-through;
+}
+.pillNoShow {
+  background: var(--color-danger-bg); border: 1px solid var(--color-danger-border);
+  border-left: 3px solid var(--color-danger); color: var(--color-danger-text);
+}
+.noShowTag {
+  display: inline-block; margin-left: 4px; padding: 0 4px; border-radius: var(--radius-sm);
+  background: var(--color-danger-border); color: var(--color-danger-text);
+  font-size: 10px; font-weight: 700; text-transform: none; line-height: 1.3; white-space: nowrap;
+}
 .pillUnrecorded { background: var(--color-warning-bg); border: 1px solid var(--color-warning-border); border-left: 3px solid var(--color-warning); color: var(--color-warning-text); }
 
 /* Day View */
