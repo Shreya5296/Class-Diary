@@ -7,6 +7,7 @@ import {
   StudentsIcon,
   FeesIcon,
   ClassesIcon,
+  LibraryIcon,
 } from '../components/icons/NavIcons';
 import { CloseIcon } from '../components/icons/ActionIcons';
 import { useProfileImage } from '../domains/dashboard/useProfileImage';
@@ -17,6 +18,7 @@ export type NavSection =
   | 'dashboard'
   | 'calendar'
   | 'students'
+  | 'library'
   | 'finances'
   | 'classes'
   | 'settings'
@@ -38,6 +40,7 @@ const navItems = [
   { id: 'calendar' as NavSection, label: 'Calendar', Icon: CalendarIcon },
   { id: 'students' as NavSection, label: 'Students', Icon: StudentsIcon },
   { id: 'classes' as NavSection, label: 'Class Schedule', Icon: ClassesIcon },
+  { id: 'library' as NavSection, label: 'Library', Icon: LibraryIcon },
   { id: 'finances' as NavSection, label: 'Finances', Icon: FeesIcon },
 ];
 
