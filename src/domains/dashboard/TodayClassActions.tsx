@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { AttendanceStatus, ClassSession } from '../classes/classTypes';
 import { AttendanceNotesModal } from '../classes/AttendanceNotesModal';
 import { isFutureSession } from '../classes/sessionFutureValidator';
 import { recordAttendance, scheduleClass } from '../classes/classApi';
 import { invalidateAppData } from '../../context/AppDataContext';
 import { getSessionStartTime } from '../classes/sessionTimeNormalizer';
+import { formatTimeTo12Hour } from '../../lib/time12Format';
 import styles from './todayClassActions.module.css';
 
 export interface TodayClassActionsProps {
@@ -24,11 +25,22 @@ export const TodayClassActions: React.FC<TodayClassActionsProps> = ({
   const [localOutcome, setLocalOutcome] = useState<AttendanceStatus | null>(null);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
   const effStatus = localOutcome ? 'COMPLETED' : String(session.session_status || session.status || 'SCHEDULED').toUpperCase();
   const effAtt = String(localOutcome || session.attendance_status || '').toUpperCase();
   const isDone = effStatus === 'COMPLETED' || effStatus === 'CANCELLED' || effAtt === 'CANCELLED' ||
     effAtt === 'PRESENT' || effAtt === 'ATTENDED' || effAtt === 'NO_SHOW' || effAtt.startsWith('ABSENT');
+
+  useEffect(() => {
+    if (isDone) return;
+    const timer = setInterval(() => setNowMs(Date.now()), 60000);
+    return () => clearInterval(timer);
+  }, [isDone]);
+
+  const hasNotStarted = !isDone && isFutureSession(session, nowMs, activeTz);
+  const startTime24 = getSessionStartTime(session, activeTz);
+  const futureLabel = startTime24 ? `Starts ${formatTimeTo12Hour(startTime24)}` : 'Scheduled';
 
   const handleOpen = (outcome: AttendanceStatus) => {
     setErrorMsg(null);
@@ -79,7 +91,13 @@ export const TodayClassActions: React.FC<TodayClassActionsProps> = ({
   return (
     <div className={styles.wrapper}>
       <div className={styles.actionsRow}>
-        {!isDone ? (
+        {isDone ? (
+          <span className={`${styles.doneBadge} ${isAttended ? styles.doneBadgePresent : styles.doneBadgeAbsent}`}>
+            {badgeText}
+          </span>
+        ) : hasNotStarted ? (
+          <span className={styles.upcomingNote}>{futureLabel}</span>
+        ) : (
           <>
             <button className={`${styles.actionBtn} ${styles.btnPresent}`} onClick={() => handleOpen('PRESENT')} disabled={loading}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>
@@ -90,10 +108,6 @@ export const TodayClassActions: React.FC<TodayClassActionsProps> = ({
               No-Show
             </button>
           </>
-        ) : (
-          <span className={`${styles.doneBadge} ${isAttended ? styles.doneBadgePresent : styles.doneBadgeAbsent}`}>
-            {badgeText}
-          </span>
         )}
         {!isDone && (canJoin && joinUrl ? (
           <a href={joinUrl} target="_blank" rel="noopener noreferrer" className={styles.joinLink}>
