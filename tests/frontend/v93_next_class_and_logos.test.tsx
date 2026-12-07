@@ -79,12 +79,13 @@ describe('v93 Item 1: Next Scheduled Class skips cancelled & finished classes', 
     expect(todayHtml).toContain('No more classes today');
     expect(todayHtml).toContain('otherClassRowMuted');
 
+    const otherDayKey = toInputDateFormat(new Date(Date.now() + 10 * 86400000), 'Asia/Kolkata');
     const otherDayClasses = [
-      makeSession({ session_id: 'oc1', schedule_date: '2026-12-20', status: 'COMPLETED', session_status: 'COMPLETED', attendance_status: 'PRESENT' }),
-      makeSession({ session_id: 'oc2', schedule_date: '2026-12-20', status: 'CANCELLED', session_status: 'CANCELLED' }),
+      makeSession({ session_id: 'oc1', schedule_date: otherDayKey, status: 'COMPLETED', session_status: 'COMPLETED', attendance_status: 'PRESENT' }),
+      makeSession({ session_id: 'oc2', schedule_date: otherDayKey, status: 'CANCELLED', session_status: 'CANCELLED' }),
     ];
     const otherDayHtml = renderToStaticMarkup(
-      <TodayClassesSection classes={otherDayClasses} selectedDateKey="2026-12-20" activeTz="Asia/Kolkata" />
+      <TodayClassesSection classes={otherDayClasses} selectedDateKey={otherDayKey} activeTz="Asia/Kolkata" />
     );
     expect(otherDayHtml).not.toContain('Next Scheduled Class');
     expect(otherDayHtml).toContain('No more classes on this day');
