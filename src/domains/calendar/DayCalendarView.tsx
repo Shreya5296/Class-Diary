@@ -8,7 +8,6 @@ import styles from './calendarViews.module.css';
 export interface DayCalendarViewProps {
   selectedDateStr: string;
   events: CalendarEventItem[];
-  isToday: boolean;
 }
 
 function getDayCardConfig(evt: CalendarEventItem) {
@@ -28,16 +27,10 @@ function getDayCardConfig(evt: CalendarEventItem) {
 const DayCalendarViewComponent: React.FC<DayCalendarViewProps> = ({
   selectedDateStr,
   events,
-  isToday,
 }) => {
   if (events.length === 0) {
     return (
       <div className={styles.dayViewWrap} data-doodle-avoid="true">
-        {isToday && (
-          <div className={styles.todayChip}>
-            <span className={styles.todayDot} /> Today
-          </div>
-        )}
         <EmptyState
           title="No classes scheduled"
           description={`There are no classes scheduled for ${formatDateDdMmYyyy(selectedDateStr)}.`}
@@ -51,11 +44,6 @@ const DayCalendarViewComponent: React.FC<DayCalendarViewProps> = ({
 
   return (
     <div className={styles.dayViewWrap} data-doodle-avoid="true">
-      {isToday && (
-        <div className={styles.todayChip}>
-          <span className={styles.todayDot} /> Today
-        </div>
-      )}
       <UntimedClassesStrip events={untimedEvents} />
       <div className={styles.dayEventsList}>
         {timedEvents.map((evt) => {
