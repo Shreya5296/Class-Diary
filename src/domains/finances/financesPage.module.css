@@ -23,7 +23,7 @@
 
 .cellPrimary { font-weight: 600; color: var(--brand-navy); display: block; }
 .cellId { font-size: var(--font-size-xs); color: var(--brand-slate); }
-.cellIdMono { font-size: var(--font-size-xs); font-family: var(--font-mono); color: var(--brand-slate); }
+.cellIdMono { font-size: var(--font-size-xs); font-family: inherit; font-variant-numeric: tabular-nums; color: var(--brand-slate); }
 .cellMuted { color: var(--brand-slate); }
 .cellSub { font-size: 11px; color: var(--brand-slate); font-variant-numeric: tabular-nums; }
 .cellStack { display: flex; flex-direction: column; gap: 2px; }

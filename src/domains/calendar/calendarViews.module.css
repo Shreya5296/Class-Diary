@@ -78,7 +78,7 @@
 .dayCardRecurring { border-style: dashed; border-left-style: dashed; }
 .dayCardLeft { display: flex; align-items: center; gap: var(--space-4); }
 .dayTimeCol { min-width: 120px; display: flex; flex-direction: column; gap: 2px; }
-.dayStartTime { font-size: var(--font-size-md); font-weight: 700; color: var(--brand-navy); font-family: var(--font-mono); }
+.dayStartTime { font-size: var(--font-size-md); font-weight: 700; color: var(--brand-navy); font-family: inherit; font-variant-numeric: tabular-nums; }
 .dayDuration { font-size: 11px; color: var(--brand-slate); }
 .dayInfoCol { display: flex; flex-direction: column; gap: 2px; }
 .dayStudent { font-size: var(--font-size-sm); font-weight: 700; color: var(--brand-navy); }

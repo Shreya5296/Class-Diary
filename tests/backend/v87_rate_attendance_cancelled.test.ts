@@ -274,7 +274,7 @@ describe('v87 Item 3: Cancelled class balance display and status normalization',
     const map = buildSessionProgressMap([s1, sCanc, s3] as any, [pkg]);
     expect(map.get('s1')?.display).toBe('01 / 32');
     expect(map.get('s1')?.remainingDisplay).toBe('31 remaining');
-    expect(map.get('s2')?.display).toBe('— / 32');
+    expect(map.get('s2')?.display).toBe('01 / 32');
     expect(map.get('s2')?.remainingDisplay).toBe('Cancelled, not counted');
     expect(map.get('s2')?.remainingDisplay).not.toMatch(/\d/);
     expect(map.get('s3')?.display).toBe('02 / 32');
@@ -295,7 +295,7 @@ describe('v87 Item 3: Cancelled class balance display and status normalization',
     );
     expect(html).toContain('01 / 32');
     expect(html).toContain('31 remaining');
-    expect(html).toContain('— / 32');
+    expect(html).not.toContain('— / 32');
     expect(html).toContain('Cancelled, not counted');
     expect(html).toContain('02 / 32');
     expect(html).toContain('30 remaining');

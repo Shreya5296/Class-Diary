@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import styles from './TimePicker12.module.css';
 
 interface TimePicker12Props {
@@ -10,17 +10,23 @@ interface TimePicker12Props {
   className?: string;
 }
 
+interface ParsedTime {
+  hour: string;
+  minute: string;
+  period: 'AM' | 'PM' | '';
+}
+
 const HOURS = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0'));
 const MINUTES = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, '0'));
 
-function parse24HourTime(timeStr?: string): { hour: string; minute: string; period: 'AM' | 'PM' } {
+function parse24HourTime(timeStr?: string): ParsedTime {
   if (!timeStr || !timeStr.includes(':')) {
-    return { hour: '12', minute: '00', period: 'PM' };
+    return { hour: '', minute: '', period: '' };
   }
   const [hStr, mStr] = timeStr.split(':');
-  let h = parseInt(hStr, 10);
+  const h = parseInt(hStr, 10);
   const m = parseInt(mStr, 10);
-  if (isNaN(h)) h = 12;
+  if (isNaN(h)) return { hour: '', minute: '', period: '' };
   const period: 'AM' | 'PM' = h >= 12 ? 'PM' : 'AM';
   let h12 = h % 12;
   if (h12 === 0) h12 = 12;
@@ -42,63 +48,58 @@ function to24HourTime(hourStr: string, minuteStr: string, period: 'AM' | 'PM'): 
 }
 
 export const TimePicker12: React.FC<TimePicker12Props> = ({
-  id,
-  value,
-  onChange,
-  disabled = false,
-  'aria-label': ariaLabel,
-  className,
+  id, value, onChange, disabled = false, 'aria-label': ariaLabel, className,
 }) => {
+  const hasValue = Boolean(value && value.includes(':'));
   const parsed = parse24HourTime(value);
+  const [draft, setDraft] = useState<ParsedTime>(parsed);
 
-  const handleHourChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    onChange(to24HourTime(e.target.value, parsed.minute, parsed.period));
-  };
+  useEffect(() => {
+    setDraft(parse24HourTime(value));
+  }, [value]);
 
-  const handleMinuteChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    onChange(to24HourTime(parsed.hour, e.target.value, parsed.period));
-  };
+  const active = hasValue ? parsed : draft;
 
-  const handlePeriodChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    onChange(to24HourTime(parsed.hour, parsed.minute, e.target.value as 'AM' | 'PM'));
+  const updatePart = (patch: Partial<ParsedTime>) => {
+    const next: ParsedTime = { ...active, ...patch };
+    if (next.hour && next.minute && next.period) {
+      onChange(to24HourTime(next.hour, next.minute, next.period));
+    } else {
+      setDraft(next);
+    }
   };
 
   return (
     <div id={id} className={`${styles.timePickerContainer} ${className || ''}`} aria-label={ariaLabel}>
       <select
         className={styles.select}
-        value={parsed.hour}
-        onChange={handleHourChange}
+        value={active.hour}
+        onChange={(e) => updatePart({ hour: e.target.value })}
         disabled={disabled}
         aria-label={ariaLabel ? `${ariaLabel} hour` : 'Hour'}
       >
-        {HOURS.map((h) => (
-          <option key={h} value={h}>
-            {h}
-          </option>
-        ))}
+        <option value="" disabled>--</option>
+        {HOURS.map((h) => (<option key={h} value={h}>{h}</option>))}
       </select>
       <span className={styles.separator}>:</span>
       <select
         className={styles.select}
-        value={parsed.minute}
-        onChange={handleMinuteChange}
+        value={active.minute}
+        onChange={(e) => updatePart({ minute: e.target.value })}
         disabled={disabled}
         aria-label={ariaLabel ? `${ariaLabel} minute` : 'Minute'}
       >
-        {MINUTES.map((m) => (
-          <option key={m} value={m}>
-            {m}
-          </option>
-        ))}
+        <option value="" disabled>--</option>
+        {MINUTES.map((m) => (<option key={m} value={m}>{m}</option>))}
       </select>
       <select
         className={styles.periodSelect}
-        value={parsed.period}
-        onChange={handlePeriodChange}
+        value={active.period}
+        onChange={(e) => updatePart({ period: e.target.value as 'AM' | 'PM' })}
         disabled={disabled}
         aria-label={ariaLabel ? `${ariaLabel} period` : 'AM or PM'}
       >
+        <option value="" disabled>--</option>
         <option value="AM">AM</option>
         <option value="PM">PM</option>
       </select>

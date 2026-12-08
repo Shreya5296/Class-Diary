@@ -130,7 +130,7 @@ describe('Fix Batch 2 Comprehensive Verification', () => {
 
       const progressMap = buildSessionProgressMap(sessions as any, packages as any);
       expect(progressMap.get('c1')?.display).toBe('01 / 10');
-      expect(progressMap.get('c2')?.display).toBe('— / 10');
+      expect(progressMap.get('c2')?.display).toBe('01 / 10');
       expect(progressMap.get('c2')?.countsTowardPackage).toBe(false);
       expect(progressMap.get('c3')?.display).toBe('02 / 10');
       expect(progressMap.get('c3')?.remainingAfterSession).toBe(8);

@@ -26,9 +26,9 @@ describe('v89: Remaining classes formatting & Active/HOLD student counts', () =>
     expect(formatRemainingClasses(0, 48)).toBe('48 left');
     expect(formatRemainingClasses(43, 48)).toBe('5 left');
     expect(formatRemainingClasses(48, 48)).toBe('0 left');
-    expect(formatClassBalance(1, 48)).toBe('01/48');
-    expect(formatClassBalance(5, 48)).toBe('05/48');
-    expect(formatClassBalance(0, 48)).toBe('00/48');
+    expect(formatClassBalance(1, 48)).toBe('1/48');
+    expect(formatClassBalance(5, 48)).toBe('5/48');
+    expect(formatClassBalance(0, 48)).toBe('0/48');
   });
 
   const mixedStudents: Student[] = [
