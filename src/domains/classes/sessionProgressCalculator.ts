@@ -100,7 +100,7 @@ export function buildSessionProgressMap(
 
       const padNum = String(sessionNumber).padStart(2, '0');
       const display = pkgTotal > 0
-        ? (counts ? `${padNum} / ${pkgTotal}` : `— / ${pkgTotal}`)
+        ? `${padNum} / ${pkgTotal}`
         : (counts ? `${padNum} / —` : `— / —`);
 
       const remainingDisplay = isCancelledNonDeduct

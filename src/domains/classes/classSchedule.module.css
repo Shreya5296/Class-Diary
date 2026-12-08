@@ -49,7 +49,10 @@
 .colPrimary { font-weight: 600; color: var(--brand-navy); font-size: var(--font-size-sm); display: block; }
 .colSub { font-size: var(--font-size-xs); color: var(--brand-slate); display: block; margin-top: 2px; }
 .colBalance { font-weight: 600; font-size: var(--font-size-sm); color: var(--brand-navy); font-variant-numeric: tabular-nums; }
-.colRem { display: block; font-size: 11px; color: var(--brand-slate); }
+.colRem { display: block; font-size: var(--font-size-sm); color: var(--color-text-main); }
+.colRemUpcoming { display: block; font-size: var(--font-size-sm); font-weight: 600; color: var(--brand-navy); }
+.rowFinished .colSub,
+.rowFinished .colRem { color: var(--color-text-main); }
 .colNotesRow { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
 .colNotesText { font-size: var(--font-size-xs); color: var(--color-text-main); white-space: normal; overflow-wrap: anywhere; flex: 1; min-width: 0; line-height: 1.4; }
 .colNotesMuted { font-size: var(--font-size-xs); color: var(--brand-slate); font-style: italic; white-space: normal; overflow-wrap: anywhere; flex: 1; min-width: 0; line-height: 1.4; }

@@ -18,7 +18,7 @@
 }
 .candidateSelected { border: 2px solid var(--brand-blue); background-color: var(--brand-ice); }
 .candidateName { font-size: var(--font-size-sm); color: var(--brand-navy); }
-.candidateId { margin-left: 8px; font-size: 11px; color: var(--brand-slate); font-family: var(--font-mono); }
+.candidateId { margin-left: 8px; font-size: 11px; color: var(--brand-slate); font-family: inherit; font-variant-numeric: tabular-nums; }
 .candidateMeta { font-size: 11px; color: var(--brand-slate); }
 .pillActive { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: var(--radius-pill); background-color: var(--color-success-bg); color: var(--color-success-text); }
 .pillInactive { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: var(--radius-pill); background-color: var(--color-danger-bg); color: var(--color-danger-text); }

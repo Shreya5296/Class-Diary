@@ -80,7 +80,7 @@
   font-weight: 500;
   color: var(--color-text-muted);
 }
-.emailValue { color: var(--color-text-main); font-weight: 600; word-break: break-all; }
+.emailValue { font-family: var(--font-sans); color: var(--color-text-main); font-weight: 600; word-break: break-all; }
 .nameInput { height: var(--control-height); border-radius: var(--radius-control); flex: 1; min-width: 160px; box-sizing: border-box; }
 .prefsBody { display: flex; flex-direction: column; gap: var(--space-3); flex: 1; justify-content: center; }
 .prefField { margin-bottom: 0; }

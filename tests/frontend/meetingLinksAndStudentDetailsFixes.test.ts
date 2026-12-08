@@ -56,33 +56,33 @@ describe('Meeting Links and Student Details UI Fixes', () => {
     });
   });
 
-  describe('Fix 4: Class Balance Formatter (01/48)', () => {
-    it('formats single digit consumed with leading zero based on total digits', () => {
-      expect(formatClassBalance(1, 48)).toBe('01/48');
-      expect(formatClassBalance(9, 48)).toBe('09/48');
+  describe('Fix 4: Class Balance Formatter (1/48)', () => {
+    it('formats single digit consumed without leading zero', () => {
+      expect(formatClassBalance(1, 48)).toBe('1/48');
+      expect(formatClassBalance(9, 48)).toBe('9/48');
       expect(formatClassBalance(12, 48)).toBe('12/48');
     });
 
-    it('formats consistently with 3 digits when total is 100 or greater', () => {
-      expect(formatClassBalance(1, 100)).toBe('001/100');
-      expect(formatClassBalance(25, 120)).toBe('025/120');
+    it('formats without leading zeros when total is 100 or greater', () => {
+      expect(formatClassBalance(1, 100)).toBe('1/100');
+      expect(formatClassBalance(25, 120)).toBe('25/120');
     });
 
     it('handles zero consumed and zero total gracefully', () => {
-      expect(formatClassBalance(0, 48)).toBe('00/48');
-      expect(formatClassBalance(0, 0)).toBe('00/00');
-      expect(formatClassBalance(0, 12)).toBe('00/12');
+      expect(formatClassBalance(0, 48)).toBe('0/48');
+      expect(formatClassBalance(0, 0)).toBe('0/0');
+      expect(formatClassBalance(0, 12)).toBe('0/12');
     });
 
     it('handles negative or invalid values defensively', () => {
-      expect(formatClassBalance(-5, 20)).toBe('00/20');
-      expect(formatClassBalance(NaN, 20)).toBe('00/20');
-      expect(formatClassBalance(5, NaN)).toBe('05/00');
+      expect(formatClassBalance(-5, 20)).toBe('0/20');
+      expect(formatClassBalance(NaN, 20)).toBe('0/20');
+      expect(formatClassBalance(5, NaN)).toBe('5/0');
     });
 
     it('formats remaining classes subtitle without leading zeros', () => {
-      // 9 consumed / 24 purchased displays 09/24 and 15 left
-      expect(formatClassBalance(9, 24)).toBe('09/24');
+      // 9 consumed / 24 purchased displays 9/24 and 15 left
+      expect(formatClassBalance(9, 24)).toBe('9/24');
       expect(formatRemainingClasses(9, 24)).toBe('15 left');
 
       // Zero remaining displays 0 left

@@ -8,7 +8,7 @@ import { useClassScheduleData } from './useClassScheduleData';
 import { toInputDateFormat } from '../../lib/dateFormat';
 import { buildClassScheduleColumns } from './classScheduleColumns';
 import { buildSessionProgressMap } from './sessionProgressCalculator';
-import { getSessionStatusStyle } from './sessionStatusStyles';
+import { getSessionStatusStyle, isFinishedSessionStatus } from './sessionStatusStyles';
 import { EditSessionNotesModal } from './EditSessionNotesModal';
 import { splitAndSortSessions } from './classSorting';
 import { executeClassStatusUpdate, executeRestoreCredit, getSessionSelectionKey } from './pastClassSelection';
@@ -86,6 +86,7 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({
     const s = getSessionStatusStyle(session.session_status || session.status, session.attendance_status);
     return s.rowBg !== 'transparent' ? { backgroundColor: s.rowBg } : undefined;
   };
+  const rowClassName = (session: ClassSession) => (isFinishedSessionStatus(session.session_status || session.status, session.attendance_status) ? styles.rowFinished : undefined);
 
   return (
     <div className={styles.container}>
@@ -120,7 +121,7 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({
 
       {displayedSessions.length > 0 && (
         <>
-          <DataTable fixedLayout minWidth="900px" columns={columns} data={displayedSessions} keyExtractor={(c, idx) => getSessionSelectionKey(c) || `${c.student_id}_${c.schedule_date}_${idx}`} rowStyle={rowStyle} />
+          <DataTable fixedLayout minWidth="900px" columns={columns} data={displayedSessions} keyExtractor={(c, idx) => getSessionSelectionKey(c) || `${c.student_id}_${c.schedule_date}_${idx}`} rowStyle={rowStyle} rowClassName={rowClassName} />
           {activeTab === 'past' && pagedPast.length < filteredPast.length && (
             <div className={styles.loadMoreWrap}>
               <button type="button" className={styles.tabButton} onClick={() => setPastPage((p) => p + 1)}>

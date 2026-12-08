@@ -4,7 +4,7 @@ import { renderToString } from 'react-dom/server';
 import { TimePicker12 } from '../../src/components/forms/TimePicker12';
 
 describe('TimePicker12 Component', () => {
-  it('renders default 12-hour values when empty value passed', () => {
+  it('renders blank "--" placeholders when empty value passed', () => {
     const html = renderToString(
       React.createElement(TimePicker12, {
         onChange: () => {},
@@ -14,6 +14,8 @@ describe('TimePicker12 Component', () => {
     expect(html).toContain('aria-label="Start Time hour"');
     expect(html).toContain('aria-label="Start Time minute"');
     expect(html).toContain('aria-label="Start Time period"');
+    expect(html).toContain('<option value="" disabled="" selected="">--</option>');
+    expect(html).not.toContain('value="12" selected=""');
   });
 
   it('correctly maps 18:30 (24h) to 06:30 PM with selected attributes', () => {

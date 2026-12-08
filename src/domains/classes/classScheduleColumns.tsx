@@ -59,11 +59,12 @@ export function buildClassScheduleColumns(params: {
       key: 'consumed', header: CLASS_TABLE_COLUMNS.consumed.header, width: getClassColumnWidth('consumed', withSelect),
       render: (c) => {
         const prog = getProgress ? getProgress(c) : undefined;
+        const remClass = showBalanceRatio ? styles.colRem : styles.colRemUpcoming;
         if (prog) {
           return (
             <div>
               {showBalanceRatio && <span className={styles.colBalance}>{prog.display}</span>}
-              <span className={styles.colRem}>{prog.remainingDisplay}</span>
+              <span className={remClass}>{prog.remainingDisplay}</span>
             </div>
           );
         }
@@ -72,7 +73,7 @@ export function buildClassScheduleColumns(params: {
         return (
           <div>
             {showBalanceRatio && <span className={styles.colBalance}>{consumed} / {purchased || '—'}</span>}
-            <span className={styles.colRem}>{purchased ? `${rem} remaining` : 'No package'}</span>
+            <span className={remClass}>{purchased ? `${rem} remaining` : 'No package'}</span>
           </div>
         );
       },

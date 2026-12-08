@@ -4,40 +4,33 @@ import { renderToString } from 'react-dom/server';
 import { MeetingLinkButton } from '../../src/domains/meeting-links/MeetingLinkButton';
 import linkStyles from '../../src/domains/meeting-links/meetingLink.module.css';
 
-describe('Meeting Link Chip Platform Colors', () => {
-  it('renders Google Meet link with green Meet chip variant', () => {
-    const html = renderToString(
+describe('Meeting Link Chip Shared Compact Style', () => {
+  it('renders Google Meet, Zoom, and other compact links with the same shared compactChip class', () => {
+    const meetHtml = renderToString(
       React.createElement(MeetingLinkButton, {
         url: 'https://meet.google.com/abc-xyz-pqr',
         compact: true,
       })
     );
-
-    expect(html).toContain(linkStyles.chipMeet);
-    expect(html).toContain('Copy');
-  });
-
-  it('renders Zoom link with blue Zoom chip variant', () => {
-    const html = renderToString(
+    const zoomHtml = renderToString(
       React.createElement(MeetingLinkButton, {
         url: 'https://zoom.us/j/987654321',
         compact: true,
       })
     );
-
-    expect(html).toContain(linkStyles.chipZoom);
-    expect(html).toContain('Copy');
-  });
-
-  it('renders other meeting link with neutral grey chip variant', () => {
-    const html = renderToString(
+    const otherHtml = renderToString(
       React.createElement(MeetingLinkButton, {
         url: 'https://teams.microsoft.com/l/meetup-join/room-1',
         compact: true,
       })
     );
 
-    expect(html).toContain(linkStyles.chipNeutral);
-    expect(html).toContain('Copy');
+    for (const html of [meetHtml, zoomHtml, otherHtml]) {
+      expect(html).toContain(linkStyles.compactChip);
+      expect(html).not.toContain(linkStyles.chipMeet);
+      expect(html).not.toContain(linkStyles.chipZoom);
+      expect(html).not.toContain(linkStyles.chipNeutral);
+      expect(html).toContain('Copy');
+    }
   });
 });

@@ -31,6 +31,10 @@ export function classifySessionStatus(sessionStatus?: string, attendanceStatus?:
   return { category: 'UPCOMING', label: 'Upcoming' };
 }
 
+export function isFinishedSessionStatus(sessionStatus?: string, attendanceStatus?: string): boolean {
+  return classifySessionStatus(sessionStatus, attendanceStatus).category !== 'UPCOMING';
+}
+
 export function getSessionStatusStyle(sessionStatus?: string, attendanceStatus?: string): SessionStatusStyleConfig {
   const { category, label } = classifySessionStatus(sessionStatus, attendanceStatus);
 
