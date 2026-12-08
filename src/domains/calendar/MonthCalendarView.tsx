@@ -6,6 +6,7 @@ import { formatIsoTo12Hour, formatTimeTo12Hour } from '../../lib/time12Format';
 import { cleanTime } from '../classes/scheduleApi';
 import { toInputDateFormat } from '../../lib/dateFormat';
 import { isEventPast } from './calendarClassification';
+import { classifyAttendanceOutcome, OUTCOME_LABEL } from '../classes/attendanceStatus';
 import { PageCard } from '../../components/layout/PageCard';
 import styles from './calendarViews.module.css';
 
@@ -91,12 +92,12 @@ const MonthCalendarViewComponent: React.FC<MonthCalendarViewProps> = ({
                       const sTime = sess.missing_time ? '' : cleanTime(sess.schedule_time || sess.start_time);
                       const time12 = sTime ? formatTimeTo12Hour(sTime) : (!sess.missing_time && sess.scheduled_start ? formatIsoTo12Hour(sess.scheduled_start, activeTz) : 'No time set');
                       const isPast = isEventPast(dateStr, sess.scheduled_end || sTime, activeTz);
-                      const attStatus = ((sess as unknown as { attendance_status?: string }).attendance_status || '').toUpperCase();
-                      const sessStat = (sess.session_status || sess.status || '').toUpperCase();
-                      const isCancelled = sessStat === 'CANCELLED' || attStatus === 'CANCELLED';
-                      const isExcused = attStatus === 'ABSENT_EXCUSED' || attStatus.includes('EXCUSED');
-                      const isNoShow = !isCancelled && !isExcused && (sessStat === 'NO_SHOW' || attStatus === 'NO_SHOW' || attStatus.startsWith('ABSENT'));
-                      const isCompleted = sessStat === 'COMPLETED' || attStatus === 'PRESENT' || attStatus === 'ATTENDED';
+                      const attStatus = ((sess as unknown as { attendance_status?: string }).attendance_status || '');
+                      const sessStat = (sess.session_status || sess.status || '');
+                      const outcome = classifyAttendanceOutcome(sessStat, attStatus);
+                      const isCancelled = outcome === 'CANCELLED';
+                      const isNoShow = outcome === 'NO_SHOW' || outcome === 'ABSENT' || outcome === 'EXCUSED';
+                      const isCompleted = outcome === 'ATTENDED';
 
                       const toneCls = isCancelled
                         ? styles.pillCancelled
@@ -109,6 +110,7 @@ const MonthCalendarViewComponent: React.FC<MonthCalendarViewProps> = ({
                         : styles.pillUpcoming;
                       const baseText = `${time12 ? `${time12} ` : ''}${studentName}`;
                       const titleText = isCancelled ? `${baseText}, Cancelled` : isNoShow ? `${baseText}, No-show` : baseText;
+                      const noShowLabel = outcome === 'EXCUSED' ? OUTCOME_LABEL.EXCUSED : 'No-show';
 
                       return (
                         <div
@@ -117,7 +119,7 @@ const MonthCalendarViewComponent: React.FC<MonthCalendarViewProps> = ({
                           className={`${styles.monthPill} ${toneCls} ${isPast && !isCancelled && !isNoShow ? styles.pillPast : ''}`.trim()}
                         >
                           {baseText}
-                          {isNoShow && <span className={styles.noShowTag}>No-show</span>}
+                          {isNoShow && <span className={styles.noShowTag}>{noShowLabel}</span>}
                         </div>
                       );
                     })}

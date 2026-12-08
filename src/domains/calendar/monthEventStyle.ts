@@ -17,7 +17,7 @@ export function getMonthSessionStyle(sess: ClassSession, isPast: boolean): Month
     isPast,
   });
 
-  if (cat === 'CANCELLED') {
+  if (cat === 'CANCELLED' || cat === 'PAST_ABSENT') {
     return { bg: '#fbe7e7', border: '1px solid #eab4b4', color: '#a63f3f', opacity: 0.82 };
   }
   if (cat === 'PAST_COMPLETED') {

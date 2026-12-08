@@ -13,6 +13,7 @@ import {
   generateCalendarEvents,
 } from './calendarEventGenerator';
 import { isSessionOnDate, getSessionStartTime } from '../classes/sessionTimeNormalizer';
+import { classifyAttendanceOutcome, OUTCOME_LABEL } from '../classes/attendanceStatus';
 
 export interface DashboardCalendarProps {
   classes: ClassSession[];
@@ -102,13 +103,15 @@ export const DashboardCalendar: React.FC<DashboardCalendarProps> = ({
                     } else if (isRec) {
                       statusClass = styles.statusRecurring;
                     } else if (isPast) {
-                      const att = ((c as unknown as { attendance_status?: string }).attendance_status || c.status).toUpperCase();
-                      if (att === 'PRESENT' || att === 'ATTENDED' || att === 'COMPLETED') {
+                      const sessStatus = (c as unknown as { session_status?: string }).session_status;
+                      const attStatus = (c as unknown as { attendance_status?: string }).attendance_status;
+                      const outcome = classifyAttendanceOutcome(sessStatus || c.status, attStatus);
+                      if (outcome === 'ATTENDED') {
                         statusClass = styles.statusAttended;
                         statusLabel = 'Attended';
-                      } else if (att === 'ABSENT' || att === 'NO_SHOW') {
+                      } else if (outcome === 'NO_SHOW' || outcome === 'ABSENT' || outcome === 'EXCUSED') {
                         statusClass = styles.statusAbsent;
-                        statusLabel = 'Absent';
+                        statusLabel = OUTCOME_LABEL[outcome];
                       } else {
                         statusClass = styles.statusUnmarked;
                         statusLabel = 'Unmarked';

@@ -4,6 +4,7 @@ import { EmptyState } from '../../components/feedback/EmptyState';
 import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 import { UntimedClassesStrip } from './UntimedClassesStrip';
 import { Button } from '../../components/buttons/Button';
+import { classifyAttendanceOutcome, OUTCOME_LABEL } from '../classes/attendanceStatus';
 import styles from './calendarViews.module.css';
 
 export interface DayCalendarViewProps {
@@ -16,8 +17,13 @@ function getDayCardConfig(evt: CalendarEventItem) {
   if (isCancelled) {
     return { cardCls: styles.dayCardCancelled, badgeCls: styles.badgeCancelled, badgeLabel: 'Cancelled', isCancelled: true };
   }
+  if (evt.category === 'PAST_ABSENT') {
+    const outcome = classifyAttendanceOutcome(evt.status, evt.attendanceStatus);
+    const label = (outcome === 'NO_SHOW' || outcome === 'ABSENT' || outcome === 'EXCUSED') ? OUTCOME_LABEL[outcome] : 'No-Show';
+    return { cardCls: styles.dayCardCancelled, badgeCls: styles.badgeCancelled, badgeLabel: label, isCancelled: false };
+  }
   if (evt.category === 'PAST_COMPLETED') {
-    return { cardCls: styles.dayCardCompleted, badgeCls: styles.badgeCompleted, badgeLabel: 'Present', isCancelled: false };
+    return { cardCls: styles.dayCardCompleted, badgeCls: styles.badgeCompleted, badgeLabel: 'Attended', isCancelled: false };
   }
   if (evt.category === 'PAST_UNATTENDED') {
     return { cardCls: styles.dayCardUnrecorded, badgeCls: styles.badgeUnrecorded, badgeLabel: 'Unrecorded', isCancelled: false };
