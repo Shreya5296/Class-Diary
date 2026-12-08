@@ -1,7 +1,8 @@
 import { DashboardCombinedData, FinancesCombinedData, fetchDashboardCombined, fetchFinancesCombined } from '../api/combinedApi';
-import { AppDataPersistScope, savePersistedAppData, loadPersistedAppData, clearPersistedAppData } from './appDataPersist';
+import { savePersistedAppData, loadPersistedAppData, clearPersistedAppData } from './appDataPersist';
+import { createScopeFetcher, ScopeFetcher, APP_DATA_MAX_AGE_MS } from './appDataScopeFetcher';
 
-export const APP_DATA_MAX_AGE_MS = 30000; // 30 seconds
+export { APP_DATA_MAX_AGE_MS };
 
 export interface AppDataSnapshot {
   dashboardData: DashboardCombinedData | null;
@@ -13,6 +14,7 @@ export interface AppDataSnapshot {
 }
 
 type Listener = (snapshot: AppDataSnapshot) => void;
+type Scope = 'dashboard' | 'finances' | 'all';
 
 export interface AppDataControllerOptions {
   userKey: () => string; // user email or 'active_user'
@@ -20,22 +22,14 @@ export interface AppDataControllerOptions {
 }
 
 /**
- * Framework-agnostic data controller shared by the React provider.
+ * Framework-agnostic data controller used by the React provider.
  * Owns: 30s age checks for BOTH dashboard and finances, in-flight
  * de-duplication, parallel post-login priming, and sessionStorage
  * stale-while-revalidate persistence.
  */
 export class AppDataController {
-  private snapshot: AppDataSnapshot = {
-    dashboardData: null, financesData: null,
-    dashboardLoading: false, financesLoading: false,
-    dashboardError: null, financesError: null,
-  };
-  private dashFetchedAt = 0;
-  private finFetchedAt = 0;
-  private dashInFlight: Promise<DashboardCombinedData | null> | null = null;
-  private finInFlight: Promise<FinancesCombinedData | null> | null = null;
-  private epoch = 0;
+  private dash: ScopeFetcher<DashboardCombinedData>;
+  private fin: ScopeFetcher<FinancesCombinedData>;
   private listeners = new Set<Listener>();
   private userKeyGetter: () => string;
   private onReset?: () => void;
@@ -43,100 +37,59 @@ export class AppDataController {
   constructor(opts: AppDataControllerOptions) {
     this.userKeyGetter = opts.userKey;
     this.onReset = opts.onReset;
+    this.dash = createScopeFetcher<DashboardCombinedData>({
+      fetcher: (token) => fetchDashboardCombined(token),
+      persist: (data) => savePersistedAppData(this.userKeyGetter(), 'dashboard', data),
+    });
+    this.fin = createScopeFetcher<FinancesCombinedData>({
+      fetcher: (token) => fetchFinancesCombined(token, this.latestFinParams),
+      persist: (data) => savePersistedAppData(this.userKeyGetter(), 'finances', data),
+    });
   }
+
+  private latestFinParams: { startDate?: string; endDate?: string } = {};
 
   subscribe(listener: Listener): () => void {
     this.listeners.add(listener);
+    listener(this.getSnapshot());
     return () => { this.listeners.delete(listener); };
   }
 
-  getSnapshot(): AppDataSnapshot { return this.snapshot; }
-
-  private emit(patch: Partial<AppDataSnapshot>): void {
-    this.snapshot = { ...this.snapshot, ...patch };
-    this.listeners.forEach((l) => l(this.snapshot));
+  getSnapshot(): AppDataSnapshot {
+    const d = this.dash.read();
+    const f = this.fin.read();
+    return {
+      dashboardData: d.data, financesData: f.data,
+      dashboardLoading: d.loading, financesLoading: f.loading,
+      dashboardError: d.error, financesError: f.error,
+    };
   }
 
-  private persist(scope: AppDataPersistScope, data: DashboardCombinedData | FinancesCombinedData | null): void {
-    if (data) savePersistedAppData(this.userKeyGetter(), scope, data);
+  private emit(): void {
+    const snap = this.getSnapshot();
+    this.listeners.forEach((l) => l(snap));
   }
 
   /** Loads a recent (<30 min) saved copy for this user so pages render
-   *  instantly. Saved data is marked old (fetchedAt = 0) so the first
-   *  getDashboard/getFinances call refreshes it in the background. */
+   *  instantly. Saved data is marked old so the first getDashboard /
+   *  getFinances call refreshes it in the background. */
   seedFromPersisted(): boolean {
     const key = this.userKeyGetter();
-    if (!key) return false;
     const dash = loadPersistedAppData<DashboardCombinedData>(key, 'dashboard');
     const fin = loadPersistedAppData<FinancesCombinedData>(key, 'finances');
-    let seeded = false;
-    if (dash) { this.emit({ dashboardData: dash.data }); this.dashFetchedAt = 0; seeded = true; }
-    if (fin) { this.emit({ financesData: fin.data }); this.finFetchedAt = 0; seeded = true; }
-    return seeded;
+    if (dash) this.dash.set(dash.data, false, false);
+    if (fin) this.fin.set(fin.data, false, false);
+    if (dash || fin) this.emit();
+    return Boolean(dash || fin);
   }
 
-  async getDashboard(token?: string | null, force?: boolean): Promise<DashboardCombinedData | null> {
-    const reqEpoch = this.epoch;
-    if (this.snapshot.dashboardData && !force) {
-      if (Date.now() - this.dashFetchedAt > APP_DATA_MAX_AGE_MS && !this.dashInFlight) {
-        this.dashInFlight = fetchDashboardCombined(token).then((fresh) => {
-          if (this.epoch !== reqEpoch) return fresh;
-          this.emit({ dashboardData: fresh, dashboardError: null });
-          this.dashFetchedAt = Date.now();
-          this.persist('dashboard', fresh);
-          return fresh;
-        }).catch(() => null).finally(() => { this.dashInFlight = null; });
-      }
-      return this.snapshot.dashboardData;
-    }
-    if (this.dashInFlight) return this.dashInFlight;
-    this.emit({ dashboardLoading: true, dashboardError: null });
-    this.dashInFlight = fetchDashboardCombined(token).then((data) => {
-      if (this.epoch !== reqEpoch) return data;
-      this.emit({ dashboardData: data, dashboardError: null });
-      this.dashFetchedAt = Date.now();
-      this.persist('dashboard', data);
-      return data;
-    }).catch((err: unknown) => {
-      if (this.epoch === reqEpoch) this.emit({ dashboardError: (err as Error)?.message || 'Failed fetch' });
-      return null;
-    }).finally(() => {
-      if (this.epoch === reqEpoch) this.emit({ dashboardLoading: false });
-      this.dashInFlight = null;
-    });
-    return this.dashInFlight;
+  getDashboard(token?: string | null, force?: boolean): Promise<DashboardCombinedData | null> {
+    return this.dash.get(token ?? null, force).finally(() => this.emit());
   }
 
-  async getFinances(token?: string | null, _params: { startDate?: string; endDate?: string } = {}, force?: boolean): Promise<FinancesCombinedData | null> {
-    const reqEpoch = this.epoch;
-    if (this.snapshot.financesData && !force) {
-      if (Date.now() - this.finFetchedAt > APP_DATA_MAX_AGE_MS && !this.finInFlight) {
-        this.finInFlight = fetchFinancesCombined(token, _params).then((fresh) => {
-          if (this.epoch !== reqEpoch) return fresh;
-          this.emit({ financesData: fresh, financesError: null });
-          this.finFetchedAt = Date.now();
-          this.persist('finances', fresh);
-          return fresh;
-        }).catch(() => null).finally(() => { this.finInFlight = null; });
-      }
-      return this.snapshot.financesData;
-    }
-    if (this.finInFlight) return this.finInFlight;
-    this.emit({ financesLoading: true, financesError: null });
-    this.finInFlight = fetchFinancesCombined(token, _params).then((data) => {
-      if (this.epoch !== reqEpoch) return data;
-      this.emit({ financesData: data, financesError: null });
-      this.finFetchedAt = Date.now();
-      this.persist('finances', data);
-      return data;
-    }).catch((err: unknown) => {
-      if (this.epoch === reqEpoch) this.emit({ financesError: (err as Error)?.message || 'Failed fetch' });
-      return null;
-    }).finally(() => {
-      if (this.epoch === reqEpoch) this.emit({ financesLoading: false });
-      this.finInFlight = null;
-    });
-    return this.finInFlight;
+  getFinances(token?: string | null, params: { startDate?: string; endDate?: string } = {}, force?: boolean): Promise<FinancesCombinedData | null> {
+    this.latestFinParams = params || {};
+    return this.fin.get(token ?? null, force).finally(() => this.emit());
   }
 
   /** Loads Dashboard and Finances together right after sign-in. Both
@@ -146,42 +99,34 @@ export class AppDataController {
     void this.getFinances(token);
   }
 
-  invalidate(scope?: 'dashboard' | 'finances' | 'all'): void {
+  invalidate(scope?: Scope): void {
     const key = this.userKeyGetter();
     if (!scope || scope === 'all' || scope === 'dashboard') {
-      this.emit({ dashboardData: null });
-      this.dashFetchedAt = 0;
+      this.dash.drop();
       clearPersistedAppData(key, 'dashboard');
     }
     if (!scope || scope === 'all' || scope === 'finances') {
-      this.emit({ financesData: null });
-      this.finFetchedAt = 0;
+      this.fin.drop();
       clearPersistedAppData(key, 'finances');
     }
+    this.emit();
   }
 
   reset(): void {
-    this.epoch += 1;
-    this.dashInFlight = null;
-    this.finInFlight = null;
-    this.dashFetchedAt = 0;
-    this.finFetchedAt = 0;
+    this.dash.drop();
+    this.fin.drop();
     clearPersistedAppData(this.userKeyGetter());
     this.onReset?.();
-    this.emit({
-      dashboardData: null, financesData: null,
-      dashboardLoading: false, financesLoading: false,
-      dashboardError: null, financesError: null,
-    });
+    this.emit();
   }
 
   bootstrapDashboard(data: DashboardCombinedData): void {
-    this.emit({ dashboardData: data, dashboardError: null, dashboardLoading: false });
-    this.dashFetchedAt = Date.now();
-    this.persist('dashboard', data);
+    this.dash.set(data, true);
+    this.emit();
   }
 
   updateDashboardCache(updater: (prev: DashboardCombinedData | null) => DashboardCombinedData | null): void {
-    this.emit({ dashboardData: updater(this.snapshot.dashboardData) });
+    this.dash.update(updater);
+    this.emit();
   }
 }
