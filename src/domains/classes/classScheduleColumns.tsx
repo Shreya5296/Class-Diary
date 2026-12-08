@@ -1,6 +1,7 @@
 import { ClassSession } from './classTypes';
 import { Column } from '../../components/tables/DataTable';
 import { AttendanceControl } from './AttendanceControl';
+import { ClassBalanceCell } from './ClassBalanceCell';
 import { Button } from '../../components/buttons/Button';
 import { SessionProgress } from './sessionProgressCalculator';
 import { formatSessionTimeRange } from './sessionTimeNormalizer';
@@ -35,7 +36,6 @@ export function buildClassScheduleColumns(params: {
 }): Column<ClassSession>[] {
   const { activeTab, getStudentConsumedClasses, getProgress, handleUpdateStatus, handleRestore, onEditNotes, batchSelection } = params;
   const withSelect = Boolean(batchSelection);
-  const showBalanceRatio = activeTab !== 'upcoming';
 
   const baseColumns: Column<ClassSession>[] = [
     {
@@ -58,23 +58,14 @@ export function buildClassScheduleColumns(params: {
     {
       key: 'consumed', header: CLASS_TABLE_COLUMNS.consumed.header, width: getClassColumnWidth('consumed', withSelect),
       render: (c) => {
-        const prog = getProgress ? getProgress(c) : undefined;
-        const remClass = showBalanceRatio ? styles.colRem : styles.colRemUpcoming;
-        if (prog) {
-          return (
-            <div>
-              {showBalanceRatio && <span className={styles.colBalance}>{prog.display}</span>}
-              <span className={remClass}>{prog.remainingDisplay}</span>
-            </div>
-          );
-        }
         const { consumed, purchased } = getStudentConsumedClasses(c.student_id);
-        const rem = Math.max(0, purchased - consumed);
         return (
-          <div>
-            {showBalanceRatio && <span className={styles.colBalance}>{consumed} / {purchased || '—'}</span>}
-            <span className={remClass}>{purchased ? `${rem} remaining` : 'No package'}</span>
-          </div>
+          <ClassBalanceCell
+            progress={getProgress ? getProgress(c) : undefined}
+            consumed={consumed}
+            purchased={purchased}
+            variant={activeTab === 'upcoming' ? 'upcoming' : 'past'}
+          />
         );
       },
     },

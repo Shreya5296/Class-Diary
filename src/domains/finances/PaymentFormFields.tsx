@@ -2,6 +2,7 @@ import React from 'react';
 import { Student } from '../students/studentTypes';
 import { PaymentFormValues, PaymentFormErrors } from './paymentFormValidation';
 import { SearchableStudentSelect } from './SearchableStudentSelect';
+import { DateField } from '../../components/forms/DateField';
 import { errorStyle } from './paymentModalStyles';
 import formStyles from '../../components/forms/forms.module.css';
 import styles from './financesPage.module.css';
@@ -44,15 +45,13 @@ export const PaymentFormFields: React.FC<PaymentFormFieldsProps> = ({
 
       <div className={styles.gridTwo}>
         <div>
-          <input
-            type="date"
+          <DateField
+            id="payment-date"
             aria-label="Payment date"
-            placeholder="Payment date"
-            className={`${formStyles.input} ${errors.payment_date ? formStyles.inputError : ''}`}
             value={values.payment_date}
-            onChange={(e) => onValuesChange({ ...values, payment_date: e.target.value })}
-            aria-invalid={Boolean(errors.payment_date)}
+            onChange={(iso) => onValuesChange({ ...values, payment_date: iso })}
             disabled={disabled}
+            error={Boolean(errors.payment_date)}
           />
           {errors.payment_date && <div style={errorStyle}>{errors.payment_date}</div>}
         </div>

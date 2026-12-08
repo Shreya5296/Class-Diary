@@ -48,7 +48,7 @@
 .loadMoreWrap { text-align: center; margin: 16px 0; }
 .colPrimary { font-weight: 600; color: var(--brand-navy); font-size: var(--font-size-sm); display: block; }
 .colSub { font-size: var(--font-size-xs); color: var(--brand-slate); display: block; margin-top: 2px; }
-.colBalance { font-weight: 600; font-size: var(--font-size-sm); color: var(--brand-navy); font-variant-numeric: tabular-nums; }
+.colBalance { font-weight: 600; font-size: var(--font-size-sm); color: var(--brand-navy); }
 .colRem { display: block; font-size: var(--font-size-sm); color: var(--color-text-main); }
 .colRemUpcoming { display: block; font-size: var(--font-size-sm); font-weight: 600; color: var(--brand-navy); }
 .rowFinished .colSub,

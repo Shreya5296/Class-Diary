@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Package } from '../packages/packageTypes';
 import { fetchPackages } from '../packages/packageApi';
 import { Payment } from '../payments/paymentTypes';
@@ -7,9 +7,10 @@ import { fetchClasses } from '../classes/classApi';
 import { ClassSession } from '../classes/classTypes';
 import { WeeklyScheduleEntry } from '../classes/scheduleApi';
 import { parseCanonicalScheduleString } from './scheduleFormatter';
-import { getPackageTotalClasses } from '../packages/packagePlanCalculations';
 import { getLatestCompletedClassDate } from './studentStatusClassifier';
 import { calculateStudentFinancialBalances, CurrencyFinancialBalance } from '../finances/studentFinancialAccounting';
+import { getStudentClassBalance } from '../packages/studentClassBalance';
+import { useOptionalAppData } from '../../context/AppDataContext';
 
 export interface StudentFinancialInfo {
   totalInvoiced: number;
@@ -21,18 +22,63 @@ export interface StudentFinancialInfo {
   currencyBalances?: CurrencyFinancialBalance[];
 }
 
-export function useStudentAggregates(studentIds: string[], token?: string | null) {
-  const [packages, setPackages] = useState<Package[]>([]);
-  const [payments, setPayments] = useState<Payment[]>([]);
-  const [classes, setClasses] = useState<ClassSession[]>([]);
-  const [schedulesMap, setSchedulesMap] = useState<Record<string, WeeklyScheduleEntry[]>>({});
-  const [loading, setLoading] = useState(true);
+interface LocalAggregates {
+  packages: Package[];
+  payments: Payment[];
+  classes: ClassSession[];
+}
 
-  const buildMap = useCallback((pkgs: Package[], ids: string[]) => {
-    const sids = ids.length > 0 ? ids : Array.from(new Set(pkgs.map((p) => p.student_id)));
+/** Decides what the Students page can take from the shared cache and
+ *  whether it must fetch its own data. Shared cache present -> no fetch. */
+export function resolveSharedAggregates(ctx: { dashboardData?: any; financesData?: any } | null): {
+  needsFetch: boolean; packages: Package[]; payments: Payment[]; classes: ClassSession[];
+} {
+  const dash = ctx?.dashboardData;
+  if (!dash) return { needsFetch: true, packages: [], payments: [], classes: [] };
+  const fin = ctx?.financesData;
+  return {
+    needsFetch: false,
+    packages: dash.packages || [],
+    payments: fin?.payments || dash.payments || [],
+    classes: dash.classes || [],
+  };
+}
+
+export function useStudentAggregates(studentIds: string[], token?: string | null) {
+  const ctx = useOptionalAppData();
+  const shared = useMemo(() => resolveSharedAggregates(ctx), [ctx?.dashboardData, ctx?.financesData]);
+
+  const [local, setLocal] = useState<LocalAggregates | null>(null);
+
+  // Fetch only when the shared cache has nothing (direct page open, or a
+  // write just invalidated it). With shared data present, no extra
+  // packages/payments/classes calls are made.
+  const loadAggregates = useCallback(async () => {
+    const [pkgs, pays, cls] = await Promise.all([
+      fetchPackages(undefined, token).catch(() => []),
+      fetchPayments(undefined, undefined, token).catch(() => []),
+      fetchClasses(undefined, token).catch(() => []),
+    ]);
+    setLocal({ packages: pkgs, payments: pays, classes: cls });
+  }, [token]);
+
+  useEffect(() => {
+    if (shared.needsFetch) loadAggregates();
+  }, [shared.needsFetch, loadAggregates]);
+
+  const packages = useMemo<Package[]>(() => shared.needsFetch ? (local?.packages ?? []) : shared.packages, [shared, local]);
+  const payments = useMemo<Payment[]>(
+    () => shared.needsFetch ? (local?.payments ?? []) : shared.payments,
+    [shared, local]
+  );
+  const classes = useMemo<ClassSession[]>(() => shared.needsFetch ? (local?.classes ?? []) : shared.classes, [shared, local]);
+  const loading = shared.needsFetch && !local;
+
+  const schedulesMap = useMemo<Record<string, WeeklyScheduleEntry[]>>(() => {
+    const sids = studentIds.length > 0 ? studentIds : Array.from(new Set(packages.map((p) => p.student_id)));
     const map: Record<string, WeeklyScheduleEntry[]> = {};
     for (const sid of sids) {
-      const studentPkgs = pkgs
+      const studentPkgs = packages
         .filter((p) => p.student_id === sid)
         .sort((a, b) => String(b.start_date || '').localeCompare(String(a.start_date || '')));
       const activePkg =
@@ -44,53 +90,21 @@ export function useStudentAggregates(studentIds: string[], token?: string | null
         : [];
     }
     return map;
-  }, []);
+  }, [packages, studentIds]);
 
-  const studentIdsKey = studentIds.join(',');
+  const getStudentBalance = useCallback((sid: string) => {
+    const bal = getStudentClassBalance(packages, classes, sid);
+    return { totalPurchased: bal.totalPurchased, totalConsumed: bal.totalConsumed, packages: packages.filter((p) => p.student_id === sid) };
+  }, [packages, classes]);
 
-  const loadAggregates = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [pkgs, pays, cls] = await Promise.all([
-        fetchPackages(undefined, token).catch(() => []),
-        fetchPayments(undefined, undefined, token).catch(() => []),
-        fetchClasses(undefined, token).catch(() => []),
-      ]);
-      setPackages(pkgs);
-      setPayments(pays);
-      setClasses(cls);
-      setSchedulesMap(buildMap(pkgs, studentIds));
-    } finally {
-      setLoading(false);
-    }
-  }, [token, studentIdsKey, buildMap]);
+  const getStudentLastCompletedDate = useCallback(
+    (sid: string): string | null => getLatestCompletedClassDate(classes, sid),
+    [classes]);
 
-  useEffect(() => {
-    loadAggregates();
-  }, [token]);
+  const getStudentSchedule = useCallback((sid: string): WeeklyScheduleEntry[] => schedulesMap[sid] || [], [schedulesMap]);
+  const getStudentMeetingLink = useCallback((_sid: string): any => undefined, []);
 
-  useEffect(() => {
-    if (packages.length > 0 && studentIds.length > 0) {
-      setSchedulesMap(buildMap(packages, studentIds));
-    }
-  }, [studentIdsKey, packages, buildMap]);
-
-  const getStudentBalance = (sid: string) => {
-    const studentPkgs = packages.filter((p) => p.student_id === sid);
-    let totalPurchased = 0;
-    let totalConsumed = 0;
-    for (const p of studentPkgs) {
-      totalPurchased += getPackageTotalClasses(p, undefined, classes);
-      totalConsumed += Number(p.consumed_classes !== undefined ? p.consumed_classes : p.classes_consumed) || 0;
-    }
-    return { totalPurchased, totalConsumed, packages: studentPkgs };
-  };
-
-  const getStudentLastCompletedDate = (sid: string): string | null => getLatestCompletedClassDate(classes, sid);
-  const getStudentSchedule = (sid: string): WeeklyScheduleEntry[] => schedulesMap[sid] || [];
-  const getStudentMeetingLink = (_sid: string): any => undefined;
-
-  const getStudentFinancials = (sid: string): StudentFinancialInfo => {
+  const getStudentFinancials = useCallback((sid: string): StudentFinancialInfo => {
     const currencyBalances = calculateStudentFinancialBalances(packages, payments, sid);
     const primary = currencyBalances[0] || { currency: 'INR', totalPayable: 0, totalPaid: 0, outstanding: 0, availableCredit: 0 };
     let totalInInr = 0;
@@ -103,7 +117,7 @@ export function useStudentAggregates(studentIds: string[], token?: string | null
       availableCredit: primary.availableCredit, currency: primary.currency, inInr: totalInInr > 0 ? totalInInr : undefined,
       currencyBalances,
     };
-  };
+  }, [packages, payments]);
 
   return {
     packages, payments, classes, loading,

@@ -39,8 +39,17 @@ export function useDashboardData(token?: string | null) {
   }, [token, getDash]);
 
   const data = ctx ? ctx.dashboardData : localData;
-  const loading = ctx ? (!ctx.dashboardData && !ctx.dashboardError && ctx.dashboardLoading) : localLoading;
+  // Loading is true whenever there is no data and no error, regardless of
+  // whether the loading flag has flipped yet (first render included).
+  const loading = ctx ? (!ctx.dashboardData && !ctx.dashboardError) : localLoading;
   const error = ctx ? ctx.dashboardError : localError;
+
+  // The attention card must also wait for the payments list (fee and
+  // renewal alerts depend on it) before it can say "all caught up".
+  const paymentsKnown = Boolean(
+    Array.isArray(data?.payments) || ctx?.financesData || ctx?.financesError || localData || localError
+  );
+  const attentionReady = Boolean(data) && paymentsKnown;
 
   const schedules = useMemo(() => {
     if (!data) return [];
@@ -85,6 +94,7 @@ export function useDashboardData(token?: string | null) {
     meetingLinks,
     fees: data?.fees || [],
     loading,
+    attentionReady,
     error,
     refreshData: () => loadData(true),
   };

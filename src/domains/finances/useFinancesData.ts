@@ -10,9 +10,15 @@ import { fetchFinancesCombined, FinancesCombinedData } from '../../api/combinedA
 import { buildStudentFinancialRecords } from './studentBalanceCalculator';
 import { isPaymentInDateRange } from './financeDateRanges';
 
+export function buildInitialFinanceFilter(activeTz: string): FinanceFilter {
+  return {
+    rangeType: 'all_time',
+    selectedMonth: toInputDateFormat(new Date(), activeTz).slice(0, 7),
+  };
+}
+
 export function useFinancesData(token?: string | null) {
   const activeTz = getSavedTimezone() || 'Asia/Kolkata';
-  const currentMonthDefault = useMemo(() => toInputDateFormat(new Date(), activeTz).slice(0, 7), [activeTz]);
 
   let ctx: ReturnType<typeof useAppData> | null = null;
   try {
@@ -23,9 +29,7 @@ export function useFinancesData(token?: string | null) {
 
   const [localData, setLocalData] = useState<FinancesCombinedData | null>(null);
   const [localLoading, setLocalLoading] = useState(false);
-  const [filter, setFilter] = useState<FinanceFilter>(() => ({
-    selectedMonth: currentMonthDefault,
-  }));
+  const [filter, setFilter] = useState<FinanceFilter>(() => buildInitialFinanceFilter(activeTz));
 
   const getFin = ctx?.getFinances;
 

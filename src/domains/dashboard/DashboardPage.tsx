@@ -33,6 +33,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
     meetingLinks,
     fees,
     loading,
+    attentionReady,
     error,
     refreshData,
   } = useDashboardData(token);
@@ -114,6 +115,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
             alerts={attentionAlerts}
             onNavigate={onNavigate}
             error={error}
+            loading={!attentionReady}
             onRefresh={refreshData}
           />
         </div>

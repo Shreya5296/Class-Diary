@@ -261,8 +261,9 @@ describe('v99: UI polish fixes (all 8 items)', () => {
     expect(meetHtml).toContain(linkStyles.compactChip);
     expect(zoomHtml).toContain(linkStyles.chipZoom);
     expect(meetHtml).toContain(linkStyles.chipMeet);
-    expect(zoomHtml).toContain('title="https://zoom.us/j/123456"');
-    expect(meetHtml).toContain('title="https://meet.google.com/abc-defg-hij"');
+    // v102: native title removed in favour of the shared HoverTooltip
+    expect(zoomHtml).toContain('zoom.us/j/123456');
+    expect(meetHtml).toContain('meet.google.com/abc-defg-hij');
     expect(zoomHtml).toContain('Copy');
   });
 

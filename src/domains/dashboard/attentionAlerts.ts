@@ -6,6 +6,7 @@ import {
 } from './attentionAlertsHelpers';
 import { buildAttendanceAttentionAlerts } from './attentionAttendanceGrouping';
 import { calculateStudentOutstanding } from '../finances/studentOutstanding';
+import { getStudentClassBalance } from '../packages/studentClassBalance';
 import { AttentionAlert, AttentionAlertParams, AttentionCategory, AttentionUrgency } from './attentionAlertTypes';
 
 export type { AttentionAlert, AttentionAlertParams, AttentionCategory, AttentionUrgency };
@@ -91,22 +92,18 @@ export function generateAttentionAlerts(params: AttentionAlertParams): Attention
   for (const stu of activeStudents) {
     const sid = stu.student_id;
     const sName = stu.student_name || stu.full_name || sid;
-    const stuPkgs = packages.filter((p) => p.student_id === sid && p.status !== 'VOID' && p.status !== 'CANCELLED');
-    if (stuPkgs.length > 0) {
-      let totalPurchased = 0, totalConsumed = 0;
-      for (const p of stuPkgs) {
-        totalPurchased += Number(p.classes_purchased !== undefined ? p.classes_purchased : p.total_classes) || 0;
-        totalConsumed += Number(p.consumed_classes !== undefined ? p.consumed_classes : p.classes_consumed) || 0;
-      }
-      const remaining = Math.max(0, totalPurchased - totalConsumed);
-      if (remaining <= 3) {
-        const reason = remaining === 0 ? 'No classes remaining — renewal required.' : `Only ${remaining} ${remaining === 1 ? 'class' : 'classes'} remaining — renewal pending.`;
-        alertsMap.set(`alert_balance_${sid}`, {
-          id: `alert_balance_${sid}`, studentId: sid, studentName: sName, reason,
-          severity: remaining === 0 ? 'danger' : 'warning', actionLabel: 'Renew Package', targetSection: 'finances', student: stu,
-          category: 'renewal', urgency: remaining === 0 ? 'critical' : 'pending',
-        });
-      }
+
+    // ONE shared balance formula (same as the Students page), so a student
+    // at 31/32 shows "Only 1 class remaining" here too.
+    const bal = getStudentClassBalance(packages, sessions, sid);
+    if (bal.totalPurchased > 0 && bal.remaining <= 3) {
+      const remaining = bal.remaining;
+      const reason = remaining === 0 ? 'No classes remaining — renewal required.' : `Only ${remaining} ${remaining === 1 ? 'class' : 'classes'} remaining — renewal pending.`;
+      alertsMap.set(`alert_balance_${sid}`, {
+        id: `alert_balance_${sid}`, studentId: sid, studentName: sName, reason,
+        severity: remaining === 0 ? 'danger' : 'warning', actionLabel: 'Renew Package', targetSection: 'finances', student: stu,
+        category: 'renewal', urgency: remaining === 0 ? 'critical' : 'pending',
+      });
     }
 
     const link = meetingLinks.find((l) => l.student_id === sid);
