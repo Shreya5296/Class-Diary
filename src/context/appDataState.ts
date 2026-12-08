@@ -9,6 +9,9 @@ export interface AppDataContextValue {
   financesLoading: boolean;
   dashboardError: string | null;
   financesError: string | null;
+  /** True when the data came from a completed fetch (not the saved copy). */
+  dashboardFresh?: boolean;
+  financesFresh?: boolean;
   getDashboard: (token?: string | null, force?: boolean) => Promise<DashboardCombinedData | null>;
   getFinances: (token?: string | null, params?: { startDate?: string; endDate?: string }, force?: boolean) => Promise<FinancesCombinedData | null>;
   invalidate: (scope?: AppDataScope) => void;

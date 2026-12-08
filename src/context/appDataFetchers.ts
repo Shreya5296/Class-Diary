@@ -11,6 +11,9 @@ export interface AppDataSnapshot {
   financesLoading: boolean;
   dashboardError: string | null;
   financesError: string | null;
+  /** True when the data came from a completed fetch (not the saved copy). */
+  dashboardFresh: boolean;
+  financesFresh: boolean;
 }
 
 type Listener = (snapshot: AppDataSnapshot) => void;
@@ -62,6 +65,7 @@ export class AppDataController {
       dashboardData: d.data, financesData: f.data,
       dashboardLoading: d.loading, financesLoading: f.loading,
       dashboardError: d.error, financesError: f.error,
+      dashboardFresh: d.fresh, financesFresh: f.fresh,
     };
   }
 

@@ -4,6 +4,28 @@ import { parseCanonicalScheduleString } from '../students/scheduleFormatter';
 import { WeeklyScheduleEntry } from '../classes/scheduleApi';
 import { fetchDashboardCombined, DashboardCombinedData } from '../../api/combinedApi';
 
+/** The attention card is ready only when dashboard data exists AND the
+ *  payments are known from a real fetch. A copy seeded from sessionStorage
+ *  is stale and must not let the card say "all caught up". Pure, so it is
+ *  directly testable. A failed finances fetch is a safe end: the card must
+ *  not load forever. */
+export function isAttentionReady(params: {
+  data: unknown;
+  paymentsArray?: unknown;
+  financesFresh?: boolean;
+  financesError?: string | null;
+  dashboardFresh?: boolean;
+  localData?: unknown;
+}): boolean {
+  if (!params.data) return false;
+  return Boolean(
+    params.financesFresh ||
+    params.financesError ||
+    (Array.isArray(params.paymentsArray) && params.dashboardFresh !== false) ||
+    params.localData
+  );
+}
+
 export function useDashboardData(token?: string | null) {
   let ctx: ReturnType<typeof useAppData> | null = null;
   try {
@@ -13,7 +35,7 @@ export function useDashboardData(token?: string | null) {
   }
 
   const [localData, setLocalData] = useState<DashboardCombinedData | null>(null);
-  const [localLoading, setLocalLoading] = useState(!localData);
+  const [localLoading, setLocalLoading] = useState(true);
   const [localError, setLocalError] = useState<string | null>(null);
 
   const getDash = ctx?.getDashboard;
@@ -44,12 +66,14 @@ export function useDashboardData(token?: string | null) {
   const loading = ctx ? (!ctx.dashboardData && !ctx.dashboardError) : localLoading;
   const error = ctx ? ctx.dashboardError : localError;
 
-  // The attention card must also wait for the payments list (fee and
-  // renewal alerts depend on it) before it can say "all caught up".
-  const paymentsKnown = Boolean(
-    Array.isArray(data?.payments) || ctx?.financesData || ctx?.financesError || localData || localError
-  );
-  const attentionReady = Boolean(data) && paymentsKnown;
+  const attentionReady = isAttentionReady({
+    data,
+    paymentsArray: data?.payments,
+    financesFresh: ctx?.financesFresh,
+    financesError: ctx?.financesError,
+    dashboardFresh: ctx ? ctx.dashboardFresh : true,
+    localData,
+  });
 
   const schedules = useMemo(() => {
     if (!data) return [];

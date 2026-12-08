@@ -4,6 +4,9 @@ export interface ScopeRead<T> {
   data: T | null;
   loading: boolean;
   error: string | null;
+  /** True when the data came from a completed fetch or a bootstrap,
+   *  false when it was seeded from the saved (stale) copy. */
+  fresh: boolean;
 }
 
 export interface ScopeFetcher<T> {
@@ -35,17 +38,19 @@ export function createScopeFetcher<T>(opts: {
   let loading = false;
   let error: string | null = null;
   let fetchedAt = 0;
+  let fresh = false;
   let epoch = 0;
   let inFlight: Promise<T | null> | null = null;
 
   const run = (reqEpoch: number, token: string | null): Promise<T | null> =>
-    opts.fetcher(token).then((fresh) => {
-      if (reqEpoch !== epoch) return fresh; // stale: a drop() happened meanwhile
-      data = fresh;
+    opts.fetcher(token).then((result) => {
+      if (reqEpoch !== epoch) return result; // stale: a drop() happened meanwhile
+      data = result;
       error = null;
+      fresh = true;
       fetchedAt = Date.now();
-      opts.persist?.(fresh);
-      return fresh;
+      opts.persist?.(result);
+      return result;
     }).catch((err: unknown) => {
       if (reqEpoch === epoch) error = (err as Error)?.message || 'Failed fetch';
       return null;
@@ -70,12 +75,13 @@ export function createScopeFetcher<T>(opts: {
       });
       return inFlight;
     },
-    set(fresh, isFresh = false, persistData = true) {
-      data = fresh;
+    set(freshData, isFresh = false, persistData = true) {
+      data = freshData;
       error = null;
       loading = false;
+      fresh = isFresh;
       fetchedAt = isFresh ? Date.now() : 0;
-      if (persistData) opts.persist?.(fresh);
+      if (persistData) opts.persist?.(freshData);
     },
     update(updater) {
       data = updater(data);
@@ -86,10 +92,11 @@ export function createScopeFetcher<T>(opts: {
       loading = false;
       error = null;
       fetchedAt = 0;
+      fresh = false;
       inFlight = null;
     },
     read() {
-      return { data, loading, error };
+      return { data, loading, error, fresh };
     },
   };
 }

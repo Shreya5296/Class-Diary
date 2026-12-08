@@ -74,6 +74,7 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
     dashboardData: state.dashboardData, financesData: state.financesData,
     dashboardLoading: state.dashboardLoading, financesLoading: state.financesLoading,
     dashboardError: state.dashboardError, financesError: state.financesError,
+    dashboardFresh: state.dashboardFresh, financesFresh: state.financesFresh,
     getDashboard, getFinances, invalidate, updateDashboardCache, bootstrapDashboard,
   }), [state, getDashboard, getFinances, invalidate, updateDashboardCache, bootstrapDashboard]);
 
