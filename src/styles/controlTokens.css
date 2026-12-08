@@ -70,8 +70,4 @@
   --chip-neutral-text: var(--btn-neutral-text);
   --chip-neutral-border: var(--btn-neutral-border);
 
-  --chip-compact-bg: var(--brand-ice);
-  --chip-compact-hover-bg: var(--brand-ice-strong);
-  --chip-compact-text: var(--brand-navy);
-  --chip-compact-border: var(--color-info-border);
 }

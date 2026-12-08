@@ -106,7 +106,7 @@ describe('Fix 4 — Calendar Views & Navigation', () => {
     expect(html).not.toContain('more');
   });
 
-  it('renders Cancelled as red without strikethrough (no "(Cancelled)"), No-Show with No-show tag, and full long student names', () => {
+  it('renders Cancelled as red without strikethrough (no "(Cancelled)"), NO_SHOW as red with no tag, and full long student names', () => {
     const html = renderToStaticMarkup(
       React.createElement(MonthCalendarView, {
         yearMonthStr: '2026-11',
@@ -131,7 +131,9 @@ describe('Fix 4 — Calendar Views & Navigation', () => {
     expect(html).toContain('6:00 PM Sudarshini Krishnamurthy');
     expect(html).not.toContain('(Cancelled)');
     expect(html).toContain('title="4:00 PM Saieesh Venkateshwar, Cancelled"');
-    expect(html).toContain('title="6:00 PM Sudarshini Krishnamurthy, No-show"');
-    expect(html).toContain('>No-show</span>');
+    // NO_SHOW: title is just baseText (no ", No-show"), no tag span
+    expect(html).toContain('title="6:00 PM Sudarshini Krishnamurthy"');
+    expect(html).not.toContain('No-show');
+    expect(html).not.toContain('No-Show');
   });
 });

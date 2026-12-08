@@ -23,13 +23,15 @@ export const FinanceSummaryCards: React.FC<FinanceSummaryCardsProps> = ({
 }) => {
   const activeTz = timeZone || getSavedTimezone();
 
-  const { lifetimeEarnings, yearlyEarnings, monthlyEarnings } = useMemo(() => {
-    return calculateFinanceEarnings(payments, activeTz, selectedMonth, new Date(), rangeType);
-  }, [payments, activeTz, selectedMonth, rangeType]);
+  const effectiveRangeType = rangeType === 'all_time' ? 'month' : rangeType;
 
-  const periodLabel = rangeType === 'financial_year'
+  const { lifetimeEarnings, yearlyEarnings, monthlyEarnings } = useMemo(() => {
+    return calculateFinanceEarnings(payments, activeTz, selectedMonth, new Date(), effectiveRangeType);
+  }, [payments, activeTz, selectedMonth, effectiveRangeType]);
+
+  const periodLabel = effectiveRangeType === 'financial_year'
     ? 'Financial Year Earnings'
-    : rangeType === 'last_3_months'
+    : effectiveRangeType === 'last_3_months'
     ? 'Last 3 Months Earnings'
     : 'Monthly Earnings';
 

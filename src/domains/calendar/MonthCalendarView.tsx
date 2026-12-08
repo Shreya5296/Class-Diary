@@ -96,30 +96,37 @@ const MonthCalendarViewComponent: React.FC<MonthCalendarViewProps> = ({
                       const sessStat = (sess.session_status || sess.status || '');
                       const outcome = classifyAttendanceOutcome(sessStat, attStatus);
                       const isCancelled = outcome === 'CANCELLED';
-                      const isNoShow = outcome === 'NO_SHOW' || outcome === 'ABSENT' || outcome === 'EXCUSED';
+                      const isNoShow = outcome === 'NO_SHOW';
+                      const isAbsentOrExcused = outcome === 'ABSENT' || outcome === 'EXCUSED';
                       const isCompleted = outcome === 'ATTENDED';
 
                       const toneCls = isCancelled
                         ? styles.pillCancelled
                         : isNoShow
                         ? styles.pillNoShow
+                        : isAbsentOrExcused
+                        ? styles.pillUnrecorded
                         : isCompleted
                         ? styles.pillCompleted
                         : isPast
                         ? styles.pillUnrecorded
                         : styles.pillUpcoming;
                       const baseText = `${time12 ? `${time12} ` : ''}${studentName}`;
-                      const titleText = isCancelled ? `${baseText}, Cancelled` : isNoShow ? `${baseText}, No-show` : baseText;
-                      const noShowLabel = outcome === 'EXCUSED' ? OUTCOME_LABEL.EXCUSED : 'No-show';
+                      const titleText = isCancelled
+                        ? `${baseText}, Cancelled`
+                        : isAbsentOrExcused
+                        ? `${baseText}, ${OUTCOME_LABEL[outcome]}`
+                        : baseText;
+                      const absentLabel = OUTCOME_LABEL[outcome as 'ABSENT' | 'EXCUSED'];
 
                       return (
                         <div
                           key={sess.session_id || idx}
                           title={titleText}
-                          className={`${styles.monthPill} ${toneCls} ${isPast && !isCancelled && !isNoShow ? styles.pillPast : ''}`.trim()}
+                          className={`${styles.monthPill} ${toneCls} ${isPast && !isCancelled && !isNoShow && !isAbsentOrExcused ? styles.pillPast : ''}`.trim()}
                         >
                           {baseText}
-                          {isNoShow && <span className={styles.noShowTag}>{noShowLabel}</span>}
+                          {isAbsentOrExcused && <span className={styles.absentTag}>{absentLabel}</span>}
                         </div>
                       );
                     })}

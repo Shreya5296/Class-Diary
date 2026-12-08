@@ -80,7 +80,7 @@ export function useFinancesData(token?: string | null) {
 
   const filteredPayments = useMemo(() => {
     const q = (filter.search || '').trim().toLowerCase();
-    const rangeType = filter.rangeType || 'month';
+    const rangeType = filter.rangeType ?? 'all_time';
     const targetMonth = filter.selectedMonth;
 
     const filtered = payments.filter((p) => {

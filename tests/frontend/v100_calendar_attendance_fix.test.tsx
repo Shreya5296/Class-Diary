@@ -58,23 +58,30 @@ describe('classifyAttendanceOutcome', () => {
 
 // ── classifyCalendarEvent ──────────────────────────────────────────────────
 describe('classifyCalendarEvent — ABSENT_UNEXCUSED/NO_SHOW/EXCUSED never PAST_COMPLETED', () => {
-  const cases: Array<[string, string]> = [
-    ['ABSENT_UNEXCUSED', 'PAST_ABSENT'],
-    ['NO_SHOW', 'PAST_ABSENT'],
-    ['ABSENT', 'PAST_ABSENT'],
-    ['ABSENT_EXCUSED', 'PAST_ABSENT'],
-    ['EXCUSED', 'PAST_ABSENT'],
+  const noShowCases: Array<[string, string]> = [
+    ['ABSENT_UNEXCUSED', 'PAST_NO_SHOW'],
+    ['NO_SHOW', 'PAST_NO_SHOW'],
   ];
-  for (const [att, expected] of cases) {
+  for (const [att, expected] of noShowCases) {
     it(`attendance ${att} -> ${expected}`, () => {
       expect(classifyCalendarEvent({ sessionStatus: 'COMPLETED', attendanceStatus: att, isPast: true })).toBe(expected);
     });
   }
-  it('un-normalised "no-show" -> PAST_ABSENT', () => {
-    expect(classifyCalendarEvent({ sessionStatus: 'COMPLETED', attendanceStatus: 'no-show', isPast: true })).toBe('PAST_ABSENT');
+  const absentCases: Array<[string, string]> = [
+    ['ABSENT', 'PAST_ABSENT'],
+    ['ABSENT_EXCUSED', 'PAST_ABSENT'],
+    ['EXCUSED', 'PAST_ABSENT'],
+  ];
+  for (const [att, expected] of absentCases) {
+    it(`attendance ${att} -> ${expected}`, () => {
+      expect(classifyCalendarEvent({ sessionStatus: 'COMPLETED', attendanceStatus: att, isPast: true })).toBe(expected);
+    });
+  }
+  it('un-normalised "no-show" -> PAST_NO_SHOW', () => {
+    expect(classifyCalendarEvent({ sessionStatus: 'COMPLETED', attendanceStatus: 'no-show', isPast: true })).toBe('PAST_NO_SHOW');
   });
-  it('un-normalised "absent unexcused" -> PAST_ABSENT', () => {
-    expect(classifyCalendarEvent({ sessionStatus: 'COMPLETED', attendanceStatus: 'absent unexcused', isPast: true })).toBe('PAST_ABSENT');
+  it('un-normalised "absent unexcused" -> PAST_NO_SHOW', () => {
+    expect(classifyCalendarEvent({ sessionStatus: 'COMPLETED', attendanceStatus: 'absent unexcused', isPast: true })).toBe('PAST_NO_SHOW');
   });
   it('CANCELLED still -> CANCELLED', () => {
     expect(classifyCalendarEvent({ sessionStatus: 'CANCELLED', attendanceStatus: '', isPast: true })).toBe('CANCELLED');
@@ -131,31 +138,40 @@ describe('calendarGridBuilder — canJoin false for marked sessions', () => {
 });
 
 // ── DayCalendarView badge ──────────────────────────────────────────────────
-describe('DayCalendarView — PAST_ABSENT shows correct badge, not "Present"', () => {
-  const makeEvt = (att: string) => ({
+describe('DayCalendarView — PAST_NO_SHOW red card no badge, PAST_ABSENT amber badge', () => {
+  const makeEvt = (att: string, cat: 'PAST_NO_SHOW' | 'PAST_ABSENT') => ({
     id: 'e1', studentId: 'S1', studentName: 'Test', topic: 'Math', subject: 'Math',
     startIso: '2025-01-01T10:00:00+05:30', endIso: '2025-01-01T11:00:00+05:30',
     startTime12: '10:00 AM', endTime12: '11:00 AM', timeRange12: '10:00 AM – 11:00 AM',
     durationMinutes: 60, startHour: 10, startMinute: 0, dateKey: '2025-01-01',
     isRecurring: false, missingTime: false,
     status: 'COMPLETED', attendanceStatus: att,
-    category: 'PAST_ABSENT' as const,
+    category: cat as const,
     isPast: true, isCancelled: false, canJoin: false, meetingUrl: '',
   });
 
-  it('ABSENT_UNEXCUSED -> badge "No-Show", not "Present"', () => {
+  it('ABSENT_UNEXCUSED (PAST_NO_SHOW) -> red card, no badge text', () => {
     const html = renderToStaticMarkup(
-      React.createElement(DayCalendarView, { selectedDateStr: '2025-01-01', events: [makeEvt('ABSENT_UNEXCUSED')] })
+      React.createElement(DayCalendarView, { selectedDateStr: '2025-01-01', events: [makeEvt('ABSENT_UNEXCUSED', 'PAST_NO_SHOW')] })
     );
-    expect(html).toContain('No-Show');
+    expect(html).not.toContain('No-Show');
+    expect(html).not.toContain('No-show');
     expect(html).not.toContain('Present');
   });
 
-  it('ABSENT_EXCUSED -> badge "Excused"', () => {
+  it('ABSENT_EXCUSED (PAST_ABSENT) -> amber badge "Excused"', () => {
     const html = renderToStaticMarkup(
-      React.createElement(DayCalendarView, { selectedDateStr: '2025-01-01', events: [makeEvt('ABSENT_EXCUSED')] })
+      React.createElement(DayCalendarView, { selectedDateStr: '2025-01-01', events: [makeEvt('ABSENT_EXCUSED', 'PAST_ABSENT')] })
     );
     expect(html).toContain('Excused');
+    expect(html).not.toContain('Present');
+  });
+
+  it('ABSENT (PAST_ABSENT) -> amber badge "Absent"', () => {
+    const html = renderToStaticMarkup(
+      React.createElement(DayCalendarView, { selectedDateStr: '2025-01-01', events: [makeEvt('ABSENT', 'PAST_ABSENT')] })
+    );
+    expect(html).toContain('Absent');
     expect(html).not.toContain('Present');
   });
 });

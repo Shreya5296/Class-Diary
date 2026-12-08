@@ -22,11 +22,11 @@ describe('Correction Pass UI Regression Suite', () => {
     const attended = classifyCalendarEvent({ isPast: true, attendanceStatus: 'PRESENT' });
     expect(attended).toBe('PAST_COMPLETED');
 
-    // Past marked ABSENT / NO_SHOW -> PAST_ABSENT (Amber)
+    // Past marked ABSENT -> PAST_ABSENT (Amber); NO_SHOW -> PAST_NO_SHOW (Red)
     const absent = classifyCalendarEvent({ isPast: true, attendanceStatus: 'ABSENT' });
     expect(absent).toBe('PAST_ABSENT');
     const noShow = classifyCalendarEvent({ isPast: true, attendanceStatus: 'NO_SHOW' });
-    expect(noShow).toBe('PAST_ABSENT');
+    expect(noShow).toBe('PAST_NO_SHOW');
 
     // Past with NO attendance recorded -> PAST_UNATTENDED (Yellow)
     const unrecorded = classifyCalendarEvent({ isPast: true, status: 'SCHEDULED', attendanceStatus: '' });

@@ -247,17 +247,20 @@ describe('v99: UI polish fixes (all 8 items)', () => {
     expect(formatClassBalance(5, 24)).toBe('5/24');
   });
 
-  it('Fix 5: Compact meeting link chip uses one shared fixed-width style across platforms', () => {
-    const controlTokens = fs.readFileSync(path.join(process.cwd(), 'src/styles/controlTokens.css'), 'utf8');
-    expect(controlTokens).toContain('--chip-compact-bg:');
+  it('Fix 5: Compact meeting link chip uses per-platform colours (Zoom blue, Meet green, other neutral) with shared fixed width', () => {
     const linkCss = fs.readFileSync(path.join(process.cwd(), 'src/domains/meeting-links/meetingLink.module.css'), 'utf8');
     expect(linkCss).toMatch(/\.compactChip\s*\{[^}]*width:\s*176px/);
-    expect(linkCss).toMatch(/\.compactChip\s*\{[^}]*var\(--chip-compact-bg\)/);
+    // Variant colours come from compound selectors, not from .compactChip directly
+    expect(linkCss).toContain('.compactChip.chipZoom');
+    expect(linkCss).toContain('.compactChip.chipMeet');
+    expect(linkCss).toContain('.compactChip.chipNeutral');
 
     const zoomHtml = renderToStaticMarkup(<MeetingLinkButton url="https://zoom.us/j/123456" compact />);
     const meetHtml = renderToStaticMarkup(<MeetingLinkButton url="https://meet.google.com/abc-defg-hij" compact />);
     expect(zoomHtml).toContain(linkStyles.compactChip);
     expect(meetHtml).toContain(linkStyles.compactChip);
+    expect(zoomHtml).toContain(linkStyles.chipZoom);
+    expect(meetHtml).toContain(linkStyles.chipMeet);
     expect(zoomHtml).toContain('title="https://zoom.us/j/123456"');
     expect(meetHtml).toContain('title="https://meet.google.com/abc-defg-hij"');
     expect(zoomHtml).toContain('Copy');

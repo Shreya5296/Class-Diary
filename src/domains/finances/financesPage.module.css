@@ -7,6 +7,7 @@
 }
 .tabButtonActive { font-weight: 700; color: var(--brand-navy); border-bottom-color: var(--brand-gold); }
 .countBadge { font-size: 11px; padding: 1px 6px; border-radius: var(--radius-pill); background-color: var(--brand-ice); color: var(--brand-navy); font-weight: 600; }
+.historyNote { font-size: var(--font-size-xs); color: var(--color-text-muted); margin: 0 0 var(--space-2) 0; }
 
 .successBanner { padding: 10px 14px; background-color: var(--color-success-bg); color: var(--color-success-text); border: 1px solid var(--color-success-border); border-radius: var(--radius-control); margin-bottom: var(--space-4); font-size: var(--font-size-sm); font-weight: 500; }
 .pendingBanner { padding: 10px 14px; background-color: var(--color-warning-bg); color: var(--color-warning-text); border: 1px solid var(--color-warning-border); border-radius: var(--radius-control); margin-bottom: var(--space-4); font-size: var(--font-size-sm); font-weight: 500; }

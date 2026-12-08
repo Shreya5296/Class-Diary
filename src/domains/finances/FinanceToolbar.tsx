@@ -40,6 +40,7 @@ export const FinanceToolbar: React.FC<FinanceToolbarProps> = ({
             <option value="month">Month</option>
             <option value="financial_year">Financial year</option>
             <option value="last_3_months">Last 3 months</option>
+            <option value="all_time">All time</option>
           </select>
           {(filter.rangeType || 'month') === 'month' && (
             <label className={styles.monthLabel}>

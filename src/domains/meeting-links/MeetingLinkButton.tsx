@@ -54,6 +54,7 @@ export const MeetingLinkButton: React.FC<MeetingLinkButtonProps> = ({
       <CompactMeetingLink
         cleanUrl={cleanUrl}
         platform={platform}
+        variantClass={variantClass}
         isCopied={isCopied}
         onCopyClick={handleCopyClick}
       />
