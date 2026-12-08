@@ -1,8 +1,9 @@
 import { toInputDateFormat } from '../../lib/dateFormat';
 import { cleanTime } from '../classes/scheduleApi';
 import { makeIsoInTz } from '../dashboard/calendarEventGenerator';
+import { classifyAttendanceOutcome } from '../classes/attendanceStatus';
 
-export type CalendarDisplayCategory = 'PAST_COMPLETED' | 'CANCELLED' | 'UPCOMING' | 'PAST_UNATTENDED';
+export type CalendarDisplayCategory = 'PAST_COMPLETED' | 'CANCELLED' | 'PAST_ABSENT' | 'UPCOMING' | 'PAST_UNATTENDED';
 
 export interface CalendarClassificationParams {
   status?: string | null;
@@ -54,21 +55,13 @@ export function isEventPast(
 export function classifyCalendarEvent(params: CalendarClassificationParams): CalendarDisplayCategory {
   if (params.isCancelled) return 'CANCELLED';
 
-  const sessStatus = (params.sessionStatus || params.status || '').toUpperCase();
-  const attStatus = (params.attendanceStatus || '').toUpperCase();
+  const sessStatus = params.sessionStatus || params.status || '';
+  const outcome = classifyAttendanceOutcome(sessStatus, params.attendanceStatus);
 
-  if (sessStatus === 'CANCELLED' || attStatus === 'CANCELLED' || attStatus === 'ABSENT' || attStatus === 'NO_SHOW') {
-    return 'CANCELLED';
-  }
+  if (outcome === 'CANCELLED') return 'CANCELLED';
+  if (outcome === 'NO_SHOW' || outcome === 'ABSENT' || outcome === 'EXCUSED') return 'PAST_ABSENT';
+  if (outcome === 'ATTENDED') return 'PAST_COMPLETED';
 
-  const isCompleted = sessStatus === 'COMPLETED' || attStatus === 'PRESENT' || attStatus === 'ATTENDED';
-  if (isCompleted) {
-    return 'PAST_COMPLETED';
-  }
-
-  if (params.isPast) {
-    return 'PAST_UNATTENDED';
-  }
-
+  if (params.isPast) return 'PAST_UNATTENDED';
   return 'UPCOMING';
 }

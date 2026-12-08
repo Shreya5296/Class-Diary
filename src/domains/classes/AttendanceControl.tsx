@@ -6,6 +6,7 @@ import { CancelClassModal } from './CancelClassModal';
 import { AttendanceNotesModal } from './AttendanceNotesModal';
 import { getSessionStatusStyle } from './sessionStatusStyles';
 import { isFutureSession } from './sessionFutureValidator';
+import { classifyAttendanceOutcome, OUTCOME_LABEL } from './attendanceStatus';
 import styles from './classModals.module.css';
 
 export interface AttendanceControlProps {
@@ -101,15 +102,8 @@ export const AttendanceControl: React.FC<AttendanceControlProps> = ({
 
   const attStatus = session?.attendance_status;
   const statusStyle = getSessionStatusStyle(status, attStatus);
-  const badgeLabel = (() => {
-    const att = (attStatus || '').trim().toUpperCase();
-    const st = (status || '').trim().toUpperCase();
-    if (st === 'CANCELLED' || att === 'CANCELLED') return 'CANCELLED';
-    if (att === 'PRESENT' || att === 'ATTENDED') return 'Attended';
-    if (att === 'ABSENT_UNEXCUSED' || att === 'NO_SHOW') return 'No-Show';
-    if (att === 'ABSENT_EXCUSED') return 'Excused';
-    return status;
-  })();
+  const outcome = classifyAttendanceOutcome(status, attStatus);
+  const badgeLabel = outcome === 'NONE' ? status : OUTCOME_LABEL[outcome];
 
   return (
     <div className={styles.attCol}>

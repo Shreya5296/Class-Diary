@@ -22,11 +22,11 @@ describe('Correction Pass UI Regression Suite', () => {
     const attended = classifyCalendarEvent({ isPast: true, attendanceStatus: 'PRESENT' });
     expect(attended).toBe('PAST_COMPLETED');
 
-    // Past marked ABSENT / NO_SHOW -> CANCELLED (Red)
+    // Past marked ABSENT / NO_SHOW -> PAST_ABSENT (Amber)
     const absent = classifyCalendarEvent({ isPast: true, attendanceStatus: 'ABSENT' });
-    expect(absent).toBe('CANCELLED');
+    expect(absent).toBe('PAST_ABSENT');
     const noShow = classifyCalendarEvent({ isPast: true, attendanceStatus: 'NO_SHOW' });
-    expect(noShow).toBe('CANCELLED');
+    expect(noShow).toBe('PAST_ABSENT');
 
     // Past with NO attendance recorded -> PAST_UNATTENDED (Yellow)
     const unrecorded = classifyCalendarEvent({ isPast: true, status: 'SCHEDULED', attendanceStatus: '' });
@@ -66,8 +66,8 @@ describe('Correction Pass UI Regression Suite', () => {
     expect(html).toContain('dayCardUpcoming');
     expect(html).toContain('dayCardRecurring');
 
-    // Present: green styling & Present badge & solid border
-    expect(html).toContain('Present');
+    // Present: green styling & Attended badge & solid border
+    expect(html).toContain('Attended');
     expect(html).toContain('dayCardCompleted');
 
     // Cancelled / Absent: red styling & solid border

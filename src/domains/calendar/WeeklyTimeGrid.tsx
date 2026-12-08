@@ -38,13 +38,12 @@ export function getCalendarHours(startHour = DEFAULT_START_HOUR): string[] {
 
 function getEventCardClass(evt: CalendarEventItem): string {
   if (evt.category === 'CANCELLED' || evt.isCancelled) return styles.cardCancelled;
+  if (evt.category === 'PAST_ABSENT') return styles.cardCancelled;
   if (evt.category === 'PAST_COMPLETED') return styles.cardAttended;
   if (evt.category === 'PAST_UNATTENDED') return styles.cardUnattended;
   if (evt.isPast) {
     const isComp = evt.status === 'COMPLETED' || evt.attendanceStatus === 'PRESENT' || evt.attendanceStatus === 'ATTENDED';
     if (isComp) return styles.cardAttended;
-    const isAbsent = evt.status === 'CANCELLED' || evt.attendanceStatus === 'ABSENT' || evt.attendanceStatus === 'NO_SHOW' || evt.attendanceStatus === 'CANCELLED';
-    if (isAbsent) return styles.cardCancelled;
     return styles.cardUnattended;
   }
   return evt.isRecurring ? styles.recurringCard : styles.sessionCard;

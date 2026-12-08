@@ -1,4 +1,5 @@
 import React from 'react';
+import { classifyAttendanceOutcome } from './attendanceStatus';
 
 export type SessionCategory = 'COMPLETED' | 'UPCOMING' | 'ALERT';
 
@@ -13,21 +14,12 @@ export interface SessionStatusStyleConfig {
 }
 
 export function classifySessionStatus(sessionStatus?: string, attendanceStatus?: string): { category: SessionCategory; label: string } {
-  const s = (sessionStatus || '').trim().toUpperCase();
-  const a = (attendanceStatus || '').trim().toUpperCase();
-
-  if (s === 'CANCELLED' || a === 'CANCELLED') {
-    return { category: 'ALERT', label: 'Cancelled' };
-  }
-  if (s === 'NO_SHOW' || a === 'NO_SHOW') {
-    return { category: 'ALERT', label: 'No Show' };
-  }
-  if (s === 'MISSED' || a === 'MISSED' || a === 'ABSENT' || a === 'ABSENT_UNEXCUSED') {
-    return { category: 'ALERT', label: 'Missed' };
-  }
-  if (s === 'COMPLETED' || a === 'ATTENDED' || a === 'PRESENT') {
-    return { category: 'COMPLETED', label: 'Completed' };
-  }
+  const outcome = classifyAttendanceOutcome(sessionStatus, attendanceStatus);
+  if (outcome === 'CANCELLED') return { category: 'ALERT', label: 'Cancelled' };
+  if (outcome === 'NO_SHOW') return { category: 'ALERT', label: 'No Show' };
+  if (outcome === 'ABSENT') return { category: 'ALERT', label: 'Missed' };
+  if (outcome === 'EXCUSED') return { category: 'ALERT', label: 'Excused' };
+  if (outcome === 'ATTENDED') return { category: 'COMPLETED', label: 'Completed' };
   return { category: 'UPCOMING', label: 'Upcoming' };
 }
 

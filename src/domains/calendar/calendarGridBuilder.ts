@@ -9,6 +9,7 @@ import { toInputDateFormat } from '../../lib/dateFormat';
 import { classifyCalendarEvent, isEventPast } from './calendarClassification';
 import { isValidHttpOrHttpsUrl } from '../../lib/urlSafety';
 import { isSessionOnDate, getSessionStartTime, getSessionDuration, resolveStudentPackage } from '../classes/sessionTimeNormalizer';
+import { classifyAttendanceOutcome } from '../classes/attendanceStatus';
 
 export function buildDayColumns(params: {
   datedSessions: ClassSession[];
@@ -68,10 +69,12 @@ export function buildDayColumns(params: {
       const sessStatus = (c as unknown as { session_status?: string }).session_status;
       const isCancelled = c.status === 'CANCELLED' || sessStatus === 'CANCELLED';
       const isPast = isEventPast(dayKey, rawEnd || rawStart, activeTz);
-      const isCompleted = c.status === 'COMPLETED' || sessStatus === 'COMPLETED' || (c as unknown as { attendance_status?: string }).attendance_status === 'PRESENT';
+      const attStatus = (c as unknown as { attendance_status?: string }).attendance_status;
+      const outcome = classifyAttendanceOutcome(sessStatus || c.status, attStatus);
+      const isMarked = outcome !== 'NONE';
       const joinUrl = (c.meeting_url || stu?.primary_meeting_link || '').trim();
       const isValidUrl = isValidHttpOrHttpsUrl(joinUrl);
-      const canJoin = isToday && !isCancelled && !isCompleted && Boolean(joinUrl) && isValidUrl;
+      const canJoin = isToday && !isMarked && Boolean(joinUrl) && isValidUrl;
       const category = classifyCalendarEvent({
         status: c.status, sessionStatus: sessStatus,
         attendanceStatus: (c as unknown as { attendance_status?: string }).attendance_status,

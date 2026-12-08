@@ -44,7 +44,7 @@ describe('AttendanceControl Future Class Safety & Error Presentation', () => {
       />
     );
 
-    expect(html).toContain('COMPLETED');
+    expect(html).toContain('Attended');
     expect(html).toContain('Restore Credit');
   });
 
