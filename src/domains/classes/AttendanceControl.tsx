@@ -6,6 +6,7 @@ import { CancelClassModal } from './CancelClassModal';
 import { AttendanceNotesModal } from './AttendanceNotesModal';
 import { getSessionStatusStyle } from './sessionStatusStyles';
 import { isFutureSession } from './sessionFutureValidator';
+import { useNowTick } from '../../hooks/useNowTick';
 import { classifyAttendanceOutcome, OUTCOME_LABEL } from './attendanceStatus';
 import styles from './classModals.module.css';
 
@@ -25,6 +26,11 @@ export const AttendanceControl: React.FC<AttendanceControlProps> = ({
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [notesTargetOutcome, setNotesTargetOutcome] = useState<AttendanceStatus | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  // Live "has the class started?" check: while the session is still in
+  // the future the clock ticks so the buttons enable themselves at start
+  // time. Attended / No-Show are disabled until then; Cancel stays usable.
+  const notStarted = isFutureSession(session, useNowTick(isFutureSession(session), 60000));
 
   const handleOpenNotes = (outcome: AttendanceStatus) => {
     setErrorMessage(null);
@@ -89,8 +95,8 @@ export const AttendanceControl: React.FC<AttendanceControlProps> = ({
     return (
       <div className={styles.attCol}>
         <div className={styles.attBtns}>
-          <Button variant="primary" size="sm" onClick={() => handleOpenNotes('PRESENT')} disabled={loading}>Attended</Button>
-          <Button variant="secondary" size="sm" onClick={() => handleOpenNotes('NO_SHOW')} disabled={loading}>No-Show</Button>
+          <Button variant="primary" size="sm" onClick={() => handleOpenNotes('PRESENT')} disabled={loading || notStarted} title={notStarted ? 'Class has not started yet' : undefined}>Attended</Button>
+          <Button variant="secondary" size="sm" onClick={() => handleOpenNotes('NO_SHOW')} disabled={loading || notStarted} title={notStarted ? 'Class has not started yet' : undefined}>No-Show</Button>
           <Button variant="dangerOutline" size="sm" onClick={() => { setErrorMessage(null); setShowCancelModal(true); }} disabled={loading} data-testid="cancel-class-button">Cancel</Button>
           <AttendanceNotesModal isOpen={Boolean(notesTargetOutcome)} outcome={notesTargetOutcome} isLoading={loading} onConfirm={handleConfirmNotes} onCancel={() => setNotesTargetOutcome(null)} />
           <CancelClassModal isOpen={showCancelModal} isLoading={loading} onConfirm={handleConfirmCancel} onCancel={() => setShowCancelModal(false)} />

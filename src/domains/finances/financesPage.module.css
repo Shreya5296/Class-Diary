@@ -24,9 +24,9 @@
 
 .cellPrimary { font-weight: 600; color: var(--brand-navy); display: block; }
 .cellId { font-size: var(--font-size-xs); color: var(--brand-slate); }
-.cellIdMono { font-size: var(--font-size-xs); font-family: inherit; font-variant-numeric: tabular-nums; color: var(--brand-slate); }
+.cellIdMono { font-size: var(--font-size-xs); font-family: inherit; color: var(--brand-slate); }
 .cellMuted { color: var(--brand-slate); }
-.cellSub { font-size: 11px; color: var(--brand-slate); font-variant-numeric: tabular-nums; }
+.cellSub { font-size: 11px; color: var(--brand-slate); }
 .cellStack { display: flex; flex-direction: column; gap: 2px; }
 .cellNum { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--brand-navy); }
 .cellSuccess { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--color-success-text); }

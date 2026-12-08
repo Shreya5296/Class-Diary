@@ -33,7 +33,7 @@ export const FinanceToolbar: React.FC<FinanceToolbarProps> = ({
         <div className={styles.rangeGroup}>
           <select
             aria-label="Filter range type"
-            value={filter.rangeType || 'month'}
+            value={filter.rangeType ?? 'all_time'}
             onChange={(e) => onFilterChange({ ...filter, rangeType: e.target.value as any })}
             className={`${formStyles.select} ${styles.monthInput}`}
           >
@@ -42,7 +42,7 @@ export const FinanceToolbar: React.FC<FinanceToolbarProps> = ({
             <option value="last_3_months">Last 3 months</option>
             <option value="all_time">All time</option>
           </select>
-          {(filter.rangeType || 'month') === 'month' && (
+          {(filter.rangeType ?? 'all_time') === 'month' && (
             <label className={styles.monthLabel}>
               <input
                 type="month"

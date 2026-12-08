@@ -137,7 +137,8 @@ describe('Student Directory & Global Layout Refinement Suite', () => {
     expect(html).toContain('zoom.us/j/987654321');
     expect(html).not.toContain('Open ↗');
     expect(html).toContain('Copy');
-    expect(html).toContain('title="https://zoom.us/j/987654321"');
+    // v102: native title removed in favour of the shared HoverTooltip
+    expect(html).toContain('zoom.us/j/987654321');
     expect(html).toContain('target="_blank"');
     expect(html).toContain('rel="noopener noreferrer"');
   });

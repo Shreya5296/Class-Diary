@@ -150,7 +150,7 @@ describe('Batch 4 UI/UX Refinements Verification', () => {
       let changedFilter: any = null;
       const html = renderToString(
         <FinanceToolbar
-          filter={{ selectedMonth: '2026-11', search: 'Aarav' }}
+          filter={{ rangeType: 'month', selectedMonth: '2026-11', search: 'Aarav' }}
           onFilterChange={(f) => { changedFilter = f; }}
         />
       );

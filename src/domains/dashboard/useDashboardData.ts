@@ -4,6 +4,28 @@ import { parseCanonicalScheduleString } from '../students/scheduleFormatter';
 import { WeeklyScheduleEntry } from '../classes/scheduleApi';
 import { fetchDashboardCombined, DashboardCombinedData } from '../../api/combinedApi';
 
+/** The attention card is ready only when dashboard data exists AND the
+ *  payments are known from a real fetch. A copy seeded from sessionStorage
+ *  is stale and must not let the card say "all caught up". Pure, so it is
+ *  directly testable. A failed finances fetch is a safe end: the card must
+ *  not load forever. */
+export function isAttentionReady(params: {
+  data: unknown;
+  paymentsArray?: unknown;
+  financesFresh?: boolean;
+  financesError?: string | null;
+  dashboardFresh?: boolean;
+  localData?: unknown;
+}): boolean {
+  if (!params.data) return false;
+  return Boolean(
+    params.financesFresh ||
+    params.financesError ||
+    (Array.isArray(params.paymentsArray) && params.dashboardFresh !== false) ||
+    params.localData
+  );
+}
+
 export function useDashboardData(token?: string | null) {
   let ctx: ReturnType<typeof useAppData> | null = null;
   try {
@@ -13,7 +35,7 @@ export function useDashboardData(token?: string | null) {
   }
 
   const [localData, setLocalData] = useState<DashboardCombinedData | null>(null);
-  const [localLoading, setLocalLoading] = useState(!localData);
+  const [localLoading, setLocalLoading] = useState(true);
   const [localError, setLocalError] = useState<string | null>(null);
 
   const getDash = ctx?.getDashboard;
@@ -39,8 +61,19 @@ export function useDashboardData(token?: string | null) {
   }, [token, getDash]);
 
   const data = ctx ? ctx.dashboardData : localData;
-  const loading = ctx ? (!ctx.dashboardData && !ctx.dashboardError && ctx.dashboardLoading) : localLoading;
+  // Loading is true whenever there is no data and no error, regardless of
+  // whether the loading flag has flipped yet (first render included).
+  const loading = ctx ? (!ctx.dashboardData && !ctx.dashboardError) : localLoading;
   const error = ctx ? ctx.dashboardError : localError;
+
+  const attentionReady = isAttentionReady({
+    data,
+    paymentsArray: data?.payments,
+    financesFresh: ctx?.financesFresh,
+    financesError: ctx?.financesError,
+    dashboardFresh: ctx ? ctx.dashboardFresh : true,
+    localData,
+  });
 
   const schedules = useMemo(() => {
     if (!data) return [];
@@ -85,6 +118,7 @@ export function useDashboardData(token?: string | null) {
     meetingLinks,
     fees: data?.fees || [],
     loading,
+    attentionReady,
     error,
     refreshData: () => loadData(true),
   };

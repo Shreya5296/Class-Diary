@@ -87,7 +87,7 @@
 .classCard:hover { background-color: #f1f5f9; border-color: var(--color-border); }
 
 .timeWrapper { display: flex; align-items: center; }
-.classTime { font-size: var(--font-size-sm); font-weight: 700; color: var(--color-primary); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.classTime { font-size: var(--font-size-sm); font-weight: 700; color: var(--color-primary); letter-spacing: -0.01em; }
 .studentWrapper { display: flex; flex-direction: column; min-width: 0; }
 .studentName { font-size: var(--font-size-sm); font-weight: 700; color: var(--color-text-main); line-height: 1.3; }
 .studentSubject { font-size: var(--font-size-xs); color: var(--color-text-muted); margin-top: 2px; }

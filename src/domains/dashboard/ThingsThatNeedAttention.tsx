@@ -3,6 +3,7 @@ import styles from './thingsThatNeedAttention.module.css';
 import { NavSection } from '../../layout/Sidebar';
 import { AttentionAlert, AttentionCategory } from './attentionAlertTypes';
 import { AttentionSummaryChips } from './AttentionSummaryChips';
+import { AttentionLoading, AttentionZeroState } from './AttentionStates';
 import { Button } from '../../components/buttons/Button';
 import { CheckIcon, AlertIcon } from '../../components/icons/ActionIcons';
 import { InlineAttendanceAlertRow } from './InlineAttendanceAlertRow';
@@ -13,6 +14,7 @@ export interface ThingsThatNeedAttentionProps {
   alerts: AttentionAlert[];
   onNavigate: (section: NavSection) => void;
   error?: string | null;
+  loading?: boolean;
   onRefresh?: () => Promise<void>;
 }
 
@@ -28,6 +30,7 @@ export const ThingsThatNeedAttention: React.FC<ThingsThatNeedAttentionProps> = (
   alerts,
   onNavigate,
   error,
+  loading = false,
   onRefresh,
 }) => {
   const { token } = useAuth();
@@ -92,51 +95,51 @@ export const ThingsThatNeedAttention: React.FC<ThingsThatNeedAttentionProps> = (
       <div className={styles.header}>
         <div className={styles.titleGroup}>
           <h3 className={styles.title}>Things That Need Attention</h3>
-          {alerts.length > 0 && <span className={styles.badge}>{alerts.length}</span>}
+          {!loading && alerts.length > 0 && <span className={styles.badge}>{alerts.length}</span>}
         </div>
         <div className={styles.headerIcon}>
-          {alerts.length > 0 ? <AlertIcon size={22} /> : <CheckIcon size={22} />}
+          {!loading && (alerts.length > 0 ? <AlertIcon size={22} /> : <CheckIcon size={22} />)}
         </div>
       </div>
 
-      <AttentionSummaryChips
-        criticalCount={criticalCount}
-        pendingCount={pendingCount}
-        upcomingCount={upcomingCount}
-      />
-
-      {error ? (
-        <div className={styles.errorBox}>⚠️ Failed to load attention alerts: {error}</div>
-      ) : alerts.length === 0 ? (
-        <div className={styles.zeroState}>
-          <div className={styles.zeroIcon}><CheckIcon size={16} /></div>
-          <div>
-            <h4 className={styles.zeroTitle}>You&apos;re all caught up!</h4>
-            <p className={styles.zeroSubtitle}>No pending administrative actions.</p>
-          </div>
-        </div>
+      {loading ? (
+        <AttentionLoading />
       ) : (
-        <div className={styles.alertList}>
-          {CATEGORY_CONFIG.map(({ key, title }) => {
-            const groupAlerts = alerts.filter((a) =>
-              key === 'other'
-                ? a.category === 'other' || !CATEGORY_CONFIG.some((c) => c.key === a.category)
-                : a.category === key
-            );
-            if (groupAlerts.length === 0) return null;
-            return (
-              <div key={key} className={styles.categoryGroup}>
-                <div className={styles.categoryHeader}>
-                  <span className={styles.categoryName}>{title}</span>
-                  <span className={styles.categoryCount}>({groupAlerts.length})</span>
-                </div>
-                <div className={styles.alertList}>
-                  {groupAlerts.map(renderAlertRow)}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <>
+          <AttentionSummaryChips
+            criticalCount={criticalCount}
+            pendingCount={pendingCount}
+            upcomingCount={upcomingCount}
+          />
+
+          {error ? (
+            <div className={styles.errorBox}>⚠️ Failed to load attention alerts: {error}</div>
+          ) : alerts.length === 0 ? (
+            <AttentionZeroState />
+          ) : (
+            <div className={styles.alertList}>
+              {CATEGORY_CONFIG.map(({ key, title }) => {
+                const groupAlerts = alerts.filter((a) =>
+                  key === 'other'
+                    ? a.category === 'other' || !CATEGORY_CONFIG.some((c) => c.key === a.category)
+                    : a.category === key
+                );
+                if (groupAlerts.length === 0) return null;
+                return (
+                  <div key={key} className={styles.categoryGroup}>
+                    <div className={styles.categoryHeader}>
+                      <span className={styles.categoryName}>{title}</span>
+                      <span className={styles.categoryCount}>({groupAlerts.length})</span>
+                    </div>
+                    <div className={styles.alertList}>
+                      {groupAlerts.map(renderAlertRow)}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </>
       )}
     </section>
   );

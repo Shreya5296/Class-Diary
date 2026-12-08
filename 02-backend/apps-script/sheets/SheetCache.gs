@@ -1,6 +1,7 @@
 /**
  * SheetCache: In-memory sheet instance and CacheService sheet-level caching.
- * Caches sheet rows for up to 60 seconds and clears cache after writes.
+ * Caches sheet rows for up to 300 seconds and clears cache after writes.
+ * Big payloads (>= 95000 chars) are stored via SheetCacheChunks.
  * Preserves Date objects across CacheService JSON round-trips.
  */
 
@@ -8,6 +9,21 @@ function SheetCache_getScriptCache() {
   if (typeof CacheService !== 'undefined' && typeof CacheService.getScriptCache === 'function') {
     return CacheService.getScriptCache();
   }
+  return null;
+}
+
+// Chunk helpers live in SheetCacheChunks.gs (shared global scope in Apps Script,
+// require fallback under Node tests).
+function _chunkHelpers() {
+  if (typeof _putChunked === 'function' && typeof _getChunked === 'function' && typeof _clearChunked === 'function') {
+    return { put: _putChunked, get: _getChunked, clear: _clearChunked, isBig: function (len) { return len >= 95000; } };
+  }
+  try {
+    if (typeof require !== 'undefined') {
+      var m = require('./SheetCacheChunks.gs');
+      return { put: m._putChunked, get: m._getChunked, clear: m._clearChunked, isBig: function (len) { return len >= m.SHEET_CACHE_SINGLE_KEY_MAX; } };
+    }
+  } catch (e) {}
   return null;
 }
 
@@ -40,10 +56,7 @@ function _cacheDecodeRows(rows) {
 
 function SheetCache_getRows(sheet) {
   if (!sheet) return [];
-  // 1. Check sheet-level execution cache (per sheet instance in current execution)
-  if (sheet._cachedRows && Array.isArray(sheet._cachedRows)) {
-    return sheet._cachedRows;
-  }
+  if (sheet._cachedRows && Array.isArray(sheet._cachedRows)) return sheet._cachedRows;
 
   var sName = typeof sheet.getName === 'function' ? sheet.getName() : (sheet.name || 'default');
   var isMockSheet = typeof sheet.getData === 'function';
@@ -56,13 +69,12 @@ function SheetCache_getRows(sheet) {
     return execCache[sName];
   }
 
-  var cacheKey = 'sheet_data_' + sName;
-
-  // 2. Check Apps Script CacheService
   var sc = SheetCache_getScriptCache();
+  var chunks = _chunkHelpers();
   if (sc) {
     try {
-      var cachedStr = sc.get(cacheKey);
+      var cachedStr = sc.get('sheet_data_' + sName);
+      if (!cachedStr && chunks) cachedStr = chunks.get(sc, sName);
       if (cachedStr) {
         var parsed = JSON.parse(cachedStr);
         if (Array.isArray(parsed) && parsed.length > 0) {
@@ -75,7 +87,6 @@ function SheetCache_getRows(sheet) {
     } catch (e) {}
   }
 
-  // 3. Read from sheet once with getDataRange().getValues()
   var rows = [];
   if (isMockSheet) {
     rows = sheet.getData();
@@ -87,13 +98,9 @@ function SheetCache_getRows(sheet) {
       } else if (typeof sheet.getLastRow === 'function' && typeof sheet.getLastColumn === 'function') {
         var lr = sheet.getLastRow();
         var lc = sheet.getLastColumn();
-        if (lr >= 1 && lc >= 1) {
-          rows = sheet.getRange(1, 1, lr, lc).getValues();
-        }
+        if (lr >= 1 && lc >= 1) rows = sheet.getRange(1, 1, lr, lc).getValues();
       }
-    } catch (e) {
-      rows = [];
-    }
+    } catch (e) { rows = []; }
   }
 
   if (Array.isArray(rows)) {
@@ -101,10 +108,16 @@ function SheetCache_getRows(sheet) {
     if (execCache) execCache[sName] = rows;
     if (sc && rows.length > 0) {
       try {
-        var encoded = _cacheEncodeRows(rows);
-        var jsonStr = JSON.stringify(encoded);
-        if (jsonStr.length < 95000) {
-          sc.put(cacheKey, jsonStr, 60);
+        var jsonStr = JSON.stringify(_cacheEncodeRows(rows));
+        if (chunks) {
+          if (chunks.isBig(jsonStr.length)) {
+            chunks.put(sc, sName, jsonStr);
+          } else {
+            chunks.clear(sc, sName); // drop any stale chunks from an older bigger copy
+            sc.put('sheet_data_' + sName, jsonStr, 300);
+          }
+        } else if (jsonStr.length < 95000) {
+          sc.put('sheet_data_' + sName, jsonStr, 300);
         }
       } catch (e) {}
     }
@@ -125,8 +138,13 @@ function SheetCache_clear(sheetOrName) {
       delete globalThis.__execSheetRowsCache[sName];
     }
     var sc = SheetCache_getScriptCache();
+    var chunks = _chunkHelpers();
     if (sc) {
-      try { sc.remove('sheet_data_' + sName); } catch (e) {}
+      if (chunks) {
+        chunks.clear(sc, sName); // removes manifest, all chunks and the old single key
+      } else {
+        try { sc.remove('sheet_data_' + sName); } catch (e) {}
+      }
     }
   }
 }
@@ -136,6 +154,6 @@ if (typeof module !== 'undefined' && module.exports) {
     SheetCache_getRows: SheetCache_getRows,
     SheetCache_clear: SheetCache_clear,
     _cacheEncodeRows: _cacheEncodeRows,
-    _cacheDecodeRows: _cacheDecodeRows
+    _cacheDecodeRows: _cacheDecodeRows,
   };
 }
