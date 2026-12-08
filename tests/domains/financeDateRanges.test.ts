@@ -51,4 +51,10 @@ describe('Fix L3: financeDateRanges', () => {
     expect(isPaymentInDateRange('2026-08-27', 'last_3_months', undefined, nov28)).toBe(false);
     expect(isPaymentInDateRange('2026-11-29', 'last_3_months', undefined, nov28)).toBe(false);
   });
+
+  it('isPaymentInDateRange returns true for any non-empty date when rangeType is all_time', () => {
+    expect(isPaymentInDateRange('2024-01-01', 'all_time')).toBe(true);
+    expect(isPaymentInDateRange('2020-06-15', 'all_time')).toBe(true);
+    expect(isPaymentInDateRange('', 'all_time')).toBe(false);
+  });
 });

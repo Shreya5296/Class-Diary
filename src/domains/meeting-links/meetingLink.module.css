@@ -1,29 +1,9 @@
-.chipZoom {
-  background-color: var(--chip-zoom-bg);
-  color: var(--chip-zoom-text);
-  border: 1px solid var(--chip-zoom-border);
-}
-.chipZoom:hover {
-  background-color: var(--chip-zoom-hover-bg);
-}
-
-.chipMeet {
-  background-color: var(--chip-meet-bg);
-  color: var(--chip-meet-text);
-  border: 1px solid var(--chip-meet-border);
-}
-.chipMeet:hover {
-  background-color: var(--chip-meet-hover-bg);
-}
-
-.chipNeutral {
-  background-color: var(--chip-neutral-bg);
-  color: var(--chip-neutral-text);
-  border: 1px solid var(--chip-neutral-border);
-}
-.chipNeutral:hover {
-  background-color: var(--chip-neutral-hover-bg);
-}
+.chipZoom { background-color: var(--chip-zoom-bg); color: var(--chip-zoom-text); border: 1px solid var(--chip-zoom-border); }
+.chipZoom:hover { background-color: var(--chip-zoom-hover-bg); }
+.chipMeet { background-color: var(--chip-meet-bg); color: var(--chip-meet-text); border: 1px solid var(--chip-meet-border); }
+.chipMeet:hover { background-color: var(--chip-meet-hover-bg); }
+.chipNeutral { background-color: var(--chip-neutral-bg); color: var(--chip-neutral-text); border: 1px solid var(--chip-neutral-border); }
+.chipNeutral:hover { background-color: var(--chip-neutral-hover-bg); }
 
 .compactWrap {
   display: inline-flex;
@@ -38,9 +18,7 @@
   font-size: var(--font-size-xs);
   padding: 2px 8px;
   border-radius: var(--radius-sm);
-  background-color: var(--chip-compact-bg);
-  color: var(--chip-compact-text);
-  border: 1px solid var(--chip-compact-border);
+  border: 1px solid;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -54,10 +32,13 @@
   text-decoration: none;
   transition: background-color var(--transition-fast), border-color var(--transition-fast);
 }
-.compactChip:hover {
-  background-color: var(--chip-compact-hover-bg);
-  text-decoration: underline;
-}
+.compactChip:hover { text-decoration: underline; }
+.compactChip.chipZoom { background-color: var(--chip-zoom-bg); color: var(--chip-zoom-text); border-color: var(--chip-zoom-border); }
+.compactChip.chipZoom:hover { background-color: var(--chip-zoom-hover-bg); }
+.compactChip.chipMeet { background-color: var(--chip-meet-bg); color: var(--chip-meet-text); border-color: var(--chip-meet-border); }
+.compactChip.chipMeet:hover { background-color: var(--chip-meet-hover-bg); }
+.compactChip.chipNeutral { background-color: var(--chip-neutral-bg); color: var(--chip-neutral-text); border-color: var(--chip-neutral-border); }
+.compactChip.chipNeutral:hover { background-color: var(--chip-neutral-hover-bg); }
 
 .copyBtn {
   font-family: inherit;
@@ -71,9 +52,7 @@
   white-space: nowrap;
   flex-shrink: 0;
 }
-.copyBtnCopied {
-  color: var(--color-success);
-}
+.copyBtnCopied { color: var(--color-success); }
 
 .fullCard {
   display: flex;
@@ -136,7 +115,4 @@
   cursor: pointer;
   line-height: 1.2;
 }
-.fullDeleteBtn:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
+.fullDeleteBtn:disabled { cursor: not-allowed; opacity: 0.6; }

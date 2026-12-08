@@ -4,6 +4,7 @@ import styles from './meetingLink.module.css';
 export interface CompactMeetingLinkProps {
   cleanUrl: string;
   platform: string;
+  variantClass: string;
   isCopied: boolean;
   onCopyClick: (e: React.MouseEvent) => void;
 }
@@ -11,6 +12,7 @@ export interface CompactMeetingLinkProps {
 export const CompactMeetingLink: React.FC<CompactMeetingLinkProps> = ({
   cleanUrl,
   platform,
+  variantClass,
   isCopied,
   onCopyClick,
 }) => {
@@ -28,7 +30,7 @@ export const CompactMeetingLink: React.FC<CompactMeetingLinkProps> = ({
         rel="noopener noreferrer"
         title={cleanUrl}
         onClick={(e) => e.stopPropagation()}
-        className={styles.compactChip}
+        className={`${styles.compactChip} ${variantClass}`.trim()}
       >
         {cleanUrl.replace(/^https?:\/\//i, '')}
       </a>

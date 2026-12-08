@@ -38,7 +38,8 @@ export function getCalendarHours(startHour = DEFAULT_START_HOUR): string[] {
 
 function getEventCardClass(evt: CalendarEventItem): string {
   if (evt.category === 'CANCELLED' || evt.isCancelled) return styles.cardCancelled;
-  if (evt.category === 'PAST_ABSENT') return styles.cardCancelled;
+  if (evt.category === 'PAST_NO_SHOW') return styles.cardCancelled;
+  if (evt.category === 'PAST_ABSENT') return styles.cardUnattended;
   if (evt.category === 'PAST_COMPLETED') return styles.cardAttended;
   if (evt.category === 'PAST_UNATTENDED') return styles.cardUnattended;
   if (evt.isPast) {

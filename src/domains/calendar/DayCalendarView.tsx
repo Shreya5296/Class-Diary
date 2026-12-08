@@ -17,10 +17,13 @@ function getDayCardConfig(evt: CalendarEventItem) {
   if (isCancelled) {
     return { cardCls: styles.dayCardCancelled, badgeCls: styles.badgeCancelled, badgeLabel: 'Cancelled', isCancelled: true };
   }
+  if (evt.category === 'PAST_NO_SHOW') {
+    return { cardCls: styles.dayCardCancelled, badgeCls: '', badgeLabel: '', isCancelled: false };
+  }
   if (evt.category === 'PAST_ABSENT') {
     const outcome = classifyAttendanceOutcome(evt.status, evt.attendanceStatus);
-    const label = (outcome === 'NO_SHOW' || outcome === 'ABSENT' || outcome === 'EXCUSED') ? OUTCOME_LABEL[outcome] : 'No-Show';
-    return { cardCls: styles.dayCardCancelled, badgeCls: styles.badgeCancelled, badgeLabel: label, isCancelled: false };
+    const label = (outcome === 'ABSENT' || outcome === 'EXCUSED') ? OUTCOME_LABEL[outcome] : 'Absent';
+    return { cardCls: styles.dayCardUnrecorded, badgeCls: styles.badgeUnrecorded, badgeLabel: label, isCancelled: false };
   }
   if (evt.category === 'PAST_COMPLETED') {
     return { cardCls: styles.dayCardCompleted, badgeCls: styles.badgeCompleted, badgeLabel: 'Attended', isCancelled: false };
@@ -74,7 +77,9 @@ const DayCalendarViewComponent: React.FC<DayCalendarViewProps> = ({
               </div>
 
               <div className={styles.dayActionsCol}>
-                <span className={`${styles.dayBadge} ${cfg.badgeCls}`}>{cfg.badgeLabel}</span>
+                {cfg.badgeLabel && (
+                  <span className={`${styles.dayBadge} ${cfg.badgeCls}`}>{cfg.badgeLabel}</span>
+                )}
 
                 {evt.canJoin && evt.meetingUrl && (
                   <Button
