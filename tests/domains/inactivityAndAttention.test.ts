@@ -70,10 +70,20 @@ describe('Fix 3 — Inactivity Calculation & Dashboard Attention Alerts', () => 
     ];
 
     const sessions: ClassSession[] = [
-      // Active student finished class recently: 2026-10-20
-      { session_id: 's1', student_id: 'STU_ACTIVE', status: 'COMPLETED', scheduled_start: '2026-10-20T12:30:00.000Z' },
+      // Active student finished 9 classes recently (latest: 2026-10-20)
+      ...Array.from({ length: 9 }, (_, i) => ({
+        session_id: `s1_${i}`,
+        student_id: 'STU_ACTIVE',
+        status: 'COMPLETED',
+        scheduled_start: i === 8 ? '2026-10-20T12:30:00.000Z' : `2026-10-${String(10 + i).padStart(2, '0')}T12:30:00.000Z`,
+      }) as ClassSession),
       // Inactive student last finished class 3 months ago: 2026-07-15
-      { session_id: 's2', student_id: 'STU_INACTIVE', status: 'COMPLETED', scheduled_start: '2026-07-15T12:30:00.000Z' },
+      ...Array.from({ length: 10 }, (_, i) => ({
+        session_id: `s2_${i}`,
+        student_id: 'STU_INACTIVE',
+        status: 'COMPLETED',
+        scheduled_start: i === 9 ? '2026-07-15T12:30:00.000Z' : `2026-07-${String(1 + i).padStart(2, '0')}T12:30:00.000Z`,
+      }) as ClassSession),
     ];
 
     const meetingLinks: MeetingLink[] = [

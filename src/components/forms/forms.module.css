@@ -14,9 +14,10 @@
 
 .label {
   display: block;
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  color: var(--brand-navy);
+  font-family: var(--font-sans);
+  font-size: var(--type-form-label-size);
+  font-weight: var(--type-form-label-weight);
+  color: var(--type-form-label-color);
   line-height: 1.25rem;
 }
 

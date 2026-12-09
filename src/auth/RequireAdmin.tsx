@@ -36,7 +36,7 @@ export const RequireAdmin: React.FC<{ children: React.ReactNode; doodleRandom?: 
 
   if (status === 'loading') {
     return (
-      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', fontFamily: 'var(--font-sans)', color: 'var(--color-text-muted)' }}>
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', color: 'var(--color-text-muted)' }}>
         <p>Loading application session…</p>
       </div>
     );

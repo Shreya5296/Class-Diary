@@ -43,7 +43,6 @@
   font-size: 1.375rem;
   font-weight: 700;
   color: var(--brand-navy);
-  font-variant-numeric: tabular-nums;
   line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
