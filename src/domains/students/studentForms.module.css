@@ -3,8 +3,8 @@
 .sectionCol { display: flex; flex-direction: column; gap: var(--space-3); }
 .sectionDivider { border-bottom: 1px solid var(--color-border-subtle); padding-bottom: 6px; }
 .sectionHeaderBetween { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--color-border-subtle); padding-bottom: 6px; }
-.sectionHeading { margin: 0; font-size: var(--font-size-sm); font-weight: 600; color: var(--color-text-main); }
-.sectionHeadingDivider { margin: 0; font-size: var(--font-size-sm); font-weight: 600; color: var(--color-text-main); border-bottom: 1px solid var(--color-border-subtle); padding-bottom: 6px; }
+.sectionHeading { margin: 0; font-family: var(--font-sans); font-size: var(--type-form-heading-size); font-weight: var(--type-form-heading-weight); color: var(--type-form-heading-color); line-height: 1.35; }
+.sectionHeadingDivider { margin: 0; font-family: var(--font-sans); font-size: var(--type-form-heading-size); font-weight: var(--type-form-heading-weight); color: var(--type-form-heading-color); line-height: 1.35; border-bottom: 1px solid var(--color-border-subtle); padding-bottom: 6px; }
 .sectionSub { margin: 2px 0 0; font-size: 11px; color: var(--color-text-muted); }
 
 .grid180 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-3); }

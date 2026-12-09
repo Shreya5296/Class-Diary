@@ -161,8 +161,10 @@ describe('v102 Fix 4b: renewal alerts use the same numbers as the Students page'
     return Math.max(0, p - c);
   };
 
-  const recentCompleted = (sid: string, iso: string): ClassSession =>
-    ({ session_id: `s_${sid}`, student_id: sid, status: 'COMPLETED', scheduled_start: iso }) as ClassSession;
+  const recentCompleted = (sid: string, iso: string, count = 1): ClassSession[] =>
+    Array.from({ length: count }, (_, i) => ({
+      session_id: `s_${sid}_${i}`, student_id: sid, status: 'COMPLETED', scheduled_start: iso,
+    }) as ClassSession);
 
   const runAlerts = (opts: { students: Student[]; packages: Package[]; sessions: ClassSession[] }) =>
     generateAttentionAlerts({
@@ -182,7 +184,7 @@ describe('v102 Fix 4b: renewal alerts use the same numbers as the Students page'
     const alerts = runAlerts({
       students: [student('STU_A', 'Aarav')],
       packages: [pkg],
-      sessions: [recentCompleted('STU_A', '2026-12-07T11:30:00.000Z')],
+      sessions: recentCompleted('STU_A', '2026-12-07T11:30:00.000Z', 31),
     });
     const renewal = alerts.find((a) => a.category === 'renewal');
     expect(renewal?.reason).toContain('1 class remaining');
@@ -227,7 +229,7 @@ describe('v102 Fix 4b: renewal alerts use the same numbers as the Students page'
     const alerts = runAlerts({
       students: [student('STU_C', 'Meera')],
       packages: [old1, new1],
-      sessions: [recentCompleted('STU_C', '2026-12-05T11:30:00.000Z')],
+      sessions: recentCompleted('STU_C', '2026-12-05T11:30:00.000Z', 32),
     });
     expect(alerts.find((a) => a.category === 'renewal')).toBeUndefined();
   });
@@ -240,7 +242,7 @@ describe('v102 Fix 4b: renewal alerts use the same numbers as the Students page'
     const alerts = runAlerts({
       students: [student('STU_D', 'Ravi')],
       packages: [voided, active],
-      sessions: [recentCompleted('STU_D', '2026-12-06T11:30:00.000Z')],
+      sessions: recentCompleted('STU_D', '2026-12-06T11:30:00.000Z', 3),
     });
     expect(alerts.find((a) => a.category === 'renewal')?.reason).toContain('1 class remaining');
   });
@@ -250,7 +252,7 @@ describe('v102 Fix 4b: renewal alerts use the same numbers as the Students page'
     const alerts = runAlerts({
       students: [student('STU_E', 'Kabir')],
       packages: [pkg],
-      sessions: [recentCompleted('STU_E', '2026-12-07T11:30:00.000Z')],
+      sessions: recentCompleted('STU_E', '2026-12-07T11:30:00.000Z', 8),
     });
     const renewal = alerts.find((a) => a.category === 'renewal');
     expect(renewal?.reason).toContain('No classes remaining');

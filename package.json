@@ -17,6 +17,7 @@
     "check": "npm run check:lines && npm run check:tokens && npm run typecheck && npm run test"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^5.3.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },

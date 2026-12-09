@@ -7,6 +7,7 @@ import { isYearlyPackage, calculateYearlyOccurrencesCount, yearlyExtraClassCount
 import { AnnualPackageMetricsCard } from '../packages/AnnualPackageMetricsCard';
 import { EditStudentPackageModeCard } from './EditStudentPackageModeCard';
 import { EditStudentPackageFields } from './EditStudentPackageFields';
+import { getStudentClassBalance } from '../packages/studentClassBalance';
 import modalStyles from './studentForms.module.css';
 
 export interface PackageFormData {
@@ -37,7 +38,7 @@ export const EditStudentPackageSection: React.FC<EditStudentPackageSectionProps>
   existingPackage, values, errors = {}, onChange, firstClassDate = '', schedules = [],
   studentSessions = [], initialScheduleDays, disabled = false,
 }) => {
-  const consumed = Number(existingPackage?.consumed_classes || existingPackage?.classes_consumed || 0);
+  const consumed = existingPackage ? getStudentClassBalance([existingPackage], studentSessions, existingPackage.student_id || studentSessions[0]?.student_id || '').totalConsumed : 0;
   const purchased = Number(values.classes_purchased || existingPackage?.classes_purchased || 0);
   const remaining = Math.max(0, purchased - consumed);
   const durLabel = existingPackage?.class_duration ? `${existingPackage.class_duration} min` : 'Not configured';
@@ -59,11 +60,9 @@ export const EditStudentPackageSection: React.FC<EditStudentPackageSectionProps>
         plan_type: values.plan_type,
         start_date: startDate,
         end_date: values.end_date,
-        schedules: schedules.map((s: { day_of_week: string; start_time?: string; end_time?: string }) => ({
-          day_of_week: s.day_of_week,
-          start_time: s.start_time || '',
-          end_time: s.end_time || '',
-        })),
+        schedules: schedules.map((s: { day_of_week: string; start_time?: string; end_time?: string }) => (
+          { day_of_week: s.day_of_week, start_time: s.start_time || '', end_time: s.end_time || '' }
+        )),
       })
     : 0;
   const storedCount = Number(values.classes_purchased || existingPackage?.classes_purchased || existingPackage?.total_classes || 0);
@@ -79,12 +78,8 @@ export const EditStudentPackageSection: React.FC<EditStudentPackageSectionProps>
 
   const projectedLastDate = !isYearly
     ? computeEffectiveProjectedLastDate({
-        startDate,
-        recurringDays,
-        purchased,
-        studentSessions,
-        initialDays: initialScheduleDays,
-        initialStartDate: existingPackage?.start_date || '',
+        startDate, recurringDays, purchased, studentSessions,
+        initialDays: initialScheduleDays, initialStartDate: existingPackage?.start_date || '',
       })
     : values.end_date;
 

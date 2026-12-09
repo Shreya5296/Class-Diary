@@ -27,7 +27,6 @@
   font-family: var(--font-sans);
   font-weight: 600;
   color: #38bdf8;
-  font-variant-numeric: tabular-nums;
 }
 
 .tzBadge {
@@ -75,7 +74,6 @@
   font-family: var(--font-sans);
   font-weight: 500;
   color: var(--brand-navy);
-  font-variant-numeric: tabular-nums;
   letter-spacing: 0;
   line-height: 1.2;
   white-space: nowrap;
