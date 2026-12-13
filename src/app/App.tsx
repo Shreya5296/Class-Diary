@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { RequireAdmin } from '../auth/RequireAdmin';
 import {
   isLoginHash,
+  isUnknownHash,
   parseSectionFromHash,
   rememberDeepLink,
   replaceHash,
@@ -24,8 +25,12 @@ const AppContent: React.FC = () => {
   const [activeSection, setActiveSection] = useState<NavSection>(() =>
     typeof window === 'undefined' ? 'dashboard' : parseSectionFromHash(window.location.hash)
   );
+  const [unknownHash, setUnknownHash] = useState<string | null>(() =>
+    typeof window !== 'undefined' && isUnknownHash(window.location.hash) ? window.location.hash : null
+  );
 
   const handleNavigate = (section: NavSection) => {
+    setUnknownHash(null);
     setActiveSection(section);
     if (typeof window !== 'undefined') {
       window.location.hash = section;
@@ -38,13 +43,19 @@ const AppContent: React.FC = () => {
     if (typeof window === 'undefined') return;
 
     if (!wasAuthed && isAuthed) {
+      if (isUnknownHash(window.location.hash)) {
+        setUnknownHash(window.location.hash);
+        return;
+      }
       const target = resolvePostLoginSection(window.location.hash);
+      setUnknownHash(null);
       setActiveSection(target);
       replaceHash(`#${target}`);
       return;
     }
 
     if (isAuthed && isLoginHash(window.location.hash)) {
+      setUnknownHash(null);
       setActiveSection('dashboard');
       replaceHash('#dashboard');
     }
@@ -59,10 +70,16 @@ const AppContent: React.FC = () => {
         return;
       }
       if (isLoginHash(raw)) {
+        setUnknownHash(null);
         setActiveSection('dashboard');
         replaceHash('#dashboard');
         return;
       }
+      if (isUnknownHash(raw)) {
+        setUnknownHash(raw);
+        return;
+      }
+      setUnknownHash(null);
       setActiveSection(parseSectionFromHash(raw));
     };
     window.addEventListener('hashchange', onHashChange);
@@ -72,7 +89,7 @@ const AppContent: React.FC = () => {
   return (
     <RequireAdmin>
       <AppShell activeSection={activeSection} onNavigate={handleNavigate}>
-        <AppRoutes activeSection={activeSection} onNavigate={handleNavigate} />
+        <AppRoutes activeSection={activeSection} unknownHash={unknownHash} onNavigate={handleNavigate} />
       </AppShell>
     </RequireAdmin>
   );

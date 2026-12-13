@@ -88,12 +88,16 @@ export class AppDataController {
   }
 
   getDashboard(token?: string | null, force?: boolean): Promise<DashboardCombinedData | null> {
-    return this.dash.get(token ?? null, force).finally(() => this.emit());
+    const p = this.dash.get(token ?? null, force);
+    if (this.dash.read().loading) this.emit();
+    return p.finally(() => this.emit());
   }
 
   getFinances(token?: string | null, params: { startDate?: string; endDate?: string } = {}, force?: boolean): Promise<FinancesCombinedData | null> {
     this.latestFinParams = params || {};
-    return this.fin.get(token ?? null, force).finally(() => this.emit());
+    const p = this.fin.get(token ?? null, force);
+    if (this.fin.read().loading) this.emit();
+    return p.finally(() => this.emit());
   }
 
   /** Loads Dashboard and Finances together right after sign-in. Both

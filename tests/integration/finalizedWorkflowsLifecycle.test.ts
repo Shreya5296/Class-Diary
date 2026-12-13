@@ -298,7 +298,7 @@ describe('Finalized 6-Table End-to-End User Workflows Verification', () => {
     expect(resD.data.deduct_class).toBe(false);
     expect(resD.data.class_credit_effect).toBe('NO_CONSUME');
 
-    // Rule E: CANCELLED with late notice (< 4 hours) without waiver -> deducts 1 credit
+    // Rule E: CANCELLED with short notice (< 4 hours) -> still preserves credit (deduct_class: false)
     const clsE = ClassService.Classes_schedule(spreadsheet, {
       student_id: stuId,
       scheduled_start: '2026-03-27T10:00:00Z',
@@ -311,12 +311,21 @@ describe('Finalized 6-Table End-to-End User Workflows Verification', () => {
       cancellation_reason: 'Overslept',
       waive_penalty: false
     }, adminActor);
-    expect(resE.data.deduct_class).toBe(true);
-    expect(resE.data.class_credit_effect).toBe('CONSUME');
+    expect(resE.data.deduct_class).toBe(false);
+    expect(resE.data.class_credit_effect).toBe('NO_CONSUME');
 
-    // Rule F: CREDIT_BACK -> restores credit consumed
+    // Rule F: CREDIT_BACK -> restores credit consumed on a deducted session
+    const clsF = ClassService.Classes_schedule(spreadsheet, {
+      student_id: stuId,
+      scheduled_start: '2026-03-28T10:00:00Z',
+      scheduled_end: '2026-03-28T11:00:00Z'
+    }, adminActor).data;
+    ClassService.Classes_complete(spreadsheet, {
+      class_session_id: clsF.class_session_id,
+      attendance_status: 'PRESENT'
+    }, adminActor);
     const restRes = ClassService.Classes_restoreCredit(spreadsheet, {
-      class_session_id: clsE.class_session_id,
+      class_session_id: clsF.class_session_id,
       reason: 'Tutor decided to grant one-time courtesy makeup'
     }, adminActor);
     expect(restRes.success).toBe(true);

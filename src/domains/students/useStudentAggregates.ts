@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Package } from '../packages/packageTypes';
 import { fetchPackages } from '../packages/packageApi';
 import { Payment } from '../payments/paymentTypes';
@@ -10,6 +10,7 @@ import { parseCanonicalScheduleString } from './scheduleFormatter';
 import { getLatestCompletedClassDate } from './studentStatusClassifier';
 import { calculateStudentFinancialBalances, CurrencyFinancialBalance } from '../finances/studentFinancialAccounting';
 import { getStudentClassBalance } from '../packages/studentClassBalance';
+import { getCreditBookingSummary, CreditBookingSummary } from '../packages/creditBookingSummary';
 import { useOptionalAppData } from '../../context/AppDataContext';
 
 export interface StudentFinancialInfo {
@@ -49,30 +50,42 @@ export function useStudentAggregates(studentIds: string[], token?: string | null
   const shared = useMemo(() => resolveSharedAggregates(ctx), [ctx?.dashboardData, ctx?.financesData]);
 
   const [local, setLocal] = useState<LocalAggregates | null>(null);
+  const inFlightRef = useRef<Promise<void> | null>(null);
+  const lastSharedRef = useRef<LocalAggregates | null>(null);
+  if (!shared.needsFetch) {
+    lastSharedRef.current = { packages: shared.packages, payments: shared.payments, classes: shared.classes };
+  }
 
-  // Fetch only when the shared cache has nothing (direct page open, or a
-  // write just invalidated it). With shared data present, no extra
-  // packages/payments/classes calls are made.
   const loadAggregates = useCallback(async () => {
-    const [pkgs, pays, cls] = await Promise.all([
-      fetchPackages(undefined, token).catch(() => []),
-      fetchPayments(undefined, undefined, token).catch(() => []),
-      fetchClasses(undefined, token).catch(() => []),
-    ]);
-    setLocal({ packages: pkgs, payments: pays, classes: cls });
+    if (inFlightRef.current) return inFlightRef.current;
+    const run = (async () => {
+      try {
+        const [pkgs, pays, cls] = await Promise.all([
+          fetchPackages(undefined, token).catch(() => []),
+          fetchPayments(undefined, undefined, token).catch(() => []),
+          fetchClasses(undefined, token).catch(() => []),
+        ]);
+        setLocal({ packages: pkgs, payments: pays, classes: cls });
+      } finally {
+        inFlightRef.current = null;
+      }
+    })();
+    inFlightRef.current = run;
+    return run;
   }, [token]);
 
   useEffect(() => {
     if (shared.needsFetch) loadAggregates();
   }, [shared.needsFetch, loadAggregates]);
 
-  const packages = useMemo<Package[]>(() => shared.needsFetch ? (local?.packages ?? []) : shared.packages, [shared, local]);
+  const fallback = local ?? lastSharedRef.current;
+  const packages = useMemo<Package[]>(() => shared.needsFetch ? (fallback?.packages ?? []) : shared.packages, [shared, fallback]);
   const payments = useMemo<Payment[]>(
-    () => shared.needsFetch ? (local?.payments ?? []) : shared.payments,
-    [shared, local]
+    () => shared.needsFetch ? (fallback?.payments ?? []) : shared.payments,
+    [shared, fallback]
   );
-  const classes = useMemo<ClassSession[]>(() => shared.needsFetch ? (local?.classes ?? []) : shared.classes, [shared, local]);
-  const loading = shared.needsFetch && !local;
+  const classes = useMemo<ClassSession[]>(() => shared.needsFetch ? (fallback?.classes ?? []) : shared.classes, [shared, fallback]);
+  const loading = shared.needsFetch && !fallback;
 
   const schedulesMap = useMemo<Record<string, WeeklyScheduleEntry[]>>(() => {
     const sids = studentIds.length > 0 ? studentIds : Array.from(new Set(packages.map((p) => p.student_id)));
@@ -95,6 +108,12 @@ export function useStudentAggregates(studentIds: string[], token?: string | null
   const getStudentBalance = useCallback((sid: string) => {
     const bal = getStudentClassBalance(packages, classes, sid);
     return { totalPurchased: bal.totalPurchased, totalConsumed: bal.totalConsumed, packages: packages.filter((p) => p.student_id === sid) };
+  }, [packages, classes]);
+
+  const getStudentBookingSummary = useCallback((sid: string): CreditBookingSummary | undefined => {
+    if (classes.length === 0) return undefined;
+    const bal = getStudentClassBalance(packages, classes, sid);
+    return getCreditBookingSummary(classes, sid, bal.remaining);
   }, [packages, classes]);
 
   const getStudentLastCompletedDate = useCallback(
@@ -121,7 +140,7 @@ export function useStudentAggregates(studentIds: string[], token?: string | null
 
   return {
     packages, payments, classes, loading,
-    refetch: loadAggregates, getStudentBalance, getStudentLastCompletedDate,
+    refetch: loadAggregates, getStudentBalance, getStudentBookingSummary, getStudentLastCompletedDate,
     getStudentSchedule, getStudentMeetingLink, getStudentFinancials,
   };
 }

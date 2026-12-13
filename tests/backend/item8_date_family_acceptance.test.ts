@@ -118,15 +118,13 @@ describe('Item 8 (VERIFICATION): Phase C — Date-Family Final Acceptance Pass',
 
     const sessionId = pastRes.data.class_session_id;
 
-    // Cancel with reason
-    const cancelRes = ClassService.Classes_cancel(spreadsheet, {
+    // Complete with PRESENT (deducts 1 credit), then restore credit
+    const completeRes = ClassService.Classes_complete(spreadsheet, {
       class_session_id: sessionId,
-      cancellation_reason: 'Student had exam',
-      deduct_class: true,
+      attendance_status: 'PRESENT',
     }, actor);
-    expect(cancelRes.success).toBe(true);
-    expect(cancelRes.data.session_status).toBe('CANCELLED');
-    expect(cancelRes.data.cancellation_reason).toBe('Student had exam');
+    expect(completeRes.success).toBe(true);
+    expect(completeRes.data.deduct_class).toBe(true);
 
     // Restore credit
     const restoreRes = ClassService.Classes_restoreCredit(spreadsheet, {
@@ -135,6 +133,16 @@ describe('Item 8 (VERIFICATION): Phase C — Date-Family Final Acceptance Pass',
     }, actor);
     expect(restoreRes.success).toBe(true);
     expect(restoreRes.data.deduct_class).toBe(false);
+
+    // Cancel without credit deduction
+    const cancelRes = ClassService.Classes_cancel(spreadsheet, {
+      class_session_id: sessionId,
+      cancellation_reason: 'Student had exam',
+    }, actor);
+    expect(cancelRes.success).toBe(true);
+    expect(cancelRes.data.session_status).toBe('CANCELLED');
+    expect(cancelRes.data.deduct_class).toBe(false);
+    expect(cancelRes.data.cancellation_reason).toBe('Student had exam');
   });
 
   it('Step 4: classes.update on duplicate session_id returns AMBIGUOUS_SESSION (fail-closed)', () => {

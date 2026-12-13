@@ -22,6 +22,7 @@ import { DataTable } from '../../src/components/tables/DataTable';
 import { buildSessionProgressMap } from '../../src/domains/classes/sessionProgressCalculator';
 import * as packageApi from '../../src/domains/packages/packageApi';
 import * as studentApi from '../../src/domains/students/studentApi';
+import * as studentRegisterApi from '../../src/domains/students/studentRegisterApi';
 import * as classApi from '../../src/domains/classes/classApi';
 import * as scheduleApi from '../../src/domains/classes/scheduleApi';
 
@@ -110,6 +111,7 @@ describe('v87 Item 1: Exact per-class rate (4 decimals stored, up to 3 decimals 
 
   it('registrationSubmitter sends exact per_class (390.625) in createPackage payload', async () => {
     const { vi } = await import('vitest');
+    vi.spyOn(studentRegisterApi, 'tryFastRegisterBundle').mockResolvedValue(null);
     vi.spyOn(studentApi, 'fetchStudents').mockResolvedValue([]);
     vi.spyOn(studentApi, 'createStudent').mockResolvedValue({ student_id: 'STU_MOCK_R', student_name: 'Test', status: 'ACTIVE' } as any);
     const createPkgSpy = vi.spyOn(packageApi, 'createPackage').mockResolvedValue({ package_id: 'pkg_1' } as any);
@@ -182,8 +184,21 @@ describe('v87 Item 2: classes.markAttendedBatch safety, credit deduction, and Pa
     callOp('classes.cancel', {
       class_session_id: pastCanc.data.session_id,
       cancellation_reason: 'Sick',
-      deduct_class: true, // keep cancelled row without adding replacement
     });
+    // Mark historical cancelled row as deducted in sheet to test consumed_classes + batch skip
+    const csSheet = spreadsheet.getSheetByName(SheetRegistry.SHEET_NAMES.CLASS_SESSIONS)!;
+    const csRows = csSheet.getData();
+    const csHdr = csRows[0].map((h: any) => String(h).trim());
+    const dCol = csHdr.indexOf('deduct_class');
+    const stCol = csHdr.indexOf('session_status');
+    for (let ri = 1; ri < csRows.length; ri++) {
+      if (csRows[ri][0] === sid && String(csRows[ri][stCol]).toUpperCase() === 'CANCELLED') {
+        const upd = csRows[ri].slice();
+        upd[dCol] = true;
+        csSheet.setRow(ri, upd);
+      }
+    }
+    require('../../02-backend/apps-script/sheets/SheetCache.gs').SheetCache_clear(csSheet);
 
     const beforeBal = PackageRepository.Packages_getByStudentId(spreadsheet, sid)[0];
     const enrichedBefore = require('../../02-backend/apps-script/packages/PackageService.gs').Packages_enrichWithBalance(spreadsheet, beforeBal);

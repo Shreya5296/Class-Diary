@@ -194,22 +194,20 @@ describe('Credit Rollover, Identity Preservation, and Invariant Rules', () => {
       deduct_class: false
     }, actor);
 
-    // Session 3: Late cancellation without waiver -> deducts 1 credit
+    // Session 3: Cancellation < 4h -> still preserves credit (deduct_class: false)
     const s3 = ClassService.Classes_schedule(spreadsheet, {
       student_id: sid,
       scheduled_start: '2026-01-12T10:00:00.000Z'
     }, actor);
     ClassService.Classes_cancel(spreadsheet, {
       class_session_id: s3.data.class_session_id,
-      cancellation_time: '2026-01-12T08:00:00.000Z', // 2h prior, no waiver
-      cancellation_reason: 'Late cancellation without waiver',
-      credit_waiver: false,
-      deduct_class: true
+      cancellation_time: '2026-01-12T08:00:00.000Z', // 2h prior
+      cancellation_reason: 'Short notice cancellation'
     }, actor);
 
-    // Total consumed should be 2 (Session 1 + Session 3)
-    // 12 - 2 = 10 remaining
-    // Renewal with 8 classes -> 10 + 8 = 18 available
+    // Total consumed should be 1 (Session 1 only; cancellations never deduct)
+    // 12 - 1 = 11 remaining
+    // Renewal with 8 classes -> 11 + 8 = 19 available
     const ren = RenewalService.Packages_renew(spreadsheet, {
       student_id: sid,
       new_classes_purchased: 8,
@@ -218,10 +216,10 @@ describe('Credit Rollover, Identity Preservation, and Invariant Rules', () => {
     }, actor);
 
     expect(ren.success).toBe(true);
-    expect(ren.data.cumulative_consumed).toBe(2);
-    expect(ren.data.previous_available_balance).toBe(10);
+    expect(ren.data.cumulative_consumed).toBe(1);
+    expect(ren.data.previous_available_balance).toBe(11);
     expect(ren.data.new_classes_purchased).toBe(8);
-    expect(ren.data.new_available_balance).toBe(18);
+    expect(ren.data.new_available_balance).toBe(19);
     expect(ren.data.cumulative_purchased).toBe(20);
   });
 

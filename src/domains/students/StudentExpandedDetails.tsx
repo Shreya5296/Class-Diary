@@ -10,11 +10,14 @@ import { Button } from '../../components/buttons/Button';
 import { formatCurrency } from '../../lib/currencyFormat';
 import { formatTimeTo12Hour } from '../../lib/time12Format';
 import { computeActivePackageDateRange } from './packageDateRange';
+import { formatStudentSubjects } from './studentSubjectFormat';
+import { CreditBookingSummary } from '../packages/creditBookingSummary';
 
 export interface StudentExpandedDetailsProps {
   student: Student;
   meetingLink?: MeetingLink;
   balance: { totalPurchased: number; totalConsumed: number; packages: Package[] };
+  bookingSummary?: CreditBookingSummary;
   financials: StudentFinancialInfo;
   schedule?: WeeklyScheduleEntry[];
   onEditStudent: (student: Student) => void;
@@ -23,8 +26,9 @@ export interface StudentExpandedDetailsProps {
 }
 
 export const StudentExpandedDetails: React.FC<StudentExpandedDetailsProps> = ({
-  student, meetingLink, balance, financials, schedule = [], onEditStudent, onSelectStudent, onRenewStudent,
+  student, meetingLink, balance, bookingSummary, financials, schedule = [], onEditStudent, onSelectStudent, onRenewStudent,
 }) => {
+  const subjectsText = formatStudentSubjects(student.subject);
   const primaryUrl = student.primary_meeting_link || meetingLink?.meeting_link_1 || meetingLink?.meeting_url || '';
   const remaining = Math.max(0, balance.totalPurchased - balance.totalConsumed);
   const primaryPkg = balance.packages[0];
@@ -42,7 +46,7 @@ export const StudentExpandedDetails: React.FC<StudentExpandedDetailsProps> = ({
         <div className={styles.studentMeta}>
           <span className={styles.studentName}>{student.student_name || student.full_name}</span>
           <span className={styles.idBadge}>{student.student_id}</span>
-          {student.subject && <span className={styles.subjectBadge}>{student.subject}</span>}
+          <span className={styles.subjectBadge}>{subjectsText}</span>
         </div>
         <span className={statusCls}>{student.status || 'ACTIVE'}</span>
       </div>
@@ -59,7 +63,7 @@ export const StudentExpandedDetails: React.FC<StudentExpandedDetailsProps> = ({
           <div className={styles.heading}>Student Contact</div>
           <div className={styles.textWrap}>Email: <strong className={styles.textStrong}>{student.student_email || '—'}</strong></div>
           <div className={styles.textWrap}>Phone: <strong className={styles.textStrong}>{student.student_phone || '—'}</strong></div>
-          <div className={styles.textWrap}>Subject: {student.subject || '—'}</div>
+          <div className={styles.textWrap}>Subject: {subjectsText}</div>
         </div>
 
         <div className={styles.section}>
@@ -101,8 +105,12 @@ export const StudentExpandedDetails: React.FC<StudentExpandedDetailsProps> = ({
             {primaryPkg?.class_duration ? ` (${primaryPkg.class_duration} min)` : ''}
           </div>
           <div className={styles.textWrap}>
-            Classes: <strong className={styles.textStrong}>{balance.totalPurchased}</strong> purchased · <strong>{balance.totalConsumed}</strong> consumed · <strong className={remaining > 0 ? styles.textSuccess : styles.textDanger}>{remaining} remaining</strong>
+            Classes: <strong className={styles.textStrong}>{balance.totalPurchased}</strong> purchased · <strong>{balance.totalConsumed}</strong> consumed ·{' '}
+            <strong className={remaining > 0 ? styles.textSuccess : styles.textDanger}>
+              {bookingSummary ? bookingSummary.headline : `${remaining} remaining`}
+            </strong>
           </div>
+          {bookingSummary?.noShowNote && <div className={styles.textMuted}>{bookingSummary.noShowNote}</div>}
           {activeDateRange && <div className={styles.textMuted}>{activeDateRange.formattedRange}</div>}
         </div>
 

@@ -96,16 +96,20 @@ export function buildSessionProgressMap(
 
       const sStatus = (s.session_status || s.status || '').toUpperCase();
       const aStatus = (s.attendance_status || '').toUpperCase();
-      const isCancelledNonDeduct = (sStatus === 'CANCELLED' || aStatus === 'CANCELLED') && !counts;
+      const isCancelled = sStatus === 'CANCELLED' || aStatus === 'CANCELLED' || aStatus === 'CANCELLED_LATE';
+      const isCancelledNonDeduct = isCancelled && !counts;
+      const isCancelledDeduct = isCancelled && counts;
 
-      const padNum = String(sessionNumber).padStart(2, '0');
+      const padNum = sessionNumber === 0 ? '0' : String(sessionNumber).padStart(2, '0');
       const display = pkgTotal > 0
         ? `${padNum} / ${pkgTotal}`
         : (counts ? `${padNum} / —` : `— / —`);
 
       const remainingDisplay = isCancelledNonDeduct
         ? 'Cancelled, not counted'
-        : (pkgTotal > 0 ? `${remaining} remaining` : 'No package');
+        : isCancelledDeduct
+          ? 'Cancelled, 1 credit used'
+          : (pkgTotal > 0 ? `${remaining} remaining` : 'No package');
 
       const key = s.session_id || `${s.student_id}__${s.schedule_date}__${s.schedule_time}`;
       map.set(key, {

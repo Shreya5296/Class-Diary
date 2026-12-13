@@ -6,22 +6,17 @@ import { Button } from '../../components/buttons/Button';
 import { SessionProgress } from './sessionProgressCalculator';
 import { formatSessionTimeRange } from './sessionTimeNormalizer';
 import { CLASS_TABLE_COLUMNS, CLASS_SELECT_COLUMN_WIDTH, getClassColumnWidth } from './classTableLayout';
+import { formatClassDate, formatSessionNotesDisplay } from './sessionNotesFormat';
+import { CreditBookingSummary } from '../packages/creditBookingSummary';
 import styles from './classSchedule.module.css';
 
-export function formatClassDate(rawDate?: string): string {
-  if (!rawDate) return '—';
-  try {
-    const clean = String(rawDate).trim();
-    const d = clean.length === 10 ? new Date(`${clean}T12:00:00Z`) : new Date(clean.replace(/T\s+(\d:)/, 'T0$1'));
-    if (isNaN(d.getTime())) return clean;
-    return new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).format(d);
-  } catch { return String(rawDate); }
-}
+export { formatClassDate };
 
 export function buildClassScheduleColumns(params: {
   todayKey?: string; nowMs?: number;
   activeTab?: 'upcoming' | 'past';
   getStudentConsumedClasses: (id: string) => { consumed: number; purchased: number };
+  getStudentBookingSummary?: (id: string) => CreditBookingSummary;
   getStudentMeetingLink?: (id: string) => any;
   getProgress?: (session: ClassSession) => SessionProgress | undefined;
   handleUpdateStatus: (sessionId: string, outcome: string, cancellationReason?: string, notes?: string) => Promise<void>;
@@ -34,7 +29,7 @@ export function buildClassScheduleColumns(params: {
     disabled?: boolean;
   };
 }): Column<ClassSession>[] {
-  const { activeTab, getStudentConsumedClasses, getProgress, handleUpdateStatus, handleRestore, onEditNotes, batchSelection } = params;
+  const { activeTab, getStudentConsumedClasses, getStudentBookingSummary, getProgress, handleUpdateStatus, handleRestore, onEditNotes, batchSelection } = params;
   const withSelect = Boolean(batchSelection);
 
   const baseColumns: Column<ClassSession>[] = [
@@ -64,6 +59,7 @@ export function buildClassScheduleColumns(params: {
             progress={getProgress ? getProgress(c) : undefined}
             consumed={consumed}
             purchased={purchased}
+            bookingSummary={getStudentBookingSummary ? getStudentBookingSummary(c.student_id) : undefined}
             variant={activeTab === 'upcoming' ? 'upcoming' : 'past'}
           />
         );
@@ -73,7 +69,7 @@ export function buildClassScheduleColumns(params: {
       key: 'attendance', header: CLASS_TABLE_COLUMNS.attendance.header, width: getClassColumnWidth('attendance', withSelect),
       render: (c) => (
         <AttendanceControl
-          status={c.status}
+          status={c.session_status || c.status}
           creditEffect={c.class_credit_effect || 'PENDING'}
           session={c}
           onUpdateStatus={(outcome, reason, notes) => handleUpdateStatus(c.session_id, outcome, reason, notes)}
@@ -84,7 +80,8 @@ export function buildClassScheduleColumns(params: {
     {
       key: 'notes', header: CLASS_TABLE_COLUMNS.notes.header, width: getClassColumnWidth('notes', withSelect),
       render: (c) => {
-        const notesText = String(c.session_notes || c.notes || '').trim();
+        const rawNotesText = String(c.session_notes || c.notes || '').trim();
+        const notesText = formatSessionNotesDisplay(rawNotesText, c);
         const reasonText = String(c.cancellation_reason || '').trim();
         const displayText = notesText || reasonText || 'No notes';
         const titleText = notesText && reasonText

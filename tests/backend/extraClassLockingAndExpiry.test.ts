@@ -126,9 +126,9 @@ describe('Backend Entitlement Expiry, Pure FIFO & Concurrency Locking (Iteration
       student_id: env.studentAId, scheduled_start: '2026-11-27T10:00:00.000Z'
     }, env.actor).data;
 
-    // Complete class with late cancellation/deduction
-    ClassService.Classes_cancel(env.spreadsheet, {
-      class_session_id: cls.session_id, deduct_class: true, cancellation_reason: 'Late cancel'
+    // Complete past class with credit deduction, then test restore concurrency safety
+    ClassService.Classes_complete(env.spreadsheet, {
+      class_session_id: cls.session_id, attendance_status: 'PRESENT', current_time: '2026-11-28T10:00:00.000Z'
     }, env.actor);
     expect(env.getBackendAvailableBalance(env.studentAId).available).toBe(1);
 

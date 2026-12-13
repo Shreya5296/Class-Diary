@@ -46,6 +46,18 @@ function registerClassOperations(router) {
       copy.status = c.session_status || 'SCHEDULED';
       copy.duration_minutes = Number(c.duration_minutes) || 60;
       copy.session_notes = c.session_notes || '';
+      var isDed = (c.deduct_class === true || c.deduct_class === 'true' || c.deduct_class === 'TRUE');
+      copy.deduct_class = isDed;
+      var sUp = String(copy.status).toUpperCase();
+      if (isDed) {
+        copy.class_credit_effect = 'CONSUME';
+      } else if (c.class_credit_effect === 'CREDIT_BACK') {
+        copy.class_credit_effect = 'CREDIT_BACK';
+      } else if (sUp === 'SCHEDULED' || sUp === '' || sUp === 'NOT_MARKED') {
+        copy.class_credit_effect = c.class_credit_effect || 'PENDING';
+      } else {
+        copy.class_credit_effect = c.class_credit_effect || 'NO_CONSUME';
+      }
       return copy;
     });
 

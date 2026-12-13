@@ -165,7 +165,7 @@ describe('Phase 5 — Classes, Credits, Meeting Links, and Notes', () => {
     bal = PackageService.Packages_enrichWithBalance(spreadsheet, PackageRepository.Packages_getById(spreadsheet, pkgId));
     expect(bal.remaining_classes).toBe(9);
 
-    // 4. Late cancellation (< 4 hours notice) without waiver deducts 1 credit
+    // 4. Cancellation with < 4 hours notice also preserves credit (no late-cancel deduction)
     const clsLateCancel = ClassService.Classes_schedule(spreadsheet, {
       student_id: studentId, package_id: pkgId, class_title: 'Physics Lab 4',
       scheduled_start: '2026-03-16T15:00:00.000Z', scheduled_end: '2026-03-16T16:00:00.000Z'
@@ -175,13 +175,14 @@ describe('Phase 5 — Classes, Credits, Meeting Links, and Notes', () => {
       cancellation_time: '2026-03-16T13:30:00.000Z', // 1.5 hours prior (< 4h)
       cancellation_reason: 'Forgot session'
     }, actor);
-    expect(compLateCancel.data.class_credit_effect).toBe('CONSUME');
-    expect(compLateCancel.data.attendance_status).toBe('CANCELLED_LATE');
+    expect(compLateCancel.data.class_credit_effect).toBe('NO_CONSUME');
+    expect(compLateCancel.data.attendance_status).toBe('CANCELLED');
+    expect(compLateCancel.data.deduct_class).toBe(false);
 
     bal = PackageService.Packages_enrichWithBalance(spreadsheet, PackageRepository.Packages_getById(spreadsheet, pkgId));
-    expect(bal.remaining_classes).toBe(8); // Deducted 1 credit!
+    expect(bal.remaining_classes).toBe(9); // Preserved!
 
-    // 5. Late cancellation (< 4 hours notice) WITH tutor waiver preserves credit
+    // 5. Cancellation with < 4 hours notice and any reason preserves credit uniformly
     const clsLateWaived = ClassService.Classes_schedule(spreadsheet, {
       student_id: studentId, package_id: pkgId, class_title: 'Physics Lab 5',
       scheduled_start: '2026-03-17T15:00:00.000Z', scheduled_end: '2026-03-17T16:00:00.000Z'
@@ -189,13 +190,12 @@ describe('Phase 5 — Classes, Credits, Meeting Links, and Notes', () => {
     const compLateWaived = ClassService.Classes_cancel(spreadsheet, {
       class_session_id: clsLateWaived.data.class_session_id,
       cancellation_time: '2026-03-17T14:00:00.000Z', // 1 hour prior (< 4h)
-      cancellation_reason: 'Family emergency',
-      credit_waiver: true
+      cancellation_reason: 'Family emergency'
     }, actor);
     expect(compLateWaived.data.class_credit_effect).toBe('NO_CONSUME');
 
     bal = PackageService.Packages_enrichWithBalance(spreadsheet, PackageRepository.Packages_getById(spreadsheet, pkgId));
-    expect(bal.remaining_classes).toBe(8); // Preserved!
+    expect(bal.remaining_classes).toBe(9); // Preserved!
   });
 
   it('records session notes on class sessions and provides dashboard overview metrics', () => {

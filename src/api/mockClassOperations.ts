@@ -70,7 +70,7 @@ export function handleMockClassCancel(payload: Record<string, unknown>) {
   if (!reason) throw new ApiClientError({ message: 'Cancellation reason is required.', code: 'VALIDATION_ERROR' });
   const classesList = MOCK_CLASSES as unknown as Record<string, unknown>[];
   const { session } = getSingleLiveOrRefuse(classesList, sid);
-  const deduct = Boolean(payload.deduct_class);
+  const deduct = false;
   let replacement: Record<string, unknown> | null = null;
   let warning: string | undefined;
 

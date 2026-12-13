@@ -26,6 +26,7 @@ import { MonthCalendarView } from '../../src/domains/calendar/MonthCalendarView'
 import { vi } from 'vitest';
 import { submitRegistration } from '../../src/domains/students/registrationSubmitter';
 import * as studentApi from '../../src/domains/students/studentApi';
+import * as studentRegisterApi from '../../src/domains/students/studentRegisterApi';
 import * as packageApi from '../../src/domains/packages/packageApi';
 import * as scheduleApi from '../../src/domains/classes/scheduleApi';
 import * as classApi from '../../src/domains/classes/classApi';
@@ -387,6 +388,7 @@ describe('v79 Follow-ups', () => {
 
     it('submitRegistration skips redundant round-trips for brand-new students and schedules 4 classes in one batch', async () => {
       vi.restoreAllMocks();
+      vi.spyOn(studentRegisterApi, 'tryFastRegisterBundle').mockResolvedValue(null);
       vi.spyOn(studentApi, 'fetchStudents').mockResolvedValue([]);
       const createStuSpy = vi.spyOn(studentApi, 'createStudent').mockResolvedValue({
         student_id: 'STU_FAST',

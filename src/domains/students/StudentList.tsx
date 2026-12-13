@@ -41,6 +41,7 @@ export const StudentList: React.FC<StudentListProps> = ({
   const internalAggregates = useStudentAggregates(aggregates ? [] : studentIds, token);
   const {
     getStudentBalance,
+    getStudentBookingSummary,
     getStudentLastCompletedDate,
     getStudentSchedule,
     getStudentFinancials,
@@ -106,6 +107,7 @@ export const StudentList: React.FC<StudentListProps> = ({
                 onRenewStudent={onRenewStudent}
                 schedule={getStudentSchedule(student.student_id)}
                 balance={bal}
+                bookingSummary={getStudentBookingSummary?.(student.student_id)}
                 financials={getStudentFinancials(student.student_id)}
                 meetingLink={{ meeting_link_1: student.primary_meeting_link }}
               />

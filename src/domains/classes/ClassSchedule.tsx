@@ -35,8 +35,9 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({
   const [selectedMonth, setSelectedMonth] = useState('');
   const [notesSession, setNotesSession] = useState<ClassSession | null>(null);
   const [cancelWarning, setCancelWarning] = useState<string | null>(null);
+  const [cancelNotice, setCancelNotice] = useState<string | null>(null);
   const {
-    sessions, packages, loading, refetch, patchSessionNotes, patchSessionsById, getStudentConsumedClasses, getStudentMeetingLink,
+    sessions, packages, loading, refetch, patchSessionNotes, patchSessionsById, getStudentConsumedClasses, getStudentBookingSummary, getStudentMeetingLink,
   } = useClassScheduleData(studentId, token, activeTab);
 
   const activeTz = 'Asia/Kolkata';
@@ -67,7 +68,9 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({
 
   const handleUpdateStatus = async (sessionId: string, outcome: string, cancellationReason?: string, notes?: string) => {
     setCancelWarning(null);
+    setCancelNotice(null);
     const res = await executeClassStatusUpdate({ sessionId, outcome, cancellationReason, notes, token, patchSessionsById, refetch });
+    if (outcome === 'CANCELLED') setCancelNotice('Class cancelled. No credit cut.');
     if (res?.warning) setCancelWarning(res.warning);
   };
 
@@ -75,7 +78,7 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({
     executeRestoreCredit({ sessionId, token, patchSessionsById, refetch });
 
   const columns = buildClassScheduleColumns({
-    todayKey, nowMs, activeTab, getStudentConsumedClasses, getStudentMeetingLink, getProgress,
+    todayKey, nowMs, activeTab, getStudentConsumedClasses, getStudentBookingSummary, getStudentMeetingLink, getProgress,
     handleUpdateStatus, handleRestore, onEditNotes: (s) => setNotesSession(s),
     batchSelection: activeTab === 'past' && batch.selectableCount > 0
       ? { isSelectable: batch.isSelectable, isSelected: batch.isSelected, onToggle: batch.toggleOne, disabled: batch.isBatchSaving }
@@ -139,7 +142,7 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({
           onSaved={async (sid, text) => { if (sid !== undefined && text !== undefined) patchSessionNotes?.(sid, text); await refetch(); }}
         />
       )}
-      <CancelWarningToast warning={cancelWarning} onDismiss={() => setCancelWarning(null)} />
+      <CancelWarningToast warning={cancelWarning} notice={cancelNotice} onDismiss={() => { setCancelWarning(null); setCancelNotice(null); }} />
     </div>
   );
 };

@@ -355,6 +355,18 @@ function Reports_getDashboardCombined(spreadsheet, payload) {
     }
     copy.duration_minutes = Number(c.duration_minutes) || pkgDurationMap[c.student_id] || 60;
     copy.session_notes = c.session_notes || '';
+    var isDedC = (c.deduct_class === true || c.deduct_class === 'true' || c.deduct_class === 'TRUE');
+    copy.deduct_class = isDedC;
+    var sUpC = String(copy.status).toUpperCase();
+    if (isDedC) {
+      copy.class_credit_effect = 'CONSUME';
+    } else if (c.class_credit_effect === 'CREDIT_BACK') {
+      copy.class_credit_effect = 'CREDIT_BACK';
+    } else if (sUpC === 'SCHEDULED' || sUpC === '' || sUpC === 'NOT_MARKED') {
+      copy.class_credit_effect = c.class_credit_effect || 'PENDING';
+    } else {
+      copy.class_credit_effect = c.class_credit_effect || 'NO_CONSUME';
+    }
     return copy;
   });
 

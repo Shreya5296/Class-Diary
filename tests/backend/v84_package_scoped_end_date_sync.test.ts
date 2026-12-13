@@ -238,7 +238,21 @@ describe('ClassDiary v84: Package-scoped end_date sync & durable ClassSessions.p
     ]);
 
     const c1 = api.call('classes.schedule', { student_id: stu.student_id, package_id: 'pkg_del_1', schedule_date: '2026-12-01', schedule_time: '17:00' }).data;
-    api.call('classes.cancel', { session_id: c1.session_id, cancellation_reason: 'Late', deduct_class: true });
+    api.call('classes.cancel', { session_id: c1.session_id, cancellation_reason: 'Late' });
+    api.call('classes.deleteSession', { session_id: `${stu.student_id}__2026-12-08__17:00` });
+    const csSheet = spreadsheet.getSheetByName(SheetRegistry.SHEET_NAMES.CLASS_SESSIONS)!;
+    const csRows = csSheet.getData();
+    const csHdr = csRows[0].map((h: any) => String(h).trim());
+    const dCol = csHdr.indexOf('deduct_class');
+    const stCol = csHdr.indexOf('session_status');
+    for (let ri = 1; ri < csRows.length; ri++) {
+      if (csRows[ri][0] === stu.student_id && String(csRows[ri][stCol]).toUpperCase() === 'CANCELLED') {
+        const upd = csRows[ri].slice();
+        upd[dCol] = true;
+        csSheet.setRow(ri, upd);
+      }
+    }
+    require('../../02-backend/apps-script/sheets/SheetCache.gs').SheetCache_clear(csSheet);
     const c2 = api.call('classes.schedule', { student_id: stu.student_id, package_id: 'pkg_del_1', schedule_date: '2026-12-08', schedule_time: '17:00' }).data;
     api.call('classes.schedule', { student_id: stu.student_id, package_id: 'pkg_del_2', schedule_date: '2027-02-02', schedule_time: '17:00' });
     api.call('classes.schedule', { student_id: stu.student_id, package_id: 'pkg_del_2', schedule_date: '2027-02-09', schedule_time: '17:00' });

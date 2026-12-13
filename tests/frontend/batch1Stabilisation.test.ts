@@ -8,6 +8,7 @@ import { parseCanonicalScheduleString, formatCanonicalScheduleString } from '../
 import { getFutureDate } from '../fixtures/testDateHelpers';
 import { submitEditStudent } from '../../src/domains/students/editStudentSubmitter';
 import * as studentApi from '../../src/domains/students/studentApi';
+import * as studentRegisterApi from '../../src/domains/students/studentRegisterApi';
 import * as packageApi from '../../src/domains/packages/packageApi';
 import * as classApi from '../../src/domains/classes/classApi';
 import * as scheduleApi from '../../src/domains/classes/scheduleApi';
@@ -83,6 +84,7 @@ describe('Batch 1 Stabilisation: FE-01, FE-02, FE-03', () => {
     });
 
     it('submits primary_meeting_link to createStudent on new student registration', async () => {
+      vi.spyOn(studentRegisterApi, 'tryFastRegisterBundle').mockResolvedValue(null);
       const createSpy = vi.spyOn(studentApi, 'createStudent').mockResolvedValue({
         student_id: 'STU_NEW_1',
         student_name: 'Ananya Sharma',
@@ -117,6 +119,7 @@ describe('Batch 1 Stabilisation: FE-01, FE-02, FE-03', () => {
     });
 
     it('submits primary_meeting_link to updateStudent when matching existing student', async () => {
+      vi.spyOn(studentRegisterApi, 'tryFastRegisterBundle').mockResolvedValue(null);
       const updateSpy = vi.spyOn(studentApi, 'updateStudent').mockResolvedValue({
         student_id: 'STU_EXISTING_1',
         student_name: 'Ananya Sharma',

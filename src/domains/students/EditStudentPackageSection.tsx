@@ -8,6 +8,7 @@ import { AnnualPackageMetricsCard } from '../packages/AnnualPackageMetricsCard';
 import { EditStudentPackageModeCard } from './EditStudentPackageModeCard';
 import { EditStudentPackageFields } from './EditStudentPackageFields';
 import { getStudentClassBalance } from '../packages/studentClassBalance';
+import { getCreditBookingSummary } from '../packages/creditBookingSummary';
 import modalStyles from './studentForms.module.css';
 
 export interface PackageFormData {
@@ -38,9 +39,11 @@ export const EditStudentPackageSection: React.FC<EditStudentPackageSectionProps>
   existingPackage, values, errors = {}, onChange, firstClassDate = '', schedules = [],
   studentSessions = [], initialScheduleDays, disabled = false,
 }) => {
-  const consumed = existingPackage ? getStudentClassBalance([existingPackage], studentSessions, existingPackage.student_id || studentSessions[0]?.student_id || '').totalConsumed : 0;
+  const stuId = existingPackage?.student_id || studentSessions[0]?.student_id || '';
+  const consumed = existingPackage ? getStudentClassBalance([existingPackage], studentSessions, stuId).totalConsumed : 0;
   const purchased = Number(values.classes_purchased || existingPackage?.classes_purchased || 0);
   const remaining = Math.max(0, purchased - consumed);
+  const bookingSummary = (existingPackage && studentSessions.length > 0 && stuId) ? getCreditBookingSummary(studentSessions, stuId, remaining) : undefined;
   const durLabel = existingPackage?.class_duration ? `${existingPackage.class_duration} min` : 'Not configured';
 
   const [, setIsManualOverride] = useState(false);
@@ -121,6 +124,7 @@ export const EditStudentPackageSection: React.FC<EditStudentPackageSectionProps>
         consumed={consumed}
         purchased={purchased}
         remaining={remaining}
+        bookingSummary={bookingSummary}
         durLabel={durLabel}
         disabled={disabled}
         onModeChange={(m) => onChange('mode', m)}

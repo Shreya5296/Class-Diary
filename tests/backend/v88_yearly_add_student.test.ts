@@ -175,12 +175,9 @@ describe('v88 Item 1: Yearly plan in Add Student', () => {
     expect(savedPkg.end_date).toBe('2027-02-28');
     expect(savedPkg.start_date).toBe('2026-04-06');
 
-    const batchCalls = sendSpy.mock.calls.filter((c) => c[0] === 'classes.batchSchedule');
-    expect(batchCalls).toHaveLength(4);
-    expect((batchCalls[0][1] as any).sessions).toHaveLength(60);
-    expect((batchCalls[1][1] as any).sessions).toHaveLength(60);
-    expect((batchCalls[2][1] as any).sessions).toHaveLength(60);
-    expect((batchCalls[3][1] as any).sessions).toHaveLength(8);
+    const regCalls = sendSpy.mock.calls.filter((c) => c[0] === 'students.register');
+    expect(regCalls).toHaveLength(1);
+    expect((regCalls[0][1] as any).sessions).toHaveLength(188);
 
     const stuClasses = MOCK_CLASSES.filter((c) => c.student_id === result.student.student_id);
     expect(stuClasses).toHaveLength(188);

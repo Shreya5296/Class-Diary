@@ -106,15 +106,30 @@ export function handleMockReplacementCancel(
     return handleMockYearlyCancel(session, pkg, classesList, payload);
   }
   const purchased = Number(pkg?.classes_purchased || pkg?.total_classes || 0);
-  const active = classesList.filter((c) => c.student_id === session.student_id && c.session_status !== 'CANCELLED');
-  if (purchased > 0 && active.length < purchased) {
-    const nextId = `cls_${Date.now()}_rep`;
-    const lastDate = active.reduce((max, c) => (typeof c.schedule_date === 'string' && c.schedule_date > max ? c.schedule_date : max), '2026-11-20');
-    const nextD = new Date(new Date(lastDate).getTime() + 7 * 86400000).toISOString().slice(0, 10);
+  const stuRows = classesList.filter((c) => c.student_id === session.student_id);
+  const consumedOrBooked = stuRows.filter((c) => c.session_status !== 'CANCELLED' && c.attendance_status !== 'CANCELLED' && c.attendance_status !== 'CANCELLED_LATE' && (c.deduct_class === true || c.session_status === 'SCHEDULED' || !c.session_status));
+  if (purchased > 0 && consumedOrBooked.length < purchased) {
+    const dur = Number(pkg?.class_duration || session.duration_minutes) || 60;
+    const scheds = (MOCK_SCHEDULES[String(session.student_id)] as Array<{ day_of_week: string; start_time: string }>) || parseCanonicalScheduleString(String(pkg?.class_schedule || ''), dur);
+    const latestDate = stuRows.reduce((max, c) => (String(c.schedule_date || c.class_date || '').slice(0, 10) > max ? String(c.schedule_date || c.class_date || '').slice(0, 10) : max), String(session.schedule_date || session.class_date || '2026-11-20').slice(0, 10));
+    const busyKeys = new Set(stuRows.map((c) => `${String(c.schedule_date || c.class_date || '').slice(0, 10)}__${String(c.schedule_time || c.start_time || '').slice(0, 5)}`));
+    let nextD = addDaysIso(latestDate, 7);
+    let nextT = String(session.schedule_time || session.start_time || '10:00').slice(0, 5);
+    if (scheds.length > 0) {
+      for (let i = 1; i <= 120; i++) {
+        const cur = addDaysIso(latestDate, i);
+        const dow = new Date(`${cur}T12:00:00Z`).getUTCDay();
+        const match = scheds.find((s) => DAY_MAP[String(s.day_of_week).toUpperCase()] === dow && !busyKeys.has(`${cur}__${String(s.start_time || '10:00').slice(0, 5)}`));
+        if (match) { nextD = cur; nextT = String(match.start_time || '10:00').slice(0, 5); break; }
+      }
+    }
+    const nextId = `${session.student_id}__${nextD}__${nextT}`;
+    const startIso = `${nextD}T${nextT}:00+05:30`;
+    const endIso = new Date(new Date(startIso).getTime() + dur * 60000 + 5.5 * 3600000).toISOString().slice(0, 19) + '+05:30';
     const rep = {
       session_id: nextId, class_session_id: nextId, student_id: session.student_id, student_name: session.student_name,
-      schedule_date: nextD, schedule_time: '10:00', class_date: nextD, start_time: '10:00',
-      scheduled_start: `${nextD}T10:00:00.000Z`, scheduled_end: `${nextD}T10:30:00.000Z`, duration_minutes: Number(session.duration_minutes) || 30,
+      schedule_date: nextD, schedule_time: nextT, class_date: nextD, start_time: nextT,
+      scheduled_start: startIso, scheduled_end: endIso, duration_minutes: dur,
       status: 'SCHEDULED', session_status: 'SCHEDULED', attendance_status: 'NOT_MARKED', deduct_class: false, cancellation_reason: '', class_credit_effect: 'PENDING',
     };
     classesList.push(rep);

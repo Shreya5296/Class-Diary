@@ -1,22 +1,25 @@
 import React from 'react';
 import { SessionProgress } from './sessionProgressCalculator';
+import { CreditBookingSummary } from '../packages/creditBookingSummary';
 import styles from './classSchedule.module.css';
 
 export interface ClassBalanceCellProps {
   progress?: SessionProgress;
   consumed: number;
   purchased: number;
-  /** 'past' shows "x / y" plus remaining; 'upcoming' shows two lines:
-   *  "x consumed" then "y remaining". */
+  bookingSummary?: CreditBookingSummary;
+  /** 'past' shows "x / y" plus remaining; 'upcoming' shows remaining & booked. */
   variant: 'past' | 'upcoming';
 }
 
 /**
  * Consumed / Remaining cell for the Class Schedule table. Numbers come
  * from the one shared student balance formula (same as the Students
- * page). The row stays two text lines tall; no new colours.
+ * page).
  */
-export const ClassBalanceCell: React.FC<ClassBalanceCellProps> = ({ progress, consumed, purchased, variant }) => {
+export const ClassBalanceCell: React.FC<ClassBalanceCellProps> = ({
+  progress, consumed, purchased, bookingSummary, variant,
+}) => {
   if (variant === 'past') {
     if (progress) {
       return (
@@ -35,7 +38,6 @@ export const ClassBalanceCell: React.FC<ClassBalanceCellProps> = ({ progress, co
     );
   }
 
-  // Upcoming: two lines in the same cell
   if (!purchased) {
     return <span className={styles.colRem}>No package</span>;
   }
@@ -43,7 +45,12 @@ export const ClassBalanceCell: React.FC<ClassBalanceCellProps> = ({ progress, co
   return (
     <div>
       <span className={styles.colRem}>{consumed} consumed</span>
-      <span className={styles.colRemUpcoming}>{remaining} remaining</span>
+      <span className={styles.colRemUpcoming}>
+        {bookingSummary ? bookingSummary.headline : `${remaining} remaining`}
+      </span>
+      {bookingSummary?.noShowNote && (
+        <span className={styles.colRemNote}>{bookingSummary.noShowNote}</span>
+      )}
     </div>
   );
 };

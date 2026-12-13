@@ -1,6 +1,7 @@
 import React from 'react';
 import { Package } from '../packages/packageTypes';
 import { formatDateDdMmYyyy } from '../../lib/dateFormat';
+import { CreditBookingSummary } from '../packages/creditBookingSummary';
 import styles from './studentsPage.module.css';
 
 export interface EditStudentPackageModeCardProps {
@@ -9,6 +10,7 @@ export interface EditStudentPackageModeCardProps {
   consumed: number;
   purchased: number;
   remaining: number;
+  bookingSummary?: CreditBookingSummary;
   durLabel: string;
   disabled?: boolean;
   onModeChange: (mode: 'EDIT_EXISTING' | 'CREATE_NEW') => void;
@@ -20,6 +22,7 @@ export const EditStudentPackageModeCard: React.FC<EditStudentPackageModeCardProp
   consumed,
   purchased,
   remaining,
+  bookingSummary,
   durLabel,
   disabled = false,
   onModeChange,
@@ -38,7 +41,8 @@ export const EditStudentPackageModeCard: React.FC<EditStudentPackageModeCardProp
         Current Package: {pkgTitle}{detailParts.length > 0 ? ` (${detailParts.join(' • ')})` : ''}
       </div>
       <div>
-        Classes: <strong>{consumed}</strong> done / <strong>{purchased}</strong> purchased ({remaining} remaining). Duration: <strong>{durLabel}</strong>.
+        Classes: <strong>{consumed}</strong> done / <strong>{purchased}</strong> purchased ({bookingSummary ? bookingSummary.headline : `${remaining} remaining`}). Duration: <strong>{durLabel}</strong>.
+        {bookingSummary?.noShowNote && <div>{bookingSummary.noShowNote}</div>}
       </div>
       <div className={styles.pkgModeRadios}>
         <label className={styles.pkgModeLabel} data-selected={mode === 'EDIT_EXISTING' ? 'true' : 'false'}>

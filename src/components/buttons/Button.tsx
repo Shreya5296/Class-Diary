@@ -16,6 +16,7 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   variant?: ButtonVariant;
   size?: 'sm' | 'md';
   isLoading?: boolean;
+  loadingText?: string;
   href?: string;
   target?: string;
   rel?: string;
@@ -26,6 +27,7 @@ export const Button: React.FC<ButtonProps> = ({
   variant = 'primary',
   size = 'md',
   isLoading = false,
+  loadingText = 'Saving…',
   disabled,
   className = '',
   href,
@@ -45,7 +47,7 @@ export const Button: React.FC<ButtonProps> = ({
   }
   return (
     <button className={cls} disabled={disabled || isLoading} {...props}>
-      {isLoading ? 'Processing…' : children}
+      {isLoading ? loadingText : children}
     </button>
   );
 };

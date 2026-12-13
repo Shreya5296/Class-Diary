@@ -6,7 +6,39 @@ import {
   MOCK_PAYMENTS,
   MOCK_SCHEDULES,
   MOCK_FEES,
+  createMockStudent,
 } from './mockDataInitial';
+import { handleMockCreatePackage } from './mockFinancialOperations';
+import { handleMockBatchSchedule } from './mockBatchSchedule';
+
+export function handleMockStudentRegister<T>(
+  payload: Record<string, unknown>,
+  meta: { requestId: string; timestamp: string }
+): ApiResponse<T> {
+  const stuInput = (payload.student as Record<string, unknown>) || payload;
+  const targetName = String(stuInput.student_name || stuInput.full_name || '').trim().toLowerCase();
+  let student = MOCK_STUDENTS.find((s) => (s.student_name || '').trim().toLowerCase() === targetName);
+  let isBrandNew = false;
+  if (student) {
+    Object.assign(student, stuInput);
+  } else {
+    student = createMockStudent(stuInput);
+    isBrandNew = true;
+  }
+  const sid = student.student_id;
+  let createdPkg: Record<string, unknown> | null = null;
+  if (payload.package && (isBrandNew || !MOCK_PACKAGES.some((p) => p.student_id === sid))) {
+    createdPkg = handleMockCreatePackage({ ...(payload.package as Record<string, unknown>), student_id: sid, student_name: student.student_name });
+  }
+  if (Array.isArray(payload.schedules) && payload.schedules.length > 0 && !createdPkg) {
+    MOCK_SCHEDULES[sid] = payload.schedules;
+  }
+  let createdSessions: unknown[] = [];
+  if (Array.isArray(payload.sessions) && payload.sessions.length > 0) {
+    createdSessions = handleMockBatchSchedule({ student_id: sid, sessions: payload.sessions });
+  }
+  return { ok: true, data: { student, package: createdPkg, sessions: createdSessions } as unknown as T, meta };
+}
 
 export function handleMockStudentDelete<T>(
   payload: Record<string, unknown>,
