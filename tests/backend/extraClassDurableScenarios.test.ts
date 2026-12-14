@@ -132,7 +132,7 @@ describe('Durable Eligibility & Accounting Scenarios (Iteration 1.8)', () => {
     const c = ClassService.Classes_schedule(env.spreadsheet, {
       student_id: env.studentAId, scheduled_start: '2026-01-10T10:00:00.000Z'
     }, env.actor).data;
-    ClassService.Classes_cancel(env.spreadsheet, { class_session_id: c.session_id, deduct_class: true, cancellation_reason: 'Late cancellation' }, env.actor);
+    ClassService.Classes_complete(env.spreadsheet, { class_session_id: c.session_id, attendance_status: 'PRESENT', current_time: '2026-01-11T10:00:00.000Z' }, env.actor);
     expect(ClassEntitlementService.checkBookingEntitlement(env.spreadsheet, env.studentAId).availableCredits).toBe(4);
     ClassService.Classes_restoreCredit(env.spreadsheet, { class_session_id: c.session_id }, env.actor);
     expect(ClassEntitlementService.checkBookingEntitlement(env.spreadsheet, env.studentAId).availableCredits).toBe(5);

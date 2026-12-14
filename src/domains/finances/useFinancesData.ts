@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { FinanceFilter, CurrencyTotals } from './financeTypes';
 import { Payment } from '../payments/paymentTypes';
 import { Package } from '../packages/packageTypes';
@@ -30,6 +30,12 @@ export function useFinancesData(token?: string | null) {
   const [localData, setLocalData] = useState<FinancesCombinedData | null>(null);
   const [localLoading, setLocalLoading] = useState(false);
   const [filter, setFilter] = useState<FinanceFilter>(() => buildInitialFinanceFilter(activeTz));
+  const lastGoodDataRef = useRef<FinancesCombinedData | null>(null);
+  const prevTokenRef = useRef(token);
+  if (prevTokenRef.current !== token) {
+    prevTokenRef.current = token;
+    lastGoodDataRef.current = null;
+  }
 
   const getFin = ctx?.getFinances;
 
@@ -52,8 +58,12 @@ export function useFinancesData(token?: string | null) {
 
   useEffect(() => { loadData(false); }, [token, filter.startDate, filter.endDate, getFin]);
 
-  const data = ctx ? ctx.financesData : localData;
-  const loading = ctx ? (!ctx.financesData && !ctx.financesError && ctx.financesLoading) : localLoading;
+  const liveData = ctx ? ctx.financesData : localData;
+  if (liveData) {
+    lastGoodDataRef.current = liveData;
+  }
+  const data = liveData ?? lastGoodDataRef.current;
+  const loading = ctx ? (!data && !ctx.financesError && ctx.financesLoading) : (!data && localLoading);
   const error = ctx ? ctx.financesError : null;
   const summary = data?.summary || null;
   const payments: Payment[] = data?.payments || [];

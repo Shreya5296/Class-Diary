@@ -1,13 +1,15 @@
 import React from 'react';
 import { PackageBalanceData } from './packageTypes';
+import { CreditBookingSummary } from './creditBookingSummary';
 import { PageCard } from '../../components/layout/PageCard';
 import styles from './renewalModal.module.css';
 
 export interface PackageBalanceProps {
   balance: PackageBalanceData;
+  bookingSummary?: CreditBookingSummary;
 }
 
-export const PackageBalance: React.FC<PackageBalanceProps> = ({ balance }) => {
+export const PackageBalance: React.FC<PackageBalanceProps> = ({ balance, bookingSummary }) => {
   return (
     <PageCard padding="sm" className={styles.pkgBalCard}>
       <div className={styles.pkgBalGrid}>
@@ -26,8 +28,11 @@ export const PackageBalance: React.FC<PackageBalanceProps> = ({ balance }) => {
         <div>
           <span className={styles.pkgBalLabel}>Remaining</span>
           <div className={`${styles.pkgBalVal} ${balance.remainingClasses > 2 ? styles.metricSuccess : styles.metricDanger}`}>
-            {balance.remainingClasses} classes
+            {bookingSummary ? bookingSummary.headline : `${balance.remainingClasses} classes`}
           </div>
+          {bookingSummary?.noShowNote && (
+            <div className={styles.hintText}>{bookingSummary.noShowNote}</div>
+          )}
         </div>
       </div>
     </PageCard>

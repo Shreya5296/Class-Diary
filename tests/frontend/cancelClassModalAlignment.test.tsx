@@ -24,7 +24,7 @@ describe('CancelClassModal UI & Text Alignment Fix', () => {
     expect(modalsCss).toContain('text-align: left');
 
     // Supporting Description
-    expect(html).toContain('Please specify the reason for cancelling this session. The reason will be recorded on the session history.');
+    expect(html).toContain('No class credit will be cut. A make-up class will be added to the schedule.');
     expect(html).toContain('modalLeftBody');
     expect(modalsCss).toContain('overflow-wrap: break-word');
     expect(modalsCss).toContain('white-space: normal');

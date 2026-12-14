@@ -323,9 +323,20 @@ describe('ClassDiary v83: Package end_date sync fix', () => {
         actor
       ).data;
 
-      // 1 late-cancelled deducted class (consumes 1 credit) + 2 scheduled classes
+      // 1 historical late-cancelled deducted class (consumes 1 credit) + 2 scheduled classes
       const c1 = api.call('classes.create', { student_id: stu.student_id, schedule_date: '2026-01-05', schedule_time: '17:00' }).data;
-      api.call('classes.cancel', { session_id: c1.session_id, cancellation_reason: 'Late', deduct_class: true });
+      api.call('classes.cancel', { session_id: c1.session_id, cancellation_reason: 'Late' });
+      const csSheet = spreadsheet.getSheetByName(SheetRegistry.SHEET_NAMES.CLASS_SESSIONS)!;
+      const rows = csSheet.getData();
+      const hdr = rows[0].map((h: any) => String(h).trim());
+      const dCol = hdr.indexOf('deduct_class');
+      const rIdx = rows.findIndex((r: any, idx: number) => idx > 0 && r[0] === stu.student_id);
+      if (rIdx > 0 && dCol !== -1) {
+        const updatedRow = rows[rIdx].slice();
+        updatedRow[dCol] = true;
+        csSheet.setRow(rIdx, updatedRow);
+      }
+      require('../../02-backend/apps-script/sheets/SheetCache.gs').SheetCache_clear(csSheet);
       api.call('classes.create', { student_id: stu.student_id, schedule_date: '2026-01-12', schedule_time: '17:00' });
       api.call('classes.create', { student_id: stu.student_id, schedule_date: '2026-01-19', schedule_time: '17:00' });
 

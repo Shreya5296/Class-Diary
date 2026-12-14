@@ -3,6 +3,7 @@ import { Student } from './studentTypes';
 import { formatStatusBadge } from '../../lib/textFormat';
 import { MeetingLinkButton } from '../meeting-links/MeetingLinkButton';
 import { PageCard } from '../../components/layout/PageCard';
+import { formatStudentSubjects } from './studentSubjectFormat';
 import styles from './studentsPage.module.css';
 import ctrlStyles from './studentControls.module.css';
 
@@ -44,7 +45,7 @@ export const StudentSummary: React.FC<StudentSummaryProps> = ({ student }) => {
         <div className={styles.fieldCell}>
           <span className={styles.fieldLabel}>Subject / Curriculum</span>
           <strong className={`${styles.fieldValue} ${ctrlStyles.wrapAnywhere}`}>
-            {student.subject || '—'}
+            {formatStudentSubjects(student.subject)}
           </strong>
         </div>
         <div className={styles.fieldCell}>

@@ -9,6 +9,7 @@ import { Package } from '../packages/packageTypes';
 import { parseCanonicalScheduleString } from '../students/scheduleFormatter';
 import { splitAndSortSessions } from './classSorting';
 import { getStudentClassBalance } from '../packages/studentClassBalance';
+import { getCreditBookingSummary, CreditBookingSummary } from '../packages/creditBookingSummary';
 import { useOptionalAppData } from '../../context/AppDataContext';
 
 interface LocalScheduleData {
@@ -48,6 +49,10 @@ export function useClassScheduleData(
   const [local, setLocal] = useState<LocalScheduleData | null>(null);
   const [patches, setPatches] = useState<Record<string, Partial<ClassSession>>>({});
   const loadInFlightRef = useRef<Promise<void> | null>(null);
+  const lastSharedRef = useRef<LocalScheduleData | null>(null);
+  if (!shared.needsFetch) {
+    lastSharedRef.current = { classes: shared.classes, packages: shared.packages, students: shared.students };
+  }
 
   const loadBaseData = useCallback(async () => {
     if (loadInFlightRef.current) return loadInFlightRef.current;
@@ -71,17 +76,18 @@ export function useClassScheduleData(
     if (shared.needsFetch) loadBaseData();
   }, [shared.needsFetch, loadBaseData]);
 
+  const fallback = local ?? lastSharedRef.current;
   const baseClasses = useMemo<ClassSession[]>(
-    () => shared.needsFetch ? (local?.classes ?? []) : shared.classes,
-    [shared, local]
+    () => shared.needsFetch ? (fallback?.classes ?? []) : shared.classes,
+    [shared, fallback]
   );
   const classes = useMemo<ClassSession[]>(() => {
     if (Object.keys(patches).length === 0) return baseClasses;
     return baseClasses.map((s) => (patches[sessionKey(s)] ? { ...s, ...patches[sessionKey(s)] } : s));
   }, [baseClasses, patches]);
-  const packages = useMemo<Package[]>(() => shared.needsFetch ? (local?.packages ?? []) : shared.packages, [shared, local]);
-  const students = useMemo<Student[]>(() => shared.needsFetch ? (local?.students ?? []) : shared.students, [shared, local]);
-  const loading = shared.needsFetch && !local;
+  const packages = useMemo<Package[]>(() => shared.needsFetch ? (fallback?.packages ?? []) : shared.packages, [shared, fallback]);
+  const students = useMemo<Student[]>(() => shared.needsFetch ? (fallback?.students ?? []) : shared.students, [shared, fallback]);
+  const loading = shared.needsFetch && !fallback;
 
   const nowMs = useMemo(() => Date.now(), [classes]);
   const { upcoming, past } = useMemo(
@@ -109,6 +115,11 @@ export function useClassScheduleData(
     return { consumed: bal.totalConsumed, purchased: bal.totalPurchased };
   }, [packages, sessions]);
 
+  const getStudentBookingSummary = useCallback((sid: string): CreditBookingSummary => {
+    const bal = getStudentClassBalance(packages, sessions, sid);
+    return getCreditBookingSummary(sessions, sid, bal.remaining, nowMs);
+  }, [packages, sessions, nowMs]);
+
   const getStudentSchedule = useCallback((sid: string): WeeklyScheduleEntry[] => {
     const stuPkgs = packages.filter((p) => p.student_id === sid);
     const activePkg = stuPkgs.find((p) => p.status === 'ACTIVE' && Boolean(p.class_schedule)) || stuPkgs.find((p) => Boolean(p.class_schedule)) || stuPkgs[0];
@@ -129,6 +140,6 @@ export function useClassScheduleData(
     sessions, upcomingSessions: upcoming, pastSessions: past,
     pastLoaded: classes.length > 0, pastLoading: false, pastCount: past.length,
     packages, students, loading,
-    refetch, patchSessionNotes, patchSessionsById, getStudentConsumedClasses, getStudentSchedule, getStudentMeetingLink,
+    refetch, patchSessionNotes, patchSessionsById, getStudentConsumedClasses, getStudentBookingSummary, getStudentSchedule, getStudentMeetingLink,
   };
 }

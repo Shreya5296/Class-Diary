@@ -11,7 +11,7 @@ import {
 import { handleMockRenewal } from './mockRenewalOperations';
 import { handleMockGenerateForPackage } from './mockPackageClassGenerator';
 import { handleMockCreatePackage, handleMockRecordPayment } from './mockFinancialOperations';
-import { handleMockStudentDelete } from './mockStudentOperations';
+import { handleMockStudentDelete, handleMockStudentRegister } from './mockStudentOperations';
 import { handleMockMarkAttendedBatch } from './mockBatchAttendance';
 import { handleMockBatchSchedule } from './mockBatchSchedule';
 import { syncMockPackageEndDate } from './mockPackageEndSync';
@@ -54,9 +54,8 @@ export function handleMockApiRequest<T>(operation: string, payload: Record<strin
     if (q) res = res.filter(s => s.student_name.toLowerCase().includes(q) || s.student_email.toLowerCase().includes(q));
     return { ok: true, data: res as T, meta };
   }
-  if (operation === 'students.create') {
-    return { ok: true, data: createMockStudent(payload) as T, meta };
-  }
+  if (operation === 'students.create') return { ok: true, data: createMockStudent(payload) as T, meta };
+  if (operation === 'students.register') return handleMockStudentRegister<T>(payload, meta);
   if (operation === 'students.update') {
     const sid = String(payload.student_id || payload.studentId || '');
     const ex = MOCK_STUDENTS.find(s => s.student_id === sid);

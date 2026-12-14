@@ -6,6 +6,7 @@
 
 var _readRowsHelper = typeof _getSheetRows === 'function' ? _getSheetRows : function(sheet) {
   if (!sheet) return [];
+  if (typeof SheetCache_getRows === 'function') return SheetCache_getRows(sheet);
   if (typeof sheet.getData === 'function') return sheet.getData();
   try {
     if (typeof sheet.getDataRange === 'function') {

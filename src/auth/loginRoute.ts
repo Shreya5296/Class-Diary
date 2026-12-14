@@ -21,6 +21,13 @@ export function isValidSection(value: string | null | undefined): value is NavSe
   return (VALID_SECTIONS as readonly string[]).includes(stripHash(value));
 }
 
+export function isUnknownHash(hash: string | null | undefined): boolean {
+  if (!hash) return false;
+  const clean = stripHash(hash);
+  if (!clean || clean === 'login') return false;
+  return !isValidSection(clean) && clean !== 'fees' && clean !== 'reports';
+}
+
 export function isLoginHash(hash: string): boolean {
   return stripHash(hash) === 'login';
 }

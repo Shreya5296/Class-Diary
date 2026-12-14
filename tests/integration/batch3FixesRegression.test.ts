@@ -126,7 +126,7 @@ describe('Fix Batch 3 — Attendance, Rescheduling, Student Details & Global Tab
     expect(mockSpreadsheet._data.classes.length).toBe(4); // Still 4, no duplicates
   });
 
-  it('Fix 2: Classes_cancel with deduct_class = true does NOT schedule replacement session', () => {
+  it('Fix 2: Classes_cancel never deducts credit even if deduct_class = true is passed and schedules replacement session', () => {
     const mockSpreadsheet = createMockBackend();
     const cancelRes = Classes_cancel(mockSpreadsheet, {
       session_id: 'STU_TEST__2026-11-01__10:00',
@@ -136,9 +136,9 @@ describe('Fix Batch 3 — Attendance, Rescheduling, Student Details & Global Tab
 
     expect(cancelRes.success).toBe(true);
     expect(cancelRes.data.session_status).toBe('CANCELLED');
-    expect(cancelRes.data.deduct_class).toBe(true);
-    expect(cancelRes.data.replacement_session).toBeNull();
-    expect(mockSpreadsheet._data.classes.length).toBe(3); // No replacement added
+    expect(cancelRes.data.deduct_class).toBe(false);
+    expect(cancelRes.data.replacement_session).toBeTruthy();
+    expect(cancelRes.data.replacement_session.schedule_date).toBe('2026-11-15');
   });
 
   it('Fix 3: archived live-sync scripts exist in scripts/archive and are documented', () => {

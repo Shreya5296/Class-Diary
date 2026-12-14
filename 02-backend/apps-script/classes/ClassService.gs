@@ -1665,9 +1665,38 @@ function Classes_cancel(spreadsheet, data, actor) {
 
   return _runWithClassLock(function() {
     var sid = data.class_session_id || data.session_id;
-    var allMatches = (_clsRepo && typeof _clsRepo.Classes_getAllById === 'function')
-      ? _clsRepo.Classes_getAllById(spreadsheet, sid)
+    var allSessionsSnapshot = (_clsRepo && typeof _clsRepo.Classes_getAll === 'function')
+      ? (_clsRepo.Classes_getAll(spreadsheet) || [])
       : [];
+    var allMatches = [];
+    if (allSessionsSnapshot.length > 0 && sid) {
+      var sidStr = String(sid).trim();
+      for (var sm = 0; sm < allSessionsSnapshot.length; sm++) {
+        var cs = allSessionsSnapshot[sm];
+        if (cs.session_id === sidStr || cs.class_session_id === sidStr) {
+          allMatches.push(cs);
+        }
+      }
+      if (allMatches.length === 0) {
+        var sParts = sidStr.split('__');
+        if (sParts.length === 3) {
+          var cFmtMatch = _getClsSvcFmt();
+          var mDate = (cFmtMatch && cFmtMatch.normalizeDate ? cFmtMatch.normalizeDate(sParts[1]) : '') || sParts[1];
+          var mTime = (cFmtMatch && cFmtMatch.normalizeTime ? cFmtMatch.normalizeTime(sParts[2]) : '') || sParts[2];
+          for (var sm2 = 0; sm2 < allSessionsSnapshot.length; sm2++) {
+            var cs2 = allSessionsSnapshot[sm2];
+            if (cs2.student_id === sParts[0] && cs2.schedule_date === mDate && cs2.schedule_time === mTime) {
+              allMatches.push(cs2);
+            }
+          }
+        }
+      }
+    }
+    if (!allMatches || allMatches.length === 0) {
+      allMatches = (_clsRepo && typeof _clsRepo.Classes_getAllById === 'function')
+        ? _clsRepo.Classes_getAllById(spreadsheet, sid)
+        : [];
+    }
     if (!allMatches || allMatches.length === 0) {
       var fallback = _clsRepo.Classes_getById(spreadsheet, sid);
       if (fallback) allMatches = [fallback];
@@ -1710,35 +1739,16 @@ function Classes_cancel(spreadsheet, data, actor) {
     }
 
     var cancelTime = data.cancellation_time ? new Date(data.cancellation_time) : new Date();
-    var isLate = false;
-    if (session.scheduled_start) {
-      try {
-        var startTime = new Date(session.scheduled_start).getTime();
-        var diffHours = (startTime - cancelTime.getTime()) / (1000 * 60 * 60);
-        if (diffHours < 4) {
-          isLate = true;
-        }
-      } catch (e) {}
-    }
-
     var reason = trimmedReason;
-    var isWaived = Boolean(
-      data.credit_waiver === true ||
-      data.waive_credit === true ||
-      /waiv|excused/i.test(reason)
-    );
-
-    var deduct = Boolean(
-      data.deduct_class !== undefined
-        ? data.deduct_class
-        : (isLate && !isWaived)
-    );
-    var attStatus = isLate ? 'CANCELLED_LATE' : 'CANCELLED';
+    // Cancellation never deducts a class credit, regardless of notice window or reason keywords.
+    var deduct = false;
+    var attStatus = 'CANCELLED';
 
     var cancelUpdatePayload = {
       _rowIndex: session._rowIndex,
       rowIndex: session._rowIndex,
       student_id: session.student_id,
+      duration_minutes: session.duration_minutes,
       session_status: 'CANCELLED',
       attendance_status: attStatus,
       cancellation_reason: reason,
@@ -1751,8 +1761,24 @@ function Classes_cancel(spreadsheet, data, actor) {
     var updated = _clsRepo.Classes_update(spreadsheet, sid, cancelUpdatePayload);
     _clsRecolorAfterWrite(spreadsheet, session._rowIndex);
 
+    var allSessionsAfterCancel = null;
+    if (allSessionsSnapshot.length > 0) {
+      allSessionsAfterCancel = allSessionsSnapshot.map(function(item) {
+        if (item._rowIndex && session._rowIndex && Number(item._rowIndex) === Number(session._rowIndex)) {
+          return Object.assign({}, item, updated || {}, {
+            session_status: 'CANCELLED',
+            status: 'CANCELLED',
+            attendance_status: attStatus,
+            cancellation_reason: reason,
+            deduct_class: deduct
+          });
+        }
+        return item;
+      });
+    }
+
     var replacementSession = null;
-    var cachedSessionsForSync = null;
+    var cachedSessionsForSync = allSessionsAfterCancel;
     var yearlyCancelWarning = null;
     var isYearlyCancel = false;
     var cancelPkgId = (session.package_id && !_isSyntheticPackageId(session.package_id, session.student_id))
@@ -1772,17 +1798,17 @@ function Classes_cancel(spreadsheet, data, actor) {
             cancelPkgId = _getCanonicalPackageId(stuPkg);
           }
           isYearlyCancel = Boolean(stuPkg && _isYearlyPlanStr(stuPkg.plan_type || stuPkg.package_name));
-          var allSessions = _clsRepo.Classes_getAll(spreadsheet) || [];
+          var allSessions = allSessionsAfterCancel || _clsRepo.Classes_getAll(spreadsheet) || [];
           cachedSessionsForSync = allSessions;
 
-          var schedSvc = typeof Schedules_list === 'function' ? { Schedules_list: Schedules_list } : (typeof require !== 'undefined' ? require('./ClassScheduleService.gs') : null);
-          var schedRes = schedSvc && schedSvc.Schedules_list ? schedSvc.Schedules_list(spreadsheet, session.student_id) : null;
-          var schedEntries = (schedRes && schedRes.success && schedRes.data && schedRes.data.length > 0) ? schedRes.data : [];
-          if (!schedEntries.length && stuPkg && stuPkg.class_schedule) {
-            var pkgSvc = typeof _parseScheduleString === 'function' ? { _parseScheduleString: _parseScheduleString } : (typeof require !== 'undefined' ? require('../packages/PackageService.gs') : null);
-            if (pkgSvc && pkgSvc._parseScheduleString) {
-              schedEntries = pkgSvc._parseScheduleString(stuPkg.class_schedule, stuPkg.class_duration);
-            }
+          var schedEntries = [];
+          if (stuPkg && stuPkg.class_schedule) {
+            schedEntries = _parseSchedStringHelper(stuPkg.class_schedule, stuPkg.class_duration);
+          }
+          if (!schedEntries.length) {
+            var schedSvc = typeof Schedules_list === 'function' ? { Schedules_list: Schedules_list } : (typeof require !== 'undefined' ? require('./ClassScheduleService.gs') : null);
+            var schedRes = schedSvc && schedSvc.Schedules_list ? schedSvc.Schedules_list(spreadsheet, session.student_id) : null;
+            schedEntries = (schedRes && schedRes.success && schedRes.data && schedRes.data.length > 0) ? schedRes.data : [];
           }
 
           if (isYearlyCancel) {
@@ -1877,18 +1903,23 @@ function Classes_cancel(spreadsheet, data, actor) {
             }
 
             if (classesPurchased > 0) {
-              var activeSessions = allSessions.filter(function(s) {
-                return s.student_id === session.student_id && s.session_status !== 'CANCELLED';
+              var consumedOrBooked = allSessions.filter(function(s) {
+                if (s.student_id !== session.student_id) return false;
+                var sSt = String(s.session_status || s.status || '').trim().toUpperCase();
+                var sAtt = String(s.attendance_status || '').trim().toUpperCase();
+                if (sSt === 'CANCELLED' || sAtt === 'CANCELLED' || sAtt === 'CANCELLED_LATE') return false;
+                var sDed = (s.deduct_class === true || s.deduct_class === 'true' || s.deduct_class === 'TRUE');
+                return sDed || sSt === 'SCHEDULED' || sSt === '';
               });
 
-              if (activeSessions.length < classesPurchased) {
+              if (consumedOrBooked.length < classesPurchased) {
                 if (schedEntries.length > 0) {
                   var DAY_MAP = { SUNDAY: 0, MONDAY: 1, TUESDAY: 2, WEDNESDAY: 3, THURSDAY: 4, FRIDAY: 5, SATURDAY: 6 };
                   var pkgLatestDateStr = '';
                   var allLatestDateStr = '';
                   for (var s = 0; s < allSessions.length; s++) {
                     if (allSessions[s].student_id === session.student_id) {
-                      var sdStr = _toYyyyMmDdHelper(allSessions[s].schedule_date || allSessions[s].class_date);
+                      var sdStr = _toYyyyMmDdHelper(allSessions[s].schedule_date || allSessions[s].class_date || allSessions[s].scheduled_start);
                       if (sdStr && sdStr > allLatestDateStr) {
                         allLatestDateStr = sdStr;
                       }
@@ -1906,8 +1937,8 @@ function Classes_cancel(spreadsheet, data, actor) {
                   var cFmt2 = _getClsSvcFmt();
                   for (var ek = 0; ek < allSessions.length; ek++) {
                     if (allSessions[ek].student_id === session.student_id) {
-                      var ekDate = _toYyyyMmDdHelper(allSessions[ek].schedule_date || allSessions[ek].class_date);
-                      var ekTime = (cFmt2 && cFmt2.normalizeTime) ? cFmt2.normalizeTime(allSessions[ek].schedule_time || allSessions[ek].start_time) : '';
+                      var ekDate = _toYyyyMmDdHelper(allSessions[ek].schedule_date || allSessions[ek].class_date || allSessions[ek].scheduled_start);
+                      var ekTime = (cFmt2 && cFmt2.normalizeTime) ? cFmt2.normalizeTime(allSessions[ek].schedule_time || allSessions[ek].start_time || allSessions[ek].scheduled_start) : '';
                       if (ekDate && ekTime) {
                         existingKeys[ekDate + '__' + ekTime] = true;
                       }
@@ -1927,7 +1958,8 @@ function Classes_cancel(spreadsheet, data, actor) {
                         var cMonth = String(candidateDate.getUTCMonth() + 1); if (cMonth.length < 2) cMonth = '0' + cMonth;
                         var cDay = String(candidateDate.getUTCDate()); if (cDay.length < 2) cDay = '0' + cDay;
                         var dStr = cYear + '-' + cMonth + '-' + cDay;
-                        var tStr = String(entry.start_time || '10:00').slice(0, 5);
+                        var rawTStr = String(entry.start_time || '10:00');
+                        var tStr = (cFmt2 && cFmt2.normalizeTime) ? (cFmt2.normalizeTime(rawTStr) || rawTStr.slice(0, 5)) : rawTStr.slice(0, 5);
                         if (!existingKeys[dStr + '__' + tStr]) {
                           nextSlot = {
                             dateStr: dStr,

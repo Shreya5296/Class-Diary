@@ -465,10 +465,128 @@ function Students_delete(spreadsheet, studentId, actor) {
   return lockRes.result;
 }
 
+function Students_register(spreadsheet, data, actor) {
+  var stuInput = (data && data.student) ? data.student : (data || {});
+  var pkgInput = data && data.package ? data.package : null;
+  var schedInput = (data && Array.isArray(data.schedules)) ? data.schedules : [];
+  var sessionsInput = (data && Array.isArray(data.sessions)) ? data.sessions : [];
+
+  var lockFn = _stuLock && _stuLock.withLock ? _stuLock.withLock : function(timeout, fn) { return { success: true, result: fn() }; };
+  var lockRes = lockFn(15000, function() {
+    var existingStudents = _stuRepo.Students_getAll(spreadsheet) || [];
+    var rawName = stuInput.student_name || stuInput.full_name || '';
+    var normTarget = String(rawName).trim().toLowerCase();
+    var matched = null;
+    if (normTarget) {
+      for (var i = 0; i < existingStudents.length; i++) {
+        var esName = String(existingStudents[i].student_name || existingStudents[i].full_name || '').trim().toLowerCase();
+        if (esName === normTarget) {
+          matched = existingStudents[i];
+          break;
+        }
+      }
+    }
+
+    var activeStudent = null;
+    var isBrandNew = false;
+    if (matched) {
+      var updRes = Students_update(spreadsheet, matched.student_id, stuInput, actor);
+      if (!updRes || !updRes.success) return updRes || { success: false, code: 'UPDATE_FAILED', message: 'Failed to update existing student' };
+      activeStudent = updRes.data;
+    } else {
+      var createRes = Students_create(spreadsheet, stuInput, actor);
+      if (!createRes || !createRes.success) return createRes || { success: false, code: 'CREATE_FAILED', message: 'Failed to create student' };
+      activeStudent = createRes.data;
+      isBrandNew = true;
+    }
+
+    var sid = activeStudent.student_id;
+    var createdPkg = null;
+    if (pkgInput) {
+      var pkgSvc = (typeof Packages_create === 'function')
+        ? { Packages_create: Packages_create }
+        : (typeof require !== 'undefined' ? require('../packages/PackageService.gs') : null);
+      var pkgRepo = (typeof Packages_getByStudentId === 'function')
+        ? { Packages_getByStudentId: Packages_getByStudentId }
+        : (typeof require !== 'undefined' ? require('../packages/PackageRepository.gs') : null);
+      var existingPkgs = (!isBrandNew && pkgRepo && pkgRepo.Packages_getByStudentId)
+        ? (pkgRepo.Packages_getByStudentId(spreadsheet, sid) || [])
+        : [];
+      if (existingPkgs.length === 0 && pkgSvc && pkgSvc.Packages_create) {
+        var pkgPayload = Object.assign({}, pkgInput, {
+          student_id: sid,
+          student_name: activeStudent.student_name
+        });
+        var pkgRes = pkgSvc.Packages_create(spreadsheet, pkgPayload, actor);
+        if (!pkgRes || !pkgRes.success) {
+          return {
+            success: false,
+            code: (pkgRes && pkgRes.code) || 'PACKAGE_CREATE_FAILED',
+            message: (pkgRes && pkgRes.message) || 'Failed to create package',
+            details: { student: activeStudent }
+          };
+        }
+        createdPkg = pkgRes.data;
+      }
+    }
+
+    if (schedInput.length > 0 && !createdPkg) {
+      var schedSvc = (typeof Schedules_save === 'function')
+        ? { Schedules_save: Schedules_save }
+        : (typeof require !== 'undefined' ? require('../classes/ClassScheduleService.gs') : null);
+      if (schedSvc && schedSvc.Schedules_save) {
+        try { schedSvc.Schedules_save(spreadsheet, sid, schedInput, actor); } catch (e) {}
+      }
+    }
+
+    var createdSessions = [];
+    if (sessionsInput.length > 0) {
+      var clsSvc = (typeof Classes_batchSchedule === 'function')
+        ? { Classes_batchSchedule: Classes_batchSchedule }
+        : (typeof require !== 'undefined' ? require('../classes/ClassService.gs') : null);
+      if (clsSvc && clsSvc.Classes_batchSchedule) {
+        var batchRes = clsSvc.Classes_batchSchedule(spreadsheet, {
+          student_id: sid,
+          package_id: createdPkg ? createdPkg.package_id : '',
+          sessions: sessionsInput
+        }, actor);
+        if (!batchRes || !batchRes.success) {
+          return {
+            success: false,
+            code: (batchRes && batchRes.code) || 'BATCH_SCHEDULE_FAILED',
+            message: (batchRes && batchRes.message) || 'Failed to schedule classes',
+            details: { student: activeStudent, package: createdPkg }
+          };
+        }
+        createdSessions = batchRes.data || [];
+      }
+    }
+
+    return {
+      success: true,
+      data: {
+        student: activeStudent,
+        package: createdPkg,
+        sessions: createdSessions
+      }
+    };
+  });
+
+  if (!lockRes.success) {
+    return {
+      success: false,
+      code: lockRes.code || 'CONFLICT',
+      message: lockRes.message || 'Could not acquire lock to register student'
+    };
+  }
+  return lockRes.result;
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     Students_enrich: Students_enrich,
     Students_create: Students_create,
+    Students_register: Students_register,
     Students_update: Students_update,
     Students_archive: Students_archive,
     Students_reactivate: Students_reactivate,

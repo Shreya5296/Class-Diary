@@ -2,11 +2,15 @@ import React, { useState, useEffect } from 'react';
 import styles from '../../components/overlays/confirmDialog.module.css';
 import formStyles from '../../components/forms/forms.module.css';
 import { Button } from '../../components/buttons/Button';
+import { ClassSession } from './classTypes';
+import { formatClassDate } from './sessionNotesFormat';
+import { formatSessionTimeRange } from './sessionTimeNormalizer';
 import modalStyles from './classModals.module.css';
 
 export interface CancelClassModalProps {
   isOpen: boolean;
   isLoading?: boolean;
+  session?: Partial<ClassSession>;
   onConfirm: (reason: string) => Promise<void>;
   onCancel: () => void;
 }
@@ -14,6 +18,7 @@ export interface CancelClassModalProps {
 export const CancelClassModal: React.FC<CancelClassModalProps> = ({
   isOpen,
   isLoading = false,
+  session,
   onConfirm,
   onCancel,
 }) => {
@@ -49,6 +54,10 @@ export const CancelClassModal: React.FC<CancelClassModalProps> = ({
   };
 
   const isBlank = !reason.trim();
+  const studentLabel = session?.student_name || session?.student_id || '';
+  const rawDate = session?.schedule_date || session?.class_date || session?.scheduled_start;
+  const dateLabel = rawDate ? formatClassDate(rawDate) : '';
+  const timeLabel = session ? formatSessionTimeRange(session) : '';
 
   return (
     <div
@@ -64,8 +73,18 @@ export const CancelClassModal: React.FC<CancelClassModalProps> = ({
         <h2 id="cancel-dialog-title" className={`${styles.title} ${modalStyles.modalLeftTitle}`}>
           Cancel Class Session
         </h2>
+        {(studentLabel || dateLabel) && (
+          <div className={modalStyles.cancelSummaryBox}>
+            {studentLabel && <div className={modalStyles.cancelSummaryStudent}>{studentLabel}</div>}
+            {dateLabel && (
+              <div className={modalStyles.cancelSummaryWhen}>
+                {dateLabel}{timeLabel && timeLabel !== '—' ? ` · ${timeLabel}` : ''}
+              </div>
+            )}
+          </div>
+        )}
         <p className={`${styles.body} ${modalStyles.modalLeftBody}`}>
-          Please specify the reason for cancelling this session. The reason will be recorded on the session history.
+          No class credit will be cut. A make-up class will be added to the schedule.
         </p>
 
         <div className={modalStyles.modalFieldGroupSm}>

@@ -287,7 +287,7 @@ describe('v91: Yearly cancel make-up placement before end_date & yearlyExtraClas
     expect(pkgAfter.classes_purchased).toBe(4);
   });
 
-  it('(h) deducted cancel on Yearly creates no make-up and makes no change', () => {
+  it('(h) cancel on Yearly even with deduct_class:true in payload never deducts and creates a make-up', () => {
     const { api, stu } = setupYearlyStudent({
       start: '2026-12-07',
       end: '2027-01-18',
@@ -299,8 +299,8 @@ describe('v91: Yearly cancel make-up placement before end_date & yearlyExtraClas
       deduct_class: true,
       current_time: '2026-12-14T15:00:00+05:30',
     });
-    expect(res.data.replacement_session).toBeNull();
-    expect(res.data.deduct_class).toBe(true);
+    expect(res.data.deduct_class).toBe(false);
+    expect(res.data.replacement_session).toBeTruthy();
     const enriched = api.call('packages.list', { student_id: stu.student_id }).data[0];
     expect(enriched.classes_purchased).toBe(7);
     expect(enriched.end_date).toBe('2027-01-18');

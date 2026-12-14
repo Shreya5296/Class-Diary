@@ -4,6 +4,8 @@ import { WeeklyScheduleEntry } from '../classes/scheduleApi';
 import { Package } from '../packages/packageTypes';
 import { StudentFinancialInfo } from './useStudentAggregates';
 import { formatClassBalance, formatRemainingClasses } from './classBalanceFormatter';
+import { formatStudentSubjects } from './studentSubjectFormat';
+import { CreditBookingSummary } from '../packages/creditBookingSummary';
 import { formatScheduleLines } from './scheduleFormatter';
 import { StudentCell } from './StudentCell';
 import { StudentExpandedDetails } from './StudentExpandedDetails';
@@ -22,27 +24,26 @@ export interface StudentRowProps {
   onRenewStudent?: (student: Student) => void;
   schedule: WeeklyScheduleEntry[];
   balance: { totalPurchased: number; totalConsumed: number; packages: Package[] };
+  bookingSummary?: CreditBookingSummary;
   financials: StudentFinancialInfo;
   meetingLink?: any;
 }
 
 export const StudentRow: React.FC<StudentRowProps> = ({
   student, isExpanded, isActive, onToggleExpand, onSelectStudent,
-  onEditStudent, onRenewStudent, schedule, balance, financials, meetingLink,
+  onEditStudent, onRenewStudent, schedule, balance, bookingSummary, financials, meetingLink,
 }) => {
   const scheduleLines = formatScheduleLines(schedule);
   const scheduleTooltip = scheduleLines.join('\n') || 'No configured schedule';
   const classBalanceText = formatClassBalance(balance.totalConsumed, balance.totalPurchased);
   const remainingCount = Math.max(0, (balance.totalPurchased || 0) - (balance.totalConsumed || 0));
-  const remainingText = formatRemainingClasses(balance.totalConsumed, balance.totalPurchased);
+  const remainingText = bookingSummary ? bookingSummary.headline : formatRemainingClasses(balance.totalConsumed, balance.totalPurchased);
   const statusUpper = (student.status || '').trim().toUpperCase();
   const effectiveActive = isActive !== undefined ? isActive : statusUpper === 'ACTIVE';
   const dataStatus = statusUpper === 'HOLD' || statusUpper === 'PAUSED' ? 'hold' : (effectiveActive ? 'active' : 'inactive');
   const primaryLink = (student.primary_meeting_link || meetingLink?.meeting_link_1 || meetingLink?.meeting_url || '').trim();
   const rowClass = `${rowStyles.row} ${isExpanded ? rowStyles.rowExpanded : ''}`.trim();
-  const rawSubjects = student.subject ? student.subject.split(',').map((s) => s.trim()).filter(Boolean) : [];
-  const subjects = rawSubjects.length > 0 ? rawSubjects : ['General'];
-  const subjectsText = subjects.join(', ');
+  const subjectsText = formatStudentSubjects(student.subject);
 
   return (
     <>
@@ -90,6 +91,9 @@ export const StudentRow: React.FC<StudentRowProps> = ({
             <span className={remainingCount > 0 ? pageStyles.remainingOk : pageStyles.remainingZero}>
               {remainingText}
             </span>
+            {bookingSummary?.noShowNote && (
+              <span className={pageStyles.remainingNote}>{bookingSummary.noShowNote}</span>
+            )}
           </div>
         </td>
 
@@ -106,7 +110,7 @@ export const StudentRow: React.FC<StudentRowProps> = ({
         <tr className={pageStyles.expandedTr}>
           <td colSpan={5} className={pageStyles.expandedTd}>
             <StudentExpandedDetails
-              student={student} meetingLink={meetingLink} balance={balance}
+              student={student} meetingLink={meetingLink} balance={balance} bookingSummary={bookingSummary}
               financials={financials} schedule={schedule} onEditStudent={onEditStudent}
               onSelectStudent={onSelectStudent} onRenewStudent={onRenewStudent}
             />

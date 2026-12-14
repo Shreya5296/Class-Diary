@@ -2,6 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../auth/AuthProvider';
 import { Package, PackageInput, PackageBalanceData } from './packageTypes';
 import { fetchPackages, createPackage, fetchPackageBalance } from './packageApi';
+import { fetchClasses } from '../classes/classApi';
+import { ClassSession } from '../classes/classTypes';
+import { getCreditBookingSummary } from './creditBookingSummary';
 import { PackageBalance } from './PackageBalance';
 import { PackageForm } from './PackageForm';
 import { DataTable, Column } from '../../components/tables/DataTable';
@@ -34,6 +37,7 @@ export const PackageList: React.FC<PackageListProps> = ({ studentId, studentStat
   const { token } = useAuth();
   const [packages, setPackages] = useState<Package[]>([]);
   const [balance, setBalance] = useState<PackageBalanceData | null>(null);
+  const [sessions, setSessions] = useState<ClassSession[]>([]);
   const [loading, setLoading] = useState(true);
   const [isAdding, setIsAdding] = useState(false);
   const [formLoading, setFormLoading] = useState(false);
@@ -41,12 +45,14 @@ export const PackageList: React.FC<PackageListProps> = ({ studentId, studentStat
   const loadData = async () => {
     setLoading(true);
     try {
-      const [pkgs, bal] = await Promise.all([
+      const [pkgs, bal, cls] = await Promise.all([
         fetchPackages(studentId, token),
         fetchPackageBalance(studentId, token),
+        fetchClasses(studentId, token).catch(() => []),
       ]);
       setPackages(pkgs);
       setBalance(bal);
+      setSessions(cls);
     } finally {
       setLoading(false);
     }
@@ -94,33 +100,23 @@ export const PackageList: React.FC<PackageListProps> = ({ studentId, studentStat
       header: 'Status',
       width: '12%',
       render: (p) => {
-        const displayStatus = resolvePackageDisplayStatus(p, studentStatus);
-        const pillCls = displayStatus === 'ACTIVE'
-          ? formCss.pkgStatusActive
-          : displayStatus === 'INACTIVE'
-            ? formCss.pkgStatusInactive
-            : formCss.pkgStatusOther;
-        return (
-          <span className={`${formCss.pkgStatusPill} ${pillCls}`}>
-            {displayStatus}
-          </span>
-        );
+        const st = resolvePackageDisplayStatus(p, studentStatus);
+        const cls = st === 'ACTIVE' ? formCss.pkgStatusActive : st === 'INACTIVE' ? formCss.pkgStatusInactive : formCss.pkgStatusOther;
+        return <span className={`${formCss.pkgStatusPill} ${cls}`}>{st}</span>;
       },
     },
   ];
 
+  const bookingSummary = balance && sessions.length > 0 ? getCreditBookingSummary(sessions, studentId, balance.remainingClasses) : undefined;
+
   return (
     <div>
-      {balance && <PackageBalance balance={balance} />}
+      {balance && <PackageBalance balance={balance} bookingSummary={bookingSummary} />}
 
       <div className={formCss.pkgHeaderRow} data-doodle-avoid="true">
         <h4 className={formCss.pkgHeaderTitle}>Class Packages</h4>
         <div className={formCss.pkgHeaderBtns}>
-          {onRenew && (
-            <Button variant="primary" size="sm" onClick={onRenew}>
-              Renew Package
-            </Button>
-          )}
+          {onRenew && <Button variant="primary" size="sm" onClick={onRenew}>Renew Package</Button>}
           <Button variant="secondary" size="sm" onClick={() => setIsAdding(!isAdding)}>
             {isAdding ? 'Cancel' : '+ Allocate Package'}
           </Button>

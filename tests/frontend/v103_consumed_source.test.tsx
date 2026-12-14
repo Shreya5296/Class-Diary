@@ -239,7 +239,8 @@ describe('v103 Fix A: consumed classes derived from deductible sessions on raw d
       />
     );
 
-    expect(html).toContain('<strong>141</strong> done / <strong>188</strong> purchased (47 remaining)');
+    expect(html).toContain('<strong>141</strong> done / <strong>188</strong> purchased (47 credits left, 1 class booked)');
+    expect(html).toContain('1 credit from a No-Show, no make-up booked');
   });
 
   it('Test 8: Past Classes progress output (display and remainingDisplay) matches fixture snapshot', () => {

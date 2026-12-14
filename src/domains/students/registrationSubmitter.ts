@@ -1,6 +1,7 @@
 import { Student } from './studentTypes';
 import { RegistrationFormData } from './registrationTypes';
 import { createStudent, fetchStudents, updateStudent } from './studentApi';
+import { tryFastRegisterBundle } from './studentRegisterApi';
 import { createPackage, fetchPackages } from '../packages/packageApi';
 import { saveSchedules } from '../classes/scheduleApi';
 import { batchScheduleClasses, fetchClasses } from '../classes/classApi';
@@ -27,6 +28,36 @@ export async function submitRegistration(
 ): Promise<SubmitRegistrationResult> {
   const plan = resolveRegistrationPackagePlan(formData);
   validateRegistrationPackagePayload(formData, plan);
+
+  const schedStr = formatCanonicalScheduleString(formData.schedules);
+  if (!persistedStudent) {
+    const stuPayload = {
+      student_name: formData.student.student_name, subject: formData.student.subject,
+      student_phone: formData.student.student_phone.trim(), student_email: formData.student.student_email.trim(),
+      parent_name: formData.parent.parent_name, parent_phone: formData.parent.parent_phone.trim(),
+      parent_email: formData.parent.parent_email.trim(), status: 'ACTIVE',
+      primary_meeting_link: formData.student.primary_meeting_link?.trim() || undefined,
+    };
+    const pkgPayload = plan.shouldCreatePkg ? {
+      package_name: `${formData.student.student_name} ${formData.pkg.plan_type}`,
+      plan_type: formData.pkg.plan_type, currency: formData.pkg.currency,
+      package_price: Number(formData.pkg.package_price || 0), per_class: plan.perClass,
+      total_classes: plan.count, classes_purchased: plan.count, class_duration: plan.dur,
+      class_schedule: schedStr, start_date: plan.startDate, end_date: plan.endDate, next_due_date: plan.nextDueDate,
+    } : null;
+    const tempStu = { student_id: '__NEW__', student_name: formData.student.student_name } as Student;
+    const rawSessions = (formData.schedules.length > 0 && plan.count > 0 && formData.first_class_date)
+      ? buildRegistrationSessions(formData, tempStu, plan, []) : [];
+    const regStudent = await tryFastRegisterBundle(
+      { student: stuPayload, package: pkgPayload, schedules: formData.schedules, sessions: rawSessions },
+      token,
+      onStudentResolved
+    );
+    if (regStudent) {
+      invalidateAppData('all');
+      return { student: regStudent, message: `Student ${regStudent.student_name} (${regStudent.student_id}) registered successfully.` };
+    }
+  }
 
   let activeStudent = persistedStudent;
   let isBrandNewStudent = false;
@@ -56,7 +87,6 @@ export async function submitRegistration(
     if (onStudentResolved) onStudentResolved(activeStudent);
   }
 
-  const schedStr = formatCanonicalScheduleString(formData.schedules);
   let createdNewPackage = false;
 
   if (plan.shouldCreatePkg) {

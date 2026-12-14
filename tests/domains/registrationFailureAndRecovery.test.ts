@@ -4,6 +4,7 @@ import { generateProposedSessions } from '../../src/domains/classes/classGenerat
 import { calculatePackageDates } from '../../src/domains/packages/packageCalculations';
 import { runSchedulingJob } from '../../src/domains/students/asyncScheduleWorker';
 import * as studentApi from '../../src/domains/students/studentApi';
+import * as studentRegisterApi from '../../src/domains/students/studentRegisterApi';
 import * as packageApi from '../../src/domains/packages/packageApi';
 import * as scheduleApi from '../../src/domains/classes/scheduleApi';
 import * as classApi from '../../src/domains/classes/classApi';
@@ -42,6 +43,7 @@ describe('Registration Failure and Recovery Suite (12 Scenarios)', () => {
 
   beforeEach(() => {
     vi.restoreAllMocks();
+    vi.spyOn(studentRegisterApi, 'tryFastRegisterBundle').mockResolvedValue(null);
   });
 
   // Scenario 1: Student creation succeeds but package creation fails

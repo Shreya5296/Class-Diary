@@ -99,7 +99,7 @@ export const AttendanceControl: React.FC<AttendanceControlProps> = ({
           <Button variant="secondary" size="sm" onClick={() => handleOpenNotes('NO_SHOW')} disabled={loading || notStarted} title={notStarted ? 'Class has not started yet' : undefined}>No-Show</Button>
           <Button variant="dangerOutline" size="sm" onClick={() => { setErrorMessage(null); setShowCancelModal(true); }} disabled={loading} data-testid="cancel-class-button">Cancel</Button>
           <AttendanceNotesModal isOpen={Boolean(notesTargetOutcome)} outcome={notesTargetOutcome} isLoading={loading} onConfirm={handleConfirmNotes} onCancel={() => setNotesTargetOutcome(null)} />
-          <CancelClassModal isOpen={showCancelModal} isLoading={loading} onConfirm={handleConfirmCancel} onCancel={() => setShowCancelModal(false)} />
+          <CancelClassModal isOpen={showCancelModal} isLoading={loading} session={session} onConfirm={handleConfirmCancel} onCancel={() => setShowCancelModal(false)} />
         </div>
         {errorEl}
       </div>
@@ -110,15 +110,19 @@ export const AttendanceControl: React.FC<AttendanceControlProps> = ({
   const statusStyle = getSessionStatusStyle(status, attStatus);
   const outcome = classifyAttendanceOutcome(status, attStatus);
   const badgeLabel = outcome === 'NONE' ? status : OUTCOME_LABEL[outcome];
+  const hasExplicitDeduct = session?.deduct_class !== undefined;
+  const isDeducted = hasExplicitDeduct
+    ? (session?.deduct_class === true || String(session?.deduct_class).toUpperCase() === 'TRUE')
+    : creditEffect === 'CONSUME';
 
   return (
     <div className={styles.attCol}>
       <div className={styles.attMarkedRow}>
         <span style={statusStyle.badgeStyle}>{badgeLabel}</span>
-        {creditEffect === 'CONSUME' && (
+        {isDeducted && (
           <Button variant="outline" size="sm" onClick={() => setShowRestoreConfirm(true)} disabled={loading}>Restore Credit</Button>
         )}
-        <ConfirmDialog isOpen={showRestoreConfirm} title="Restore 1 Class Credit?" message="Restore 1 package credit for this session? The student's remaining package balance will increase by 1." confirmLabel="Restore Credit" isLoading={loading} onConfirm={handleConfirmRestore} onCancel={() => setShowRestoreConfirm(false)} />
+        <ConfirmDialog isOpen={showRestoreConfirm} title="Restore 1 class credit?" message="Restore 1 class credit? The student's balance goes up by 1" confirmLabel="Restore Credit" isLoading={loading} onConfirm={handleConfirmRestore} onCancel={() => setShowRestoreConfirm(false)} />
       </div>
       {errorEl}
     </div>

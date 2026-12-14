@@ -133,7 +133,9 @@ function Schedules_list(spreadsheet, studentId) {
   // Primary source of truth: Packages.class_schedule
   var pkgSheet = spreadsheet && spreadsheet.getSheetByName ? spreadsheet.getSheetByName('Packages') : null;
   if (pkgSheet) {
-    var pData = pkgSheet.getDataRange ? pkgSheet.getDataRange().getValues() : (pkgSheet.getData ? pkgSheet.getData() : []);
+    var pData = (typeof SheetCache_getRows === 'function')
+      ? SheetCache_getRows(pkgSheet)
+      : (pkgSheet.getDataRange ? pkgSheet.getDataRange().getValues() : (pkgSheet.getData ? pkgSheet.getData() : []));
     if (pData.length > 1) {
       var pHeaders = pData[0].map(function(h) { return String(h || '').trim(); });
       var pStuCol = pHeaders.indexOf('student_id');
