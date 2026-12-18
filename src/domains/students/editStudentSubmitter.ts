@@ -48,9 +48,7 @@ export async function submitEditStudent(params: SubmitEditStudentParams): Promis
     primary_meeting_link: linkToSave !== undefined ? linkToSave : (student.primary_meeting_link || ''),
   };
 
-  const updatedStu = await updateStudent(student.student_id, preservedData, token);
-
-  const hasPkg = packageData.package_price.trim() || packageData.classes_purchased.trim() || packageData.class_duration;
+  const hasPkg = Boolean(packageData.package_price.trim() || packageData.classes_purchased.trim() || packageData.class_duration);
   const durNum = dur || undefined;
   let currentPkgId = existingPkg?.package_id;
 
@@ -62,39 +60,32 @@ export async function submitEditStudent(params: SubmitEditStudentParams): Promis
   }));
   const schedStr = formatCanonicalScheduleString(schedsToSave);
 
+  let updatedStu: Student;
   let savedScheduleWithPkg = false;
-  if (hasPkg) {
-    const pkgTargetId = existingPkg?.package_id || student.student_id;
-    if (packageData.mode === 'EDIT_EXISTING' && existingPkg) {
-      await updatePackage(pkgTargetId, {
-        student_id: student.student_id,
-        plan_type: packageData.plan_type,
-        currency: packageData.currency,
-        package_price: Number(packageData.package_price || 0),
-        per_class: Number(packageData.per_class || 0),
-        total_classes: Number(packageData.classes_purchased || 0),
-        classes_purchased: Number(packageData.classes_purchased || 0),
-        class_duration: durNum,
-        class_schedule: schedStr,
-        start_date: firstClassDate || existingPkg.start_date,
-        end_date: packageData.end_date,
-      }, token);
-      savedScheduleWithPkg = true;
-    } else if (packageData.classes_purchased || packageData.package_price) {
+  if (hasPkg && packageData.mode === 'EDIT_EXISTING' && existingPkg) {
+    const pkgTargetId = existingPkg.package_id || student.student_id;
+    const [stuRes] = await Promise.all([
+      updateStudent(student.student_id, preservedData, token),
+      updatePackage(pkgTargetId, {
+        student_id: student.student_id, plan_type: packageData.plan_type, currency: packageData.currency,
+        package_price: Number(packageData.package_price || 0), per_class: Number(packageData.per_class || 0),
+        total_classes: Number(packageData.classes_purchased || 0), classes_purchased: Number(packageData.classes_purchased || 0),
+        class_duration: durNum, class_schedule: schedStr, start_date: firstClassDate || existingPkg.start_date, end_date: packageData.end_date,
+      }, token),
+    ]);
+    updatedStu = stuRes;
+    savedScheduleWithPkg = true;
+  } else {
+    updatedStu = await updateStudent(student.student_id, preservedData, token);
+    if (hasPkg && (packageData.classes_purchased || packageData.package_price)) {
       const created = await createPackage({
-        student_id: student.student_id,
-        student_name: updatedStu.student_name,
+        student_id: student.student_id, student_name: updatedStu.student_name,
         package_name: `${updatedStu.student_name} ${packageData.plan_type}`,
-        plan_type: packageData.plan_type,
-        currency: packageData.currency,
-        package_price: Number(packageData.package_price || 0),
-        per_class: Number(packageData.per_class || 0),
-        total_classes: Number(packageData.classes_purchased || 0),
-        classes_purchased: Number(packageData.classes_purchased || 0),
-        class_duration: durNum,
-        class_schedule: schedStr,
-        start_date: firstClassDate || new Date().toISOString().slice(0, 10),
-        end_date: packageData.end_date,
+        plan_type: packageData.plan_type, currency: packageData.currency,
+        package_price: Number(packageData.package_price || 0), per_class: Number(packageData.per_class || 0),
+        total_classes: Number(packageData.classes_purchased || 0), classes_purchased: Number(packageData.classes_purchased || 0),
+        class_duration: durNum, class_schedule: schedStr,
+        start_date: firstClassDate || new Date().toISOString().slice(0, 10), end_date: packageData.end_date,
       }, token);
       currentPkgId = created.package_id || student.student_id;
       savedScheduleWithPkg = true;

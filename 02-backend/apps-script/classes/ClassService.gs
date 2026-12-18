@@ -81,7 +81,7 @@ var _clsColorSvc = typeof recolorClassSessionsRow === 'function'
     }
   : (typeof require !== 'undefined' ? (function() { try { return require('../sheets/SheetRowColorService.gs'); } catch(e) { return null; } })() : null);
 
-function _clsRecolorAfterWrite(spreadsheet, rowIndex, numRows) {
+function _clsRecolorAfterWrite(spreadsheet, rowIndex, numRows, precomputedColor, precomputedLastCol) {
   try {
     var svc = (typeof recolorClassSessionsRow === 'function')
       ? {
@@ -94,9 +94,9 @@ function _clsRecolorAfterWrite(spreadsheet, rowIndex, numRows) {
     var sheet = spreadsheet.getSheetByName(_clsReg.SHEET_NAMES.CLASS_SESSIONS || 'ClassSessions');
     if (!sheet) return;
     if (rowIndex && numRows && numRows > 1 && typeof svc.recolorClassSessionsRange === 'function') {
-      svc.recolorClassSessionsRange(sheet, rowIndex, numRows);
+      svc.recolorClassSessionsRange(sheet, rowIndex, numRows, precomputedColor, precomputedLastCol);
     } else if (rowIndex && typeof svc.recolorClassSessionsRow === 'function') {
-      svc.recolorClassSessionsRow(sheet, rowIndex);
+      svc.recolorClassSessionsRow(sheet, rowIndex, precomputedColor, precomputedLastCol);
     } else if (typeof svc.recolorClassSessionsSheet === 'function') {
       svc.recolorClassSessionsSheet(sheet);
     }
@@ -1045,24 +1045,28 @@ function _batchScheduleExecute(spreadsheet, data, studentId, studentName, target
   var batchSyncInfo = null;
   if (recordsToInsert.length > 0) {
     var csBatchSheet = spreadsheet.getSheetByName(_clsReg.SHEET_NAMES.CLASS_SESSIONS || 'ClassSessions');
-    var preLastRow = csBatchSheet ? csBatchSheet.getLastRow() : 1;
+    var startInsertRow = null;
+    var insertedCount = 0;
     if (_clsRepo && typeof _clsRepo.Classes_insertMany === 'function') {
-      var BATCH_CHUNK = 60;
-      var runningSessions = allSessions.slice();
-      for (var ci = 0; ci < recordsToInsert.length; ci += BATCH_CHUNK) {
-        var chunkRecs = recordsToInsert.slice(ci, ci + BATCH_CHUNK);
-        _clsRepo.Classes_insertMany(spreadsheet, chunkRecs, runningSessions);
-        runningSessions = runningSessions.concat(chunkRecs);
-      }
+      _clsRepo.Classes_insertMany(spreadsheet, recordsToInsert, allSessions);
+      startInsertRow = csBatchSheet ? csBatchSheet._lastInsertedStartRow : null;
+      insertedCount = csBatchSheet && csBatchSheet._lastInsertedCount ? csBatchSheet._lastInsertedCount : recordsToInsert.length;
     } else {
+      var preLastRow = csBatchSheet ? csBatchSheet.getLastRow() : 1;
       for (var k = 0; k < recordsToInsert.length; k++) {
         _clsRepo.Classes_insert(spreadsheet, recordsToInsert[k], allSessions);
       }
+      var postLastRow = csBatchSheet ? csBatchSheet.getLastRow() : preLastRow;
+      startInsertRow = Math.max(2, preLastRow + 1);
+      insertedCount = postLastRow - preLastRow;
     }
-    var postLastRow = csBatchSheet ? csBatchSheet.getLastRow() : preLastRow;
-    var insertedCount = postLastRow - preLastRow;
-    if (insertedCount > 0) {
-      _clsRecolorAfterWrite(spreadsheet, Math.max(2, preLastRow + 1), insertedCount);
+    if (!startInsertRow && csBatchSheet) {
+      var curLast = csBatchSheet.getLastRow();
+      insertedCount = recordsToInsert.length;
+      startInsertRow = Math.max(2, curLast - insertedCount + 1);
+    }
+    if (insertedCount > 0 && startInsertRow) {
+      _clsRecolorAfterWrite(spreadsheet, startInsertRow, insertedCount, '#ffffff', csBatchSheet ? csBatchSheet._lastHeaderLength : null);
     }
     if (!skipPackageEndSync) {
       batchSyncInfo = _syncStudentPackageEndDateDetail(spreadsheet, studentId, allSessions.concat(created), targetPkgId);
@@ -1084,8 +1088,11 @@ function Classes_batchSchedule(spreadsheet, data, actor) {
     return { success: false, code: 'VALIDATION_ERROR', message: 'No sessions provided for batch scheduling' };
   }
 
-  var stuRepo = _getClsStuRepo();
-  var student = stuRepo ? stuRepo.Students_getById(spreadsheet, studentId) : null;
+  var student = data._preloadedStudent || null;
+  if (!student) {
+    var stuRepo = _getClsStuRepo();
+    student = stuRepo ? stuRepo.Students_getById(spreadsheet, studentId) : null;
+  }
   if (!student) {
     return { success: false, code: 'RECORD_NOT_FOUND', message: 'Student not found: ' + studentId };
   }
@@ -1096,8 +1103,11 @@ function Classes_batchSchedule(spreadsheet, data, actor) {
     targetPkgId = String(sessions[0].package_id).trim();
   }
   var pkgRepoForBatch = _getClsPkgRepo();
-  if (pkgRepoForBatch && pkgRepoForBatch.Packages_getByStudentId) {
-    var studentPkgs = pkgRepoForBatch.Packages_getByStudentId(spreadsheet, studentId) || [];
+  var studentPkgs = Array.isArray(data._preloadedPackages) ? data._preloadedPackages : null;
+  if (!studentPkgs && pkgRepoForBatch && pkgRepoForBatch.Packages_getByStudentId) {
+    studentPkgs = pkgRepoForBatch.Packages_getByStudentId(spreadsheet, studentId) || [];
+  }
+  if (studentPkgs) {
     if (targetPkgId) {
       var resolvedBatchPkg = _resolveTargetPkgFromList(spreadsheet, pkgRepoForBatch, studentPkgs, targetPkgId);
       var belongsToStudent = Boolean(resolvedBatchPkg) ||
@@ -1118,8 +1128,10 @@ function Classes_batchSchedule(spreadsheet, data, actor) {
   }
 
   return _runWithClassLock(function() {
-    var allSessions = _clsRepo.Classes_getAll(spreadsheet) || [];
-    return _batchScheduleExecute(spreadsheet, data, studentId, studentName, targetPkgId, allSessions, false);
+    var allSessions = Array.isArray(data._preloadedSessions)
+      ? data._preloadedSessions
+      : (_clsRepo.Classes_getAll(spreadsheet, { skipPackageLookup: true }) || []);
+    return _batchScheduleExecute(spreadsheet, data, studentId, studentName, targetPkgId, allSessions, Boolean(data._skipEndSync));
   }, 15000);
 }
 
@@ -1759,7 +1771,8 @@ function Classes_cancel(spreadsheet, data, actor) {
     }
 
     var updated = _clsRepo.Classes_update(spreadsheet, sid, cancelUpdatePayload);
-    _clsRecolorAfterWrite(spreadsheet, session._rowIndex);
+    var csSheetCancel = spreadsheet.getSheetByName(_clsReg.SHEET_NAMES.CLASS_SESSIONS || 'ClassSessions');
+    _clsRecolorAfterWrite(spreadsheet, session._rowIndex, 1, '#fee2e2', csSheetCancel ? csSheetCancel._lastHeaderLength : null);
 
     var allSessionsAfterCancel = null;
     if (allSessionsSnapshot.length > 0) {
@@ -1888,7 +1901,7 @@ function Classes_cancel(spreadsheet, data, actor) {
                 replacementSession = ySession;
                 cachedSessionsForSync = allSessions.concat([ySession]);
                 var csSheetY = spreadsheet.getSheetByName(_clsReg.SHEET_NAMES.CLASS_SESSIONS || 'ClassSessions');
-                if (csSheetY) _clsRecolorAfterWrite(spreadsheet, csSheetY.getLastRow());
+                if (csSheetY) _clsRecolorAfterWrite(spreadsheet, csSheetY._lastInsertedRow || csSheetY.getLastRow(), 1, '#ffffff', csSheetY._lastHeaderLength);
                 _syncYearlyPackageTotal(spreadsheet, stuPkg, cachedSessionsForSync, schedEntries, pkgRepo, stuPkgs);
               } else {
                 yearlyCancelWarning = 'No free day before end date, add the make-up manually or extend the end date';
@@ -2008,7 +2021,7 @@ function Classes_cancel(spreadsheet, data, actor) {
                     replacementSession = newSession;
                     cachedSessionsForSync = allSessions.concat([newSession]);
                     var csSheetRep = spreadsheet.getSheetByName(_clsReg.SHEET_NAMES.CLASS_SESSIONS || 'ClassSessions');
-                    if (csSheetRep) _clsRecolorAfterWrite(spreadsheet, csSheetRep.getLastRow());
+                    if (csSheetRep) _clsRecolorAfterWrite(spreadsheet, csSheetRep._lastInsertedRow || csSheetRep.getLastRow(), 1, '#ffffff', csSheetRep._lastHeaderLength);
                   }
                 }
               }

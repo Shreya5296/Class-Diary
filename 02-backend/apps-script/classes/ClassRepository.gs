@@ -103,6 +103,7 @@ function _isSyntheticClsPkgId(pkgId, studentId) {
 
 function _ensurePackageIdColumn(sheet, records) {
   if (!sheet || !records || !records.length) return;
+  if (sheet._hasPackageIdCol) return;
   var hasRealPkgId = false;
   for (var i = 0; i < records.length; i++) {
     var rec = records[i];
@@ -113,13 +114,33 @@ function _ensurePackageIdColumn(sheet, records) {
   }
   if (!hasRealPkgId) return;
 
-  var lastCol = typeof sheet.getLastColumn === 'function' ? sheet.getLastColumn() : 0;
-  var lastRow = typeof sheet.getLastRow === 'function' ? sheet.getLastRow() : 0;
-  if (lastRow < 1 || lastCol < 1 || typeof sheet.getRange !== 'function') return;
+  var headerRow = null;
+  if (sheet._cachedRows && sheet._cachedRows.length > 0) {
+    headerRow = sheet._cachedRows[0];
+  } else {
+    var sName = typeof sheet.getName === 'function' ? sheet.getName() : (sheet.name || '');
+    if (typeof SpreadsheetApp !== 'undefined' && typeof sheet.getData !== 'function' && typeof globalThis !== 'undefined') {
+      if (globalThis.__execPkgIdColVerified && globalThis.__execPkgIdColVerified[sName]) return;
+      if (globalThis.__execSheetRowsCache && globalThis.__execSheetRowsCache[sName] && globalThis.__execSheetRowsCache[sName].length > 0) {
+        headerRow = globalThis.__execSheetRowsCache[sName][0];
+      }
+    }
+  }
 
-  var headerRow = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+  if (!headerRow) {
+    var lastCol = typeof sheet.getLastColumn === 'function' ? sheet.getLastColumn() : 0;
+    var lastRow = typeof sheet.getLastRow === 'function' ? sheet.getLastRow() : 0;
+    if (lastRow < 1 || lastCol < 1 || typeof sheet.getRange !== 'function') return;
+    headerRow = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+  }
+
   for (var h = 0; h < headerRow.length; h++) {
     if (String(headerRow[h] || '').trim() === 'package_id') {
+      sheet._hasPackageIdCol = true;
+      if (typeof SpreadsheetApp !== 'undefined' && typeof sheet.getData !== 'function' && typeof globalThis !== 'undefined') {
+        globalThis.__execPkgIdColVerified = globalThis.__execPkgIdColVerified || {};
+        globalThis.__execPkgIdColVerified[typeof sheet.getName === 'function' ? sheet.getName() : 'ClassSessions'] = true;
+      }
       return;
     }
   }
@@ -132,6 +153,7 @@ function _ensurePackageIdColumn(sheet, records) {
     }
   }
   sheet.getRange(1, nextCol, 1, 1).setValues([['package_id']]);
+  sheet._hasPackageIdCol = true;
   _clsSafeClear(sheet);
 }
 
@@ -186,29 +208,34 @@ function _enrichClassRecord(r, pkgDuration) {
   return copy;
 }
 
-function Classes_getAll(spreadsheet) {
+function Classes_getAll(spreadsheet, options) {
   var sheet = spreadsheet.getSheetByName(_clsRegistry.SHEET_NAMES.CLASS_SESSIONS);
   if (!sheet) return [];
   try {
-    if (typeof PropertiesService !== 'undefined' && PropertiesService && typeof PropertiesService.getScriptProperties === 'function') {
-      var props = PropertiesService.getScriptProperties();
-      if (props && props.getProperty('v81_recolored') !== '1') {
-        var recolorFn = typeof recolorClassSessionsSheet === 'function' ? recolorClassSessionsSheet : null;
-        if (recolorFn) recolorFn(sheet);
-        props.setProperty('v81_recolored', '1');
+    if (typeof globalThis === 'undefined' || !globalThis.__v81RecoloredChecked) {
+      if (typeof PropertiesService !== 'undefined' && PropertiesService && typeof PropertiesService.getScriptProperties === 'function') {
+        var props = PropertiesService.getScriptProperties();
+        if (props && props.getProperty('v81_recolored') !== '1') {
+          var recolorFn = typeof recolorClassSessionsSheet === 'function' ? recolorClassSessionsSheet : null;
+          if (recolorFn) recolorFn(sheet);
+          props.setProperty('v81_recolored', '1');
+        }
+        if (typeof globalThis !== 'undefined') globalThis.__v81RecoloredChecked = true;
       }
     }
   } catch (e) {}
   var records = _clsRowReader.readAllRecords(sheet, _clsMapper) || [];
 
   // Pre-load packages to attach duration
-  var pkgRepo = typeof Packages_getAll === 'function' ? { Packages_getAll: Packages_getAll } : (typeof require !== 'undefined' ? require('../packages/PackageRepository.gs') : null);
   var pkgMap = {};
-  if (pkgRepo && pkgRepo.Packages_getAll) {
-    try {
-      var allPkgs = pkgRepo.Packages_getAll(spreadsheet) || [];
-      pkgMap = _pickPreferredPkgDurationMap(allPkgs);
-    } catch (e) {}
+  if (!(options && options.skipPackageLookup)) {
+    var pkgRepo = typeof Packages_getAll === 'function' ? { Packages_getAll: Packages_getAll } : (typeof require !== 'undefined' ? require('../packages/PackageRepository.gs') : null);
+    if (pkgRepo && pkgRepo.Packages_getAll) {
+      try {
+        var allPkgs = pkgRepo.Packages_getAll(spreadsheet) || [];
+        pkgMap = _pickPreferredPkgDurationMap(allPkgs);
+      } catch (e) {}
+    }
   }
 
   return records.map(function(r) {
@@ -381,6 +408,7 @@ function Classes_repoUpdate(spreadsheet, id, updates) {
         _clsRowWriter.ensurePlainTextColumns(sheet, map, rowNum, 1);
       }
       sheet.getRange(rowNum, 1, 1, updatedRow.length).setValues([updatedRow]);
+      sheet._lastHeaderLength = headerRow.length;
       _clsSafeClear(sheet);
       rec._rowIndex = rowNum;
       return _enrichClassRecord(rec, Number(updates.duration_minutes) || _lookupStudentPkgDuration(spreadsheet, rec.student_id));
@@ -396,7 +424,7 @@ function Classes_repoUpdate(spreadsheet, id, updates) {
   var sTime = fmtU2 && fmtU2.normalizeTime ? fmtU2.normalizeTime(parts[2] || (updates && (updates.schedule_time || updates.start_time))) : '';
 
   if (sId && sDate && sTime) {
-    var rawData2 = sheet.getRange(1, 1, sheet.getLastRow(), sheet.getLastColumn()).getValues();
+    var rawData2 = _clsCacheGetRows ? _clsCacheGetRows(sheet) : sheet.getRange(1, 1, sheet.getLastRow(), sheet.getLastColumn()).getValues();
     if (rawData2.length > 1) {
       var headerRow2 = rawData2[0];
       var map2 = _clsMapper.createHeaderMap(headerRow2);
@@ -423,6 +451,7 @@ function Classes_repoUpdate(spreadsheet, id, updates) {
             _clsRowWriter.ensurePlainTextColumns(sheet, map2, r + 1, 1);
           }
           sheet.getRange(r + 1, 1, 1, outRow.length).setValues([outRow]);
+          sheet._lastHeaderLength = headerRow2.length;
           _clsSafeClear(sheet);
           currentRec._rowIndex = r + 1;
           return _enrichClassRecord(currentRec, Number(updates.duration_minutes) || _lookupStudentPkgDuration(spreadsheet, currentRec.student_id));

@@ -11,24 +11,16 @@ import { useProfileImage } from '../dashboard/useProfileImage';
 import { saveStoredProfileImage, deleteStoredProfileImage } from '../dashboard/profileImageStorage';
 import { ProfilePictureModal } from '../dashboard/ProfilePictureModal';
 import { getSavedTimezone, saveTimezone, getSavedCurrency, saveCurrency } from '../../lib/userPreferences';
+import { getUserProfileIdentity, extractInitials } from '../../auth/userProfileStorage';
 import styles from './settingsPage.module.css';
-
-function getInitials(name?: string, email?: string): string {
-  if (name && name.trim()) {
-    const parts = name.trim().split(/\s+/);
-    if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-    return name.slice(0, 2).toUpperCase();
-  }
-  if (email && email.trim()) return email.slice(0, 2).toUpperCase();
-  return 'AA';
-}
 
 export const SettingsPage: React.FC = () => {
   usePageTitle('Profile & Preferences');
   const { user, updateDisplayName } = useAuth();
   const profileImage = useProfileImage();
+  const { displayName } = getUserProfileIdentity(user?.name, user?.email);
 
-  const [nameInput, setNameInput] = useState(user?.name || '');
+  const [nameInput, setNameInput] = useState(displayName);
   const [timezone, setTimezone] = useState(getSavedTimezone());
   const [currency, setCurrency] = useState(getSavedCurrency());
   const [saveSuccess, setSaveSuccess] = useState(false);
@@ -36,10 +28,10 @@ export const SettingsPage: React.FC = () => {
   const [isPhotoModalOpen, setIsPhotoModalOpen] = useState(false);
 
   useEffect(() => {
-    if (user?.name) setNameInput(user.name);
-  }, [user?.name]);
+    setNameInput(displayName);
+  }, [displayName]);
 
-  const initialName = user?.name || '';
+  const initialName = displayName;
   const initialTz = getSavedTimezone();
   const initialCur = getSavedCurrency();
   const isUnchanged = nameInput.trim() === initialName && timezone === initialTz && currency === initialCur;
@@ -76,7 +68,7 @@ export const SettingsPage: React.FC = () => {
     await deleteStoredProfileImage();
   }, []);
 
-  const initials = getInitials(nameInput, user?.email);
+  const initials = extractInitials(nameInput.trim() || displayName);
 
   return (
     <div className={styles.pageRoot}>

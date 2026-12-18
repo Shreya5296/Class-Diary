@@ -107,6 +107,16 @@ function handleAuthLogin(payload) {
   }
 
   var primaryEmail = (adminEmails && adminEmails.length > 0) ? adminEmails[0] : 'ashreya0502@gmail.com';
+  var configuredName = null;
+  if (typeof PropertiesService !== 'undefined') {
+    try {
+      var propsForName = PropertiesService.getScriptProperties();
+      if (propsForName) configuredName = propsForName.getProperty('ADMIN_DISPLAY_NAME');
+    } catch (e) {}
+  }
+  var displayName = (configuredName && String(configuredName).trim())
+    ? String(configuredName).trim()
+    : (primaryEmail === 'ashreya0502@gmail.com' ? 'Shreya' : 'Administrator');
   var sessionToken = _createToken(primaryEmail, secretKey);
 
   return {
@@ -115,7 +125,7 @@ function handleAuthLogin(payload) {
       token: sessionToken,
       user: {
         email: primaryEmail,
-        name: 'Administrator',
+        name: displayName,
         isAdmin: true
       }
     }

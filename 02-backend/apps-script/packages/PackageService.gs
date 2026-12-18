@@ -281,7 +281,7 @@ function Packages_create(spreadsheet, data, actor) {
     return { success: false, code: 'VALIDATION_ERROR', message: 'Validation failed', details: v.errors };
   }
 
-  var student = _pkgStuRepo.Students_getById(spreadsheet, data.student_id);
+  var student = data._preloadedStudent || _pkgStuRepo.Students_getById(spreadsheet, data.student_id);
   if (!student) {
     return { success: false, code: 'RECORD_NOT_FOUND', message: 'Student not found: ' + data.student_id };
   }
@@ -360,7 +360,15 @@ function Packages_create(spreadsheet, data, actor) {
     }
 
     // Idempotently reuse existing package during registration retry if matching package already exists
-    var existingPkgs = _pkgRepo.Packages_getByStudentId(spreadsheet, data.student_id) || [];
+    var allPkgsBefore = Array.isArray(data._preloadedAllPackages)
+      ? data._preloadedAllPackages
+      : (_pkgRepo.Packages_getAll ? (_pkgRepo.Packages_getAll(spreadsheet) || []) : (_pkgRepo.Packages_getByStudentId(spreadsheet, data.student_id) || []));
+    var existingPkgs = allPkgsBefore.filter(function(p) { return p && p.student_id === data.student_id; });
+    existingPkgs.sort(function(a, b) {
+      var da = a.start_date || '';
+      var db = b.start_date || '';
+      return da < db ? 1 : (da > db ? -1 : 0);
+    });
     var matchingPkg = null;
     for (var ep = 0; ep < existingPkgs.length; ep++) {
       var ex = existingPkgs[ep];
@@ -377,19 +385,28 @@ function Packages_create(spreadsheet, data, actor) {
     }
 
     var mem = (typeof globalThis !== 'undefined') ? (globalThis.__pkgMemoryMap = globalThis.__pkgMemoryMap || {}) : {};
+    var enrichSessions = Array.isArray(data._preloadedSessions) ? data._preloadedSessions : null;
+    if (enrichSessions === null) {
+      var csEnrichSheet = spreadsheet.getSheetByName(_pkgReg.SHEET_NAMES.CLASS_SESSIONS);
+      enrichSessions = csEnrichSheet ? _pkgSvcRowReader.readAllRecords(csEnrichSheet, _pkgMap) : [];
+    }
 
     if (matchingPkg) {
       _pkgRepo.Packages_update(spreadsheet, data.student_id, record);
       var updatedRecord = Object.assign({}, matchingPkg, record, { package_id: id });
       mem[id] = updatedRecord;
-      return { success: true, data: Packages_enrichWithBalance(spreadsheet, updatedRecord) };
+      var updatedAllPkgs = allPkgsBefore.map(function(p) {
+        return (matchingPkg._rowIndex && Number(p._rowIndex) === Number(matchingPkg._rowIndex)) ? updatedRecord : p;
+      });
+      return { success: true, data: Packages_enrichWithBalance(spreadsheet, updatedRecord, { sessions: enrichSessions, allPackages: updatedAllPkgs }) };
     }
 
     _pkgRepo.Packages_insert(spreadsheet, record);
     var createdRecord = Object.assign({}, record, { package_id: id });
     mem[id] = createdRecord;
+    var insertedAllPkgs = allPkgsBefore.concat([createdRecord]);
 
-    return { success: true, data: Packages_enrichWithBalance(spreadsheet, createdRecord) };
+    return { success: true, data: Packages_enrichWithBalance(spreadsheet, createdRecord, { sessions: enrichSessions, allPackages: insertedAllPkgs }) };
   });
 
   if (!lockRes.success) {
@@ -517,9 +534,16 @@ function Packages_update(spreadsheet, targetId, data, actor) {
   var sid = targetId || (data && (data.student_id || data.packageId || data.package_id));
   var lockFn = (_pkgLock && typeof _pkgLock.withLock === 'function') ? _pkgLock.withLock : function(t, fn) { return { success: true, result: fn() }; };
   var lockRes = lockFn(10000, function() {
+    var allPkgsUpd = _pkgRepo.Packages_getAll ? (_pkgRepo.Packages_getAll(spreadsheet) || []) : [];
     var existing = _pkgRepo.Packages_getById(spreadsheet, sid);
     if (!existing && _pkgRepo.Packages_getByStudentId) {
-      var pkgs = _pkgRepo.Packages_getByStudentId(spreadsheet, sid);
+      var pkgs = allPkgsUpd.length > 0
+        ? allPkgsUpd.filter(function(p) { return p.student_id === sid; }).sort(function(a, b) {
+            var da = a.start_date || '';
+            var db = b.start_date || '';
+            return da < db ? 1 : (da > db ? -1 : 0);
+          })
+        : _pkgRepo.Packages_getByStudentId(spreadsheet, sid);
       if (pkgs && pkgs.length > 0) existing = pkgs[0];
     }
     if (!existing) {
@@ -550,6 +574,7 @@ function Packages_update(spreadsheet, targetId, data, actor) {
       updates.class_schedule = _formatScheduleString(data.schedules);
     }
 
+    var sessForUpdPreload = null;
     var isYearlyPlan = _isYearlyPlanType(updates.plan_type !== undefined ? updates.plan_type : existing.plan_type);
     if (isYearlyPlan) {
       var sDate = updates.start_date || existing.start_date;
@@ -562,9 +587,12 @@ function Packages_update(spreadsheet, targetId, data, actor) {
         if (yCount > 0) {
           var clsSheetUpd = spreadsheet && spreadsheet.getSheetByName ? spreadsheet.getSheetByName(_pkgReg.SHEET_NAMES.CLASS_SESSIONS) : null;
           var sessForUpd = clsSheetUpd ? _pkgSvcRowReader.readAllRecords(clsSheetUpd, _pkgMap) : [];
-          var stuPkgsUpd = (_pkgRepo.Packages_getByStudentId && existing.student_id)
-            ? (_pkgRepo.Packages_getByStudentId(spreadsheet, existing.student_id) || [existing])
-            : [existing];
+          sessForUpdPreload = sessForUpd;
+          var stuPkgsUpd = (allPkgsUpd.length > 0 && existing.student_id)
+            ? allPkgsUpd.filter(function(p) { return p && p.student_id === existing.student_id; })
+            : ((_pkgRepo.Packages_getByStudentId && existing.student_id)
+              ? (_pkgRepo.Packages_getByStudentId(spreadsheet, existing.student_id) || [existing])
+              : [existing]);
           var mergedPkg = Object.assign({}, existing, updates, { schedules: parsedSched });
           updates.classes_purchased = yCount + yearlyExtraClassCount(sessForUpd, mergedPkg, stuPkgsUpd);
         }
@@ -574,8 +602,18 @@ function Packages_update(spreadsheet, targetId, data, actor) {
     updates.updated_at = new Date().toISOString();
 
     var updated = _pkgRepo.Packages_update(spreadsheet, existing.student_id, updates);
+    var updatedMerged = Object.assign({}, existing, updates);
+    if (sessForUpdPreload === null) {
+      var clsSheetEnrich = spreadsheet && spreadsheet.getSheetByName ? spreadsheet.getSheetByName(_pkgReg.SHEET_NAMES.CLASS_SESSIONS) : null;
+      sessForUpdPreload = clsSheetEnrich ? _pkgSvcRowReader.readAllRecords(clsSheetEnrich, _pkgMap) : [];
+    }
+    var updatedAllPkgsList = allPkgsUpd.length > 0
+      ? allPkgsUpd.map(function(p) {
+          return (existing._rowIndex && Number(p._rowIndex) === Number(existing._rowIndex)) ? updatedMerged : p;
+        })
+      : [updatedMerged];
 
-    return { success: true, data: Packages_enrichWithBalance(spreadsheet, Object.assign({}, existing, updates)) };
+    return { success: true, data: Packages_enrichWithBalance(spreadsheet, updatedMerged, { sessions: sessForUpdPreload, allPackages: updatedAllPkgsList }) };
   });
 
   if (!lockRes.success) {

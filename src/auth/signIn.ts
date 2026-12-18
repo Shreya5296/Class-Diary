@@ -42,7 +42,8 @@ export function buildUserFromToken(token: string): AuthUser {
 
   const payload = parseJwtPayload(token);
   const email = (payload?.email as string) || 'ashreya0502@gmail.com';
-  const name = resolveDisplayName(payload?.name as string | undefined, email);
+  const defaultCandidate = email.toLowerCase() === 'ashreya0502@gmail.com' ? 'Shreya' : undefined;
+  const name = resolveDisplayName((payload?.name as string | undefined) || defaultCandidate, email);
   const picture = payload?.picture as string | undefined;
 
   return {

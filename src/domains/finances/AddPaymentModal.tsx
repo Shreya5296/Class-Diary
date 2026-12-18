@@ -12,7 +12,7 @@ import { checkOverpayment } from './overpaymentCheck';
 import { savePendingPayment, removePendingPayment, classifyPaymentError, PendingPayment } from './paymentIdempotency';
 import { getAdminScope } from './paymentAdminScope';
 import { useAuth } from '../../auth/AuthProvider';
-import { invalidateAppData } from '../../context/AppDataContext';
+import { invalidateAppData, useOptionalAppData } from '../../context/AppDataContext';
 import { UnverifiedPaymentNotice } from './UnverifiedPaymentNotice';
 import { usePaymentModalForm } from './usePaymentModalForm';
 import { backdropStyle, dialogStyle, headerStyle, closeButtonStyle, serverErrorStyle, actionRowStyle } from './paymentModalStyles';
@@ -31,8 +31,9 @@ export const AddPaymentModal: React.FC<AddPaymentModalProps> = ({
   isOpen, token, packages, payments = [], onClose, onSuccess,
 }) => {
   const { user } = useAuth();
+  const appData = useOptionalAppData();
   const adminId = getAdminScope(user?.email);
-  const [students, setStudents] = useState<Student[]>([]);
+  const [students, setStudents] = useState<Student[]>(() => appData?.dashboardData?.students || []);
   const [errors, setErrors] = useState<PaymentFormErrors>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [overpaymentWarning, setOverpaymentWarning] = useState<string | null>(null);
@@ -41,8 +42,11 @@ export const AddPaymentModal: React.FC<AddPaymentModalProps> = ({
   const { values, setValues, idempKey, currentPending, setCurrentPending, handleStudentChange, handleDismissPending } = usePaymentModalForm(isOpen, packages, adminId);
 
   useEffect(() => {
-    if (isOpen) fetchStudents({}, token).then((data) => setStudents(data)).catch(() => {});
-  }, [isOpen, token]);
+    if (!isOpen) return;
+    const cached = appData?.dashboardData?.students;
+    if (cached && cached.length > 0) setStudents(cached);
+    else fetchStudents({}, token).then(setStudents).catch(() => {});
+  }, [isOpen, token, appData?.dashboardData?.students]);
 
   if (!isOpen) return null;
 
@@ -66,10 +70,9 @@ export const AddPaymentModal: React.FC<AddPaymentModalProps> = ({
     setIsSubmitting(true);
     try {
       await recordPayment({
-        student_id: values.student_id, student_name: studentName,
-        amount: numAmount, currency: values.currency.toUpperCase(),
-        in_inr: numInInr, payment_date: values.payment_date,
-        payment_method: 'RECORDED', idempotency_key: idempKey,
+        student_id: values.student_id, student_name: studentName, amount: numAmount,
+        currency: values.currency.toUpperCase(), in_inr: numInInr,
+        payment_date: values.payment_date, payment_method: 'RECORDED', idempotency_key: idempKey,
       }, token);
       invalidateAppData('all');
       removePendingPayment(idempKey, adminId);
@@ -89,16 +92,10 @@ export const AddPaymentModal: React.FC<AddPaymentModalProps> = ({
         setCurrentPending(pendingObj);
       }
       setServerError((err as Error).message || 'Payment submission failed.');
-    } finally {
-      setIsSubmitting(false);
-    }
+    } finally { setIsSubmitting(false); }
   };
 
-  const onDismiss = () => {
-    removePendingPayment(idempKey, adminId);
-    handleDismissPending();
-    setServerError(null);
-  };
+  const onDismiss = () => { removePendingPayment(idempKey, adminId); handleDismissPending(); setServerError(null); };
 
   const isFrozen = Boolean(currentPending);
   const selStudentName = students.find((s) => s.student_id === values.student_id)?.student_name || values.student_id;

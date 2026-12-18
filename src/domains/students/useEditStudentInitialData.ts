@@ -7,9 +7,12 @@ import { ScheduleItem } from './registrationTypes';
 import { fetchPackages } from '../packages/packageApi';
 import { fetchClasses } from '../classes/classApi';
 import { parseCanonicalScheduleString } from './scheduleFormatter';
+import { useOptionalAppData } from '../../context/AppDataContext';
 
 export function useEditStudentInitialData(student: Student, token?: string | null) {
-  const [loadingInitial, setLoadingInitial] = useState(true);
+  const appData = useOptionalAppData();
+  const cachedDash = appData?.dashboardData;
+  const [loadingInitial, setLoadingInitial] = useState(!cachedDash);
   const [meetingLink, setMeetingLink] = useState(student.primary_meeting_link || '');
   const [existingPkg, setExistingPkg] = useState<Package | null>(null);
   const [studentSessions, setStudentSessions] = useState<ClassSession[]>([]);
@@ -30,10 +33,7 @@ export function useEditStudentInitialData(student: Student, token?: string | nul
   useEffect(() => {
     let isMounted = true;
     setMeetingLink(student.primary_meeting_link || '');
-    Promise.all([
-      fetchPackages(student.student_id, token).catch(() => []),
-      fetchClasses(student.student_id, token).catch(() => []),
-    ]).then(([pkgs, classes]) => {
+    const applyLoaded = (pkgs: Package[], classes: ClassSession[]) => {
       if (!isMounted) return;
       setStudentSessions(classes || []);
       if (pkgs.length > 0) {
@@ -52,23 +52,33 @@ export function useEditStudentInitialData(student: Student, token?: string | nul
           end_date: p.end_date || p.expiry_date || '',
         });
       }
-      let activeScheds: Array<{ schedule_id?: string; day_of_week: string; start_time: string; end_time: string }> = [];
-      if (pkgs.length > 0 && pkgs[0].class_schedule) {
-        activeScheds = parseCanonicalScheduleString(pkgs[0].class_schedule, Number(pkgs[0].class_duration) || 60);
-      }
+      const activeScheds = (pkgs.length > 0 && pkgs[0].class_schedule)
+        ? parseCanonicalScheduleString(pkgs[0].class_schedule, Number(pkgs[0].class_duration) || 60)
+        : [];
       setInitialScheduleDays(activeScheds.map((s) => s.day_of_week));
       const loadedSchedules = activeScheds.map((s, idx) => ({
-        id: s.schedule_id || String(idx),
-        day_of_week: s.day_of_week,
-        start_time: s.start_time,
-        end_time: s.end_time,
+        id: s.schedule_id || String(idx), day_of_week: s.day_of_week, start_time: s.start_time, end_time: s.end_time,
       }));
       setInitialSchedules(loadedSchedules);
       setSchedules(loadedSchedules);
       setLoadingInitial(false);
-    });
+    };
+
+    if (cachedDash) {
+      const stuPkgs = (cachedDash.packages || [])
+        .filter((p) => p.student_id === student.student_id)
+        .sort((a, b) => String(b.start_date || '').localeCompare(String(a.start_date || '')));
+      const stuCls = (cachedDash.classes || []).filter((c) => c.student_id === student.student_id);
+      applyLoaded(stuPkgs, stuCls);
+      return () => { isMounted = false; };
+    }
+
+    Promise.all([
+      fetchPackages(student.student_id, token).catch(() => []),
+      fetchClasses(student.student_id, token).catch(() => []),
+    ]).then(([pkgs, classes]) => applyLoaded(pkgs, classes));
     return () => { isMounted = false; };
-  }, [student.student_id, student.primary_meeting_link, token]);
+  }, [student.student_id, student.primary_meeting_link, token, cachedDash]);
 
   return {
     loadingInitial, meetingLink, setMeetingLink,

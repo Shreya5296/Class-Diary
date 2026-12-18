@@ -47,6 +47,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signInWithToken = (token: string, user: AuthUser) => {
     handleSuccessfulSignIn(token);
+    try {
+      if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.setItem('smd_auth_user', JSON.stringify(user));
+      }
+    } catch {
+      // Ignore storage write restrictions
+    }
     setState({
       status: 'authenticated',
       user,

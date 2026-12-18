@@ -27,9 +27,15 @@ var _stuReg = {
 };
 var _stuMap = typeof createHeaderMap === 'function' ? { createHeaderMap: createHeaderMap, rowToRecord: rowToRecord, recordToRow: recordToRow } : (typeof require !== 'undefined' ? require('../sheets/HeaderMapper.gs') : null);
 var _stuCacheClear = typeof SheetCache_clear === 'function' ? SheetCache_clear : (typeof require !== 'undefined' ? require('../sheets/SheetCache.gs').SheetCache_clear : null);
-var _stuColorSvc = typeof recolorStudentsRow === 'function' ? { recolorStudentsRow: recolorStudentsRow, recolorStudentsSheet: recolorStudentsSheet } : (typeof require !== 'undefined' ? (function() { try { return require('../sheets/SheetRowColorService.gs'); } catch(e) { return null; } })() : null);
+var _stuCacheGetRows = typeof SheetCache_getRows === 'function' ? SheetCache_getRows : (typeof require !== 'undefined' ? (function() { try { return require('../sheets/SheetCache.gs').SheetCache_getRows; } catch(e) { return null; } })() : null);
+var _stuColorSvc = typeof recolorStudentsRow === 'function' ? {
+  recolorStudentsRow: recolorStudentsRow,
+  recolorStudentsSheet: recolorStudentsSheet,
+  recolorClassSessionsRange: typeof recolorClassSessionsRange === 'function' ? recolorClassSessionsRange : null,
+  recolorPaymentsSheet: typeof recolorPaymentsSheet === 'function' ? recolorPaymentsSheet : null
+} : (typeof require !== 'undefined' ? (function() { try { return require('../sheets/SheetRowColorService.gs'); } catch(e) { return null; } })() : null);
 
-function _stuRecolorAfterWrite(spreadsheet, rowIndex) {
+function _stuRecolorAfterWrite(spreadsheet, rowIndex, precomputedStatus, precomputedLastCol) {
   try {
     var svc = (typeof recolorStudentsRow === 'function')
       ? { recolorStudentsRow: recolorStudentsRow, recolorStudentsSheet: recolorStudentsSheet }
@@ -38,7 +44,7 @@ function _stuRecolorAfterWrite(spreadsheet, rowIndex) {
     var sheet = spreadsheet.getSheetByName(_stuReg.SHEET_NAMES.STUDENTS || 'Students');
     if (!sheet) return;
     if (rowIndex && typeof svc.recolorStudentsRow === 'function') {
-      svc.recolorStudentsRow(sheet, rowIndex);
+      svc.recolorStudentsRow(sheet, rowIndex, precomputedStatus, precomputedLastCol);
     } else if (typeof svc.recolorStudentsSheet === 'function') {
       svc.recolorStudentsSheet(sheet);
     }
@@ -145,11 +151,13 @@ function Students_create(spreadsheet, data, actor) {
   var now = new Date().toISOString();
   var lockFn = _stuLock && _stuLock.withLock ? _stuLock.withLock : function(timeout, fn) { return { success: true, result: fn() }; };
   var lockRes = lockFn(10000, function() {
-    var existingStudents = _stuRepo.Students_getAll(spreadsheet) || [];
+    var existingStudents = Array.isArray(data._preloadedExistingStudents)
+      ? data._preloadedExistingStudents
+      : (_stuRepo.Students_getAll(spreadsheet) || []);
     var existingIds = existingStudents.map(function(s) { return s.student_id; });
     var studentId = _stuIdGen.generateStudentId(existingIds);
 
-    if (_stuRepo.Students_getById(spreadsheet, studentId)) {
+    if (existingIds.indexOf(studentId) !== -1 || (!Array.isArray(data._preloadedExistingStudents) && _stuRepo.Students_getById(spreadsheet, studentId))) {
       throw new Error('Collision detected for student ID: ' + studentId);
     }
 
@@ -172,7 +180,14 @@ function Students_create(spreadsheet, data, actor) {
 
     _stuRepo.Students_insert(spreadsheet, record);
     var stuSheetNew = spreadsheet.getSheetByName(_stuReg.SHEET_NAMES.STUDENTS || 'Students');
-    if (stuSheetNew) _stuRecolorAfterWrite(spreadsheet, stuSheetNew.getLastRow());
+    if (stuSheetNew) {
+      _stuRecolorAfterWrite(
+        spreadsheet,
+        stuSheetNew._lastInsertedRow || stuSheetNew.getLastRow(),
+        normalized.status,
+        stuSheetNew._lastHeaderLength
+      );
+    }
 
     return { success: true, data: Students_enrich(record) };
   });
@@ -264,7 +279,8 @@ function Students_update(spreadsheet, studentId, updates, actor) {
 
   var updated = _stuRepo.Students_update(spreadsheet, studentId, safeUpdates);
   if (safeUpdates.status !== undefined) {
-    _stuRecolorAfterWrite(spreadsheet, existing._rowIndex);
+    var stuSheetUpd = spreadsheet.getSheetByName(_stuReg.SHEET_NAMES.STUDENTS || 'Students');
+    _stuRecolorAfterWrite(spreadsheet, existing._rowIndex, safeUpdates.status, stuSheetUpd ? stuSheetUpd._lastHeaderLength : null);
   }
 
   return { success: true, data: Students_enrich(updated) };
@@ -343,14 +359,17 @@ function Students_list(spreadsheet, filter) {
   return { success: true, data: enrichedList, meta: { total: filtered.length } };
 }
 
-function _deleteStudentRowsFromSheet(sheet, studentId, sheetName, notes) {
+function _deleteStudentRowsFromSheet(sheet, studentId, sheetName, notes, spreadsheet) {
   if (!sheet) {
     if (notes && sheetName) {
       notes.push(sheetName.toLowerCase() + ': sheet not found');
     }
     return 0;
   }
-  var data = sheet.getDataRange ? sheet.getDataRange().getValues() : [];
+  var getRowsFn = typeof SheetCache_getRows === 'function' ? SheetCache_getRows : _stuCacheGetRows;
+  var data = getRowsFn
+    ? getRowsFn(sheet)
+    : (sheet.getDataRange ? sheet.getDataRange().getValues() : []);
   if (!data || data.length <= 1) return 0;
 
   var headerRow = data[0];
@@ -377,7 +396,10 @@ function _deleteStudentRowsFromSheet(sheet, studentId, sheetName, notes) {
     }
   }
 
+  if (rowsToDelete.length === 0) return 0;
+
   rowsToDelete.sort(function(a, b) { return b - a; });
+  var blocks = [];
   if (typeof sheet.deleteRows === 'function') {
     var dIdx = 0;
     while (dIdx < rowsToDelete.length) {
@@ -387,8 +409,51 @@ function _deleteStudentRowsFromSheet(sheet, studentId, sheetName, notes) {
         dIdx++;
         bStart = rowsToDelete[dIdx];
       }
-      sheet.deleteRows(bStart, bEnd - bStart + 1);
+      blocks.push({ start: bStart, count: bEnd - bStart + 1 });
       dIdx++;
+    }
+  }
+
+  if (typeof sheet.deleteRows === 'function' && blocks.length > 5 &&
+      typeof sheet.getRange === 'function' && typeof sheet.getLastColumn === 'function') {
+    var minRow = rowsToDelete[rowsToDelete.length - 1];
+    var delSet = {};
+    for (var di = 0; di < rowsToDelete.length; di++) delSet[rowsToDelete[di]] = true;
+    var numCols = headerRow.length || sheet.getLastColumn();
+    var keptTail = [];
+    for (var kr = minRow - 1; kr < data.length; kr++) {
+      if (!delSet[kr + 1]) {
+        var rowCopy = data[kr].slice(0, numCols);
+        while (rowCopy.length < numCols) rowCopy.push('');
+        keptTail.push(rowCopy);
+      }
+    }
+    if (keptTail.length > 0) {
+      if (_stuMap) {
+        var hMap = _stuMap.createHeaderMap(headerRow);
+        if (sheetName === (_stuReg.SHEET_NAMES.CLASS_SESSIONS || 'ClassSessions') && typeof ensurePlainTextColumns === 'function') {
+          ensurePlainTextColumns(sheet, hMap, minRow, keptTail.length);
+        } else if (sheetName === (_stuReg.SHEET_NAMES.PACKAGES || 'Packages') && typeof ensurePackageDateColumns === 'function') {
+          ensurePackageDateColumns(sheet, hMap, minRow, keptTail.length);
+        }
+      }
+      sheet.getRange(minRow, 1, keptTail.length, numCols).setValues(keptTail);
+    }
+    sheet.deleteRows(minRow + keptTail.length, rowsToDelete.length);
+    if (keptTail.length > 0 && _stuColorSvc) {
+      try {
+        if (sheetName === (_stuReg.SHEET_NAMES.CLASS_SESSIONS || 'ClassSessions') && typeof _stuColorSvc.recolorClassSessionsRange === 'function') {
+          _stuColorSvc.recolorClassSessionsRange(sheet, minRow, keptTail.length);
+        } else if (sheetName === (_stuReg.SHEET_NAMES.STUDENTS || 'Students') && typeof _stuColorSvc.recolorStudentsSheet === 'function') {
+          _stuColorSvc.recolorStudentsSheet(sheet);
+        } else if (sheetName === (_stuReg.SHEET_NAMES.PAYMENTS || 'Payments') && spreadsheet && typeof _stuColorSvc.recolorPaymentsSheet === 'function') {
+          _stuColorSvc.recolorPaymentsSheet(spreadsheet, sheet);
+        }
+      } catch (recolorErr) {}
+    }
+  } else if (typeof sheet.deleteRows === 'function') {
+    for (var bi = 0; bi < blocks.length; bi++) {
+      sheet.deleteRows(blocks[bi].start, blocks[bi].count);
     }
   } else {
     for (var i = 0; i < rowsToDelete.length; i++) {
@@ -428,11 +493,11 @@ function Students_delete(spreadsheet, studentId, actor) {
     var feeSheet = spreadsheet.getSheetByName(feeSheetName);
 
     var notes = [];
-    var deletedClasses = _deleteStudentRowsFromSheet(clsSheet, sid, clsSheetName, notes);
-    var deletedPackages = _deleteStudentRowsFromSheet(pkgSheet, sid, pkgSheetName, notes);
-    var deletedPayments = _deleteStudentRowsFromSheet(paySheet, sid, paySheetName, notes);
-    var deletedFees = _deleteStudentRowsFromSheet(feeSheet, sid, feeSheetName, notes);
-    var deletedStudents = _deleteStudentRowsFromSheet(stuSheet, sid, stuSheetName, notes);
+    var deletedClasses = _deleteStudentRowsFromSheet(clsSheet, sid, clsSheetName, notes, spreadsheet);
+    var deletedPackages = _deleteStudentRowsFromSheet(pkgSheet, sid, pkgSheetName, notes, spreadsheet);
+    var deletedPayments = _deleteStudentRowsFromSheet(paySheet, sid, paySheetName, notes, spreadsheet);
+    var deletedFees = _deleteStudentRowsFromSheet(feeSheet, sid, feeSheetName, notes, spreadsheet);
+    var deletedStudents = _deleteStudentRowsFromSheet(stuSheet, sid, stuSheetName, notes, spreadsheet);
 
     var msg = 'Student ' + sid + ' and associated records deleted successfully';
     if (notes.length > 0) {
@@ -494,7 +559,8 @@ function Students_register(spreadsheet, data, actor) {
       if (!updRes || !updRes.success) return updRes || { success: false, code: 'UPDATE_FAILED', message: 'Failed to update existing student' };
       activeStudent = updRes.data;
     } else {
-      var createRes = Students_create(spreadsheet, stuInput, actor);
+      var createPayload = Object.assign({}, stuInput, { _preloadedExistingStudents: existingStudents });
+      var createRes = Students_create(spreadsheet, createPayload, actor);
       if (!createRes || !createRes.success) return createRes || { success: false, code: 'CREATE_FAILED', message: 'Failed to create student' };
       activeStudent = createRes.data;
       isBrandNew = true;
@@ -515,7 +581,9 @@ function Students_register(spreadsheet, data, actor) {
       if (existingPkgs.length === 0 && pkgSvc && pkgSvc.Packages_create) {
         var pkgPayload = Object.assign({}, pkgInput, {
           student_id: sid,
-          student_name: activeStudent.student_name
+          student_name: activeStudent.student_name,
+          _preloadedStudent: activeStudent,
+          _preloadedSessions: isBrandNew ? [] : undefined
         });
         var pkgRes = pkgSvc.Packages_create(spreadsheet, pkgPayload, actor);
         if (!pkgRes || !pkgRes.success) {
@@ -545,10 +613,21 @@ function Students_register(spreadsheet, data, actor) {
         ? { Classes_batchSchedule: Classes_batchSchedule }
         : (typeof require !== 'undefined' ? require('../classes/ClassService.gs') : null);
       if (clsSvc && clsSvc.Classes_batchSchedule) {
+        var maxSessDate = '';
+        for (var si = 0; si < sessionsInput.length; si++) {
+          var sd = String(sessionsInput[si].schedule_date || sessionsInput[si].class_date || '').slice(0, 10);
+          if (sd && (!maxSessDate || sd > maxSessDate)) maxSessDate = sd;
+        }
+        var pkgEndKnown = createdPkg && createdPkg.end_date ? String(createdPkg.end_date).slice(0, 10) : '';
+        var skipEndSync = Boolean(isBrandNew && pkgEndKnown && maxSessDate && pkgEndKnown === maxSessDate);
         var batchRes = clsSvc.Classes_batchSchedule(spreadsheet, {
           student_id: sid,
           package_id: createdPkg ? createdPkg.package_id : '',
-          sessions: sessionsInput
+          duration_minutes: createdPkg ? createdPkg.class_duration : undefined,
+          sessions: sessionsInput,
+          _preloadedStudent: activeStudent,
+          _preloadedPackages: createdPkg ? [createdPkg] : undefined,
+          _skipEndSync: skipEndSync
         }, actor);
         if (!batchRes || !batchRes.success) {
           return {

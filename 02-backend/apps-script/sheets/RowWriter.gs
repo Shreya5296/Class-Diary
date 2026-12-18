@@ -101,60 +101,102 @@ function formatPackageDateRow(headerMap, rowValues) {
   return rowValues;
 }
 
-function ensurePackageDateColumns(sheet, headerMap, startRow, numRows) {
+function _applyFormatToCols(sheet, headerMap, colNames, formatStr, startRow, numRows) {
   if (!sheet || !headerMap || typeof sheet.getRange !== 'function') return;
   if (!startRow || startRow < 2 || !numRows || numRows < 1) return;
   try {
-    for (var i = 0; i < _PACKAGE_DATE_COLS.length; i++) {
-      var colName = _PACKAGE_DATE_COLS[i];
+    var indices = [];
+    for (var i = 0; i < colNames.length; i++) {
+      var colName = colNames[i];
       if (headerMap.hasOwnProperty(colName)) {
         var colIdx = headerMap[colName];
-        if (colIdx !== undefined && colIdx >= 0) {
-          var rng = sheet.getRange(startRow, colIdx + 1, numRows, 1);
-          if (rng && typeof rng.setNumberFormat === 'function') {
-            rng.setNumberFormat('dd/MM/yyyy');
-          }
+        if (colIdx !== undefined && colIdx >= 0 && indices.indexOf(colIdx) === -1) {
+          indices.push(colIdx);
         }
       }
+    }
+    if (indices.length === 0) return;
+    indices.sort(function(a, b) { return a - b; });
+    var idx = 0;
+    while (idx < indices.length) {
+      var runStart = indices[idx];
+      var runLen = 1;
+      while (idx + 1 < indices.length && indices[idx + 1] === runStart + runLen) {
+        idx++;
+        runLen++;
+      }
+      var rng = sheet.getRange(startRow, runStart + 1, numRows, runLen);
+      if (rng && typeof rng.setNumberFormat === 'function') {
+        rng.setNumberFormat(formatStr);
+      }
+      idx++;
     }
   } catch (e) {}
 }
 
+function ensurePackageDateColumns(sheet, headerMap, startRow, numRows) {
+  _applyFormatToCols(sheet, headerMap, _PACKAGE_DATE_COLS, 'dd/MM/yyyy', startRow, numRows);
+}
+
 function ensurePlainTextColumns(sheet, headerMap, startRow, numRows) {
-  if (!sheet || !headerMap || typeof sheet.getRange !== 'function') return;
-  if (!startRow || startRow < 2 || !numRows || numRows < 1) return;
-  try {
-    for (var i = 0; i < _PLAIN_TEXT_COLS.length; i++) {
-      var colName = _PLAIN_TEXT_COLS[i];
-      if (headerMap.hasOwnProperty(colName)) {
-        var colIdx = headerMap[colName];
-        if (colIdx !== undefined && colIdx >= 0) {
-          var rng = sheet.getRange(startRow, colIdx + 1, numRows, 1);
-          if (rng && typeof rng.setNumberFormat === 'function') {
-            rng.setNumberFormat('@');
-          }
-        }
-      }
-    }
-  } catch (e) {}
+  _applyFormatToCols(sheet, headerMap, _PLAIN_TEXT_COLS, '@', startRow, numRows);
+}
+
+function _readHeaderRowInfo(sheet) {
+  if (!sheet) return { headerRow: null, lastRow: 0 };
+  if (sheet._cachedRows && Array.isArray(sheet._cachedRows)) {
+    return {
+      headerRow: sheet._cachedRows.length > 0 ? sheet._cachedRows[0] : null,
+      lastRow: sheet._cachedRows.length
+    };
+  }
+  var sName = typeof sheet.getName === 'function' ? sheet.getName() : (sheet.name || '');
+  if (typeof SpreadsheetApp !== 'undefined' && typeof globalThis !== 'undefined' &&
+      globalThis.__execSheetRowsCache && sName && Array.isArray(globalThis.__execSheetRowsCache[sName])) {
+    var execRows = globalThis.__execSheetRowsCache[sName];
+    return {
+      headerRow: execRows.length > 0 ? execRows[0] : null,
+      lastRow: execRows.length
+    };
+  }
+  if (typeof sheet.getLastRow === 'function' && typeof sheet.getLastColumn === 'function' && typeof sheet.getRange === 'function') {
+    var lr = sheet.getLastRow();
+    var lc = sheet.getLastColumn();
+    if (lr < 1 || lc < 1) return { headerRow: null, lastRow: lr };
+    var hdr = sheet.getRange(1, 1, 1, lc).getValues()[0];
+    return { headerRow: hdr, lastRow: lr };
+  }
+  if (typeof sheet.getData === 'function') {
+    var data = sheet.getData();
+    return {
+      headerRow: (data && data.length > 0) ? data[0] : null,
+      lastRow: data ? data.length : 0
+    };
+  }
+  var raw = _readRowsHelper(sheet);
+  return {
+    headerRow: (raw && raw.length > 0) ? raw[0] : null,
+    lastRow: raw ? raw.length : 0
+  };
 }
 
 function appendRecord(sheet, headerMapper, headerList, record) {
   if (!sheet) throw new Error('Sheet is required for appendRecord');
-  var rawData = _readRowsHelper(sheet);
-  if (rawData.length === 0) {
+  var info = _readHeaderRowInfo(sheet);
+  var headerRow = info.headerRow;
+  var lastRow = info.lastRow;
+  if (!headerRow || lastRow === 0) {
     sheet.appendRow(headerList);
-    rawData = [headerList];
+    headerRow = headerList;
+    lastRow = 1;
   }
 
-  var headerRow = rawData[0];
   var map = headerMapper.createHeaderMap(headerRow);
   var targetHeaders = (headerRow && headerRow.length) ? headerRow : headerList;
   var isPkg = _isPackagesSheet(sheet);
   var row = formatClassSessionRow(map, headerMapper.recordToRow(map, targetHeaders, record));
   if (isPkg) row = formatPackageDateRow(map, row);
 
-  var lastRow = typeof sheet.getLastRow === 'function' ? sheet.getLastRow() : (sheet.rows ? sheet.rows.length : 1);
   var nextRow = lastRow + 1;
   if (typeof sheet.getRange === 'function') {
     if (typeof sheet.getMaxRows === 'function' && typeof sheet.insertRowAfter === 'function' && nextRow > sheet.getMaxRows()) {
@@ -166,6 +208,8 @@ function appendRecord(sheet, headerMapper, headerList, record) {
   } else {
     sheet.appendRow(row);
   }
+  sheet._lastInsertedRow = nextRow;
+  sheet._lastHeaderLength = targetHeaders.length;
   _safeClearCache(sheet);
   return record;
 }
@@ -173,13 +217,15 @@ function appendRecord(sheet, headerMapper, headerList, record) {
 function appendRecords(sheet, headerMapper, headerList, records) {
   if (!sheet) throw new Error('Sheet is required for appendRecords');
   if (!records || !Array.isArray(records) || records.length === 0) return [];
-  var rawData = _readRowsHelper(sheet);
-  if (rawData.length === 0) {
+  var info = _readHeaderRowInfo(sheet);
+  var headerRow = info.headerRow;
+  var lastRow = info.lastRow;
+  if (!headerRow || lastRow === 0) {
     sheet.appendRow(headerList);
-    rawData = [headerList];
+    headerRow = headerList;
+    lastRow = 1;
   }
 
-  var headerRow = rawData[0];
   var map = headerMapper.createHeaderMap(headerRow);
   var targetHeaders = (headerRow && headerRow.length) ? headerRow : headerList;
 
@@ -191,7 +237,6 @@ function appendRecords(sheet, headerMapper, headerList, records) {
     rows.push(recRow);
   }
 
-  var lastRow = sheet.getLastRow ? sheet.getLastRow() : (sheet.rows ? sheet.rows.length : 1);
   var nextRow = lastRow + 1;
   if (typeof sheet.getRange === 'function') {
     if (typeof sheet.getMaxRows === 'function' && typeof sheet.insertRowsAfter === 'function' && nextRow + rows.length - 1 > sheet.getMaxRows()) {
@@ -205,6 +250,9 @@ function appendRecords(sheet, headerMapper, headerList, records) {
       sheet.appendRow(rows[j]);
     }
   }
+  sheet._lastInsertedStartRow = nextRow;
+  sheet._lastInsertedCount = rows.length;
+  sheet._lastHeaderLength = targetHeaders.length;
   _safeClearCache(sheet);
   return records;
 }

@@ -58,8 +58,43 @@
 .colNotesText { font-size: var(--font-size-xs); color: var(--color-text-main); white-space: normal; overflow-wrap: anywhere; flex: 1; min-width: 0; line-height: 1.4; }
 .colNotesMuted { font-size: var(--font-size-xs); color: var(--brand-slate); font-style: italic; white-space: normal; overflow-wrap: anywhere; flex: 1; min-width: 0; line-height: 1.4; }
 
+.mobileList { display: flex; flex-direction: column; gap: var(--space-3); width: 100%; }
+.mobileCard {
+  display: flex; flex-direction: column; gap: var(--space-2); width: 100%; box-sizing: border-box;
+  padding: var(--space-3) var(--space-4); background: var(--card-bg); -webkit-backdrop-filter: var(--card-blur);
+  backdrop-filter: var(--card-blur); border: var(--card-border); border-radius: var(--card-radius); box-shadow: var(--card-shadow);
+}
+.mobileCardTop { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2); }
+.mobileCardStudent { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+.mobileCardStudent .colPrimary { overflow-wrap: anywhere; }
+.mobileCardWhen { text-align: right; flex-shrink: 0; }
+.mobileCardDate { display: block; font-size: var(--font-size-xs); font-weight: 600; color: var(--brand-navy); }
+.mobileCardMeta {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap;
+  padding-top: var(--space-1); border-top: 1px solid var(--color-border-subtle);
+}
+.mobileCardBalance { min-width: 0; }
+.mobileCardStatus { flex-shrink: 0; }
+.mobileStatusBadge {
+  display: inline-flex; align-items: center; padding: 2px 8px; border-radius: var(--radius-pill);
+  background-color: var(--brand-ice); color: var(--brand-navy); font-size: var(--font-size-xs); font-weight: 600;
+}
+.mobileCardNotes { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
+.mobileCardActions {
+  width: 100%; padding-top: var(--space-2); border-top: 1px solid var(--color-border-subtle);
+}
+.mobileCardActions > div { width: 100%; }
+.mobileCardActions > div > div:first-child { width: 100%; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.mobileCardActions > div > div:first-child > button { flex: 1 1 0; min-width: 0; justify-content: center; }
+
 @media (max-width: 900px) {
   .singleToolbar { flex-wrap: wrap; gap: var(--space-3); }
   .flexibleSpacer { display: none; }
   .toolbarControls { width: 100%; flex-wrap: wrap; justify-content: flex-start; }
+}
+@media (max-width: 640px) {
+  .tabBar { width: 100%; flex-wrap: wrap; }
+  .tabButton { padding: 0 10px; font-size: var(--font-size-xs); }
+  .toolbarRight { width: 100%; justify-content: flex-start; }
+  .studentFilterSelect, .monthFilterSelect { min-width: 0; max-width: 100%; flex: 1 1 140px; }
 }

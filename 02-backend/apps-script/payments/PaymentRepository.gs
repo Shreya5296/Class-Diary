@@ -103,7 +103,12 @@ function Payments_update(spreadsheet, target, updates) {
   var sheet = spreadsheet.getSheetByName(_payRegistry.SHEET_NAMES.PAYMENTS);
   if (!sheet) return null;
   var headers = _payRegistry.getExpectedHeaders(_payRegistry.SHEET_NAMES.PAYMENTS);
-  var allRows = sheet.getDataRange ? sheet.getDataRange().getValues() : (sheet.getData ? sheet.getData() : []);
+  var getRowsFn = typeof SheetCache_getRows === 'function'
+    ? SheetCache_getRows
+    : (typeof require !== 'undefined' ? (function() { try { return require('../sheets/SheetCache.gs').SheetCache_getRows; } catch(e) { return null; } })() : null);
+  var allRows = getRowsFn
+    ? getRowsFn(sheet)
+    : (sheet.getDataRange ? sheet.getDataRange().getValues() : (sheet.getData ? sheet.getData() : []));
 
   var targetStuId = (typeof target === 'object' && target) ? target.student_id : target;
   var targetAmt = (typeof target === 'object' && target && target.amount !== undefined) ? Number(target.amount) : null;

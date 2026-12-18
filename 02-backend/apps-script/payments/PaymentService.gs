@@ -28,13 +28,24 @@ var _payMap = typeof createHeaderMap === 'function' ? { createHeaderMap: createH
 var _paySvcClearCache = typeof SheetCache_clear === 'function' ? SheetCache_clear : (typeof require !== 'undefined' ? (function() { try { return require('../sheets/SheetCache.gs').SheetCache_clear; } catch(e) { return null; } })() : null);
 var _payColorSvc = typeof recolorPaymentsForStudent === 'function' ? { recolorPaymentsForStudent: recolorPaymentsForStudent } : (typeof require !== 'undefined' ? (function() { try { return require('../sheets/SheetRowColorService.gs'); } catch(e) { return null; } })() : null);
 
-function _payRecolorAfterWrite(spreadsheet, studentId) {
+var _payCacheGetRows = typeof SheetCache_getRows === 'function' ? SheetCache_getRows : (typeof require !== 'undefined' ? (function() { try { return require('../sheets/SheetCache.gs').SheetCache_getRows; } catch(e) { return null; } })() : null);
+
+function _payGetSheetRows(sheet) {
+  if (!sheet) return [];
+  var fn = typeof SheetCache_getRows === 'function' ? SheetCache_getRows : _payCacheGetRows;
+  if (fn) return fn(sheet);
+  if (sheet.getDataRange) return sheet.getDataRange().getValues();
+  if (sheet.getData) return sheet.getData();
+  return [];
+}
+
+function _payRecolorAfterWrite(spreadsheet, studentId, preloadedPayRows) {
   try {
     var svc = (typeof recolorPaymentsForStudent === 'function')
       ? { recolorPaymentsForStudent: recolorPaymentsForStudent }
       : _payColorSvc;
     if (svc && typeof svc.recolorPaymentsForStudent === 'function' && spreadsheet && studentId) {
-      svc.recolorPaymentsForStudent(spreadsheet, studentId);
+      svc.recolorPaymentsForStudent(spreadsheet, studentId, preloadedPayRows);
     }
   } catch (e) {
     var msg = '[SheetRowColor] Payments recolor failed: ' + (e && e.message ? e.message : String(e));
@@ -102,11 +113,11 @@ function _normalizePaymentDate(val) {
   return str.slice(0, 10);
 }
 
-function _getMatchingPaymentRows(spreadsheet, studentId, paymentDate, amount) {
+function _getMatchingPaymentRows(spreadsheet, studentId, paymentDate, amount, preloadedRows) {
   if (!spreadsheet || typeof spreadsheet.getSheetByName !== 'function') return [];
   var sheet = spreadsheet.getSheetByName(_payReg.SHEET_NAMES.PAYMENTS);
   if (!sheet) return [];
-  var rows = sheet.getDataRange ? sheet.getDataRange().getValues() : (sheet.getData ? sheet.getData() : []);
+  var rows = Array.isArray(preloadedRows) ? preloadedRows : _payGetSheetRows(sheet);
   var matches = [];
   var normPaymentDate = _normalizePaymentDate(paymentDate);
   for (var r = 1; r < rows.length; r++) {
@@ -385,7 +396,11 @@ function _executePaymentRecordCore(spreadsheet, data, actor) {
   }
 
   // Count existing identical rows for exact sequence recovery disambiguation
-  var preInsertCount = _getMatchingPaymentRows(spreadsheet, stuId, paymentDate, payAmount).length;
+  var paySheetForCount = (spreadsheet && typeof spreadsheet.getSheetByName === 'function')
+    ? spreadsheet.getSheetByName(_payReg.SHEET_NAMES.PAYMENTS)
+    : null;
+  var payRowsBefore = paySheetForCount ? _payGetSheetRows(paySheetForCount) : [];
+  var preInsertCount = _getMatchingPaymentRows(spreadsheet, stuId, paymentDate, payAmount, payRowsBefore).length;
   var paymentId = _payIdGen ? _payIdGen.generatePaymentId() : ('pay_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6));
 
   // Durable intent save before payment row insertion
@@ -425,7 +440,14 @@ function _executePaymentRecordCore(spreadsheet, data, actor) {
   };
 
   _payRepo.Payments_insert(spreadsheet, record);
-  _payRecolorAfterWrite(spreadsheet, stuId);
+  var preloadedPayAfter = null;
+  if (payRowsBefore && payRowsBefore.length > 0 && _payMap) {
+    var pHdr = payRowsBefore[0];
+    var pMap = _payMap.createHeaderMap(pHdr);
+    var appendedRow = _payMap.recordToRow(pMap, pHdr, record);
+    preloadedPayAfter = payRowsBefore.concat([appendedRow]);
+  }
+  _payRecolorAfterWrite(spreadsheet, stuId, preloadedPayAfter);
 
   var returnRecord = Object.assign({}, record, {
     payment_id: paymentId,
@@ -563,7 +585,7 @@ function Payments_void(spreadsheet, data, actor) {
     return { success: false, code: 'SHEET_NOT_FOUND', message: 'Payments sheet not found' };
   }
 
-  var allRows = sheet.getDataRange ? sheet.getDataRange().getValues() : (sheet.getData ? sheet.getData() : []);
+  var allRows = _payGetSheetRows(sheet);
   var matchingIndices = [];
 
   // Search data rows only (r >= 1; row 0 is header row 1)
@@ -605,7 +627,8 @@ function Payments_void(spreadsheet, data, actor) {
     sheet.deleteRow(targetSheetRow);
   }
   _paySvcSafeClear(sheet);
-  _payRecolorAfterWrite(spreadsheet, targetStudentId);
+  var remainingPayRows = allRows.slice(0, targetSheetRow - 1).concat(allRows.slice(targetSheetRow));
+  _payRecolorAfterWrite(spreadsheet, targetStudentId, remainingPayRows);
 
   if (payId) {
     _voidedPaymentIds[payId] = true;

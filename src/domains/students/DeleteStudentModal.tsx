@@ -8,7 +8,7 @@ import { fetchPackages } from '../packages/packageApi';
 import { fetchPayments } from '../payments/paymentApi';
 import { deleteStudent } from './studentApi';
 import { formatDeleteResultMessage } from './deleteStudentMessage';
-import { invalidateAppData } from '../../context/AppDataContext';
+import { invalidateAppData, useOptionalAppData } from '../../context/AppDataContext';
 import { Button } from '../../components/buttons/Button';
 import { formatCurrency } from '../../lib/currencyFormat';
 import formStyles from '../../components/forms/forms.module.css';
@@ -26,6 +26,7 @@ export interface DeleteStudentModalProps {
 export const DeleteStudentModal: React.FC<DeleteStudentModalProps> = ({
   isOpen, student, token, onClose, onSuccess,
 }) => {
+  const appData = useOptionalAppData();
   const [classes, setClasses] = useState<ClassSession[]>([]);
   const [packages, setPackages] = useState<Package[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
@@ -38,7 +39,17 @@ export const DeleteStudentModal: React.FC<DeleteStudentModalProps> = ({
 
   useEffect(() => {
     if (!isOpen) return;
-    setLoading(true); setNameInput(''); setError(null);
+    setNameInput(''); setError(null);
+    const dash = appData?.dashboardData;
+    const cachedPayments = appData?.financesData?.payments || dash?.payments;
+    if (dash && cachedPayments) {
+      setClasses((dash.classes || []).filter((c) => c.student_id === student.student_id));
+      setPackages((dash.packages || []).filter((p) => p.student_id === student.student_id));
+      setPayments(cachedPayments.filter((p) => p.student_id === student.student_id));
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
     Promise.all([
       fetchClasses(student.student_id, token).catch(() => []),
       fetchPackages(student.student_id, token).catch(() => []),
@@ -46,7 +57,7 @@ export const DeleteStudentModal: React.FC<DeleteStudentModalProps> = ({
     ]).then(([cls, pkgs, pays]) => {
       setClasses(cls); setPackages(pkgs); setPayments(pays); setLoading(false);
     });
-  }, [isOpen, student.student_id, token]);
+  }, [isOpen, student.student_id, token, appData?.dashboardData, appData?.financesData?.payments]);
 
   if (!isOpen) return null;
 

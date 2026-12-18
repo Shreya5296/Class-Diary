@@ -19,6 +19,7 @@ function doPost(e) {
   var opStartMs = new Date().getTime();
   if (typeof globalThis !== 'undefined') {
     globalThis.__execSheetRowsCache = {};
+    globalThis.__execPkgIdColVerified = {};
   }
   var requestId = 'req_init';
   var opName = 'unknown';
