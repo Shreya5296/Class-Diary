@@ -26,8 +26,8 @@ function _putChunked(sc, sName, jsonStr) {
   return chunks.length;
 }
 
-function _getChunked(sc, sName) {
-  var nStr = sc.get(_chunkManifestKey(sName));
+function _getChunked(sc, sName, preloadedNStr) {
+  var nStr = preloadedNStr !== undefined ? preloadedNStr : sc.get(_chunkManifestKey(sName));
   if (!nStr) return null;
   var n = parseInt(nStr, 10);
   if (!n || n < 1) return null;
@@ -51,14 +51,21 @@ function _getChunked(sc, sName) {
 
 function _clearChunked(sc, sName) {
   var nStr = sc.get(_chunkManifestKey(sName));
+  var keys = ['sheet_data_' + sName];
   if (nStr) {
     var n = parseInt(nStr, 10) || 0;
     for (var i = 0; i < n; i++) {
-      try { sc.remove(_chunkKey(sName, i)); } catch (e) {}
+      keys.push(_chunkKey(sName, i));
     }
-    try { sc.remove(_chunkManifestKey(sName)); } catch (e) {}
+    keys.push(_chunkManifestKey(sName));
   }
-  try { sc.remove('sheet_data_' + sName); } catch (e) {} // old single-key copy
+  if (typeof sc.removeAll === 'function') {
+    try { sc.removeAll(keys); } catch (e) {}
+  } else {
+    for (var k = 0; k < keys.length; k++) {
+      try { sc.remove(keys[k]); } catch (e) {}
+    }
+  }
 }
 
 if (typeof module !== 'undefined' && module.exports) {

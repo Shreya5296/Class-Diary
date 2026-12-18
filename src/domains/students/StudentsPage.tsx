@@ -16,6 +16,8 @@ import { ErrorState } from '../../components/feedback/ErrorState';
 import { PageHeader } from '../../layout/PageHeader';
 import { StudentStatusTab, filterStudentsByTab } from './studentStatusClassifier';
 import { useStudentAggregates } from './useStudentAggregates';
+import { useOptionalAppData } from '../../context/AppDataContext';
+import { upsertStudentList } from './studentCachePatch';
 import styles from './studentsPage.module.css';
 import { PageDoodles } from '../../components/decor/PageDoodles';
 import doodleStyles from '../../components/decor/pageDoodles.module.css';
@@ -23,6 +25,7 @@ import doodleStyles from '../../components/decor/pageDoodles.module.css';
 export const StudentsPage: React.FC = () => {
   usePageTitle('Students Directory');
   const { token } = useAuth();
+  const appData = useOptionalAppData();
   const [students, setStudents] = useState<Student[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -59,9 +62,13 @@ export const StudentsPage: React.FC = () => {
   const inactiveCount = useMemo(() => filterStudentsByTab(students, 'INACTIVE', aggregates.getStudentBalance).length, [students, aggregates.getStudentBalance]);
 
   const handleStatusFilterChange = (val: string) => setActiveTab(val === 'ACTIVE' ? 'ACTIVE' : val === 'INACTIVE' ? 'INACTIVE' : val === 'HOLD' ? 'HOLD' : 'ALL');
-  const handleFeedback = (msg: string) => { setFeedback(msg); setRefreshKey((k) => k + 1); setTimeout(() => setFeedback(null), 4000); loadStudents(); aggregates.refetch(); };
+  const handleFeedback = (msg: string, skipRefetch = false) => { setFeedback(msg); setRefreshKey((k) => k + 1); setTimeout(() => setFeedback(null), 4000); if (!skipRefetch) { loadStudents(); aggregates.refetch(); } };
   const handleEditSuccess = async (updated: Student, msg: string) => { if (selectedStudent) setSelectedStudent(updated); setEditingStudent(null); handleFeedback(msg || 'Student details saved successfully'); };
-  const handleRegistrationSuccess = async (_s: Student, msg: string) => { setIsCreating(false); handleFeedback(msg); };
+  const handleRegistrationSuccess = async (s: Student, msg: string) => {
+    setIsCreating(false);
+    if (appData?.dashboardData && !debouncedQuery) { setStudents((prev) => upsertStudentList(prev, s)); handleFeedback(msg, true); return; }
+    handleFeedback(msg);
+  };
   const handleRenewalSuccess = async (_res: RenewalResult, msg: string) => {
     setIsRenewing(false); setRenewingStudent(null); handleFeedback(msg);
     if (selectedStudent) {
@@ -106,17 +113,10 @@ export const StudentsPage: React.FC = () => {
         <PageHeader title="Students Directory" />
         {banner}
         <StudentToolbar
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          activeTab={activeTab}
-          onTabChange={setActiveTab}
-          activeCount={activeCount}
-          inactiveCount={inactiveCount}
-          allCount={students.length}
-          statusFilter={statusDropdownVal}
-          onStatusFilterChange={handleStatusFilterChange}
-          onRenew={() => { setRenewingStudent(null); setIsRenewing(true); }}
-          onAddStudent={() => setIsCreating(true)}
+          searchQuery={searchQuery} onSearchChange={setSearchQuery} activeTab={activeTab} onTabChange={setActiveTab}
+          activeCount={activeCount} inactiveCount={inactiveCount} allCount={students.length}
+          statusFilter={statusDropdownVal} onStatusFilterChange={handleStatusFilterChange}
+          onRenew={() => { setRenewingStudent(null); setIsRenewing(true); }} onAddStudent={() => setIsCreating(true)}
         />
         {isCreating && <AddStudentModal onSuccess={handleRegistrationSuccess} onClose={() => setIsCreating(false)} />}
         {editingStudent && <EditStudentModal student={editingStudent} onSuccess={handleEditSuccess} onClose={() => setEditingStudent(null)} />}
@@ -125,14 +125,9 @@ export const StudentsPage: React.FC = () => {
         {error && !loading && students.length === 0 && <ErrorState message={error} onRetry={loadStudents} />}
         {!isInitialLoading && (
           <StudentList
-            key={refreshKey}
-            students={students}
-            activeTab={activeTab}
-            onTabChange={setActiveTab}
-            onSelectStudent={setSelectedStudent}
-            onEditStudent={setEditingStudent}
-            onRenewStudent={(s) => { setRenewingStudent(s); setIsRenewing(true); }}
-            aggregates={aggregates}
+            key={refreshKey} students={students} activeTab={activeTab} onTabChange={setActiveTab}
+            onSelectStudent={setSelectedStudent} onEditStudent={setEditingStudent}
+            onRenewStudent={(s) => { setRenewingStudent(s); setIsRenewing(true); }} aggregates={aggregates}
           />
         )}
       </div>

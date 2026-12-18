@@ -6,6 +6,8 @@ import { calculateEndTime } from '../classes/scheduleDurationCalculator';
 import { submitRegistration } from './registrationSubmitter';
 import { isYearlyPackage } from '../packages/yearlyPackageCalculations';
 import { computeDefaultYearlyEndDate, formatRegistrationErrorMessage } from './yearlyRegistrationHelpers';
+import { useOptionalAppData } from '../../context/AppDataContext';
+import { applyRegistrationBundleToDashboard } from './studentCachePatch';
 
 export function getFirstRegistrationError(errors: RegistrationErrors): string {
   const buckets = [errors.student, errors.parent, errors.pkg, errors.schedules];
@@ -35,6 +37,7 @@ export function useStudentRegistrationForm(
   const [errorRevision, setErrorRevision] = useState(0);
   const [persistedStudent, setPersistedStudent] = useState<Student | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const appData = useOptionalAppData();
   const dur = Number(formData.pkg.class_duration) || 60;
 
   const handlePackageChange = (field: string, value: string) => {
@@ -87,6 +90,10 @@ export function useStudentRegistrationForm(
       const result = await submitRegistration(formData, persistedStudent, token, (stu) => {
         currentStudent = stu;
         setPersistedStudent(stu);
+      }, (bundle) => {
+        if (!appData?.dashboardData) return false;
+        appData.updateDashboardCache((prev) => applyRegistrationBundleToDashboard(prev, bundle));
+        return true;
       });
       setPersistedStudent(result.student);
       await onSuccess(result.student, result.message);

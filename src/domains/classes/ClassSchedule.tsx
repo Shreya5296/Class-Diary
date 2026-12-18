@@ -35,7 +35,7 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({ studentId, initial
   const [cancelWarning, setCancelWarning] = useState<string | null>(null);
   const [cancelNotice, setCancelNotice] = useState<string | null>(null);
   const {
-    sessions, packages, loading, refetch, patchSessionNotes, patchSessionsById, getStudentConsumedClasses, getStudentBookingSummary, getStudentMeetingLink,
+    sessions, packages, loading, refetch, patchSessionNotes, patchSessionsById, applyCancelUpdate, getStudentConsumedClasses, getStudentBookingSummary, getStudentMeetingLink,
   } = useClassScheduleData(studentId, token, activeTab);
 
   const activeTz = 'Asia/Kolkata';
@@ -56,7 +56,7 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({ studentId, initial
 
   const handleUpdateStatus = async (sessionId: string, outcome: string, cancellationReason?: string, notes?: string) => {
     setCancelWarning(null); setCancelNotice(null);
-    const res = await executeClassStatusUpdate({ sessionId, outcome, cancellationReason, notes, token, patchSessionsById, refetch });
+    const res = await executeClassStatusUpdate({ sessionId, outcome, cancellationReason, notes, token, patchSessionsById, applyCancelUpdate, refetch });
     if (outcome === 'CANCELLED') setCancelNotice('Class cancelled. No credit cut.');
     if (res?.warning) setCancelWarning(res.warning);
   };

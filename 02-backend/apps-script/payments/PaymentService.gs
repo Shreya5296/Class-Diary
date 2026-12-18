@@ -626,6 +626,11 @@ function Payments_void(spreadsheet, data, actor) {
   if (typeof sheet.deleteRow === 'function') {
     sheet.deleteRow(targetSheetRow);
   }
+  delete sheet._cachedLastRow;
+  if (typeof globalThis !== 'undefined' && globalThis.__execSheetMeta) {
+    var payName = typeof sheet.getName === 'function' ? sheet.getName() : (sheet.name || '');
+    if (payName && globalThis.__execSheetMeta[payName]) delete globalThis.__execSheetMeta[payName].lastRow;
+  }
   _paySvcSafeClear(sheet);
   var remainingPayRows = allRows.slice(0, targetSheetRow - 1).concat(allRows.slice(targetSheetRow));
   _payRecolorAfterWrite(spreadsheet, targetStudentId, remainingPayRows);

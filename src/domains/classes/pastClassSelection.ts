@@ -1,6 +1,7 @@
 import { AttendanceStatus, ClassSession } from './classTypes';
 import { isFutureSession } from './sessionFutureValidator';
 import { recordAttendance, restoreCredit, cancelClass } from './classApi';
+import { CancelClassResponse } from './classCachePatch';
 import { invalidateAppData } from '../../context/AppDataContext';
 
 export function getSessionSelectionKey(session: Partial<ClassSession>): string {
@@ -61,14 +62,18 @@ export async function executeClassStatusUpdate(params: {
   notes?: string;
   token?: string | null;
   patchSessionsById?: (ids: string[], updates: Partial<ClassSession>) => void;
+  applyCancelUpdate?: (sessionId: string, cancelRes: CancelClassResponse | null | undefined, cancellationReason: string) => boolean;
   refetch: (silent?: boolean) => Promise<void>;
 }): Promise<{ warning?: string }> {
-  const { sessionId, outcome, cancellationReason, notes, token, patchSessionsById, refetch } = params;
+  const { sessionId, outcome, cancellationReason, notes, token, patchSessionsById, applyCancelUpdate, refetch } = params;
   let warning: string | undefined;
   if (outcome === 'CANCELLED' && cancellationReason) {
     const cancelRes = await cancelClass(sessionId, cancellationReason, token);
     warning = cancelRes?.warning;
     patchSessionsById?.([sessionId], { ...buildAttendancePatch('CANCELLED'), cancellation_reason: cancellationReason });
+    if (applyCancelUpdate?.(sessionId, cancelRes as CancelClassResponse, cancellationReason)) {
+      return { warning };
+    }
   } else {
     const updated = await recordAttendance(sessionId, outcome as AttendanceStatus, token, cancellationReason, notes);
     patchSessionsById?.([sessionId], buildAttendancePatch(outcome, updated, notes));

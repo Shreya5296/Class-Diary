@@ -21,10 +21,9 @@ export interface SubmitRegistrationResult {
 }
 
 export async function submitRegistration(
-  formData: RegistrationFormData,
-  persistedStudent: Student | null,
-  token: string | null,
-  onStudentResolved?: (student: Student) => void
+  formData: RegistrationFormData, persistedStudent: Student | null, token: string | null,
+  onStudentResolved?: (student: Student) => void,
+  onBundleResolved?: (bundle: { student: Student; package?: unknown; sessions?: unknown[] }) => boolean | void
 ): Promise<SubmitRegistrationResult> {
   const plan = resolveRegistrationPackagePlan(formData);
   validateRegistrationPackagePayload(formData, plan);
@@ -48,13 +47,13 @@ export async function submitRegistration(
     const tempStu = { student_id: '__NEW__', student_name: formData.student.student_name } as Student;
     const rawSessions = (formData.schedules.length > 0 && plan.count > 0 && formData.first_class_date)
       ? buildRegistrationSessions(formData, tempStu, plan, []) : [];
+    let patchedInPlace = false;
     const regStudent = await tryFastRegisterBundle(
       { student: stuPayload, package: pkgPayload, schedules: formData.schedules, sessions: rawSessions },
-      token,
-      onStudentResolved
+      token, onStudentResolved, (b) => { patchedInPlace = Boolean(onBundleResolved?.(b)); }
     );
     if (regStudent) {
-      invalidateAppData('all');
+      if (!patchedInPlace) invalidateAppData('all');
       return { student: regStudent, message: `Student ${regStudent.student_name} (${regStudent.student_id}) registered successfully.` };
     }
   }

@@ -54,6 +54,20 @@ function _cacheDecodeRows(rows) {
   });
 }
 
+function _recordExecMeta(sName, rows) {
+  if (!sName || !Array.isArray(rows) || rows.length === 0) return;
+  if (typeof globalThis === 'undefined') return;
+  globalThis.__execSheetMeta = globalThis.__execSheetMeta || {};
+  var hdr = rows[0];
+  var hasPkg = false;
+  if (Array.isArray(hdr)) {
+    for (var i = 0; i < hdr.length; i++) {
+      if (String(hdr[i] || '').trim() === 'package_id') { hasPkg = true; break; }
+    }
+  }
+  globalThis.__execSheetMeta[sName] = { headerRow: hdr, lastRow: rows.length, hasPackageIdCol: hasPkg };
+}
+
 function SheetCache_getRows(sheet) {
   if (!sheet) return [];
   if (sheet._cachedRows && Array.isArray(sheet._cachedRows)) return sheet._cachedRows;
@@ -73,14 +87,29 @@ function SheetCache_getRows(sheet) {
   var chunks = _chunkHelpers();
   if (sc) {
     try {
-      var cachedStr = sc.get('sheet_data_' + sName);
-      if (!cachedStr && chunks) cachedStr = chunks.get(sc, sName);
+      var singleKey = 'sheet_data_' + sName;
+      var manifestKey = singleKey + '__n';
+      var cachedStr = null;
+      if (typeof sc.getAll === 'function' && chunks) {
+        var metaVals = sc.getAll([singleKey, manifestKey]);
+        cachedStr = metaVals[singleKey] || null;
+        if (!cachedStr && metaVals[manifestKey]) {
+          cachedStr = chunks.get(sc, sName, metaVals[manifestKey]);
+        }
+      } else {
+        cachedStr = sc.get(singleKey);
+        if (!cachedStr && chunks) cachedStr = chunks.get(sc, sName);
+      }
       if (cachedStr) {
         var parsed = JSON.parse(cachedStr);
         if (Array.isArray(parsed) && parsed.length > 0) {
           var decoded = _cacheDecodeRows(parsed);
           sheet._cachedRows = decoded;
-          if (execCache) execCache[sName] = decoded;
+          if (execCache) {
+            execCache[sName] = decoded;
+            _recordExecMeta(sName, decoded);
+            if (globalThis.__execClearedSheets) delete globalThis.__execClearedSheets[sName];
+          }
           return decoded;
         }
       }
@@ -105,7 +134,10 @@ function SheetCache_getRows(sheet) {
 
   if (Array.isArray(rows)) {
     sheet._cachedRows = rows;
-    if (execCache) execCache[sName] = rows;
+    if (execCache) {
+      execCache[sName] = rows;
+      _recordExecMeta(sName, rows);
+    }
     if (sc && rows.length > 0) {
       try {
         var jsonStr = JSON.stringify(_cacheEncodeRows(rows));
@@ -119,6 +151,7 @@ function SheetCache_getRows(sheet) {
         } else if (jsonStr.length < 95000) {
           sc.put('sheet_data_' + sName, jsonStr, 300);
         }
+        if (execCache && globalThis.__execClearedSheets) delete globalThis.__execClearedSheets[sName];
       } catch (e) {}
     }
   }
@@ -127,15 +160,22 @@ function SheetCache_getRows(sheet) {
 
 function SheetCache_clear(sheetOrName) {
   var sName = null;
+  var isMockSheet = false;
   if (sheetOrName && typeof sheetOrName === 'object') {
     delete sheetOrName._cachedRows;
+    isMockSheet = typeof sheetOrName.getData === 'function';
     sName = typeof sheetOrName.getName === 'function' ? sheetOrName.getName() : (sheetOrName.name || null);
   } else if (typeof sheetOrName === 'string') {
     sName = sheetOrName;
   }
   if (sName) {
+    var isGasRuntime = typeof SpreadsheetApp !== 'undefined';
     if (typeof globalThis !== 'undefined' && globalThis.__execSheetRowsCache) {
       delete globalThis.__execSheetRowsCache[sName];
+    }
+    if (isGasRuntime && !isMockSheet && typeof globalThis !== 'undefined' &&
+        globalThis.__execClearedSheets && globalThis.__execClearedSheets[sName]) {
+      return;
     }
     var sc = SheetCache_getScriptCache();
     var chunks = _chunkHelpers();
@@ -145,6 +185,10 @@ function SheetCache_clear(sheetOrName) {
       } else {
         try { sc.remove('sheet_data_' + sName); } catch (e) {}
       }
+    }
+    if (isGasRuntime && !isMockSheet && typeof globalThis !== 'undefined') {
+      globalThis.__execClearedSheets = globalThis.__execClearedSheets || {};
+      globalThis.__execClearedSheets[sName] = true;
     }
   }
 }

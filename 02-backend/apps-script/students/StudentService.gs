@@ -464,6 +464,10 @@ function _deleteStudentRowsFromSheet(sheet, studentId, sheetName, notes, spreads
   }
 
   delete sheet._cachedRows;
+  delete sheet._cachedLastRow;
+  if (typeof globalThis !== 'undefined' && globalThis.__execSheetMeta && sheetName && globalThis.__execSheetMeta[sheetName]) {
+    delete globalThis.__execSheetMeta[sheetName].lastRow;
+  }
   if (typeof _stuCacheClear === 'function') {
     _stuCacheClear(sheet);
   }
@@ -583,6 +587,7 @@ function Students_register(spreadsheet, data, actor) {
           student_id: sid,
           student_name: activeStudent.student_name,
           _preloadedStudent: activeStudent,
+          _preloadedAllPackages: isBrandNew ? [] : undefined,
           _preloadedSessions: isBrandNew ? [] : undefined
         });
         var pkgRes = pkgSvc.Packages_create(spreadsheet, pkgPayload, actor);
@@ -627,6 +632,7 @@ function Students_register(spreadsheet, data, actor) {
           sessions: sessionsInput,
           _preloadedStudent: activeStudent,
           _preloadedPackages: createdPkg ? [createdPkg] : undefined,
+          _preloadedSessions: isBrandNew ? [] : undefined,
           _skipEndSync: skipEndSync
         }, actor);
         if (!batchRes || !batchRes.success) {

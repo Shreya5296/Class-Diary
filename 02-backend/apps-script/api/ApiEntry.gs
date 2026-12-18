@@ -20,6 +20,8 @@ function doPost(e) {
   if (typeof globalThis !== 'undefined') {
     globalThis.__execSheetRowsCache = {};
     globalThis.__execPkgIdColVerified = {};
+    globalThis.__execSheetMeta = {};
+    globalThis.__execClearedSheets = {};
   }
   var requestId = 'req_init';
   var opName = 'unknown';

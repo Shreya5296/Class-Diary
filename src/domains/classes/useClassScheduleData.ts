@@ -11,6 +11,7 @@ import { splitAndSortSessions } from './classSorting';
 import { getStudentClassBalance } from '../packages/studentClassBalance';
 import { getCreditBookingSummary, CreditBookingSummary } from '../packages/creditBookingSummary';
 import { useOptionalAppData } from '../../context/AppDataContext';
+import { applyCancelPatchToDashboard, applyCancelPatchToLists, CancelClassResponse } from './classCachePatch';
 
 interface LocalScheduleData {
   classes: ClassSession[];
@@ -37,11 +38,7 @@ export function resolveSharedSchedule(ctx: { dashboardData?: any } | null, stude
   };
 }
 
-export function useClassScheduleData(
-  studentId?: string,
-  token?: string | null,
-  _activeTab: 'upcoming' | 'past' = 'upcoming'
-) {
+export function useClassScheduleData(studentId?: string, token?: string | null, _activeTab: 'upcoming' | 'past' = 'upcoming') {
   const ctx = useOptionalAppData();
   // Shared cache from the dashboard (only for the all-students view).
   const shared = useMemo(() => resolveSharedSchedule(ctx, studentId), [ctx?.dashboardData, studentId]);
@@ -96,50 +93,44 @@ export function useClassScheduleData(
   );
   const sessions = useMemo(() => [...upcoming, ...past], [upcoming, past]);
 
-  const patchSessionNotes = useCallback((sessionId: string, newNotes: string) => {
-    setPatches((prev) => ({ ...prev, [sessionId]: { ...(prev[sessionId] || {}), session_notes: newNotes, notes: newNotes } }));
+  const patchSessionNotes = useCallback((sid: string, text: string) => {
+    setPatches((p) => ({ ...p, [sid]: { ...(p[sid] || {}), session_notes: text, notes: text } }));
   }, []);
-
-  const patchSessionsById = useCallback((sessionIds: string[], updates: Partial<ClassSession>) => {
-    setPatches((prev) => {
-      const next = { ...prev };
-      for (const id of sessionIds) next[id] = { ...(next[id] || {}), ...updates };
-      return next;
-    });
+  const patchSessionsById = useCallback((ids: string[], updates: Partial<ClassSession>) => {
+    setPatches((p) => { const n = { ...p }; for (const id of ids) n[id] = { ...(n[id] || {}), ...updates }; return n; });
   }, []);
-
+  const applyCancelUpdate = useCallback((sessionId: string, cancelRes: CancelClassResponse | null | undefined, reason: string): boolean => {
+    if (!shared.needsFetch && ctx?.dashboardData) {
+      ctx.updateDashboardCache((prev) => applyCancelPatchToDashboard(prev, sessionId, cancelRes, reason));
+      return true;
+    }
+    if (local) { setLocal((prev) => (prev ? applyCancelPatchToLists(prev, sessionId, cancelRes, reason) : prev)); return true; }
+    return false;
+  }, [shared.needsFetch, ctx?.dashboardData, ctx?.updateDashboardCache, local]);
   const refetch = useCallback(async () => { await loadBaseData(); }, [loadBaseData]);
 
-  const getStudentConsumedClasses = useCallback((sid: string): { consumed: number; purchased: number } => {
+  const getStudentConsumedClasses = useCallback((sid: string) => {
     const bal = getStudentClassBalance(packages, sessions, sid);
     return { consumed: bal.totalConsumed, purchased: bal.totalPurchased };
   }, [packages, sessions]);
-
   const getStudentBookingSummary = useCallback((sid: string): CreditBookingSummary => {
     const bal = getStudentClassBalance(packages, sessions, sid);
     return getCreditBookingSummary(sessions, sid, bal.remaining, nowMs);
   }, [packages, sessions, nowMs]);
-
   const getStudentSchedule = useCallback((sid: string): WeeklyScheduleEntry[] => {
     const stuPkgs = packages.filter((p) => p.student_id === sid);
     const activePkg = stuPkgs.find((p) => p.status === 'ACTIVE' && Boolean(p.class_schedule)) || stuPkgs.find((p) => Boolean(p.class_schedule)) || stuPkgs[0];
     return activePkg && activePkg.class_schedule ? parseCanonicalScheduleString(activePkg.class_schedule, Number(activePkg.class_duration) || 60) : [];
   }, [packages]);
-
   const getStudentMeetingLink = useCallback((sid: string): any => {
     const s = students.find((st) => st.student_id === sid);
-    return s ? {
-      student_id: s.student_id, student_name: s.student_name,
-      primary_meeting_link: s.primary_meeting_link || '',
-      meeting_link_1: s.primary_meeting_link || '',
-      meeting_url: s.primary_meeting_link || '',
-    } : undefined;
+    return s ? { student_id: s.student_id, student_name: s.student_name, primary_meeting_link: s.primary_meeting_link || '', meeting_link_1: s.primary_meeting_link || '', meeting_url: s.primary_meeting_link || '' } : undefined;
   }, [students]);
 
   return {
     sessions, upcomingSessions: upcoming, pastSessions: past,
     pastLoaded: classes.length > 0, pastLoading: false, pastCount: past.length,
     packages, students, loading,
-    refetch, patchSessionNotes, patchSessionsById, getStudentConsumedClasses, getStudentBookingSummary, getStudentSchedule, getStudentMeetingLink,
+    refetch, patchSessionNotes, patchSessionsById, applyCancelUpdate, getStudentConsumedClasses, getStudentBookingSummary, getStudentSchedule, getStudentMeetingLink,
   };
 }
