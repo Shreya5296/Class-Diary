@@ -10,7 +10,7 @@ import { useNowTick } from '../../hooks/useNowTick';
 import { classifyAttendanceOutcome, OUTCOME_LABEL } from './attendanceStatus';
 import styles from './classModals.module.css';
 
-export interface AttendanceControlProps {
+interface AttendanceControlProps {
   status: string;
   creditEffect: string;
   session?: Partial<ClassSession>;

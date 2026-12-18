@@ -4,7 +4,7 @@ import { getSavedTimezone } from '../../lib/userPreferences';
 import { makeIsoInTz } from '../dashboard/calendarEventGenerator';
 
 const DAY_NAMES = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
-export const DEFAULT_CLASS_START_TIME = '17:00';
+const DEFAULT_CLASS_START_TIME = '17:00';
 
 /** Returns false when dateStr is today in timeZone and timeStr is not strictly in the future. */
 export function isTimeInFutureForDate(

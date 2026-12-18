@@ -8,7 +8,7 @@ import { getSessionDate } from '../classes/sessionTimeNormalizer';
 import { toInputDateFormat } from '../../lib/dateFormat';
 import { generateCalendarEvents } from './calendarEventGenerator';
 
-export interface DashboardMiniCalendarProps {
+interface DashboardMiniCalendarProps {
   classes: ClassSession[];
   schedules?: WeeklyScheduleEntry[];
   students?: Student[];

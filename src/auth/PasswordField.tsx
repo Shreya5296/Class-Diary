@@ -8,7 +8,7 @@ export function shouldAutoFocusField(): boolean {
   return window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 }
 
-export interface PasswordFieldProps {
+interface PasswordFieldProps {
   value: string;
   onChange: (nextValue: string) => void;
   disabled?: boolean;

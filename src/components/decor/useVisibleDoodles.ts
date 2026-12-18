@@ -1,8 +1,8 @@
 import { useLayoutEffect, RefObject } from 'react';
 
-export interface RectBox { left: number; top: number; right: number; bottom: number; }
+interface RectBox { left: number; top: number; right: number; bottom: number; }
 
-export interface VisibleDoodlesOptions {
+interface VisibleDoodlesOptions {
   edgeMargin?: number;
   maxCardOverlapRatio?: number;
   maxOverlappingDoodles?: number;

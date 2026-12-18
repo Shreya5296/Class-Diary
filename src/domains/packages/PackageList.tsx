@@ -16,7 +16,7 @@ import { EmptyState } from '../../components/feedback/EmptyState';
 import { getPackagePlanDetails } from './packagePlanCalculations';
 import formCss from '../students/studentForms.module.css';
 
-export interface PackageListProps {
+interface PackageListProps {
   studentId: string;
   studentStatus?: string;
   onRenew?: () => void;

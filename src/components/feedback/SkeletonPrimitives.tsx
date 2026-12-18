@@ -1,7 +1,7 @@
 import React from 'react';
 import styles from './skeleton.module.css';
 
-export interface SkeletonProps {
+interface SkeletonProps {
   width?: string | number;
   height?: string | number;
   className?: string;

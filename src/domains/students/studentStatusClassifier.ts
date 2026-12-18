@@ -9,12 +9,12 @@ export function isStudentOnHold(student: Pick<Student, 'status'>): boolean {
   return statusUpper === 'HOLD' || statusUpper === 'PAUSED';
 }
 
-export interface StudentBalanceClassification {
+interface StudentBalanceClassification {
   totalPurchased: number;
   totalConsumed: number;
 }
 
-export interface StudentStatusOptions {
+interface StudentStatusOptions {
   balance?: StudentBalanceClassification;
   lastCompletedDate?: string | null;
   referenceDateStr?: string;

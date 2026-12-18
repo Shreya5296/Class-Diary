@@ -10,8 +10,8 @@ const DB_VERSION = 1;
 const STORE_NAME = 'profile_images';
 const AVATAR_KEY = 'user_avatar';
 
-export const MAX_AVATAR_BYTES = 5 * 1024 * 1024; // 5 MB
-export const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg'];
+const MAX_AVATAR_BYTES = 5 * 1024 * 1024; // 5 MB
+const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg'];
 
 let memoryFallback: string | null = null;
 

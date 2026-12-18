@@ -46,7 +46,7 @@ function defaultRandom(): number {
   return custom ? custom() : Math.random();
 }
 
-export interface PageDoodlesProps {
+interface PageDoodlesProps {
   count?: number;
   random?: () => number;
 }

@@ -54,7 +54,7 @@ export function getSessionScheduledTimestamp(
   return null;
 }
 
-export interface SplitSessionsResult {
+interface SplitSessionsResult {
   upcoming: ClassSession[];
   past: ClassSession[];
   invalid: ClassSession[];

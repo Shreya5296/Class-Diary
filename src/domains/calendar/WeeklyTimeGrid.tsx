@@ -4,13 +4,13 @@ import { DayColumnData, CalendarEventItem } from './calendarTypes';
 import { formatTimeTo12Hour } from '../../lib/time12Format';
 import { UntimedClassesStrip } from './UntimedClassesStrip';
 
-export interface WeeklyTimeGridProps {
+interface WeeklyTimeGridProps {
   dayColumns: DayColumnData[];
   startHour?: number;
 }
 
 export const DEFAULT_START_HOUR = 9;
-export const END_HOUR = 22;
+const END_HOUR = 22;
 export const HOUR_ROW_HEIGHT = 56;
 
 export function computeEffectiveStartHour(

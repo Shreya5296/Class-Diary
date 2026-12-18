@@ -2,7 +2,7 @@ import { toInputDateFormat } from '../../lib/dateFormat';
 
 export type FinanceRangeType = 'month' | 'financial_year' | 'last_3_months' | 'all_time';
 
-export interface DateRange {
+interface DateRange {
   startDate: string;
   endDate: string;
   label: string;

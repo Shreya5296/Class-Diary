@@ -7,7 +7,7 @@ import { TimePicker12 } from '../../components/forms/TimePicker12';
 import formStyles from '../../components/forms/forms.module.css';
 import styles from './renewalModal.module.css';
 
-export interface RenewalScheduleStepProps {
+interface RenewalScheduleStepProps {
   schedules: WeeklyScheduleEntry[];
   classDuration: string;
   startDate: string;

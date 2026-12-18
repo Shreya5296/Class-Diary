@@ -2,7 +2,7 @@ import { WeeklyScheduleEntry } from './scheduleApi';
 import { ClassSession } from './classTypes';
 import { calculateEndTime } from './scheduleDurationCalculator';
 
-export interface ProposedSession {
+interface ProposedSession {
   dateStr: string;
   dayName: string;
   startTime: string;

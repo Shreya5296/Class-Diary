@@ -13,7 +13,7 @@ export function calculatePerClassRate(price: number | string, classes: number | 
   return Math.round((p / c) * 10000) / 10000;
 }
 
-export interface PackageCalculatedDates {
+interface PackageCalculatedDates {
   startDate: string;
   endDate: string;
   nextDueDate: string;

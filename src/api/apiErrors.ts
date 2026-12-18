@@ -20,10 +20,3 @@ export class ApiNetworkError extends Error {
     this.name = 'ApiNetworkError';
   }
 }
-
-export function isAuthError(error: unknown): boolean {
-  if (error instanceof ApiClientError) {
-    return error.code === 'UNAUTHENTICATED' || error.code === 'FORBIDDEN' || error.code === 'TOKEN_EXPIRED';
-  }
-  return false;
-}

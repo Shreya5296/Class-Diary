@@ -5,7 +5,7 @@ import { Student } from '../students/studentTypes';
 import { DashboardWelcomePanel } from './DashboardWelcomePanel';
 import { ActiveStudentsCard } from './ActiveStudentsCard';
 
-export interface DashboardSummaryProps {
+interface DashboardSummaryProps {
   overview: DashboardOverviewData;
   students?: Student[];
   loading?: boolean;

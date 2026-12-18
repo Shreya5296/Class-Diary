@@ -15,7 +15,7 @@ import doodleStyles from '../../components/decor/pageDoodles.module.css';
 import styles from './studentsPage.module.css';
 import ctrlStyles from './studentControls.module.css';
 
-export interface StudentProfilePageProps {
+interface StudentProfilePageProps {
   student: Student;
   onBack: () => void;
   onEdit: () => void;

@@ -4,7 +4,7 @@ import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 import { formatRateAmount } from '../../lib/currencyFormat';
 import styles from './renewalModal.module.css';
 
-export interface AnnualPackageMetricsCardProps {
+interface AnnualPackageMetricsCardProps {
   metrics: AnnualPackageMetrics;
   currency: string;
 }

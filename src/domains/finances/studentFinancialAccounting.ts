@@ -6,8 +6,8 @@ import {
 } from './studentOutstanding';
 
 export type CurrencyFinancialBalance = StudentCurrencyOutstanding;
-export type StudentFinancialEntityPackage = OutstandingPackageInput;
-export type StudentFinancialEntityPayment = OutstandingPaymentInput;
+type StudentFinancialEntityPackage = OutstandingPackageInput;
+type StudentFinancialEntityPayment = OutstandingPaymentInput;
 
 /**
  * Confirmed Accounting Rule:

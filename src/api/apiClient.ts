@@ -4,7 +4,7 @@ import { ApiClientError, ApiNetworkError } from './apiErrors';
 import { getRuntimeConfig } from '../config/runtimeConfig';
 import { handleMockApiRequest } from './mockDataStore';
 
-export interface RequestOptions {
+interface RequestOptions {
   token?: string | null;
   requestId?: string;
   idempotencyKey?: string;

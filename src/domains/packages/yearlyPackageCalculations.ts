@@ -12,7 +12,7 @@ export function isYearlyPackage(planType?: string | null): boolean {
   return p.includes('annual') || p.includes('yearly') || p.includes('early');
 }
 
-export interface ScheduleOccurrenceInput {
+interface ScheduleOccurrenceInput {
   day_of_week: string;
   start_time?: string;
   end_time?: string;

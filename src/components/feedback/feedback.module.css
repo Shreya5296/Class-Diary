@@ -18,13 +18,6 @@
 .errorDesc { margin-top: var(--space-1); margin-bottom: 0; color: var(--brand-slate); }
 .errorDescWithAction { margin-top: var(--space-1); margin-bottom: var(--space-4); color: var(--brand-slate); }
 
-.spinner {
-  width: 2rem; height: 2rem; border: 3px solid var(--brand-ice-strong);
-  border-top-color: var(--brand-blue); border-radius: 50%;
-  animation: spin 0.8s linear infinite; margin-bottom: var(--space-4);
-}
-@keyframes spin { to { transform: rotate(360deg); } }
-
 .inlineNotice {
   padding: var(--space-3) var(--space-4); border-radius: var(--radius-control); font-size: var(--font-size-sm);
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);

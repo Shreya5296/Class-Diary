@@ -4,7 +4,7 @@ import { formatCurrency } from '../../lib/currencyFormat';
 import formStyles from '../../components/forms/forms.module.css';
 import styles from './renewalModal.module.css';
 
-export interface RenewalPaymentStepProps {
+interface RenewalPaymentStepProps {
   payment: RenewalPaymentInput;
   packagePrice: string;
   currency: string;

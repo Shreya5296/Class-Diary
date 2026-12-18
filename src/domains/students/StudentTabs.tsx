@@ -2,7 +2,7 @@ import React from 'react';
 import { StudentStatusTab } from './studentStatusClassifier';
 import styles from './studentsPage.module.css';
 
-export interface StudentTabsProps {
+interface StudentTabsProps {
   activeTab: StudentStatusTab;
   allCount: number;
   activeCount: number;

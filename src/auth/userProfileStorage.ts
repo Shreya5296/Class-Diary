@@ -81,7 +81,7 @@ export function extractInitials(name: string): string {
   return 'AD';
 }
 
-export interface UserProfileIdentity {
+interface UserProfileIdentity {
   displayName: string;
   initials: string;
 }

@@ -2,7 +2,7 @@ import { Package } from '../packages/packageTypes';
 import { Payment } from '../payments/paymentTypes';
 import { calculateStudentOutstanding } from './studentOutstanding';
 
-export interface OverpaymentWarningResult {
+interface OverpaymentWarningResult {
   isOverpayment: boolean;
   excessAmount: number;
   outstanding: number;

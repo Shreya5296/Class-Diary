@@ -7,7 +7,7 @@ import { formatClassDate } from './sessionNotesFormat';
 import { formatSessionTimeRange } from './sessionTimeNormalizer';
 import modalStyles from './classModals.module.css';
 
-export interface CancelClassModalProps {
+interface CancelClassModalProps {
   isOpen: boolean;
   isLoading?: boolean;
   session?: Partial<ClassSession>;

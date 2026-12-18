@@ -2,7 +2,7 @@ import { ClassSession } from '../classes/classTypes';
 import { getSessionDate } from '../classes/sessionTimeNormalizer';
 import { calculateProjectedLastClassDate } from '../packages/packageCalculations';
 
-export interface ComputeProjectedLastDateParams {
+interface ComputeProjectedLastDateParams {
   startDate: string;
   recurringDays: string[];
   purchased: number;

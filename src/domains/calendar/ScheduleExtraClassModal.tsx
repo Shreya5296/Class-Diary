@@ -12,7 +12,7 @@ import { ClassSession } from '../classes/classTypes';
 import { getStudentEntitlementCounts, formatBumpClassDescription } from './bumpClassAccounting';
 import { useExtraClassSubmit } from './useExtraClassSubmit';
 
-export interface ScheduleExtraClassModalProps {
+interface ScheduleExtraClassModalProps {
   isOpen: boolean; onClose: () => void; onScheduled: () => void;
   students: Student[]; packages: Package[]; classes: ClassSession[];
   initialDate?: string; initialStudentId?: string; token?: string | null; activeTz?: string;

@@ -14,7 +14,7 @@ import { STUDENT_TABLE_GRID_TEMPLATE } from './studentTableLayout';
 import rowStyles from './studentRow.module.css';
 import pageStyles from './studentsPage.module.css';
 
-export interface StudentRowProps {
+interface StudentRowProps {
   student: Student;
   isExpanded: boolean;
   isActive?: boolean;

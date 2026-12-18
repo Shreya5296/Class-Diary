@@ -28,7 +28,7 @@ export function isSessionAttendanceOverdue(
   return nowMs > endMs;
 }
 
-export interface FeeAlertCheckResult {
+interface FeeAlertCheckResult {
   isAlert: boolean;
   reason: string;
   severity: 'danger' | 'warning';
@@ -79,7 +79,7 @@ export function formatAlertClassDate(dateKey?: string): string {
   }
 }
 
-export interface PackageFeeAlertResult {
+interface PackageFeeAlertResult {
   isAlert: boolean;
   reason: string;
   severity: 'danger' | 'warning';

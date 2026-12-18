@@ -5,7 +5,7 @@ import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import formStyles from '../../components/forms/forms.module.css';
 import styles from './renewalModal.module.css';
 
-export interface RenewalStudentSelectStepProps {
+interface RenewalStudentSelectStepProps {
   selectedStudent: Student | null;
   onSelectStudent: (student: Student) => void;
   token?: string | null;

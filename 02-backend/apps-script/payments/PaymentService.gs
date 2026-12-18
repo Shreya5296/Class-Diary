@@ -13,7 +13,6 @@ var _payRepo = typeof Payments_getAll === 'function' ? {
   Payments_cacheRecord: typeof Payments_cacheRecord === 'function' ? Payments_cacheRecord : null
 } : (typeof require !== 'undefined' ? require('./PaymentRepository.gs') : null);
 var _payFeeRepo = typeof FeeObligations_getById === 'function' ? { FeeObligations_getById: FeeObligations_getById } : (typeof require !== 'undefined' ? require('../fees/FeeRepository.gs') : null);
-var _payFeeSvc = typeof FeeObligations_enrichWithBalances === 'function' ? { FeeObligations_enrichWithBalances: FeeObligations_enrichWithBalances } : (typeof require !== 'undefined' ? require('../fees/FeeService.gs') : null);
 var _payStuRepo = typeof Students_getById === 'function' ? { Students_getById: Students_getById } : (typeof require !== 'undefined' ? require('../students/StudentRepository.gs') : null);
 var _payLock = typeof withLock === 'function' ? { withLock: withLock } : (typeof require !== 'undefined' ? require('../sheets/LockManager.gs') : null);
 var _payReg = {
@@ -141,19 +140,6 @@ function _getMatchingPaymentRows(spreadsheet, studentId, paymentDate, amount, pr
     }
   }
   return matches;
-}
-
-function _findExistingPaymentRow(spreadsheet, studentId, paymentDate, amount, preInsertCount) {
-  var matches = _getMatchingPaymentRows(spreadsheet, studentId, paymentDate, amount);
-  if (matches.length === 0) return null;
-  if (typeof preInsertCount === 'number') {
-    if (matches.length <= preInsertCount) return null;
-    return matches[preInsertCount] || null;
-  }
-  // If no preInsertCount specified: unambiguous match if exactly 1 row exists
-  if (matches.length === 1) return matches[0];
-  // If multiple exist without index tracking, return the latest matching row
-  return matches[matches.length - 1];
 }
 
 function _checkIdempotencyAcrossExecutions(spreadsheet, key, studentId, amount, paymentDate) {
@@ -300,10 +286,6 @@ function _saveIdempotencyAcrossExecutions(key, record) {
 
 function Payments_isVoid(paymentId) {
   return Boolean(_voidedPaymentIds[paymentId]);
-}
-
-function getPaymentById(paymentId) {
-  return _paymentIdMap[paymentId] || null;
 }
 
 function Payments_record(spreadsheet, data, actor) {
@@ -666,9 +648,7 @@ if (typeof module !== 'undefined' && module.exports) {
     Payments_record: Payments_record,
     Payments_void: Payments_void,
     Payments_isVoid: Payments_isVoid,
-    getPaymentById: getPaymentById,
     _getPayDurableStore: _getPayDurableStore,
-    _getMatchingPaymentRows: _getMatchingPaymentRows,
-    _findExistingPaymentRow: _findExistingPaymentRow
+    _getMatchingPaymentRows: _getMatchingPaymentRows
   };
 }

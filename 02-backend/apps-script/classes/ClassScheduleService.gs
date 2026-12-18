@@ -5,7 +5,6 @@
  */
 
 var _schedIdGen = typeof generateId === 'function' ? { generateId: generateId } : (typeof require !== 'undefined' ? require('../shared/IdGenerator.gs') : null);
-var _schedStuRepo = typeof Students_getById === 'function' ? { Students_getById: Students_getById } : (typeof require !== 'undefined' ? require('../students/StudentRepository.gs') : null);
 var _schedLock = typeof withLock === 'function' ? { withLock: withLock } : (typeof require !== 'undefined' ? require('../sheets/LockManager.gs') : null);
 
 var _schedFmt = typeof normalizeDate === 'function' ? { normalizeDate: normalizeDate } : (typeof require !== 'undefined' ? (function() { try { return require('../shared/ClassDateTimeFormat.gs'); } catch (e) { return null; } })() : null);

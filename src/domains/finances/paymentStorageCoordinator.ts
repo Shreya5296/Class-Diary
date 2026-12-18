@@ -1,4 +1,4 @@
-export interface PendingPaymentBase {
+interface PendingPaymentBase {
   idempotency_key: string;
   student_id: string;
   amount: number;

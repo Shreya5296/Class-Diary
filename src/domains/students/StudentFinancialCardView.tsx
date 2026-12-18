@@ -5,7 +5,7 @@ import { formatCurrency } from '../../lib/currencyFormat';
 import { PageCard } from '../../components/layout/PageCard';
 import styles from './studentsPage.module.css';
 
-export interface StudentFinancialCardViewProps {
+interface StudentFinancialCardViewProps {
   balances: CurrencyFinancialBalance[];
   rateResult?: StudentPerClassRateResult | null;
   loading?: boolean;

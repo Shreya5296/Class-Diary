@@ -36,7 +36,7 @@ function measureCards(layer: HTMLElement): ClipBoxSpec[] {
   return buildCardClipBoxes(measured, window.innerWidth);
 }
 
-export interface GlowOrbsProps {
+interface GlowOrbsProps {
   activeKey?: string;
 }
 

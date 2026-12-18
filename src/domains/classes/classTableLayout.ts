@@ -36,7 +36,7 @@ export const CLASS_TABLE_COLUMNS = {
   },
 } as const;
 
-export type ClassTableColumnKey = keyof typeof CLASS_TABLE_COLUMNS;
+type ClassTableColumnKey = keyof typeof CLASS_TABLE_COLUMNS;
 
 export function getClassColumnWidth(key: ClassTableColumnKey, withSelect: boolean): string {
   if (!withSelect) return CLASS_TABLE_COLUMNS[key].width;

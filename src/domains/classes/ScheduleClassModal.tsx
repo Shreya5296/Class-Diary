@@ -4,7 +4,7 @@ import { ClassSessionForm } from './ClassSessionForm';
 import dialogStyles from '../../components/overlays/confirmDialog.module.css';
 import modalStyles from './classModals.module.css';
 
-export interface ScheduleClassModalProps {
+interface ScheduleClassModalProps {
   isOpen: boolean;
   studentId?: string;
   isLoading?: boolean;

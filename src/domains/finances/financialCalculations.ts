@@ -55,12 +55,12 @@ export function getPaymentDateInTz(paymentDate: string | Date | undefined, timeZ
   return '';
 }
 
-export interface MonthlyAndYearlyEarnings {
+interface MonthlyAndYearlyEarnings {
   monthlyEarnings: number;
   yearlyEarnings: number;
 }
 
-export interface FinanceEarningsSummary {
+interface FinanceEarningsSummary {
   lifetimeEarnings: number;
   yearlyEarnings: number;
   monthlyEarnings: number;

@@ -1,7 +1,7 @@
 const BLOCKED_STUDENT_STATUSES = new Set(['HOLD', 'PAUSED', 'INACTIVE', 'ARCHIVED']);
 const BLOCKED_PACKAGE_STATUSES = new Set(['HOLD', 'PAUSED', 'CANCELLED', 'VOID']);
 
-export interface RecurringEventGuardInput {
+interface RecurringEventGuardInput {
   dateStr: string;
   todayStr: string;
   studentStatus?: string | null;

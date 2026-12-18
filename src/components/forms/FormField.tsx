@@ -2,7 +2,7 @@ import React from 'react';
 import styles from './forms.module.css';
 import { FormError } from './FormError';
 
-export interface FormFieldProps {
+interface FormFieldProps {
   id?: string;
   label: string;
   required?: boolean;

@@ -10,7 +10,7 @@ import { classifyAttendanceOutcome, OUTCOME_LABEL } from '../classes/attendanceS
 import { PageCard } from '../../components/layout/PageCard';
 import styles from './calendarViews.module.css';
 
-export interface MonthCalendarViewProps {
+interface MonthCalendarViewProps {
   yearMonthStr: string;
   sessions: ClassSession[];
   students: Student[];

@@ -21,7 +21,7 @@ import { ClassScheduleMobileList } from './ClassScheduleMobileList';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import styles from './classSchedule.module.css';
 
-export interface ClassScheduleProps {
+interface ClassScheduleProps {
   studentId?: string; initialTab?: 'upcoming' | 'past'; onRefreshTrigger?: number; toolbarRight?: React.ReactNode;
 }
 

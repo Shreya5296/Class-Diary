@@ -1,4 +1,4 @@
-export interface RuntimeConfig {
+interface RuntimeConfig {
   appsScriptUrl: string;
   enableMockAuth: boolean;
   useMockData: boolean;

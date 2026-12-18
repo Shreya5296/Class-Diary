@@ -15,7 +15,7 @@ import formStyles from '../../components/forms/forms.module.css';
 import styles from './studentsPage.module.css';
 import modalStyles from './studentForms.module.css';
 
-export interface DeleteStudentModalProps {
+interface DeleteStudentModalProps {
   isOpen: boolean;
   student: Student;
   token?: string | null;

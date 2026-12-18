@@ -6,11 +6,11 @@ import { DashboardCombinedData, FinancesCombinedData } from '../api/combinedApi'
  * holds student and payment data, never localStorage.
  */
 
-export type AppDataPersistScope = 'dashboard' | 'finances';
+type AppDataPersistScope = 'dashboard' | 'finances';
 
-export const APP_DATA_PERSIST_MAX_AGE_MS = 30 * 60 * 1000; // 30 minutes
+const APP_DATA_PERSIST_MAX_AGE_MS = 30 * 60 * 1000; // 30 minutes
 
-export function persistStorage(): Storage | null {
+function persistStorage(): Storage | null {
   try {
     if (typeof sessionStorage !== 'undefined') return sessionStorage;
   } catch { /* unavailable */ }

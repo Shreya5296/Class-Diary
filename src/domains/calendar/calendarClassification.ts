@@ -2,10 +2,9 @@ import { toInputDateFormat } from '../../lib/dateFormat';
 import { cleanTime } from '../classes/scheduleApi';
 import { makeIsoInTz } from '../dashboard/calendarEventGenerator';
 import { classifyAttendanceOutcome } from '../classes/attendanceStatus';
+import { CalendarDisplayCategory } from './calendarTypes';
 
-export type CalendarDisplayCategory = 'PAST_COMPLETED' | 'CANCELLED' | 'PAST_NO_SHOW' | 'PAST_ABSENT' | 'UPCOMING' | 'PAST_UNATTENDED';
-
-export interface CalendarClassificationParams {
+interface CalendarClassificationParams {
   status?: string | null;
   sessionStatus?: string | null;
   attendanceStatus?: string | null;

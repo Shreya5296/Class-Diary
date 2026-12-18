@@ -1,8 +1,3 @@
-export interface ColumnStyle {
-  width: string;
-  whiteSpace?: 'nowrap' | 'normal';
-}
-
 export const STUDENT_TABLE_COLUMNS = {
   student: { width: '18%' },
   subject: { width: '20%' },
@@ -18,5 +13,3 @@ export const STUDENT_TABLE_GRID_TEMPLATE = [
   STUDENT_TABLE_COLUMNS.classes.width,
   STUDENT_TABLE_COLUMNS.meetingLink.width,
 ].join(' ');
-
-export type StudentTableColumnKey = keyof typeof STUDENT_TABLE_COLUMNS;

@@ -6,7 +6,7 @@ import formStyles from '../../components/forms/forms.module.css';
 import styles from './studentToolbar.module.css';
 import pageStyles from './studentsPage.module.css';
 
-export interface StudentToolbarProps {
+interface StudentToolbarProps {
   searchQuery: string;
   onSearchChange: (query: string) => void;
   activeTab: StudentStatusTab;

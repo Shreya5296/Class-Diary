@@ -2,7 +2,7 @@ import React from 'react';
 import styles from './feedback.module.css';
 import { Button } from '../buttons/Button';
 
-export interface ErrorStateProps {
+interface ErrorStateProps {
   title?: string;
   message?: string;
   onRetry?: () => void;

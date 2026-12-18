@@ -3,7 +3,7 @@ import { CalendarEventItem } from './calendarTypes';
 import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 import styles from './calendarViews.module.css';
 
-export interface UntimedClassesStripProps {
+interface UntimedClassesStripProps {
   events: CalendarEventItem[];
   showDay?: boolean;
 }

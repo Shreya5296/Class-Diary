@@ -1,7 +1,7 @@
 import React from 'react';
 import styles from './classModals.module.css';
 
-export interface CancelWarningToastProps {
+interface CancelWarningToastProps {
   warning: string | null;
   notice?: string | null;
   onDismiss: () => void;

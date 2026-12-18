@@ -13,7 +13,6 @@
 
   /* Text, Borders & Surfaces */
   --color-text-main: #172033;
-  --color-text-navy: var(--brand-navy);
   --color-text-slate-navy: #475a86;
   --color-text-muted: #475569;
   --color-text-subtle: #64748b;
@@ -25,18 +24,15 @@
   /* Semantic Feedback */
   --color-success: #059669;
   --color-success-bg: #ecfdf5;
-  --color-success-light: #ecfdf5;
   --color-success-border: #a7f3d0;
   --color-success-text: #065f46;
   --color-warning: #d97706;
   --color-warning-bg: #fffbeb;
-  --color-warning-light: #fffbeb;
   --color-warning-border: #fde68a;
   --color-warning-text: #92400e;
   --color-danger: #dc2626;
   --color-danger-hover: #b91c1c;
   --color-danger-bg: #fef2f2;
-  --color-danger-light: #fef2f2;
   --color-danger-border: #fecaca;
   --color-danger-text: #991b1b;
   --color-info: var(--brand-blue);
@@ -45,7 +41,6 @@
   --color-info-text: var(--brand-navy);
 
   /* Sidebar & Login-Style Page Background */
-  --color-sidebar-bg: #eaf2ff;
   --color-sidebar-text: #1e3a8a;
   --color-sidebar-icon: #3b5bb5;
   --color-sidebar-active: #dbeafe;
@@ -69,13 +64,12 @@
   --font-size-xs: 0.75rem; --font-size-sm: 0.875rem;
   --font-size-base: 0.9375rem; --font-size-md: 1.0625rem;
   --font-size-lg: 1.25rem; --font-size-xl: 1.5rem;
-  --font-size-2xl: 1.75rem; --font-size-3xl: 2rem;
 
   /* Spacing */
   --space-1: 0.25rem; --space-2: 0.5rem; --space-3: 0.75rem; --space-4: 1rem;
   --space-5: 1.25rem; --space-6: 1.5rem; --space-8: 2rem; --space-10: 2.5rem;
-  --spacing-1: var(--space-1); --spacing-2: var(--space-2); --spacing-3: var(--space-3);
-  --spacing-4: var(--space-4); --spacing-5: var(--space-5); --spacing-6: var(--space-6); --spacing-8: var(--space-8);
+  --spacing-3: var(--space-3);
+  --spacing-6: var(--space-6); --spacing-8: var(--space-8);
 
   /* Radii & Layout */
   --radius-card: 20px;
@@ -111,30 +105,18 @@
   --focus-ring-gold: 2px solid #f5ad16;
   --transition-fast: 120ms cubic-bezier(0.4, 0, 0.2, 1);
   --transition-normal: 200ms cubic-bezier(0.4, 0, 0.2, 1);
-  --transition-slow: 320ms cubic-bezier(0.4, 0, 0.2, 1);
   --calendar-today-bg: rgba(37, 99, 235, 0.10);
   /* Legacy Aliases (mapped to the unified palette) */
   --color-primary: var(--brand-blue);
-  --color-primary-hover: var(--brand-blue-hover);
   --color-primary-bg: var(--brand-ice);
-  --color-primary-light: var(--brand-ice);
   --color-primary-border: #bfdbfe;
-  --color-secondary-accent: var(--brand-gold);
   --color-bg-app: var(--brand-ice);
   --color-bg-base: var(--brand-ice);
   --color-bg-surface: var(--card-bg-solid);
   --color-bg-subtle: var(--brand-ice);
-  --color-bg-muted: var(--brand-ice-strong);
-  --color-bg-hover: var(--brand-ice-strong);
   --glass-bg: var(--card-bg);
   --glass-bg-subtle: var(--card-bg-inner);
   --glass-bg-hover: rgba(255, 255, 255, 0.85);
-  --glass-border: rgba(255, 255, 255, 0.80);
-  --glass-border-subtle: var(--color-border);
-  --glass-blur: var(--card-blur);
-  --glass-shadow: var(--card-shadow);
-  --neu-raised: 2px 2px 6px rgba(30, 58, 138, 0.06), -2px -2px 6px rgba(255, 255, 255, 0.85);
-  --neu-inset: inset 1px 1px 3px rgba(30, 58, 138, 0.08), inset -1px -1px 3px rgba(255, 255, 255, 0.90);
   --neu-pressed: inset 2px 2px 5px rgba(30, 58, 138, 0.14);
 }
 

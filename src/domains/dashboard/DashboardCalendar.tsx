@@ -15,7 +15,7 @@ import {
 import { isSessionOnDate, getSessionStartTime } from '../classes/sessionTimeNormalizer';
 import { classifyAttendanceOutcome, OUTCOME_LABEL } from '../classes/attendanceStatus';
 
-export interface DashboardCalendarProps {
+interface DashboardCalendarProps {
   classes: ClassSession[];
   schedules?: WeeklyScheduleEntry[];
   students?: Student[];

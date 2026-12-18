@@ -6,7 +6,7 @@ import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 import { generatePackageClasses, GeneratePackageClassesResult } from './packageClassGeneratorApi';
 import { invalidateAppData } from '../../context/AppDataContext';
 
-export interface GeneratePackageClassesModalProps {
+interface GeneratePackageClassesModalProps {
   isOpen: boolean;
   studentId: string;
   studentName?: string;

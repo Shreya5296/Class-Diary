@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { getSavedTimezone } from '../lib/userPreferences';
 import { formatClockTime12Hour } from '../lib/time12Format';
 
-export interface HeaderTimeInfo {
+interface HeaderTimeInfo {
   dateStr: string;
   timeStr: string;
   tzAbbr?: string;

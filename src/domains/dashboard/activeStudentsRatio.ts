@@ -1,7 +1,7 @@
 import { Student } from '../students/studentTypes';
 import { isStudentOnHold } from '../students/studentStatusClassifier';
 
-export interface ActiveStudentsRatio {
+interface ActiveStudentsRatio {
   active: number;
   denominator: number;
   hold: number;

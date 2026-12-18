@@ -1,7 +1,7 @@
 import React from 'react';
 import styles from './feedback.module.css';
 
-export interface InlineNoticeProps {
+interface InlineNoticeProps {
   type?: 'info' | 'success' | 'warning' | 'danger';
   message: string;
   onDismiss?: () => void;

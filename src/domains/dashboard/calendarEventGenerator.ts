@@ -49,15 +49,6 @@ export function parseTimeToMin(t?: string): number {
   return (h || 0) * 60 + (m || 0);
 }
 
-export function getLocalTime(t?: string | null, tz = 'Asia/Kolkata'): string {
-  if (!t) return '';
-  const s = String(t).trim();
-  if (!s.includes('T')) return cleanTime(s);
-  const d = new Date(s);
-  if (isNaN(d.getTime())) return cleanTime(s);
-  try { return new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(d); } catch { return ''; }
-}
-
 export function getDateKeyInTz(d: Date | null, timeZone: string): string {
   if (!d || isNaN(d.getTime())) return '';
   try { return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d); } catch { return ''; }

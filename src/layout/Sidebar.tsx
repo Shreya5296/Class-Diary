@@ -25,7 +25,7 @@ export type NavSection =
   | 'fees'
   | 'reports';
 
-export interface SidebarProps {
+interface SidebarProps {
   activeSection: NavSection;
   onNavigate: (section: NavSection) => void;
   isOpen?: boolean;

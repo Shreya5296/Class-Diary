@@ -39,14 +39,6 @@ export const closeButtonStyle: React.CSSProperties = {
   color: 'var(--color-text-muted)',
 };
 
-export const labelStyle: React.CSSProperties = {
-  display: 'block',
-  fontSize: 'var(--font-size-xs)',
-  fontWeight: 600,
-  marginBottom: '4px',
-  color: 'var(--brand-navy)',
-};
-
 export const errorStyle: React.CSSProperties = {
   fontSize: 'var(--font-size-xs)',
   color: 'var(--color-danger)',

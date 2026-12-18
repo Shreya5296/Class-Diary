@@ -11,7 +11,7 @@ import { CalendarIcon } from '../../components/icons/NavIcons';
 import { TodayClassActions } from './TodayClassActions';
 import { getClassStatusTag, isUpcomingClass, splitDayClasses } from './upcomingClassSplit';
 
-export interface TodayClassesSectionProps {
+interface TodayClassesSectionProps {
   classes: ClassSession[];
   students?: Student[];
   packages?: Package[];
@@ -115,5 +115,3 @@ export const TodayClassesSection: React.FC<TodayClassesSectionProps> = ({
     </div>
   );
 };
-
-export const ClassScheduleSection = TodayClassesSection;

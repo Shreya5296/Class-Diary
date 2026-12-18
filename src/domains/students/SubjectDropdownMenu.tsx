@@ -1,7 +1,7 @@
 import React from 'react';
 import styles from './studentControls.module.css';
 
-export interface SubjectDropdownMenuProps {
+interface SubjectDropdownMenuProps {
   availableSubjects: string[];
   selectedSubjects: string[];
   searchQuery: string;

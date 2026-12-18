@@ -1,6 +1,6 @@
 import { NavSection } from '../layout/Sidebar';
 
-export interface RouteConfig {
+interface RouteConfig {
   id: NavSection;
   title: string;
   subtitle: string;

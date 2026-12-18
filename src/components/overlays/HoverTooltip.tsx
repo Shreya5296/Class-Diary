@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-export interface HoverTooltipProps {
+interface HoverTooltipProps {
   /** Full text to show, e.g. the whole meeting URL. */
   content: string;
   /** The element the tooltip wraps (the chip). */

@@ -11,7 +11,7 @@ import { getSessionStatusStyle, isFinishedSessionStatus } from './sessionStatusS
 import { getSessionSelectionKey } from './pastClassSelection';
 import styles from './classSchedule.module.css';
 
-export interface ClassScheduleMobileListProps {
+interface ClassScheduleMobileListProps {
   sessions: ClassSession[];
   activeTab: 'upcoming' | 'past';
   getStudentConsumedClasses: (id: string) => { consumed: number; purchased: number };

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import formStyles from './forms.module.css';
 import styles from './DateField.module.css';
 
-export interface DateFieldProps {
+interface DateFieldProps {
   id?: string;
   value: string;
   onChange: (isoDate: string) => void;

@@ -23,12 +23,6 @@ export const MOCK_CLASSES = [
   { session_id: 'cls_404', student_id: 'STU_003', student_name: 'Rohan Verma', topic: 'Grade 10 Mathematics: Quadratics', start_time: new Date(Date.now() - 86400000).toISOString(), duration_minutes: 60, status: 'SCHEDULED', attendance_status: 'NOT_MARKED', session_status: 'SCHEDULED', meeting_url: 'https://meet.google.com/def-uvw-rst', session_notes: '', class_credit_effect: 'PENDING' }
 ];
 
-export const MOCK_LINKS = [
-  { meeting_link_id: 'ml_501', student_id: 'STU_001', student_name: 'Aarav Sharma', provider: 'GOOGLE_MEET', link_label: 'Calculus Live Room', meeting_url: 'https://meet.google.com/abc-xyz-pqr', meeting_link_1: 'https://meet.google.com/abc-xyz-pqr', meeting_link_2: 'https://zoom.us/j/101202303', is_preferred: true },
-  { meeting_link_id: 'ml_502', student_id: 'STU_002', student_name: 'Diya Patel', provider: 'ZOOM', link_label: 'Physics Discussion Link', meeting_url: 'https://zoom.us/j/987654321', meeting_link_1: 'https://zoom.us/j/987654321', meeting_link_2: '', is_preferred: true },
-  { meeting_link_id: 'ml_503', student_id: 'STU_003', student_name: 'Rohan Verma', provider: 'GOOGLE_MEET', link_label: 'Secondary Room', meeting_url: 'https://meet.google.com/def-uvw-rst', meeting_link_1: 'https://meet.google.com/def-uvw-rst', meeting_link_2: 'https://meet.google.com/rohan-backup', is_preferred: false }
-];
-
 export const MOCK_PACKAGES: Array<Record<string, unknown>> = [
   { package_id: 'pkg_601', student_id: 'STU_001', package_name: '12-Session Calculus Pack', total_classes: 12, price: 18000, start_date: '2026-01-15', status: 'ACTIVE' }
 ];

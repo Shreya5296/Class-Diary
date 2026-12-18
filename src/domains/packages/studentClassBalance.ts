@@ -3,7 +3,7 @@ import { ClassSession } from '../classes/classTypes';
 import { getPackageTotalClasses } from './packagePlanCalculations';
 import { countConsumedClasses } from '../classes/consumedClassCount';
 
-export interface StudentClassBalance {
+interface StudentClassBalance {
   totalPurchased: number;
   totalConsumed: number;
   remaining: number;

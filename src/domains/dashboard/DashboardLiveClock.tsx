@@ -2,7 +2,7 @@ import React from 'react';
 import styles from './dashboardLiveClock.module.css';
 import { useLiveHeaderTime } from '../../layout/useLiveHeaderTime';
 
-export interface DashboardLiveClockProps {
+interface DashboardLiveClockProps {
   className?: string;
   variant?: 'pill' | 'sidebar';
 }

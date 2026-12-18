@@ -23,7 +23,7 @@ export interface PackageFormData {
   end_date: string;
 }
 
-export interface EditStudentPackageSectionProps {
+interface EditStudentPackageSectionProps {
   existingPackage?: Package | null;
   values: PackageFormData;
   errors?: Record<string, string>;

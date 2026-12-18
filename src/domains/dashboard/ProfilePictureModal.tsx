@@ -4,7 +4,7 @@ import styles from './profilePictureModal.module.css';
 import { validateImageFile } from './profileImageStorage';
 import { Button } from '../../components/buttons/Button';
 
-export interface ProfilePictureModalProps {
+interface ProfilePictureModalProps {
   isOpen: boolean;
   onClose: () => void;
   currentImage: string | null;

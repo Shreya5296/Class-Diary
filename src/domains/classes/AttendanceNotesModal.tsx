@@ -5,7 +5,7 @@ import { Button } from '../../components/buttons/Button';
 import { AttendanceStatus } from './classTypes';
 import modalStyles from './classModals.module.css';
 
-export interface AttendanceNotesModalProps {
+interface AttendanceNotesModalProps {
   isOpen: boolean;
   outcome: AttendanceStatus | null;
   isLoading?: boolean;

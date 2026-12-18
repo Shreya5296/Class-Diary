@@ -71,13 +71,13 @@
 .cardAttended .eventStudent { color: var(--color-success-text); font-weight: 700; }
 .cardAttended .eventSubject { color: var(--color-success-text); font-weight: 500; }
 .cardAttended .eventTime { color: var(--color-success); }
-.cardCancelled, .cardAbsent {
+.cardCancelled {
   background: var(--color-danger-bg); border: 1px solid var(--color-danger-border);
   border-left: 3px solid var(--color-danger); color: var(--color-danger-text);
 }
-.cardCancelled .eventStudent, .cardAbsent .eventStudent { color: var(--color-danger-text); font-weight: 700; }
-.cardCancelled .eventSubject, .cardAbsent .eventSubject { color: var(--color-danger-text); font-weight: 500; }
-.cardCancelled .eventTime, .cardAbsent .eventTime { color: var(--color-danger); }
+.cardCancelled .eventStudent { color: var(--color-danger-text); font-weight: 700; }
+.cardCancelled .eventSubject { color: var(--color-danger-text); font-weight: 500; }
+.cardCancelled .eventTime { color: var(--color-danger); }
 .cardUnattended {
   background: var(--color-warning-bg); border: 1px solid var(--color-warning-border);
   border-left: 3px solid var(--color-warning); color: var(--color-warning-text);

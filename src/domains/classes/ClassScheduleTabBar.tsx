@@ -3,7 +3,7 @@ import { MonthFilterOption } from './pastClassFilters';
 import formStyles from '../../components/forms/forms.module.css';
 import styles from './classSchedule.module.css';
 
-export interface ClassScheduleTabBarProps {
+interface ClassScheduleTabBarProps {
   activeTab: 'upcoming' | 'past';
   loading: boolean;
   upcomingCount: number;

@@ -11,7 +11,7 @@ import { generatePackageClasses } from '../classes/packageClassGeneratorApi';
 import { invalidateAppData } from '../../context/AppDataContext';
 import { shouldAutoGenerateOnEditSave } from './editStudentChangeDetector';
 
-export interface SubmitEditStudentParams {
+interface SubmitEditStudentParams {
   student: Student;
   studentData: StudentInput;
   meetingLink?: string;

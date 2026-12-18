@@ -8,7 +8,7 @@ const NON_GENERATING_STATUSES = new Set(['HOLD', 'PAUSED', 'INACTIVE', 'ARCHIVED
 const normDate = (value?: string | null): string => (value ? String(value).trim().slice(0, 10) : '');
 const normPlan = (value?: string | null): string => (value ? String(value).trim().toLowerCase() : '');
 
-export interface EditRegenCheckParams {
+interface EditRegenCheckParams {
   status: string;
   schedStr: string;
   packageData: PackageFormData;

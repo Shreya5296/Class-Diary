@@ -8,7 +8,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { getUserProfileIdentity } from '../auth/userProfileStorage';
 import { useProfileImage } from '../domains/dashboard/useProfileImage';
 
-export interface AppShellProps {
+interface AppShellProps {
   activeSection: NavSection;
   onNavigate: (section: NavSection) => void;
   children: React.ReactNode;

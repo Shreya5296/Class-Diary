@@ -3,14 +3,14 @@ import { ApiClientError } from '../../api/apiErrors';
 import { Student, StudentInput } from './studentTypes';
 import { adaptStudentInput, enrichStudentData } from './studentApi';
 
-export interface StudentRegisterBundlePayload {
+interface StudentRegisterBundlePayload {
   student: StudentInput;
   package: Record<string, unknown> | null;
   schedules: Array<{ day_of_week: string; start_time: string; end_time: string }>;
   sessions: unknown[];
 }
 
-export async function registerStudentBundle(
+async function registerStudentBundle(
   payload: StudentRegisterBundlePayload,
   token?: string | null
 ): Promise<{ student: Student; package?: unknown; sessions?: unknown[] }> {

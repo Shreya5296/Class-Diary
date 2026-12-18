@@ -15,7 +15,7 @@ const DURATION_OPTIONS = [
   { value: '60', label: '60 minutes' },
 ];
 
-export interface PackageDetailsSectionProps {
+interface PackageDetailsSectionProps {
   values: PackageDetails;
   errors?: Partial<Record<keyof PackageDetails, string>>;
   onChange: (field: keyof PackageDetails, value: string) => void;

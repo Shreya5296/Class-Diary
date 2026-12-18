@@ -3,7 +3,7 @@ import { Student } from './studentTypes';
 import { EditStudentForm } from './EditStudentForm';
 import styles from './studentsPage.module.css';
 
-export interface EditStudentModalProps {
+interface EditStudentModalProps {
   student: Student;
   onSuccess: (updated: Student, message: string) => Promise<void>;
   onClose: () => void;

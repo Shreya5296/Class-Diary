@@ -112,11 +112,6 @@ export async function fetchStudents(filter: StudentFilter = {}, token?: string |
   return [];
 }
 
-export async function getStudentById(studentId: string, token?: string | null): Promise<Student | null> {
-  const res = await sendApiRequest<Student>('students.get', { student_id: studentId }, { token });
-  return res.data ? enrichStudentData(res.data) : null;
-}
-
 export async function createStudent(input: StudentInput, token?: string | null): Promise<Student> {
   const res = await sendApiRequest<Student>('students.create', adaptStudentInput(input), { token });
   return enrichStudentData(res.data!);
@@ -130,11 +125,6 @@ export async function updateStudent(studentId: string, input: Partial<StudentInp
 
 export async function archiveStudent(studentId: string, token?: string | null): Promise<Student> {
   const res = await sendApiRequest<Student>('students.archive', { student_id: studentId }, { token });
-  return res.data!;
-}
-
-export async function reactivateStudent(studentId: string, token?: string | null): Promise<Student> {
-  const res = await sendApiRequest<Student>('students.reactivate', { student_id: studentId }, { token });
   return res.data!;
 }
 

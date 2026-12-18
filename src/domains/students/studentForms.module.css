@@ -30,7 +30,6 @@
 .deleteLoading { font-size: 13px; color: var(--brand-slate); }
 .confirmGroup { margin-top: 16px; }
 .confirmLabel { display: block; margin-bottom: 6px; }
-.pkgModeSelected { font-weight: 600; }
 
 .schedDateRow { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
 .schedDateLabel { font-size: var(--font-size-xs); font-weight: 600; color: var(--color-text-main); }

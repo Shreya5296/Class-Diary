@@ -11,7 +11,7 @@ import { formatTimeTo12Hour } from '../../lib/time12Format';
 import { TimePicker12 } from '../../components/forms/TimePicker12';
 import { DateField } from '../../components/forms/DateField';
 
-export interface ClassSessionFormProps {
+interface ClassSessionFormProps {
   studentId?: string;
   packageId?: string;
   meetingLinkId?: string;

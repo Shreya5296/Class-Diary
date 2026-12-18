@@ -3,7 +3,7 @@ import { detectMeetingPlatform, MeetingPlatformType } from './platformDetector';
 import { CompactMeetingLink } from './CompactMeetingLink';
 import styles from './meetingLink.module.css';
 
-export interface MeetingLinkButtonProps {
+interface MeetingLinkButtonProps {
   url?: string | null;
   onCopy?: (url: string) => void;
   onDelete?: () => void | Promise<void>;

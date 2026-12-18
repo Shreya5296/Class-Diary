@@ -4,7 +4,7 @@ import { isYearlyPackage, calculateYearlyOccurrencesCount, yearlyExtraClassCount
 import { parseCanonicalScheduleString } from '../students/scheduleFormatter';
 import { WeeklyScheduleEntry } from '../classes/scheduleApi';
 
-export interface PackagePlanDetails {
+interface PackagePlanDetails {
   isYearly: boolean;
   totalClasses: number;
   ratePerClass: number;

@@ -16,7 +16,7 @@ import { NavSection } from '../../layout/Sidebar';
 import { PageDoodles } from '../../components/decor/PageDoodles';
 import doodleStyles from '../../components/decor/pageDoodles.module.css';
 
-export interface DashboardPageProps {
+interface DashboardPageProps {
   onNavigate: (section: NavSection) => void;
 }
 

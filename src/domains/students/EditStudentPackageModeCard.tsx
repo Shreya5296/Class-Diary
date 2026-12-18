@@ -4,7 +4,7 @@ import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 import { CreditBookingSummary } from '../packages/creditBookingSummary';
 import styles from './studentsPage.module.css';
 
-export interface EditStudentPackageModeCardProps {
+interface EditStudentPackageModeCardProps {
   existingPackage?: Package | null;
   mode: 'EDIT_EXISTING' | 'CREATE_NEW';
   consumed: number;

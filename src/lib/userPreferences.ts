@@ -10,12 +10,12 @@ const CURRENCY_KEY = 'smd_pref_currency';
 export const DEFAULT_TIMEZONE = 'Asia/Kolkata';
 export const DEFAULT_CURRENCY = 'INR';
 
-export interface TimezoneOption {
+interface TimezoneOption {
   value: string;
   label: string;
 }
 
-export interface CurrencyOption {
+interface CurrencyOption {
   code: string;
   symbol: string;
   label: string;

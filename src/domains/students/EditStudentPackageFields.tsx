@@ -50,7 +50,7 @@ function buildCurrencyOptions(savedCurrency: string): Array<{ value: string; lab
   return options;
 }
 
-export interface EditStudentPackageFieldsProps {
+interface EditStudentPackageFieldsProps {
   values: PackageFormData;
   errors?: Record<string, string>;
   isYearly: boolean;

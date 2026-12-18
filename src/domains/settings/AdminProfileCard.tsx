@@ -3,7 +3,7 @@ import { PageCard } from '../../components/layout/PageCard';
 import formStyles from '../../components/forms/forms.module.css';
 import styles from './settingsPage.module.css';
 
-export interface AdminProfileCardProps {
+interface AdminProfileCardProps {
   name: string;
   onNameChange: (val: string) => void;
   email: string;

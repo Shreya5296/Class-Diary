@@ -15,7 +15,7 @@ import {
   buildRegistrationSessions,
 } from './registrationPackageHelpers';
 
-export interface SubmitRegistrationResult {
+interface SubmitRegistrationResult {
   student: Student;
   message: string;
 }

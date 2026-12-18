@@ -10,7 +10,7 @@ import { InlineAttendanceAlertRow } from './InlineAttendanceAlertRow';
 import { setClassesNavigationTarget } from '../classes/classesNavTarget';
 import { useAuth } from '../../auth/AuthProvider';
 
-export interface ThingsThatNeedAttentionProps {
+interface ThingsThatNeedAttentionProps {
   alerts: AttentionAlert[];
   onNavigate: (section: NavSection) => void;
   error?: string | null;

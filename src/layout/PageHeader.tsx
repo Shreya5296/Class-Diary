@@ -1,7 +1,7 @@
 import React from 'react';
 import styles from './pageHeader.module.css';
 
-export interface PageHeaderProps {
+interface PageHeaderProps {
   title: string;
   subtitle?: string;
   actions?: React.ReactNode;

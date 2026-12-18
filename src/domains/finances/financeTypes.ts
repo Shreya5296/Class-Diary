@@ -41,8 +41,6 @@ export interface StudentFinancialRecord {
   perClassRate?: StudentPerClassRateResult;
 }
 
-export type StudentBalanceRecord = StudentFinancialRecord;
-
 export type FinanceTab = 'history' | 'balances';
 
 export type { Payment };

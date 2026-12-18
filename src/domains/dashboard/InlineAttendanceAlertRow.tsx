@@ -6,7 +6,7 @@ import { recordAttendance, cancelClass, scheduleClass } from '../classes/classAp
 import { invalidateAppData } from '../../context/AppDataContext';
 import { TimePicker12 } from '../../components/forms/TimePicker12';
 
-export interface InlineAttendanceAlertRowProps {
+interface InlineAttendanceAlertRowProps {
   alert: AttentionAlert; isExpanded: boolean; onToggle: () => void;
   token?: string | null; onRefresh?: () => Promise<void>;
 }

@@ -3,7 +3,7 @@ import { Student } from './studentTypes';
 import { Package } from '../packages/packageTypes';
 import { ClassSession } from '../classes/classTypes';
 
-export interface RegisteredBundle {
+interface RegisteredBundle {
   student: Student;
   package?: unknown;
   sessions?: unknown[];

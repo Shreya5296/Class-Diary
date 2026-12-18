@@ -5,7 +5,7 @@ import { calculateStudentFinancialBalances, CurrencyFinancialBalance } from '../
 import { calculateStudentPerClassRate, StudentPerClassRateResult } from '../finances/packageRateCalculator';
 import { StudentFinancialCardView } from './StudentFinancialCardView';
 
-export interface StudentFinancialSummaryCardProps {
+interface StudentFinancialSummaryCardProps {
   studentId: string;
   token?: string | null;
   refreshKey?: number;

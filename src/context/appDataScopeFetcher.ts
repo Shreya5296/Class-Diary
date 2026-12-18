@@ -1,6 +1,6 @@
 export const APP_DATA_MAX_AGE_MS = 30000; // 30 seconds
 
-export interface ScopeRead<T> {
+interface ScopeRead<T> {
   data: T | null;
   loading: boolean;
   error: string | null;

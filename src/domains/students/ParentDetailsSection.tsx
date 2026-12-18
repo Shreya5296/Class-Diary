@@ -4,7 +4,7 @@ import { FormField } from '../../components/forms/FormField';
 import formStyles from '../../components/forms/forms.module.css';
 import modalStyles from './studentForms.module.css';
 
-export interface ParentDetailsSectionProps {
+interface ParentDetailsSectionProps {
   values: ParentDetails;
   errors?: Partial<Record<keyof ParentDetails, string>>;
   onChange: (field: keyof ParentDetails, value: string) => void;

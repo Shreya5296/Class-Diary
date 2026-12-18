@@ -18,7 +18,7 @@ import { usePaymentModalForm } from './usePaymentModalForm';
 import { backdropStyle, dialogStyle, headerStyle, closeButtonStyle, serverErrorStyle, actionRowStyle } from './paymentModalStyles';
 import styles from './financesPage.module.css';
 
-export interface AddPaymentModalProps {
+interface AddPaymentModalProps {
   isOpen: boolean;
   token?: string | null;
   packages: Package[];

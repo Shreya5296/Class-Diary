@@ -5,7 +5,7 @@ import formStyles from '../../components/forms/forms.module.css';
 import { SubjectMultiSelect, parseSubjectList } from './SubjectMultiSelect';
 import modalStyles from './studentForms.module.css';
 
-export interface StudentDetailsSectionProps {
+interface StudentDetailsSectionProps {
   values: StudentDetails;
   errors?: Partial<Record<keyof StudentDetails, string>>;
   onChange: (field: keyof StudentDetails, value: string) => void;

@@ -1,6 +1,6 @@
 export type MeetingPlatformType = 'GOOGLE_MEET' | 'ZOOM' | 'OTHER';
 
-export interface PlatformInfo {
+interface PlatformInfo {
   platform: MeetingPlatformType;
   label: 'Google Meet' | 'Zoom' | 'Other meeting platform';
   dotColor: string;

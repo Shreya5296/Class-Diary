@@ -15,7 +15,7 @@ import { FormSkeleton } from '../../components/feedback/Skeleton';
 import modalStyles from '../students/studentsPage.module.css';
 import styles from './renewalModal.module.css';
 
-export interface StudentRenewalModalProps {
+interface StudentRenewalModalProps {
   initialStudent?: Student | null;
   onSuccess: (result: RenewalResult, message: string) => Promise<void>;
   onClose: () => void;

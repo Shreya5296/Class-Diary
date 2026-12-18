@@ -1,7 +1,7 @@
 import React from 'react';
 import styles from './feedback.module.css';
 
-export interface EmptyStateProps {
+interface EmptyStateProps {
   title?: string;
   description?: string;
   action?: React.ReactNode;

@@ -26,7 +26,7 @@ export function isSessionSelectableForBatch(
   return Boolean(getSessionSelectionKey(session));
 }
 
-export function buildAttendancePatch(
+function buildAttendancePatch(
   outcome: AttendanceStatus | string,
   backendRow?: Partial<ClassSession> | null,
   notes?: string

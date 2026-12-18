@@ -1,9 +1,9 @@
 import React from 'react';
 import { classifyAttendanceOutcome } from './attendanceStatus';
 
-export type SessionCategory = 'COMPLETED' | 'UPCOMING' | 'ALERT';
+type SessionCategory = 'COMPLETED' | 'UPCOMING' | 'ALERT';
 
-export interface SessionStatusStyleConfig {
+interface SessionStatusStyleConfig {
   category: SessionCategory;
   label: string;
   bg: string;

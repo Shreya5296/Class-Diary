@@ -9,7 +9,7 @@ import { STUDENT_TABLE_GRID_TEMPLATE } from './studentTableLayout';
 import styles from '../../components/tables/tables.module.css';
 import pageStyles from './studentsPage.module.css';
 
-export interface StudentListProps {
+interface StudentListProps {
   students: Student[];
   onSelectStudent: (student: Student) => void;
   onEditStudent: (student: Student) => void;

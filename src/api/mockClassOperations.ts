@@ -1,34 +1,7 @@
-import { MOCK_CLASSES, MOCK_PACKAGES, MOCK_LINKS } from './mockDataInitial';
+import { MOCK_CLASSES, MOCK_PACKAGES } from './mockDataInitial';
 import { ApiClientError } from './apiErrors';
 import { syncMockPackageEndDate } from './mockPackageEndSync';
 import { handleMockReplacementCancel } from './mockYearlyCancel';
-
-export function upsertMockMeetingLink(payload: Record<string, unknown>) {
-  const sid = String(payload.student_id || '');
-  let ex = MOCK_LINKS.find((l) => l.student_id === sid);
-  const l1 = payload.meeting_link_1 !== undefined ? String(payload.meeting_link_1).trim() : (payload.meeting_url !== undefined ? String(payload.meeting_url).trim() : undefined);
-  const l2 = payload.meeting_link_2 !== undefined ? String(payload.meeting_link_2).trim() : undefined;
-  if (ex) {
-    if (l1 !== undefined) { ex.meeting_link_1 = l1; ex.meeting_url = l1; }
-    if (l2 !== undefined) ex.meeting_link_2 = l2;
-  } else {
-    ex = {
-      meeting_link_id: `ml_${Date.now()}`, student_id: sid, student_name: String(payload.student_name || ''),
-      provider: 'GOOGLE_MEET', link_label: 'Class Meeting Link', meeting_url: l1 || '', meeting_link_1: l1 || '', meeting_link_2: l2 || '', is_preferred: true,
-    };
-    MOCK_LINKS.push(ex);
-  }
-  return ex;
-}
-
-export function deleteMockMeetingLink(studentId: string, field: string) {
-  const ex = MOCK_LINKS.find((l) => l.student_id === studentId);
-  if (ex) {
-    if (field === 'meeting_link_1') { ex.meeting_link_1 = ''; ex.meeting_url = ex.meeting_link_2 || ''; }
-    else if (field === 'meeting_link_2') ex.meeting_link_2 = '';
-  }
-  return ex || { student_id: studentId, meeting_link_1: '', meeting_link_2: '' };
-}
 
 function getSingleLiveOrRefuse(classesList: Record<string, unknown>[], sid: string) {
   const matches = classesList.filter((c) => c.session_id === sid || c.class_session_id === sid);
@@ -70,15 +43,14 @@ export function handleMockClassCancel(payload: Record<string, unknown>) {
   if (!reason) throw new ApiClientError({ message: 'Cancellation reason is required.', code: 'VALIDATION_ERROR' });
   const classesList = MOCK_CLASSES as unknown as Record<string, unknown>[];
   const { session } = getSingleLiveOrRefuse(classesList, sid);
-  const deduct = false;
   let replacement: Record<string, unknown> | null = null;
   let warning: string | undefined;
 
   if (session) {
     session.attendance_status = 'CANCELLED'; session.session_status = 'CANCELLED'; session.status = 'CANCELLED';
-    session.deduct_class = deduct; session.cancellation_reason = reason;
-    session.class_credit_effect = deduct ? 'CONSUME' : 'NO_CONSUME';
-    if (!deduct && session.student_id) {
+    session.deduct_class = false; session.cancellation_reason = reason;
+    session.class_credit_effect = 'NO_CONSUME';
+    if (session.student_id) {
       const pkg = MOCK_PACKAGES.find((p) => p.student_id === session.student_id);
       const res = handleMockReplacementCancel(session, pkg as unknown as Record<string, unknown> | undefined, classesList, payload);
       replacement = res.replacement; warning = res.warning;
@@ -86,7 +58,7 @@ export function handleMockClassCancel(payload: Record<string, unknown>) {
     if (session.student_id) syncMockPackageEndDate(String(session.student_id));
     return { ...session, replacement_session: replacement, ...(warning ? { warning } : {}) };
   }
-  return { session_id: sid, session_status: 'CANCELLED', deduct_class: deduct };
+  return { session_id: sid, session_status: 'CANCELLED', deduct_class: false };
 }
 
 export function handleMockClassRestoreCredit(payload: Record<string, unknown>) {

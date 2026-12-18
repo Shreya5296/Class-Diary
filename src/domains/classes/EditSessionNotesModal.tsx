@@ -7,7 +7,7 @@ import formStyles from '../../components/forms/forms.module.css';
 import dialogStyles from '../../components/overlays/confirmDialog.module.css';
 import styles from './classModals.module.css';
 
-export interface EditSessionNotesModalProps {
+interface EditSessionNotesModalProps {
   session: ClassSession;
   token?: string | null;
   isOpen: boolean;

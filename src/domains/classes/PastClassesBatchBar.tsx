@@ -3,7 +3,7 @@ import { Button } from '../../components/buttons/Button';
 import { ConfirmDialog } from '../../components/overlays/ConfirmDialog';
 import styles from './classSchedule.module.css';
 
-export interface PastClassesBatchBarProps {
+interface PastClassesBatchBarProps {
   selectableCount: number;
   selectedCount: number;
   allPageSelected: boolean;

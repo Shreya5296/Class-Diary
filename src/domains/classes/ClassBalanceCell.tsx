@@ -3,7 +3,7 @@ import { SessionProgress } from './sessionProgressCalculator';
 import { CreditBookingSummary } from '../packages/creditBookingSummary';
 import styles from './classSchedule.module.css';
 
-export interface ClassBalanceCellProps {
+interface ClassBalanceCellProps {
   progress?: SessionProgress;
   consumed: number;
   purchased: number;

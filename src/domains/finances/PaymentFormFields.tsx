@@ -9,7 +9,7 @@ import styles from './financesPage.module.css';
 
 const SUPPORTED_CURRENCIES = ['INR', 'USD', 'GBP', 'EUR', 'CAD', 'AUD', 'SGD', 'AED'];
 
-export interface PaymentFormFieldsProps {
+interface PaymentFormFieldsProps {
   values: PaymentFormValues;
   errors: PaymentFormErrors;
   students: Student[];

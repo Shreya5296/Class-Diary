@@ -7,7 +7,7 @@ import { PageCard } from '../../components/layout/PageCard';
 import formStyles from '../../components/forms/forms.module.css';
 import styles from './settingsPage.module.css';
 
-export interface RegionalPreferencesCardProps {
+interface RegionalPreferencesCardProps {
   timezone: string;
   onTimezoneChange: (tz: string) => void;
   currency: string;

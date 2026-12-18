@@ -4,7 +4,7 @@ import { CreditBookingSummary } from './creditBookingSummary';
 import { PageCard } from '../../components/layout/PageCard';
 import styles from './renewalModal.module.css';
 
-export interface PackageBalanceProps {
+interface PackageBalanceProps {
   balance: PackageBalanceData;
   bookingSummary?: CreditBookingSummary;
 }

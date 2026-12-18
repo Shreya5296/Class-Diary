@@ -40,7 +40,7 @@ const SLOT_CLASSES = [
   styles.slot8,
 ];
 
-export interface LoginDoodlesProps {
+interface LoginDoodlesProps {
   random?: () => number;
 }
 

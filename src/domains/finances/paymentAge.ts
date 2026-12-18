@@ -1,4 +1,4 @@
-export interface PaymentAgeInfo {
+interface PaymentAgeInfo {
   formatted: string;
   isOld: boolean;
   ageMs: number;

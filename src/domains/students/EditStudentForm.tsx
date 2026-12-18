@@ -13,7 +13,7 @@ import { Button } from '../../components/buttons/Button';
 import { FormSkeleton } from '../../components/feedback/Skeleton';
 import modalStyles from './studentForms.module.css';
 
-export interface EditStudentFormProps {
+interface EditStudentFormProps {
   student: Student;
   onSuccess: (updated: Student, message: string) => Promise<void>;
   onCancel: () => void;

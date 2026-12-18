@@ -1,10 +1,10 @@
-export interface DeleteImpactPreview {
+interface DeleteImpactPreview {
   classesCount: number;
   packagesCount: number;
   paymentsCount: number;
 }
 
-export interface DeleteResultCounts {
+interface DeleteResultCounts {
   deletedStudents?: number;
   deletedClasses?: number;
   deletedPackages?: number;

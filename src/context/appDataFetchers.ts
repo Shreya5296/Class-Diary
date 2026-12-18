@@ -19,7 +19,7 @@ export interface AppDataSnapshot {
 type Listener = (snapshot: AppDataSnapshot) => void;
 type Scope = 'dashboard' | 'finances' | 'all';
 
-export interface AppDataControllerOptions {
+interface AppDataControllerOptions {
   userKey: () => string; // user email or 'active_user'
   onReset?: () => void; // e.g. resetApiCapabilities
 }

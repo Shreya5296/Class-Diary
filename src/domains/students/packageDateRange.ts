@@ -1,7 +1,7 @@
 import { Package } from '../packages/packageTypes';
 import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 
-export interface ActivePackageDateRange {
+interface ActivePackageDateRange {
   earliestStart: string;
   latestEnd: string;
   formattedRange: string;

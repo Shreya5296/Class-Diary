@@ -5,7 +5,7 @@ import { formatRateAmount } from '../../lib/currencyFormat';
 import formStyles from '../../components/forms/forms.module.css';
 import styles from './renewalModal.module.css';
 
-export interface RenewalPackageDetailsStepProps {
+interface RenewalPackageDetailsStepProps {
   data: RenewalFormData;
   onChange: (field: keyof RenewalFormData, value: any) => void;
   errors?: Record<string, string>;

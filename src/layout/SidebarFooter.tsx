@@ -6,7 +6,7 @@ import { SettingsIcon } from '../components/icons/NavIcons';
 import { LogOutIcon } from '../components/icons/ActionIcons';
 import { DashboardLiveClock } from '../domains/dashboard/DashboardLiveClock';
 
-export interface SidebarFooterProps {
+interface SidebarFooterProps {
   user: AuthUser;
   profileImage?: string | null;
   displayName: string;

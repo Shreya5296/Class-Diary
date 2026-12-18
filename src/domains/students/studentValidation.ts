@@ -1,7 +1,7 @@
 import { StudentInput } from './studentTypes';
 import { validatePhoneField } from './phoneValidation';
 
-export interface ValidationResult {
+interface ValidationResult {
   isValid: boolean;
   errors: Record<string, string>;
 }

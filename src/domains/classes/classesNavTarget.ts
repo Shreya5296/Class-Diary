@@ -1,4 +1,4 @@
-export interface ClassesNavigationTarget {
+interface ClassesNavigationTarget {
   studentId?: string;
   tab?: 'upcoming' | 'past';
 }

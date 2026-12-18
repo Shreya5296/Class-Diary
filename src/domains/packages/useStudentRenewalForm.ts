@@ -36,7 +36,7 @@ export function resolveRenewalPlanType(pkg?: Package | null, fallback = 'Per Cla
   return raw;
 }
 
-export function getTodayKolkataDate(): string {
+function getTodayKolkataDate(): string {
   try {
     return new Intl.DateTimeFormat('en-CA', {
       timeZone: 'Asia/Kolkata',

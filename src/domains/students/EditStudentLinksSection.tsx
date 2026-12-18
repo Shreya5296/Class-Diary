@@ -4,7 +4,7 @@ import { MeetingLinkButton } from '../meeting-links/MeetingLinkButton';
 import formStyles from '../../components/forms/forms.module.css';
 import modalStyles from './studentForms.module.css';
 
-export interface EditStudentLinksSectionProps {
+interface EditStudentLinksSectionProps {
   meetingLink: string;
   errors?: Record<string, string>;
   onChange: (value: string) => void;

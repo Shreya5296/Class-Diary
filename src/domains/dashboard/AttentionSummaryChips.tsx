@@ -1,7 +1,7 @@
 import React from 'react';
 import styles from './attentionSummaryChips.module.css';
 
-export interface AttentionSummaryChipsProps {
+interface AttentionSummaryChipsProps {
   criticalCount: number;
   pendingCount: number;
   upcomingCount: number;

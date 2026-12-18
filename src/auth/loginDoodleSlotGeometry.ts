@@ -1,4 +1,4 @@
-export interface SlotBox {
+interface SlotBox {
   slot: string;
   left: number;
   top: number;
@@ -7,7 +7,7 @@ export interface SlotBox {
   size: number;
 }
 
-export interface SlotSpec {
+interface SlotSpec {
   slot: string;
   size: number;
   opacity: number;
@@ -45,7 +45,7 @@ export const WIDE_SLOTS: SlotSpec[] = [
     resolveBox: (vw, vh) => makeCenteredBox('slot8', vw - Math.max(100, 0.17 * vw), vh - Math.max(98, 0.13 * vh), 110) },
 ];
 
-export const MID_SLOTS: SlotSpec[] = WIDE_SLOTS.filter((s) => s.slot !== 'slot5' && s.slot !== 'slot6');
+const MID_SLOTS: SlotSpec[] = WIDE_SLOTS.filter((s) => s.slot !== 'slot5' && s.slot !== 'slot6');
 
 export const TABLET_SLOTS: SlotSpec[] = [
   { ...WIDE_SLOTS[0], size: 90, floatDistPx: 6,
@@ -65,7 +65,7 @@ export const PHONE_SLOTS: SlotSpec[] = [
     resolveBox: (vw, vh) => makeCenteredBox('slot2', vw - Math.max(66, 0.19 * vw), Math.max(92, 0.13 * vh), 60) },
 ];
 
-export const WORDMARK_ASPECT_RATIO = 150 / 560; // public/icons/wordmark-login.png (560x150)
+const WORDMARK_ASPECT_RATIO = 150 / 560; // public/icons/wordmark-login.png (560x150)
 
 export const LOGIN_CARD_HEIGHT = {
   desktop: 200,
@@ -73,7 +73,7 @@ export const LOGIN_CARD_HEIGHT = {
   errorExtra: 55,
 } as const;
 
-export const LOGIN_BLOCK_SHIFT = {
+const LOGIN_BLOCK_SHIFT = {
   vhPercent: 5,
   maxPx: 48,
   minWidthAbovePhone: 481,
@@ -90,7 +90,7 @@ export function computeLoginBlockShiftPx(vw: number, vh: number): number {
   return Math.min(LOGIN_BLOCK_SHIFT.maxPx, (LOGIN_BLOCK_SHIFT.vhPercent / 100) * vh);
 }
 
-export interface AvoidBox {
+interface AvoidBox {
   left: number;
   top: number;
   right: number;

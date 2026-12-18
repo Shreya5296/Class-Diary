@@ -2,7 +2,7 @@ import { ClassSession } from '../classes/classTypes';
 import { Package } from '../packages/packageTypes';
 import { getStudentTotalRemainingCredits } from './extraClassAccounting';
 
-export function isSessionLiveReservation(s: ClassSession, studentId: string): boolean {
+function isSessionLiveReservation(s: ClassSession, studentId: string): boolean {
   if (!s || s.student_id !== studentId) return false;
   const stat = String(s.session_status || s.status || '').trim().toUpperCase();
   const aStat = String(s.attendance_status || '').trim().toUpperCase();

@@ -5,7 +5,7 @@ import { Student } from '../students/studentTypes';
 import { StudentsIcon } from '../../components/icons/NavIcons';
 import { computeActiveStudentsRatio } from './activeStudentsRatio';
 
-export interface ActiveStudentsCardProps {
+interface ActiveStudentsCardProps {
   overview: DashboardOverviewData;
   students?: Student[];
   loading?: boolean;

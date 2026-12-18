@@ -7,12 +7,6 @@
 var _validateHmac = typeof validateHmacSessionToken === 'function' ? validateHmacSessionToken : (typeof require !== 'undefined' ? require('./TokenValidation.gs').validateHmacSessionToken : null);
 var _getAllowlist = typeof getAdminAllowlist === 'function' ? getAdminAllowlist : (typeof require !== 'undefined' ? require('./AdminAuthorization.gs').getAdminAllowlist : null);
 
-var _testMockAuthEnabled = false;
-
-function setTestMockAuthEnabled(enabled) {
-  _testMockAuthEnabled = !!enabled;
-}
-
 function verifyIdentityToken(token) {
   if (!token || typeof token !== 'string') {
     return { valid: false, code: 'UNAUTHORIZED', message: 'Missing identity token' };
@@ -23,7 +17,7 @@ function verifyIdentityToken(token) {
     if (typeof UrlFetchApp !== 'undefined') {
       return { valid: false, code: 'UNAUTHORIZED', message: 'Synthetic mock tokens are rejected in production runtime' };
     }
-    if (_testMockAuthEnabled || (typeof process !== 'undefined' && process.env && process.env.NODE_ENV === 'test')) {
+    if (typeof process !== 'undefined' && process.env && process.env.NODE_ENV === 'test') {
       var email = token.replace('mock_token_for_', '').replace('mock_admin_token', 'ashreya0502@gmail.com').toLowerCase().trim();
       return { valid: true, email: email, actorId: 'usr_' + email };
     }
@@ -57,7 +51,6 @@ function verifyIdentityToken(token) {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
-    verifyIdentityToken: verifyIdentityToken,
-    setTestMockAuthEnabled: setTestMockAuthEnabled
+    verifyIdentityToken: verifyIdentityToken
   };
 }

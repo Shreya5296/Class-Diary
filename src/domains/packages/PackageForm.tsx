@@ -8,7 +8,7 @@ import { calculatePerClassRate } from './packageCalculations';
 import { formatRateAmount } from '../../lib/currencyFormat';
 import modalStyles from '../students/studentForms.module.css';
 
-export interface PackageFormProps {
+interface PackageFormProps {
   studentId: string;
   onSubmit: (input: PackageInput) => Promise<void>;
   onCancel: () => void;

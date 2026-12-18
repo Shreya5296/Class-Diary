@@ -1,7 +1,7 @@
 export const ALLOWED_CLASS_DURATIONS = [30, 40, 60] as const;
-export type AllowedClassDuration = (typeof ALLOWED_CLASS_DURATIONS)[number];
+type AllowedClassDuration = (typeof ALLOWED_CLASS_DURATIONS)[number];
 
-export interface EndTimeCalculation {
+interface EndTimeCalculation {
   endTime: string;
   crossesMidnight: boolean;
   isValid: boolean;

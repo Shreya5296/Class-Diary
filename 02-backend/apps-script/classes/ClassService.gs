@@ -2,7 +2,6 @@
  * ClassService: Business rules for Class Sessions (8-column schema: class_session_id, student_id, scheduled_start, scheduled_end, attendance_status, session_status, cancellation_reason, deduct_class).
  */
 
-var _clsIdGen = typeof generateClassSessionId === 'function' ? { generateClassSessionId: generateClassSessionId } : (typeof require !== 'undefined' ? require('../shared/IdGenerator.gs') : null);
 var _clsVal = typeof validateClassScheduleInput === 'function' ? { validateClassScheduleInput: validateClassScheduleInput, validateClassCompleteInput: validateClassCompleteInput } : (typeof require !== 'undefined' ? require('./ClassValidation.gs') : null);
 var _clsSvcFmtCache = null;
 function _getClsSvcFmt() {
@@ -71,7 +70,6 @@ var _clsReg = {
     return typeof getExpectedHeaders === 'function' ? getExpectedHeaders(name) : (typeof require !== 'undefined' ? require('../sheets/SheetRegistry.gs').getExpectedHeaders(name) : null);
   }
 };
-var _clsMap = typeof createHeaderMap === 'function' ? { createHeaderMap: createHeaderMap, rowToRecord: rowToRecord, recordToRow: recordToRow } : (typeof require !== 'undefined' ? require('../sheets/HeaderMapper.gs') : null);
 var _clsSvcClearCache = typeof SheetCache_clear === 'function' ? SheetCache_clear : (typeof require !== 'undefined' ? (function() { try { return require('../sheets/SheetCache.gs').SheetCache_clear; } catch(e) { return null; } })() : null);
 var _clsColorSvc = typeof recolorClassSessionsRow === 'function'
   ? {
@@ -548,14 +546,9 @@ function _syncStudentPackageEndDateDetail(spreadsheet, studentId, sessionsHint, 
   }
 }
 
-function _syncStudentPackageEndDate(spreadsheet, studentId, sessionsHint, targetPkgId, extraUpdates) {
-  var res = _syncStudentPackageEndDateDetail(spreadsheet, studentId, sessionsHint, targetPkgId, extraUpdates);
-  return res ? res.endDate : null;
+if (typeof globalThis !== 'undefined' && !globalThis.__sessionMetaMap) {
+  globalThis.__sessionMetaMap = {};
 }
-
-var _sessionMetaMap = (typeof globalThis !== 'undefined' && globalThis.__sessionMetaMap)
-  ? globalThis.__sessionMetaMap
-  : ((typeof globalThis !== 'undefined') ? (globalThis.__sessionMetaMap = {}) : {});
 
 function _runWithClassLock(fn, timeoutMs) {
   var lockFn = (_clsLock && typeof _clsLock.withLock === 'function') ? _clsLock.withLock : null;
@@ -1763,7 +1756,6 @@ function Classes_cancel(spreadsheet, data, actor) {
     var cancelTime = data.cancellation_time ? new Date(data.cancellation_time) : new Date();
     var reason = trimmedReason;
     // Cancellation never deducts a class credit, regardless of notice window or reason keywords.
-    var deduct = false;
     var attStatus = 'CANCELLED';
 
     var cancelUpdatePayload = {
@@ -1774,7 +1766,7 @@ function Classes_cancel(spreadsheet, data, actor) {
       session_status: 'CANCELLED',
       attendance_status: attStatus,
       cancellation_reason: reason,
-      deduct_class: deduct
+      deduct_class: false
     };
     if (data.session_notes !== undefined) {
       cancelUpdatePayload.session_notes = String(data.session_notes).trim();
@@ -1793,7 +1785,7 @@ function Classes_cancel(spreadsheet, data, actor) {
             status: 'CANCELLED',
             attendance_status: attStatus,
             cancellation_reason: reason,
-            deduct_class: deduct
+            deduct_class: false
           });
         }
         return item;
@@ -1808,7 +1800,7 @@ function Classes_cancel(spreadsheet, data, actor) {
     var cancelPkgId = (session.package_id && !_isSyntheticPackageId(session.package_id, session.student_id))
       ? String(session.package_id).trim()
       : '';
-    if (!deduct && session.student_id) {
+    if (session.student_id) {
       try {
         var pkgRepo = _getClsPkgRepo();
         var stuPkgs = (pkgRepo && typeof pkgRepo.Packages_getByStudentId === 'function')
@@ -2071,8 +2063,8 @@ function Classes_cancel(spreadsheet, data, actor) {
       session_status: 'CANCELLED',
       attendance_status: attStatus,
       cancellation_reason: reason,
-      deduct_class: deduct,
-      class_credit_effect: deduct ? 'CONSUME' : 'NO_CONSUME',
+      deduct_class: false,
+      class_credit_effect: 'NO_CONSUME',
       replacement_session: replacementSession
     });
     if (cancelSyncInfo && cancelSyncInfo.endDate) {

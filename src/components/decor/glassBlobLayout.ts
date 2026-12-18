@@ -1,6 +1,6 @@
 export type BlobTint = 'blue' | 'gold' | 'sky';
 
-export interface BlobSpec {
+interface BlobSpec {
   left: number;
   top: number;
   width: number;

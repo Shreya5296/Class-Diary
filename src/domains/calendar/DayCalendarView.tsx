@@ -7,7 +7,7 @@ import { Button } from '../../components/buttons/Button';
 import { classifyAttendanceOutcome, OUTCOME_LABEL } from '../classes/attendanceStatus';
 import styles from './calendarViews.module.css';
 
-export interface DayCalendarViewProps {
+interface DayCalendarViewProps {
   selectedDateStr: string;
   events: CalendarEventItem[];
 }

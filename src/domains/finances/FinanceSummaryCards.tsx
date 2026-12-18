@@ -6,7 +6,7 @@ import { FinanceRangeType } from './financeDateRanges';
 import { getSavedTimezone } from '../../lib/userPreferences';
 import styles from './financeSummaryCards.module.css';
 
-export interface FinanceSummaryCardsProps {
+interface FinanceSummaryCardsProps {
   payments?: Payment[];
   selectedMonth?: string;
   rangeType?: FinanceRangeType;

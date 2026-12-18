@@ -6,7 +6,7 @@ import { SubjectBadge } from './SubjectBadge';
 import { AVAILABLE_SUBJECTS } from './subjectConstants';
 export { AVAILABLE_SUBJECTS, parseSubjectList } from './subjectConstants';
 
-export interface SubjectMultiSelectProps {
+interface SubjectMultiSelectProps {
   selectedSubjects: string[];
   onChange: (subjects: string[]) => void;
   disabled?: boolean;

@@ -3,7 +3,7 @@ import { Student } from '../students/studentTypes';
 import formStyles from '../../components/forms/forms.module.css';
 import styles from './financesPage.module.css';
 
-export interface SearchableStudentSelectProps {
+interface SearchableStudentSelectProps {
   students: Student[];
   selectedStudentId: string;
   onChange: (studentId: string) => void;

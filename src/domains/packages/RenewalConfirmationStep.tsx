@@ -5,7 +5,7 @@ import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 import { formatWeeklySchedule } from '../students/scheduleFormatter';
 import styles from './renewalModal.module.css';
 
-export interface RenewalConfirmationStepProps {
+interface RenewalConfirmationStepProps {
   summary: RenewalStudentSummary;
   data: RenewalFormData;
   onConfirmChange: (confirmed: boolean) => void;

@@ -13,7 +13,7 @@ import { computeActivePackageDateRange } from './packageDateRange';
 import { formatStudentSubjects } from './studentSubjectFormat';
 import { CreditBookingSummary } from '../packages/creditBookingSummary';
 
-export interface StudentExpandedDetailsProps {
+interface StudentExpandedDetailsProps {
   student: Student;
   meetingLink?: MeetingLink;
   balance: { totalPurchased: number; totalConsumed: number; packages: Package[] };

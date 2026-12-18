@@ -8,7 +8,7 @@ import modalStyles from './studentForms.module.css';
 
 const DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
 
-export interface ScheduleItemRowProps {
+interface ScheduleItemRowProps {
   entry: ScheduleItem;
   idx: number;
   errors?: Record<string, string>;

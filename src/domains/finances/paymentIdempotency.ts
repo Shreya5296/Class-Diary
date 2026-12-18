@@ -28,7 +28,7 @@ export function generatePaymentIdempotencyKey(): string {
   return `pay_idemp_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
 }
 
-export function isValidPendingPayment(obj: unknown): obj is PendingPayment {
+function isValidPendingPayment(obj: unknown): obj is PendingPayment {
   if (typeof obj !== 'object' || obj === null) return false;
   const p = obj as Record<string, unknown>;
   const pClass = p.persistence_class || 'AMBIGUOUS_OUTCOME';

@@ -1,4 +1,4 @@
-export type AttendanceOutcome = 'ATTENDED' | 'NO_SHOW' | 'ABSENT' | 'EXCUSED' | 'CANCELLED' | 'NONE';
+type AttendanceOutcome = 'ATTENDED' | 'NO_SHOW' | 'ABSENT' | 'EXCUSED' | 'CANCELLED' | 'NONE';
 
 export function normalizeAttendanceStatus(raw?: string | null): string {
   if (!raw) return '';

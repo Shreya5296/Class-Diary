@@ -8,7 +8,7 @@ import { getSessionStartTime } from '../classes/sessionTimeNormalizer';
 import { Button } from '../../components/buttons/Button';
 import styles from './todayClassActions.module.css';
 
-export interface TodayClassActionsProps {
+interface TodayClassActionsProps {
   session: ClassSession & { is_recurring?: boolean };
   packageDuration?: number;
   joinUrl?: string;

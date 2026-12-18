@@ -38,7 +38,7 @@ export function getClassStatusTag(session: ClassSession): string {
   return session.session_status || session.status || 'SCHEDULED';
 }
 
-export interface SplitDayClassesResult {
+interface SplitDayClassesResult {
   nextClass: ClassSession | null;
   otherClasses: ClassSession[];
 }

@@ -7,8 +7,6 @@ export const AVAILABLE_SUBJECTS = [
   'Geeta',
 ] as const;
 
-export type AvailableSubject = (typeof AVAILABLE_SUBJECTS)[number];
-
 export function parseSubjectList(subject?: string | string[] | null): string[] {
   if (!subject) return [];
   if (Array.isArray(subject)) return subject.map((s) => String(s).trim()).filter(Boolean);

@@ -1,4 +1,4 @@
-export interface ApiMeta {
+interface ApiMeta {
   requestId: string;
   timestamp: string;
   idempotentRetry?: boolean;

@@ -1,7 +1,7 @@
 import { ClassSession } from '../classes/classTypes';
 import { classifyCalendarEvent } from './calendarClassification';
 
-export interface MonthSessionStyle {
+interface MonthSessionStyle {
   bg: string;
   border: string;
   color: string;

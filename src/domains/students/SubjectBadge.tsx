@@ -1,7 +1,7 @@
 import React from 'react';
 import styles from './studentControls.module.css';
 
-export interface SubjectBadgeProps {
+interface SubjectBadgeProps {
   subject: string;
   disabled?: boolean;
   onRemove: (subject: string, e: React.MouseEvent) => void;

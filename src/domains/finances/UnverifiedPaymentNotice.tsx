@@ -5,7 +5,7 @@ import { ErrorPersistenceClass } from './paymentIdempotency';
 import { formatPaymentAge } from './paymentAge';
 import styles from './financesPage.module.css';
 
-export interface UnverifiedPaymentNoticeProps {
+interface UnverifiedPaymentNoticeProps {
   amount: number;
   currency: string;
   studentName: string;

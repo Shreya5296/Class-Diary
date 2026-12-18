@@ -1,6 +1,6 @@
 import { formatCurrency } from './currencyFormat';
 
-export interface OutstandingDisplay {
+interface OutstandingDisplay {
   text: string;
   color: string;
   isNil: boolean;

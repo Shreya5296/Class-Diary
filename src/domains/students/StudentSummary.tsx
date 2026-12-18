@@ -7,7 +7,7 @@ import { formatStudentSubjects } from './studentSubjectFormat';
 import styles from './studentsPage.module.css';
 import ctrlStyles from './studentControls.module.css';
 
-export interface StudentSummaryProps {
+interface StudentSummaryProps {
   student: Student;
 }
 

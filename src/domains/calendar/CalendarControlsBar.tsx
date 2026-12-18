@@ -3,7 +3,7 @@ import { CalendarViewMode } from './calendarTypes';
 import { Button } from '../../components/buttons/Button';
 import styles from './calendarControlsBar.module.css';
 
-export interface CalendarControlsBarProps {
+interface CalendarControlsBarProps {
   viewMode: CalendarViewMode;
   onChangeViewMode: (mode: CalendarViewMode) => void;
   titleText?: string;

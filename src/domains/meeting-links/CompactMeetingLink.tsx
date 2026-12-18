@@ -2,7 +2,7 @@ import React from 'react';
 import styles from './meetingLink.module.css';
 import { HoverTooltip } from '../../components/overlays/HoverTooltip';
 
-export interface CompactMeetingLinkProps {
+interface CompactMeetingLinkProps {
   cleanUrl: string;
   platform: string;
   variantClass: string;

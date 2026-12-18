@@ -9,7 +9,7 @@ import { useAuth } from '../../auth/AuthProvider';
 import { Button } from '../../components/buttons/Button';
 import modalStyles from './studentForms.module.css';
 
-export interface StudentRegistrationFormProps {
+interface StudentRegistrationFormProps {
   onSuccess: (student: Student, message: string) => Promise<void>;
   onCancel: () => void;
 }

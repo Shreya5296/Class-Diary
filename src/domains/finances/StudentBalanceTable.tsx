@@ -6,7 +6,7 @@ import { formatDate } from '../../lib/dateFormat';
 import { EmptyState } from '../../components/feedback/EmptyState';
 import styles from './financesPage.module.css';
 
-export interface StudentBalanceTableProps {
+interface StudentBalanceTableProps {
   records: StudentFinancialRecord[];
 }
 

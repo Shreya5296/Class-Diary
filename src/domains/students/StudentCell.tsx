@@ -2,7 +2,7 @@ import React from 'react';
 import { Student } from './studentTypes';
 import styles from './studentControls.module.css';
 
-export interface StudentCellProps {
+interface StudentCellProps {
   student: Student;
   onSelect?: (student: Student) => void;
 }

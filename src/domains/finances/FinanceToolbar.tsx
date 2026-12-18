@@ -4,7 +4,7 @@ import { Button } from '../../components/buttons/Button';
 import formStyles from '../../components/forms/forms.module.css';
 import styles from './financesPage.module.css';
 
-export interface FinanceToolbarProps {
+interface FinanceToolbarProps {
   filter: FinanceFilter;
   onFilterChange: (newFilter: FinanceFilter) => void;
   onExportCsv?: () => void;

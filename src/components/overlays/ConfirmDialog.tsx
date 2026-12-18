@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import styles from './confirmDialog.module.css';
 import { Button } from '../buttons/Button';
 
-export interface ConfirmDialogProps {
+interface ConfirmDialogProps {
   isOpen: boolean;
   title: string;
   message: string;

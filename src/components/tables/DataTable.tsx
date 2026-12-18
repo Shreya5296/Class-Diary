@@ -9,7 +9,7 @@ export interface Column<T> {
   render?: (row: T) => React.ReactNode;
 }
 
-export interface DataTableProps<T> {
+interface DataTableProps<T> {
   columns: Column<T>[];
   data: T[];
   keyExtractor: (row: T, index?: number) => string;

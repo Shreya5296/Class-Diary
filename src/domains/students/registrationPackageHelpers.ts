@@ -6,7 +6,7 @@ import { isYearlyPackage, getYearlyOccurrenceDates } from '../packages/yearlyPac
 import { generateProposedSessions, localToUtcIso } from '../classes/classGenerator';
 import { calculateEndTime } from '../classes/scheduleDurationCalculator';
 
-export interface ResolvedRegistrationPlan {
+interface ResolvedRegistrationPlan {
   isYearly: boolean;
   dur: number;
   count: number;

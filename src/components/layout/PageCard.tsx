@@ -1,9 +1,9 @@
 import React from 'react';
 import styles from './pageCard.module.css';
 
-export type PageCardPadding = 'none' | 'sm' | 'md' | 'lg';
+type PageCardPadding = 'none' | 'sm' | 'md' | 'lg';
 
-export interface PageCardProps extends React.HTMLAttributes<HTMLElement> {
+interface PageCardProps extends React.HTMLAttributes<HTMLElement> {
   as?: 'section' | 'div' | 'article';
   padding?: PageCardPadding;
   children: React.ReactNode;

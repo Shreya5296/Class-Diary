@@ -5,7 +5,7 @@ import formStyles from '../../components/forms/forms.module.css';
 import { SubjectMultiSelect, parseSubjectList } from './SubjectMultiSelect';
 import modalStyles from './studentForms.module.css';
 
-export interface EditStudentPersonalSectionProps {
+interface EditStudentPersonalSectionProps {
   values: StudentInput;
   errors?: Record<string, string>;
   onChange: (field: keyof StudentInput, value: string) => void;

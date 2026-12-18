@@ -7,7 +7,7 @@ import { getUserProfileIdentity } from '../auth/userProfileStorage';
 import { useProfileImage } from '../domains/dashboard/useProfileImage';
 import { DashboardLiveClock } from '../domains/dashboard/DashboardLiveClock';
 
-export interface TopBarProps {
+interface TopBarProps {
   activeSection?: NavSection;
   onToggleMenu?: () => void;
   onNavigate?: (section: NavSection) => void;

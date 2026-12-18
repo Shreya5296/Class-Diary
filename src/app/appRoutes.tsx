@@ -10,7 +10,7 @@ import { SettingsPage } from '../domains/settings/SettingsPage';
 import { EmptyState } from '../components/feedback/EmptyState';
 import { Button } from '../components/buttons/Button';
 
-export interface AppRoutesProps {
+interface AppRoutesProps {
   activeSection: NavSection;
   unknownHash?: string | null;
   onNavigate: (section: NavSection) => void;
