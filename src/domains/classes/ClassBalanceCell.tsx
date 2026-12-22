@@ -1,7 +1,7 @@
 import React from 'react';
 import { SessionProgress } from './sessionProgressCalculator';
 import { CreditBookingSummary } from '../packages/creditBookingSummary';
-import { formatFullClassBalance } from '../students/classBalanceFormatter';
+import { formatClassBalanceOutOf, formatFullClassBalance } from '../students/classBalanceFormatter';
 import styles from './classSchedule.module.css';
 
 interface ClassBalanceCellProps {
@@ -9,15 +9,17 @@ interface ClassBalanceCellProps {
   consumed: number;
   purchased: number;
   bookingSummary?: CreditBookingSummary;
-  /** Both tabs use the same full balance format from formatFullClassBalance. */
   variant: 'past' | 'upcoming';
 }
 
 export const ClassBalanceCell: React.FC<ClassBalanceCellProps> = ({
-  consumed, purchased, bookingSummary,
+  consumed, purchased, bookingSummary, variant,
 }) => {
   if (!purchased) {
     return <span className={styles.colRem}>No package</span>;
+  }
+  if (variant === 'past') {
+    return <span className={styles.colBalance}>{formatClassBalanceOutOf(consumed, purchased)}</span>;
   }
   const full = formatFullClassBalance(consumed, purchased, bookingSummary);
   return (

@@ -77,8 +77,9 @@ describe('v96 follow-up 2: Class Schedule fixes & Students plain-text subjects',
     const pastHtml = renderToStaticMarkup(
       <DataTable columns={pastCols} data={[pastSess]} keyExtractor={(r) => r.session_id} />
     );
-    expect(pastHtml).toContain('1 consumed');
-    expect(pastHtml).toContain('187 remaining');
+    expect(pastHtml).toContain('1 out of 188');
+    expect(pastHtml).not.toContain('1 consumed');
+    expect(pastHtml).not.toContain('187 remaining');
   });
 
   it('A2: Checkbox column only added when selectable rows exist and widths always sum to 100%', () => {
@@ -199,7 +200,7 @@ describe('v96 follow-up 2: Class Schedule fixes & Students plain-text subjects',
   it('A4 & A8: Notes wrap cleanly without 200px truncation and Students/Schedule use app font', () => {
     const schedCss = fs.readFileSync(path.join(process.cwd(), 'src/domains/classes/classSchedule.module.css'), 'utf8');
     expect(schedCss).not.toContain('max-width: 200px');
-    expect(schedCss).not.toContain('text-overflow: ellipsis');
+    expect(schedCss).toContain('text-overflow: ellipsis');
     expect(schedCss).toContain('overflow-wrap: anywhere');
 
     const globalCss = fs.readFileSync(path.join(process.cwd(), 'src/styles/global.css'), 'utf8');

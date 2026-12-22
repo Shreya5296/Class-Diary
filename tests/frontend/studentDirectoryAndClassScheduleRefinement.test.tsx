@@ -171,11 +171,11 @@ describe('Student Directory Alignment & Class Schedule Refinement Suite', () => 
     expect(cols.map((c) => c.header)).toEqual(['Student Name', 'Date', 'Balance', 'Status', 'Notes']);
 
     // Content-aware column widths
-    expect(cols.find((c) => c.key === 'student')?.width).toBe('19%');
-    expect(cols.find((c) => c.key === 'date')?.width).toBe('15%');
-    expect(cols.find((c) => c.key === 'consumed')?.width).toBe('12%');
-    expect(cols.find((c) => c.key === 'notes')?.width).toBe('24%');
-    expect(cols.find((c) => c.key === 'attendance')?.width).toBe('30%');
+    expect(cols.find((c) => c.key === 'student')?.width).toBe('20%');
+    expect(cols.find((c) => c.key === 'date')?.width).toBe('16%');
+    expect(cols.find((c) => c.key === 'consumed')?.width).toBe('15%');
+    expect(cols.find((c) => c.key === 'notes')?.width).toBe('27%');
+    expect(cols.find((c) => c.key === 'attendance')?.width).toBe('22%');
 
     // Old columns absent
     expect(cols.find((c) => c.key === 'start_time')).toBeUndefined();
@@ -209,7 +209,7 @@ describe('Student Directory Alignment & Class Schedule Refinement Suite', () => 
     const renderedAtt = renderToString(attCol.render!(testSession) as React.ReactElement);
     expect(renderedAtt).toContain('Attended');
     expect(renderedAtt).toContain('Not Attended');
-    expect(renderedAtt).toContain('Cancel');
+    expect(renderedAtt).not.toContain('Cancel');
 
     // 12. Session Notes functional
     const notesCol = cols.find((c) => c.key === 'notes')!;

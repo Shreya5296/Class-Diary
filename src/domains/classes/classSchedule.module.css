@@ -46,7 +46,7 @@
 .batchFeedbackOk { background-color: var(--color-success-bg); color: var(--color-success-text); border: 1px solid var(--color-success-border); }
 
 .loadMoreWrap { text-align: center; margin: 16px 0; }
-.colPrimary { font-weight: 600; color: var(--brand-navy); font-size: var(--font-size-sm); display: block; }
+.colPrimary { font-weight: 600; color: var(--brand-navy); font-size: var(--font-size-sm); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .makeupBadge {
   display: inline-flex; align-items: center; margin-left: 6px; padding: 1px 6px;
   border-radius: var(--radius-pill); background-color: var(--brand-ice);
@@ -54,16 +54,17 @@
   font-size: 10px; font-weight: 700; vertical-align: middle; white-space: nowrap;
 }
 .listLocked { pointer-events: none; opacity: 0.55; transition: opacity 120ms ease; }
-.colSub { font-size: var(--font-size-xs); color: var(--brand-slate); display: block; margin-top: 2px; }
+.colSub { font-size: var(--font-size-xs); color: var(--brand-slate); display: block; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .colBalance { font-weight: 600; font-size: var(--font-size-sm); color: var(--brand-navy); }
 .colRem { display: block; font-size: var(--font-size-sm); color: var(--color-text-main); }
 .colRemUpcoming { display: block; font-size: var(--font-size-sm); font-weight: 600; color: var(--brand-navy); }
 .colRemNote { display: block; font-size: var(--font-size-xs); color: var(--brand-slate); margin-top: 2px; }
 .rowFinished .colSub,
 .rowFinished .colRem { color: var(--color-text-main); }
-.colNotesRow { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
-.colNotesText { font-size: var(--font-size-xs); color: var(--color-text-main); white-space: normal; overflow-wrap: anywhere; flex: 1; min-width: 0; line-height: 1.4; }
-.colNotesMuted { font-size: var(--font-size-xs); color: var(--brand-slate); font-style: italic; white-space: normal; overflow-wrap: anywhere; flex: 1; min-width: 0; line-height: 1.4; }
+.colNotesRow { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; min-width: 0; }
+.colNotesText { font-size: var(--font-size-xs); color: var(--color-text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; line-height: 1.4; }
+.colNotesMuted { font-size: var(--font-size-xs); color: var(--brand-slate); font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; line-height: 1.4; }
+.mobileCard .colNotesText, .mobileCard .colNotesMuted { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
 
 .mobileList { display: flex; flex-direction: column; gap: var(--space-3); width: 100%; }
 .mobileCard {

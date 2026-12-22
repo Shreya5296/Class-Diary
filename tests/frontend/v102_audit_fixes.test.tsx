@@ -411,7 +411,7 @@ describe('v102 Fix 11: two-line balance cell in the Upcoming tab', () => {
     expect(html).not.toContain('remaining —');
   });
 
-  it('past: uses the same full balance format as upcoming', () => {
+  it('past: renders single "X out of Y" balance figure only', () => {
     const html = renderToString(
       <ClassBalanceCell
         consumed={31}
@@ -420,8 +420,9 @@ describe('v102 Fix 11: two-line balance cell in the Upcoming tab', () => {
         progress={{ sessionNumber: 31, totalClasses: 32, remainingAfterSession: 1, display: '31 / 32', remainingDisplay: '1 remaining', countsTowardPackage: true } as any}
       />
     ).replace(/<!-- -->/g, '');
-    expect(html).toContain('31 consumed');
-    expect(html).toContain('1 remaining');
+    expect(html).toContain('31 out of 32');
+    expect(html).not.toContain('consumed');
+    expect(html).not.toContain('remaining');
   });
 
   it('no package renders a single "No package" line', () => {

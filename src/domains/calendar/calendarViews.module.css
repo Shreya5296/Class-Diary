@@ -1,5 +1,11 @@
 .page { padding-bottom: var(--space-2); }
 .headerWrap { margin-bottom: var(--space-2); }
+.calendarWithNotes {
+  display: grid; grid-template-columns: minmax(0, 1fr) 260px;
+  gap: var(--space-4); align-items: start; width: 100%;
+}
+.calendarGridPane { min-width: 0; }
+@media (max-width: 767px) { .calendarWithNotes { grid-template-columns: 1fr; } }
 
 /* Month View */
 .monthCard { overflow: hidden; }

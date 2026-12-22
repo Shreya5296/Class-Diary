@@ -5,7 +5,7 @@ import { ClassBalanceCell } from './ClassBalanceCell';
 import { Button } from '../../components/buttons/Button';
 import { SessionProgress } from './sessionProgressCalculator';
 import { formatSessionTimeRange } from './sessionTimeNormalizer';
-import { formatClassDate, formatSessionNotesDisplay } from './sessionNotesFormat';
+import { formatClassDate, formatSessionNotesDisplay, formatSystemNoteDates } from './sessionNotesFormat';
 import { CreditBookingSummary } from '../packages/creditBookingSummary';
 import { getSessionStatusStyle, isFinishedSessionStatus } from './sessionStatusStyles';
 import { getSessionSelectionKey } from './pastClassSelection';
@@ -40,7 +40,7 @@ export const ClassScheduleMobileList: React.FC<ClassScheduleMobileListProps> = (
       const { consumed, purchased } = getStudentConsumedClasses(c.student_id);
       const rawNotesText = String(c.session_notes || c.notes || '').trim();
       const notesText = formatSessionNotesDisplay(rawNotesText, c);
-      const reasonText = String(c.cancellation_reason || '').trim();
+      const reasonText = formatSystemNoteDates(String(c.cancellation_reason || '').trim());
       const displayText = notesText || reasonText || 'No notes';
       const cardBg = statusStyle.rowBg !== 'transparent' ? { backgroundColor: statusStyle.rowBg } : undefined;
       const key = getSessionSelectionKey(c) || `${c.student_id}_${c.schedule_date}_${idx}`;
@@ -50,6 +50,7 @@ export const ClassScheduleMobileList: React.FC<ClassScheduleMobileListProps> = (
           status={status}
           creditEffect={c.class_credit_effect || 'PENDING'}
           session={c}
+          showCancel={false}
           onUpdateStatus={(outcome, reason, notes) => handleUpdateStatus(c.session_id, outcome, reason, notes)}
         />
       );

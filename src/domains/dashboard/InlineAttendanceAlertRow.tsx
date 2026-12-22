@@ -7,6 +7,7 @@ import { invalidateAppData } from '../../context/AppDataContext';
 import { TimePicker12 } from '../../components/forms/TimePicker12';
 import { DateField } from '../../components/forms/DateField';
 import { getAttendanceDisplayLabel } from '../classes/attendanceStatus';
+import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 
 interface InlineAttendanceAlertRowProps {
   alert: AttentionAlert; isExpanded: boolean; onToggle: () => void;
@@ -59,16 +60,16 @@ export const InlineAttendanceAlertRow: React.FC<InlineAttendanceAlertRowProps> =
       const [y, m, d] = rescheduleDate.split('-').map(Number), [sh, sm] = rescheduleTime.split(':').map(Number);
       const startDt = new Date(Date.UTC(y, m - 1, d, sh, sm, 0)), dur = Number(alert.session?.duration_minutes) || 60;
       const endDt = new Date(startDt.getTime() + dur * 60000);
-      await cancelClass(sessionId, `${vNotes} (Rescheduled to ${rescheduleDate} at ${rescheduleTime})`, token);
+      await cancelClass(sessionId, `${vNotes} (Rescheduled to ${formatDateDdMmYyyy(rescheduleDate)} at ${rescheduleTime})`, token);
       await scheduleClass({
         student_id: alert.studentId, student_name: alert.studentName, schedule_date: rescheduleDate,
         schedule_time: rescheduleTime, start_time: startDt.toISOString(), scheduled_start: startDt.toISOString(),
         scheduled_end: endDt.toISOString(), duration_minutes: dur, topic: `${alert.studentName} - Make-up Class`,
         class_title: `${alert.studentName} - Make-up Class`, deduct_class: false,
-        session_notes: `${vNotes} (Moved from ${alert.formattedClassDate || alert.classDate || 'previous session'})`,
+        session_notes: `${vNotes} (Moved from ${alert.formattedClassDate || (alert.classDate ? formatDateDdMmYyyy(alert.classDate) : 'previous session')})`,
       }, token);
       invalidateAppData('dashboard');
-      setSuccessMsg(`✓ Moved to ${rescheduleDate}`);
+      setSuccessMsg(`✓ Moved to ${formatDateDdMmYyyy(rescheduleDate)}`);
       if (onRefresh) await onRefresh();
     } catch (err: unknown) {
       setErrorMsg((err as Error).message || 'Failed to reschedule class');

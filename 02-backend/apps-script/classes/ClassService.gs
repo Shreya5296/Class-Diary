@@ -922,7 +922,8 @@ function Classes_schedule(spreadsheet, data, actor) {
               }
             }
 
-            var bumpReason = 'Extra class provided on ' + classDate + ', this class removed from schedule';
+            var bumpDateLabel = (bFmt && bFmt.formatDateForSheet && bFmt.formatDateForSheet(classDate)) || classDate;
+            var bumpReason = 'Extra class provided on ' + bumpDateLabel + ', this class removed from schedule';
             var bDate = bFmt && bFmt.normalizeDate ? bFmt.normalizeDate(lastRow.schedule_date || lastRow.class_date) : (lastRow.schedule_date || lastRow.class_date);
             var bTime = bFmt && bFmt.normalizeTime ? bFmt.normalizeTime(lastRow.schedule_time || lastRow.start_time) : (lastRow.schedule_time || lastRow.start_time);
             var bumpSid = lastRow.class_session_id || lastRow.session_id || (lastRow.student_id + '__' + bDate + '__' + bTime);

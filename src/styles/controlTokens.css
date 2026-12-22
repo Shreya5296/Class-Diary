@@ -56,7 +56,7 @@
 
   /* Shared Meeting Link Chip Tokens */
   --chip-zoom-bg: var(--color-info-bg);
-  --chip-zoom-hover-bg: var(--brand-ice-strong);
+  --chip-zoom-hover-bg: var(--color-info-border);
   --chip-zoom-text: var(--color-info-text);
   --chip-zoom-border: var(--color-info-border);
 

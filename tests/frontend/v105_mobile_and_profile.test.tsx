@@ -83,7 +83,7 @@ describe('ClassDiary v105: Mobile Class Schedule & Display Name Consistency', ()
     expect(mobileHtml).toContain('Aarav Sharma');
     expect(mobileHtml).toContain('Attended');
     expect(mobileHtml).toContain('Not Attended');
-    expect(mobileHtml).toContain('Cancel');
+    expect(mobileHtml).not.toContain('data-testid="cancel-class-button"');
     expect(mobileHtml).not.toContain('min-width:900px');
 
     const css = fs.readFileSync(path.join(process.cwd(), 'src/domains/classes/classSchedule.module.css'), 'utf8');
