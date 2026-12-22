@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import React from 'react';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -116,6 +116,9 @@ describe('Dec 22d Fix Round (Items 1–8)', () => {
   });
 
   it('Item 2 (backend): ReportService includes same-day attended class and clears note when latest has no note', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-22T20:00:00+05:30'));
+    try {
     const stu = StudentService.Students_create(spreadsheet, { student_name: 'Saieesh', parent_name: 'P', parent_phone: '+919876540006', status: 'ACTIVE' }, actor).data;
     PackageService.Packages_create(spreadsheet, { student_id: stu.student_id, package_name: 'Pack', purchased_classes: 10, package_price: 5000, currency: 'INR', end_date: '2027-06-30' }, actor);
     const todayIst = new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
@@ -133,6 +136,9 @@ describe('Dec 22d Fix Round (Items 1–8)', () => {
     ClassService.Classes_complete(spreadsheet, { class_session_id: todayEvening.class_session_id, attendance_status: 'PRESENT', session_notes: '' }, actor);
     const dash2 = ReportService.Reports_getDashboardCombined(spreadsheet, {});
     expect(dash2.data.lastAttendedNotes[stu.student_id]).toBe('');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('Item 3: CalendarPage removes EditSessionNotesModal and SessionNotesPanel is strictly read-only with responsive layout', () => {

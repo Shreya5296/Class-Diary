@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MockSpreadsheet } from '../mocks/MockSpreadsheet';
@@ -87,6 +87,9 @@ describe('Dec 22 Follow-up Round C (Cancelled label & derived student status)', 
   });
 
   it('Item 2 (backend): status follows credits and end dates automatically while HOLD/ARCHIVED are never overwritten', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-22T20:00:00+05:30'));
+    try {
     const active = StudentService.Students_create(spreadsheet, { student_name: 'Credit Kid', parent_name: 'P', parent_phone: '+919876500001', status: 'ACTIVE' }, actor).data;
     const hold = StudentService.Students_create(spreadsheet, { student_name: 'Hold Kid', parent_name: 'P', parent_phone: '+919876500002', status: 'HOLD' }, actor).data;
     const archived = StudentService.Students_create(spreadsheet, { student_name: 'Arch Kid', parent_name: 'P', parent_phone: '+919876500003', status: 'ARCHIVED' }, actor).data;
@@ -123,6 +126,9 @@ describe('Dec 22 Follow-up Round C (Cancelled label & derived student status)', 
     PackageService.Packages_update(spreadsheet, active.student_id, { end_date: '2025-12-01' }, actor);
     expect(StudentRepository.Students_getById(spreadsheet, active.student_id).status).toBe('INACTIVE');
     expect(StudentStatusSync.deriveStudentStatusFromPackages({ student_id: 'X', status: 'HOLD' }, [{ status: 'ACTIVE', classes_purchased: 0, end_date: '2025-01-01' }], [], '2026-12-22')).toBe('HOLD');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('Item 2 (frontend): Students tabs and Dashboard ActiveStudentsCard read the same derived status', () => {
