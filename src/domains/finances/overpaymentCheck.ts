@@ -1,6 +1,7 @@
 import { Package } from '../packages/packageTypes';
 import { Payment } from '../payments/paymentTypes';
 import { calculateStudentOutstanding } from './studentOutstanding';
+import { formatCurrency } from '../../lib/currencyFormat';
 
 interface OverpaymentWarningResult {
   isOverpayment: boolean;
@@ -30,7 +31,7 @@ export function checkOverpayment(
       excessAmount: excess,
       outstanding,
       currency: normCur,
-      warningMessage: `This is ${curPrefix}${excess.toLocaleString()} more than the outstanding ${curPrefix}${outstanding.toLocaleString()}. Save anyway?`,
+      warningMessage: `This is ${curPrefix}${formatCurrency(excess, false, normCur)} more than the outstanding ${curPrefix}${formatCurrency(outstanding, false, normCur)}. Save anyway?`,
     };
   }
 

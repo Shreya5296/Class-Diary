@@ -73,7 +73,7 @@ export const RenewalConfirmationStep: React.FC<RenewalConfirmationStepProps> = (
             <div>
               <strong className={styles.payAmt}>{formatCurrency(Number(data.payment.amount), true, data.payment.currency || curr)}</strong>
               <div className={styles.hintText}>Date: {formatDateDdMmYyyy(data.payment.payment_date)}</div>
-              {String(data.payment.currency || curr).trim().toUpperCase() !== 'INR' && data.payment.in_inr ? <div className={styles.hintText}>INR: ₹{data.payment.in_inr}</div> : null}
+              {String(data.payment.currency || curr).trim().toUpperCase() !== 'INR' && data.payment.in_inr ? <div className={styles.hintText}>INR: {formatCurrency(Number(data.payment.in_inr), true, 'INR')}</div> : null}
             </div>
           ) : (
             <div className={`${styles.hintText} ${styles.italicHint}`}>No payment recorded at this time.</div>

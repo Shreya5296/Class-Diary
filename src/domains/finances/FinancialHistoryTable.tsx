@@ -59,7 +59,7 @@ export const FinancialHistoryTable: React.FC<FinancialHistoryTableProps> = ({ pa
       render: (p) => {
         const hasInr = p.in_inr !== undefined && p.in_inr !== null && Number(p.in_inr) > 0;
         if (!hasInr) return <span className={styles.cellMuted}>—</span>;
-        return <span className={styles.cellNum}>₹{Number(p.in_inr).toLocaleString('en-IN')}</span>;
+        return <span className={styles.cellNum}>{formatCurrency(Number(p.in_inr), true, 'INR')}</span>;
       },
     },
   ];
