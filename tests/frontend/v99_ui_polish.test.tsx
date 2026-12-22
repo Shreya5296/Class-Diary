@@ -278,7 +278,7 @@ describe('v99: UI polish fixes (all 8 items)', () => {
     ];
     const map = buildSessionProgressMap(sessions, [pkg]);
     expect(map.get('s2')?.display).toBe('1 / 188');
-    expect(map.get('s2')?.remainingDisplay).toBe('Not Attended, not counted');
+    expect(map.get('s2')?.remainingDisplay).toBe('Cancelled, not counted');
     expect(map.get('s3')?.display).toBe('1 / 188');
     expect(map.get('s3')?.remainingDisplay).toBe('187 remaining');
     expect(map.get('u1')?.display).toBe('— / —');

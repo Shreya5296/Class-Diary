@@ -74,11 +74,14 @@ describe('Dec 22 Fix Round regression coverage', () => {
     expect(getAttendanceDisplayLabel('COMPLETED', 'PRESENT')).toBe('Attended');
     expect(getAttendanceDisplayTone('COMPLETED', 'PRESENT')).toBe('green');
 
-    for (const att of ['NO_SHOW', 'ABSENT', 'ABSENT_UNEXCUSED', 'ABSENT_EXCUSED', 'EXCUSED', 'CANCELLED']) {
+    for (const att of ['NO_SHOW', 'ABSENT', 'ABSENT_UNEXCUSED', 'ABSENT_EXCUSED', 'EXCUSED']) {
       expect(getAttendanceDisplayState('COMPLETED', att)).toBe('NOT_ATTENDED');
       expect(getAttendanceDisplayLabel('COMPLETED', att)).toBe('Not Attended');
       expect(getAttendanceDisplayTone('COMPLETED', att)).toBe('red');
     }
+    expect(getAttendanceDisplayLabel('CANCELLED', 'CANCELLED')).toBe('Cancelled');
+    expect(getAttendanceDisplayLabel('COMPLETED', 'CANCELLED')).toBe('Cancelled');
+    expect(getAttendanceDisplayTone('CANCELLED', 'CANCELLED')).toBe('red');
   });
 
   it('Fix 7 & 10: Mock NO_SHOW creates a make-up session flagged is_makeup and UI renders Make-up badge', () => {

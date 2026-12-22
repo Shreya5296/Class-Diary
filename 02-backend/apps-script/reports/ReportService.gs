@@ -12,6 +12,7 @@ var _repReg = {
 };
 var _repMap = typeof createHeaderMap === 'function' ? { createHeaderMap: createHeaderMap, rowToRecord: rowToRecord } : (typeof require !== 'undefined' ? require('../sheets/HeaderMapper.gs') : null);
 var _repPkgSvc = typeof Packages_enrichWithBalance === 'function' ? { Packages_enrichWithBalance: Packages_enrichWithBalance } : (typeof require !== 'undefined' ? require('../packages/PackageService.gs') : null);
+var _repStuStatus = typeof applyDerivedStatusToStudents === 'function' ? { applyDerivedStatusToStudents: applyDerivedStatusToStudents } : (typeof require !== 'undefined' ? require('../students/StudentStatusSync.gs') : null);
 var _repFmtCache = null;
 function _getRepFmt() {
   if (_repFmtCache) return _repFmtCache;
@@ -26,12 +27,17 @@ function _getRepFmt() {
 function Reports_getDashboardOverview(spreadsheet, preloaded) {
   var pre = preloaded || {};
   var stuSheet = !pre.students ? spreadsheet.getSheetByName(_repReg.SHEET_NAMES.STUDENTS) : null;
-  var students = pre.students || (stuSheet ? _repRowReader.readAllRecords(stuSheet, _repMap) : []);
-  var activeStudents = students.filter(function(s) { return String(s.status || s.student_status || 'ACTIVE').trim().toUpperCase() === 'ACTIVE'; }).length;
+  var rawStudents = pre.students || (stuSheet ? _repRowReader.readAllRecords(stuSheet, _repMap) : []);
 
   // Upcoming classes in next 7 days
   var clsSheet = !pre.sessions ? spreadsheet.getSheetByName(_repReg.SHEET_NAMES.CLASS_SESSIONS) : null;
   var sessions = pre.sessions || (clsSheet ? _repRowReader.readAllRecords(clsSheet, _repMap) : []);
+  var pkgSheet = !pre.pkgs ? spreadsheet.getSheetByName(_repReg.SHEET_NAMES.PACKAGES) : null;
+  var pkgs = pre.pkgs || (pkgSheet ? _repRowReader.readAllRecords(pkgSheet, _repMap) : []);
+
+  var applyStatusFn = typeof applyDerivedStatusToStudents === 'function' ? applyDerivedStatusToStudents : (_repStuStatus && _repStuStatus.applyDerivedStatusToStudents);
+  var students = applyStatusFn ? applyStatusFn(spreadsheet, rawStudents, { allPackages: pkgs, sessions: sessions }) : rawStudents;
+  var activeStudents = students.filter(function(s) { return String(s.status || s.student_status || 'ACTIVE').trim().toUpperCase() === 'ACTIVE'; }).length;
   var now = new Date();
   var next7Days = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
   var nowIso = now.toISOString();
@@ -302,8 +308,11 @@ function Reports_getDashboardCombined(spreadsheet, payload) {
   var paySheet = spreadsheet.getSheetByName(_repReg.SHEET_NAMES.PAYMENTS);
   var payments = paySheet ? _repRowReader.readAllRecords(paySheet, _repMap) : [];
 
+  var applyStatusDash = typeof applyDerivedStatusToStudents === 'function' ? applyDerivedStatusToStudents : (_repStuStatus && _repStuStatus.applyDerivedStatusToStudents);
+  var derivedStudents = applyStatusDash ? applyStatusDash(spreadsheet, students, { allPackages: packages, sessions: rawClasses }) : students;
+
   var overviewRes = Reports_getDashboardOverview(spreadsheet, {
-    students: students,
+    students: derivedStudents,
     sessions: rawClasses,
     pkgs: packages,
     payments: payments
@@ -405,7 +414,7 @@ function Reports_getDashboardCombined(spreadsheet, payload) {
       overview: overview,
       classes: classes,
       schedules: schedules,
-      students: students,
+      students: derivedStudents,
       packages: packages,
       payments: payments,
       fees: fees,

@@ -105,6 +105,14 @@ function _clsRecolorAfterWrite(spreadsheet, rowIndex, numRows, precomputedColor,
   }
 }
 
+var _clsStatusSync = typeof syncStudentStatusFromPackages === 'function' ? { syncStudentStatusFromPackages: syncStudentStatusFromPackages } : (typeof require !== 'undefined' ? require('../students/StudentStatusSync.gs') : null);
+
+function _clsSyncStudentStatus(spreadsheet, studentId, sessions) {
+  var fn = typeof syncStudentStatusFromPackages === 'function' ? syncStudentStatusFromPackages : (_clsStatusSync && _clsStatusSync.syncStudentStatusFromPackages);
+  if (!fn || !studentId) return;
+  try { fn(spreadsheet, studentId, sessions ? { sessions: sessions } : undefined); } catch (e) {}
+}
+
 function _clsSvcSafeClear(sheet) {
   if (sheet) {
     delete sheet._cachedRows;
@@ -1036,6 +1044,7 @@ function Classes_schedule(spreadsheet, data, actor) {
     });
     if (bumpedSessionOut) schedOut.bumped_session = bumpedSessionOut;
     _attachSyncWarning(schedOut, syncInfo);
+    _clsSyncStudentStatus(spreadsheet, record.student_id, allSessions.concat([record]));
     return schedOut;
   });
 }
@@ -2036,6 +2045,7 @@ function Classes_complete(spreadsheet, data, actor) {
       if (makeupRes.warning) returnData.warning = makeupRes.warning;
     }
 
+    _clsSyncStudentStatus(spreadsheet, session.student_id);
     return returnData;
   });
 }
@@ -2178,6 +2188,7 @@ function Classes_cancel(spreadsheet, data, actor) {
     }
     _attachSyncWarning(returnData, makeupResC.syncInfo);
 
+    _clsSyncStudentStatus(spreadsheet, session.student_id, allSessionsAfterCancel || undefined);
     return returnData;
   });
 }
@@ -2245,6 +2256,7 @@ function Classes_restoreCredit(spreadsheet, data, actor) {
     });
     _clsRecolorAfterWrite(spreadsheet, original._rowIndex);
 
+    _clsSyncStudentStatus(spreadsheet, original.student_id);
     return Object.assign({}, updated, {
       deduct_class: false,
       class_credit_effect: 'CREDIT_BACK'
@@ -2710,6 +2722,7 @@ function Classes_deleteSession(spreadsheet, data, actor) {
       message: 'Deleted session ' + resolvedId
     };
     _attachSyncWarning(delOut, delSyncInfo);
+    if (target.student_id) _clsSyncStudentStatus(spreadsheet, target.student_id, remSessions);
     return delOut;
   }, 15000);
 }
@@ -2917,6 +2930,7 @@ function Classes_markPastAttended(spreadsheet, data, actor) {
       _clsSvcSafeClear(sheet);
     }
 
+    _clsSyncStudentStatus(spreadsheet, studentId);
     return {
       success: true,
       student_id: studentId,
@@ -3118,6 +3132,7 @@ function Classes_markAttendedBatch(spreadsheet, data, actor) {
       for (var aSid in affectedStudents) {
         if (affectedStudents.hasOwnProperty(aSid)) {
           _syncStudentPackageEndDateDetail(spreadsheet, aSid, allSessionObjs);
+          _clsSyncStudentStatus(spreadsheet, aSid, allSessionObjs);
         }
       }
     }

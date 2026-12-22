@@ -130,8 +130,8 @@ describe('Fix 4 — Calendar Views & Navigation', () => {
     expect(html).toContain('4:00 PM Saieesh Venkateshwar');
     expect(html).toContain('6:00 PM Sudarshini Krishnamurthy');
     expect(html).not.toContain('(Cancelled)');
-    expect(html).toContain('title="4:00 PM Saieesh Venkateshwar, Not Attended"');
-    // NO_SHOW also maps to Not Attended
+    expect(html).toContain('title="4:00 PM Saieesh Venkateshwar, Cancelled"');
+    // NO_SHOW maps to Not Attended
     expect(html).toContain('title="6:00 PM Sudarshini Krishnamurthy, Not Attended"');
     expect(html).not.toContain('No-show');
     expect(html).not.toContain('No-Show');

@@ -426,7 +426,7 @@ describe('Final Targeted Verification: Student Package Renewal Safety Gates', ()
         student_name: 'Fail Case 1', parent_name: 'P1', parent_phone: '+91 9100000011', status: 'INACTIVE', subject: 'Math'
       }, adminActor);
       const sid = s.data.student_id;
-      PackageService.Packages_create(spreadsheet, { student_id: sid, plan_type: 'Per Class', classes_purchased: 10, currency: 'INR' }, adminActor);
+      PackageService.Packages_create(spreadsheet, { student_id: sid, plan_type: 'Per Class', classes_purchased: 10, currency: 'INR', end_date: '2025-12-31' }, adminActor);
 
       // Trigger payment failure via invalid negative amount
       const renFail = RenewalService.Packages_renew(spreadsheet, {

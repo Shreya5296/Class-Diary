@@ -76,7 +76,7 @@ describe('ClassDiary v105: Save Speed Optimizations & Auth Display Name', () => 
     const stuGetDataSpy = vi.spyOn(stuSheet, 'getData');
 
     const sessions = Array.from({ length: 8 }, (_, idx) => ({
-      schedule_date: `2026-12-${String(7 + idx).padStart(2, '0')}`,
+      schedule_date: `2026-12-${String(21 + idx).padStart(2, '0')}`,
       schedule_time: '17:00',
     }));
 
@@ -90,8 +90,8 @@ describe('ClassDiary v105: Save Speed Optimizations & Auth Display Name', () => 
         classes_purchased: 8,
         class_duration: 60,
         class_schedule: 'Mon - 5:00 PM',
-        start_date: '2026-12-07',
-        end_date: '2026-12-14',
+        start_date: '2026-12-21',
+        end_date: '2026-12-28',
       },
       schedules: [{ day_of_week: 'MONDAY', start_time: '17:00', end_time: '18:00' }],
       sessions,

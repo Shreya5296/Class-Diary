@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { MockSpreadsheet } from '../mocks/MockSpreadsheet';
 
 // @ts-ignore
@@ -268,6 +268,10 @@ describe('Student Renewal, Cumulative Credits, and Schedule Backend', () => {
     }, actor);
 
     // Execute renewal: 12 classes @ AUD 10.50 = AUD 126, new schedule Wednesday 17:00, paid on 02/09/2026
+    // Freeze clock to the renewal date so the derived status evaluates relative to September 2026.
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-09-02T10:00:00+05:30'));
+    try {
     const renewalRes = RenewalService.Packages_renew(spreadsheet, {
       student_id: sid,
       new_classes_purchased: 12,
@@ -339,5 +343,8 @@ describe('Student Renewal, Cumulative Credits, and Schedule Backend', () => {
     expect(retryRes.success).toBe(true);
     expect(retryRes.data.new_available_balance).toBe(12);
     expect(retryRes.data.cumulative_purchased).toBe(24);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

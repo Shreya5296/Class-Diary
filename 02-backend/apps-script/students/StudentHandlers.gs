@@ -24,8 +24,12 @@ function registerStudentOperations(router) {
     if (!student) {
       return { success: false, code: 'RECORD_NOT_FOUND', message: 'Student not found: ' + sid };
     }
+    var applyStatus = typeof applyDerivedStatusToStudents === 'function'
+      ? applyDerivedStatusToStudents
+      : (typeof require !== 'undefined' ? require('./StudentStatusSync.gs').applyDerivedStatusToStudents : null);
+    var derivedArr = applyStatus ? applyStatus(ctx.spreadsheet, [student]) : [student];
     var enrich = typeof Students_enrich === 'function' ? Students_enrich : (_stuSvc && _stuSvc.Students_enrich ? _stuSvc.Students_enrich : function(x) { return x; });
-    return { success: true, data: enrich(student) };
+    return { success: true, data: enrich(derivedArr[0]) };
   });
 
   reg('students.create', function(ctx) {

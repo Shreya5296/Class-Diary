@@ -1,17 +1,14 @@
 import { Student } from './studentTypes';
 import { ClassSession } from '../classes/classTypes';
 import { getDateKeyInTz } from '../dashboard/calendarEventGenerator';
+import { StudentBalanceClassification, areAllPackagesExpired, deriveStudentStatus } from './studentStatusDerivation';
 
+export { areAllPackagesExpired, deriveStudentStatus };
 export type StudentStatusTab = 'ALL' | 'ACTIVE' | 'INACTIVE' | 'HOLD';
 
 export function isStudentOnHold(student: Pick<Student, 'status'>): boolean {
   const statusUpper = (student.status || '').trim().toUpperCase();
   return statusUpper === 'HOLD' || statusUpper === 'PAUSED';
-}
-
-interface StudentBalanceClassification {
-  totalPurchased: number;
-  totalConsumed: number;
 }
 
 interface StudentStatusOptions {
@@ -73,20 +70,13 @@ export function isStudentActive(
   student: Student,
   options?: StudentBalanceClassification | StudentStatusOptions
 ): boolean {
-  const statusUpper = (student.status || '').trim().toUpperCase();
-  if (statusUpper === 'ARCHIVED' || statusUpper === 'INACTIVE' || statusUpper === 'HOLD' || statusUpper === 'PAUSED') {
+  const balance = options && 'totalPurchased' in options ? options : (options as StudentStatusOptions)?.balance;
+  const statusOpts = options && !('totalPurchased' in options) ? (options as StudentStatusOptions) : undefined;
+  const effectiveStatus = deriveStudentStatus(student, balance, statusOpts?.referenceDateStr);
+  if (effectiveStatus !== 'ACTIVE') {
     return false;
   }
 
-  const balance = options && 'totalPurchased' in options ? options : (options as StudentStatusOptions)?.balance;
-  if (balance) {
-    const remaining = Math.max(0, (balance.totalPurchased || 0) - (balance.totalConsumed || 0));
-    if (balance.totalPurchased > 0 && remaining <= 0) {
-      return false;
-    }
-  }
-
-  const statusOpts = options && !('totalPurchased' in options) ? (options as StudentStatusOptions) : undefined;
   if (statusOpts && statusOpts.lastCompletedDate !== undefined) {
     if (statusOpts.lastCompletedDate === null) {
       return true; // 0 completed classes -> remains active

@@ -333,7 +333,8 @@ describe('Second-Round Engineering Challenge: Verification & Deep Invariants', (
       plan_type: 'Per Class',
       classes_purchased: 10,
       currency: 'INR',
-      package_price: 10000
+      package_price: 10000,
+      end_date: '2025-12-31'
     }, actor);
 
     // Renewal with an invalid payment amount (negative amount triggers Payments_record failure)

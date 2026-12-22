@@ -200,12 +200,12 @@ describe('Dec 13 Regression Suite (Items 3–18)', () => {
     };
     const mapBefore = buildSessionProgressMap([newCancel, oldCountedCancel], [pkg]);
     expect(mapBefore.get('s_new_canc')?.display).toBe('0 / 4');
-    expect(mapBefore.get('s_new_canc')?.remainingDisplay).toBe('Not Attended, not counted');
-    expect(mapBefore.get('s_old_canc')?.remainingDisplay).toBe('Not Attended, 1 credit used');
+    expect(mapBefore.get('s_new_canc')?.remainingDisplay).toBe('Cancelled, not counted');
+    expect(mapBefore.get('s_old_canc')?.remainingDisplay).toBe('Cancelled, 1 credit used');
 
     // After restoring oldCountedCancel -> deduct_class: false
     const mapAfter = buildSessionProgressMap([newCancel, { ...oldCountedCancel, deduct_class: false }], [pkg]);
-    expect(mapAfter.get('s_old_canc')?.remainingDisplay).toBe('Not Attended, not counted');
+    expect(mapAfter.get('s_old_canc')?.remainingDisplay).toBe('Cancelled, not counted');
   });
 
   it('cancel popup me student naam, date, time aur credit line + Button shows "Saving…"', () => {
@@ -245,7 +245,7 @@ describe('Dec 13 Regression Suite (Items 3–18)', () => {
       />
     );
     expect(html).not.toContain('Restore Credit');
-    expect(html).toContain('Not Attended');
+    expect(html).toContain('Cancelled');
   });
 
   it('payment ke baad invalidate hone par bhi Finance cards pe Rs 0 na aaye (retains previous numbers)', () => {

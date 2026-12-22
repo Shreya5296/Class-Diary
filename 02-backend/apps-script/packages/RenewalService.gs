@@ -483,8 +483,13 @@ function Packages_renew(spreadsheet, data, actor) {
       sessionsCreatedCount = _renTrans._generateNewRenewalSessions(spreadsheet, studentId, studentName, data.schedules, sDate, newPurchased, dur, eDate, createdSessionIds, targetSlots, renPkgId);
     }
 
+    var _renSyncFn = typeof syncStudentStatusFromPackages === 'function'
+      ? syncStudentStatusFromPackages
+      : (typeof require !== 'undefined' ? require('../students/StudentStatusSync.gs').syncStudentStatusFromPackages : null);
+    var derivedAfterRenew = _renSyncFn ? (_renSyncFn(spreadsheet, studentId) || 'ACTIVE') : 'ACTIVE';
+
     var resultData = {
-      student_id: studentId, student_name: studentName, status: 'ACTIVE',
+      student_id: studentId, student_name: studentName, status: derivedAfterRenew,
       previous_available_balance: prevAvailable, new_classes_purchased: newPurchased,
       new_available_balance: newAvailable, cumulative_purchased: cumulativePurchased,
       cumulative_consumed: consumedCredits,

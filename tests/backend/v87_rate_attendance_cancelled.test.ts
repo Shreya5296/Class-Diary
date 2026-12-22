@@ -290,7 +290,7 @@ describe('v87 Item 3: Cancelled class balance display and status normalization',
     expect(map.get('s1')?.display).toBe('1 / 32');
     expect(map.get('s1')?.remainingDisplay).toBe('31 remaining');
     expect(map.get('s2')?.display).toBe('1 / 32');
-    expect(map.get('s2')?.remainingDisplay).toBe('Not Attended, not counted');
+    expect(map.get('s2')?.remainingDisplay).toBe('Cancelled, not counted');
     expect(map.get('s2')?.remainingDisplay).not.toMatch(/\d/);
     expect(map.get('s3')?.display).toBe('2 / 32');
     expect(map.get('s3')?.remainingDisplay).toBe('30 remaining');
@@ -311,7 +311,7 @@ describe('v87 Item 3: Cancelled class balance display and status normalization',
     expect(html).toContain('2 consumed');
     expect(html).toContain('30 remaining');
     expect(html).not.toContain('— / 32');
-    expect(html).toContain('Not Attended');
+    expect(html).toContain('Cancelled');
   });
 
   it('normalizes attendance_status to CANCELLED on read when session_status is CANCELLED and attendance_status is NOT_MARKED', () => {
