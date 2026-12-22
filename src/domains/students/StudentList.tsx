@@ -85,9 +85,10 @@ export const StudentList: React.FC<StudentListProps> = ({
         <thead className={pageStyles.tableHead}>
           <tr className={pageStyles.headerRow} style={{ gridTemplateColumns: STUDENT_TABLE_GRID_TEMPLATE }}>
             <th className={pageStyles.headerCell}>Student Name</th>
-            <th className={pageStyles.headerCell}>Subject</th>
+            <th className={pageStyles.headerCell}>Subjects</th>
             <th className={pageStyles.headerCell}>Class Schedule</th>
-            <th className={pageStyles.headerCell}>Classes</th>
+            <th className={pageStyles.headerCell}>Classes Consumed</th>
+            <th className={pageStyles.headerCell}>Classes Remaining</th>
             <th className={pageStyles.headerCell}>Meeting Link</th>
           </tr>
         </thead>

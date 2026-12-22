@@ -81,12 +81,21 @@ export const StudentRow: React.FC<StudentRowProps> = ({
         </td>
 
         <td className={pageStyles.headerCell}>
+          <span
+            className={pageStyles.monoBalance}
+            title={`${balance.totalConsumed} of ${balance.totalPurchased} classes consumed`}
+          >
+            {classBalanceText}
+          </span>
+        </td>
+
+        <td className={pageStyles.headerCell}>
           <div className={pageStyles.scheduleStack}>
             <span
-              className={pageStyles.monoBalance}
-              title={`${balance.totalConsumed} of ${balance.totalPurchased} classes consumed (${remainingCount} remaining)`}
+              className={remainingCount > 0 ? pageStyles.remainingOk : pageStyles.remainingZero}
+              title={`${remainingCount} classes remaining`}
             >
-              {classBalanceText}
+              {remainingCount}
             </span>
             {makeupNeededLabel && (
               <span className={pageStyles.remainingNote} title={makeupNeededLabel}>{makeupNeededLabel}</span>
@@ -105,7 +114,7 @@ export const StudentRow: React.FC<StudentRowProps> = ({
 
       {isExpanded && (
         <tr className={pageStyles.expandedTr}>
-          <td colSpan={5} className={pageStyles.expandedTd}>
+          <td colSpan={6} className={pageStyles.expandedTd}>
             <StudentExpandedDetails
               student={student} meetingLink={meetingLink} balance={balance} bookingSummary={bookingSummary}
               financials={financials} schedule={schedule} onEditStudent={onEditStudent}
