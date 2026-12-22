@@ -3,6 +3,8 @@ import styles from './inlineAttendanceAlertRow.module.css';
 import { AttentionAlert } from './attentionAlertTypes';
 import { Button } from '../../components/buttons/Button';
 import { recordAttendance, cancelClass, scheduleClass } from '../classes/classApi';
+import { ClassSession } from '../classes/classTypes';
+import { resolveReplacementSession } from '../classes/makeupConfirmation';
 import { invalidateAppData } from '../../context/AppDataContext';
 import { TimePicker12 } from '../../components/forms/TimePicker12';
 import { DateField } from '../../components/forms/DateField';
@@ -11,11 +13,11 @@ import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 
 interface InlineAttendanceAlertRowProps {
   alert: AttentionAlert; isExpanded: boolean; onToggle: () => void;
-  token?: string | null; onRefresh?: () => Promise<void>;
+  token?: string | null; onRefresh?: () => Promise<void>; onMakeupCreated?: (session: ClassSession) => void;
 }
 
 export const InlineAttendanceAlertRow: React.FC<InlineAttendanceAlertRowProps> = ({
-  alert, isExpanded, onToggle, token, onRefresh,
+  alert, isExpanded, onToggle, token, onRefresh, onMakeupCreated,
 }) => {
   const [isRescheduling, setIsRescheduling] = useState(false);
   const [rescheduleDate, setRescheduleDate] = useState(() => new Date(Date.now() + 86400000).toISOString().slice(0, 10));
@@ -41,7 +43,9 @@ export const InlineAttendanceAlertRow: React.FC<InlineAttendanceAlertRowProps> =
     if (!vNotes) return;
     setLoading(true); setErrorMsg(null);
     try {
-      await recordAttendance(sessionId, outcome, token, undefined, vNotes);
+      const res = await recordAttendance(sessionId, outcome, token, undefined, vNotes);
+      const rep = resolveReplacementSession(res as any, { student_id: alert.studentId, student_name: alert.studentName });
+      if (rep && onMakeupCreated) onMakeupCreated(rep);
       invalidateAppData('dashboard');
       setSuccessMsg(`✓ Marked ${label}`);
       if (onRefresh) await onRefresh();

@@ -77,7 +77,7 @@ describe('v96 follow-up 2: Class Schedule fixes & Students plain-text subjects',
     const pastHtml = renderToStaticMarkup(
       <DataTable columns={pastCols} data={[pastSess]} keyExtractor={(r) => r.session_id} />
     );
-    expect(pastHtml).toContain('1 out of 188');
+    expect(pastHtml).toContain('1/188');
     expect(pastHtml).not.toContain('1 consumed');
     expect(pastHtml).not.toContain('187 remaining');
   });

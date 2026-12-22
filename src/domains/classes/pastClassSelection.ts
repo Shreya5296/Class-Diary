@@ -2,6 +2,7 @@ import { AttendanceStatus, ClassSession } from './classTypes';
 import { isFutureSession } from './sessionFutureValidator';
 import { recordAttendance, cancelClass } from './classApi';
 import { CancelClassResponse } from './classCachePatch';
+import { resolveReplacementSession } from './makeupConfirmation';
 import { invalidateAppData } from '../../context/AppDataContext';
 
 export function getSessionSelectionKey(session: Partial<ClassSession>): string {
@@ -64,22 +65,25 @@ export async function executeClassStatusUpdate(params: {
   patchSessionsById?: (ids: string[], updates: Partial<ClassSession>) => void;
   applyCancelUpdate?: (sessionId: string, cancelRes: CancelClassResponse | null | undefined, cancellationReason: string) => boolean;
   refetch: (silent?: boolean) => Promise<void>;
-}): Promise<{ warning?: string }> {
+}): Promise<{ warning?: string; replacementSession?: ClassSession | null }> {
   const { sessionId, outcome, cancellationReason, notes, token, patchSessionsById, applyCancelUpdate, refetch } = params;
   let warning: string | undefined;
+  let replacementSession: ClassSession | null = null;
   if (outcome === 'CANCELLED' && cancellationReason) {
     const cancelRes = await cancelClass(sessionId, cancellationReason, token);
     warning = cancelRes?.warning;
+    replacementSession = resolveReplacementSession(cancelRes as CancelClassResponse, { session_id: sessionId });
     patchSessionsById?.([sessionId], { ...buildAttendancePatch('CANCELLED'), cancellation_reason: cancellationReason });
     if (applyCancelUpdate?.(sessionId, cancelRes as CancelClassResponse, cancellationReason)) {
-      return { warning };
+      return { warning, replacementSession };
     }
   } else {
     const updated = await recordAttendance(sessionId, outcome as AttendanceStatus, token, cancellationReason, notes);
     warning = updated?.warning;
+    replacementSession = resolveReplacementSession(updated as CancelClassResponse, { session_id: sessionId });
     patchSessionsById?.([sessionId], buildAttendancePatch(outcome, updated, notes));
   }
   invalidateAppData('all');
   void refetch(true);
-  return { warning };
+  return { warning, replacementSession };
 }

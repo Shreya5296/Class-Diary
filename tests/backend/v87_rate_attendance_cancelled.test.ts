@@ -308,7 +308,7 @@ describe('v87 Item 3: Cancelled class balance display and status normalization',
         keyExtractor: (r: any) => r.session_id,
       })
     );
-    expect(html).toContain('2 out of 32');
+    expect(html).toContain('2/32');
     expect(html).not.toContain('2 consumed');
     expect(html).not.toContain('30 remaining');
     expect(html).not.toContain('— / 32');

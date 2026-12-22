@@ -1,6 +1,5 @@
 import React from 'react';
 import styles from './meetingLink.module.css';
-import { HoverTooltip } from '../../components/overlays/HoverTooltip';
 
 interface CompactMeetingLinkProps {
   cleanUrl: string;
@@ -28,18 +27,16 @@ export const CompactMeetingLink: React.FC<CompactMeetingLinkProps> = ({
       className={styles.compactWrap}
       onClick={(e) => e.stopPropagation()}
     >
-      <HoverTooltip content={cleanUrl} ariaLabel={`Full ${platform} meeting link`}>
-        <a
-          ref={linkRef}
-          href={cleanUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={(e) => e.stopPropagation()}
-          className={`${styles.compactChip} ${variantClass}`.trim()}
-        >
-          {cleanUrl.replace(/^https?:\/\//i, '')}
-        </a>
-      </HoverTooltip>
+      <a
+        ref={linkRef}
+        href={cleanUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={(e) => e.stopPropagation()}
+        className={`${styles.compactChip} ${variantClass}`.trim()}
+      >
+        {cleanUrl.replace(/^https?:\/\//i, '')}
+      </a>
       <button
         type="button"
         onClick={onCopyClick}

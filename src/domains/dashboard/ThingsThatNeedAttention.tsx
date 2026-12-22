@@ -7,15 +7,14 @@ import { AttentionLoading, AttentionZeroState } from './AttentionStates';
 import { Button } from '../../components/buttons/Button';
 import { CheckIcon, AlertIcon } from '../../components/icons/ActionIcons';
 import { InlineAttendanceAlertRow } from './InlineAttendanceAlertRow';
+import { ClassSession } from '../classes/classTypes';
 import { setClassesNavigationTarget } from '../classes/classesNavTarget';
 import { useAuth } from '../../auth/AuthProvider';
 
 interface ThingsThatNeedAttentionProps {
-  alerts: AttentionAlert[];
-  onNavigate: (section: NavSection) => void;
-  error?: string | null;
-  loading?: boolean;
-  onRefresh?: () => Promise<void>;
+  alerts: AttentionAlert[]; onNavigate: (section: NavSection) => void;
+  error?: string | null; loading?: boolean; onRefresh?: () => Promise<void>;
+  onMakeupCreated?: (session: ClassSession) => void;
 }
 
 const CATEGORY_CONFIG: Array<{ key: AttentionCategory; title: string }> = [
@@ -27,11 +26,7 @@ const CATEGORY_CONFIG: Array<{ key: AttentionCategory; title: string }> = [
 ];
 
 export const ThingsThatNeedAttention: React.FC<ThingsThatNeedAttentionProps> = ({
-  alerts,
-  onNavigate,
-  error,
-  loading = false,
-  onRefresh,
+  alerts, onNavigate, error, loading = false, onRefresh, onMakeupCreated,
 }) => {
   const { token } = useAuth();
   const [expandedAlertId, setExpandedAlertId] = useState<string | null>(null);
@@ -44,12 +39,9 @@ export const ThingsThatNeedAttention: React.FC<ThingsThatNeedAttentionProps> = (
     if (alert.category === 'attendance' && !alert.isGroupedAttendanceSummary) {
       return (
         <InlineAttendanceAlertRow
-          key={alert.id}
-          alert={alert}
-          isExpanded={expandedAlertId === alert.id}
+          key={alert.id} alert={alert} isExpanded={expandedAlertId === alert.id}
           onToggle={() => setExpandedAlertId(expandedAlertId === alert.id ? null : alert.id)}
-          token={token}
-          onRefresh={onRefresh}
+          token={token} onRefresh={onRefresh} onMakeupCreated={onMakeupCreated}
         />
       );
     }

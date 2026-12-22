@@ -13,29 +13,38 @@ import { DateField } from '../../components/forms/DateField';
 
 interface ClassSessionFormProps {
   studentId?: string;
+  studentName?: string;
   packageId?: string;
   meetingLinkId?: string;
+  initialDate?: string;
+  initialTime?: string;
+  initialNotes?: string;
+  initialDurationMinutes?: number;
+  lockStudent?: boolean;
+  submitLabel?: string;
   onSubmit: (input: ClassSessionInput) => Promise<void>;
   onCancel: () => void;
   isLoading?: boolean;
 }
 
 export const ClassSessionForm: React.FC<ClassSessionFormProps> = ({
-  studentId: initialStudentId,
-  packageId,
-  meetingLinkId,
-  onSubmit,
-  onCancel,
-  isLoading = false,
+  studentId: initialStudentId, studentName: fallbackStudentName, packageId, meetingLinkId,
+  initialDate, initialTime, initialNotes, initialDurationMinutes,
+  lockStudent = false, submitLabel = 'Schedule Class', onSubmit, onCancel, isLoading = false,
 }) => {
   const { token } = useAuth();
   const {
     selectedStudentId, setSelectedStudentId, students, selectedStudent,
     classDate, setClassDate, startTime, setStartTime,
     durationMinutes, hasPackageDuration, endTime,
-  } = useClassScheduling(initialStudentId, token);
+  } = useClassScheduling(initialStudentId, token, undefined, {
+    date: initialDate,
+    time: initialTime,
+    durationMinutes: initialDurationMinutes,
+    preserveInitialSlot: Boolean(initialDate || initialTime),
+  });
 
-  const [sessionNotes, setSessionNotes] = useState('');
+  const [sessionNotes, setSessionNotes] = useState(initialNotes || '');
   const [formError, setFormError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -54,7 +63,7 @@ export const ClassSessionForm: React.FC<ClassSessionFormProps> = ({
     const [eh, em] = (endTime || startTime).split(':').map(Number);
     const startDt = new Date(y, m - 1, d, sh, sm, 0);
     const endDt = new Date(y, m - 1, d, eh, em, 0);
-    const sName = selectedStudent?.student_name || selectedStudent?.full_name || '';
+    const sName = selectedStudent?.student_name || selectedStudent?.full_name || fallbackStudentName || '';
 
     await onSubmit({
       student_id: selectedStudentId,
@@ -74,15 +83,21 @@ export const ClassSessionForm: React.FC<ClassSessionFormProps> = ({
     });
   };
 
+  const bookable = students.filter(isBookableStudent);
+  const hasSelectedOption = bookable.some((s) => s.student_id === selectedStudentId);
+
   return (
     <form noValidate onSubmit={handleSubmit} className={modalStyles.formWrap}>
       {formError && <div className={modalStyles.formErr}>⚠️ {formError}</div>}
 
       <FormField label="Select Student" required>
-        <select className={formStyles.select} value={selectedStudentId} onChange={(e) => setSelectedStudentId(e.target.value)}>
+        <select className={formStyles.select} value={selectedStudentId} onChange={(e) => setSelectedStudentId(e.target.value)} disabled={isLoading || lockStudent}>
           <option value="" disabled>Select a student…</option>
-          {students.filter(isBookableStudent).length === 0 && <option value="" disabled>No students available</option>}
-          {students.filter(isBookableStudent).map((s) => (
+          {lockStudent && selectedStudentId && !hasSelectedOption && (
+            <option value={selectedStudentId}>{fallbackStudentName || selectedStudentId}</option>
+          )}
+          {bookable.length === 0 && !lockStudent && <option value="" disabled>No students available</option>}
+          {bookable.map((s) => (
             <option key={s.student_id} value={s.student_id}>{s.student_name || s.full_name || s.student_id}</option>
           ))}
         </select>
@@ -116,7 +131,7 @@ export const ClassSessionForm: React.FC<ClassSessionFormProps> = ({
 
       <div className={modalStyles.formActions}>
         <Button variant="secondary" type="button" onClick={onCancel} disabled={isLoading}>Cancel</Button>
-        <Button variant="primary" type="submit" isLoading={isLoading}>Schedule Class</Button>
+        <Button variant="primary" type="submit" isLoading={isLoading}>{submitLabel}</Button>
       </div>
     </form>
   );

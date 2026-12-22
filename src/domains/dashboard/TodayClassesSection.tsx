@@ -24,11 +24,12 @@ interface TodayClassesSectionProps {
   onSelectDateKey?: (dateKey: string) => void;
   token?: string | null;
   onRefresh?: () => Promise<void>;
+  onMakeupCreated?: (session: ClassSession) => void;
 }
 
 export const TodayClassesSection: React.FC<TodayClassesSectionProps> = ({
   classes, allClasses, lastAttendedNotes, students = [], packages = [], meetingLinks = [], activeTz = 'Asia/Kolkata',
-  selectedDateKey: propDateKey, onSelectDateKey, token, onRefresh,
+  selectedDateKey: propDateKey, onSelectDateKey, token, onRefresh, onMakeupCreated,
 }) => {
   const todayKey = toInputDateFormat(new Date(), activeTz);
   const [localDateKey, setLocalDateKey] = useState<string>(todayKey);
@@ -93,7 +94,7 @@ export const TodayClassesSection: React.FC<TodayClassesSectionProps> = ({
                 <span className={styles.imminentMeta}>{formatSessionTimeRange(imminent, imminentPkg, activeTz)}</span>
                 {imminentNote && <span className={styles.lastClassNote} title={imminentNote}><span className={styles.lastClassNoteLabel}>In last class</span> {imminentNote}</span>}
               </div>
-              <TodayClassActions session={imminent} packageDuration={getSessionDuration(imminent, imminentPkg)} joinUrl={getMeetingUrl(imminent.student_id, imminent.meeting_url)} canJoin={isEligible(imminent)} activeTz={activeTz} token={token} onRefresh={onRefresh} />
+              <TodayClassActions session={imminent} packageDuration={getSessionDuration(imminent, imminentPkg)} joinUrl={getMeetingUrl(imminent.student_id, imminent.meeting_url)} canJoin={isEligible(imminent)} activeTz={activeTz} token={token} onRefresh={onRefresh} onMakeupCreated={onMakeupCreated} />
             </div>
           ) : (
             <div className={styles.noMoreCard}>
@@ -108,15 +109,19 @@ export const TodayClassesSection: React.FC<TodayClassesSectionProps> = ({
                 const pkg = getPkg(c.student_id, c.package_id);
                 const upcoming = isUpcomingClass(c);
                 const note = getLastNote(c.student_id);
+                const statusTag = getClassStatusTag(c);
                 const rowClass = upcoming ? styles.otherClassRow : `${styles.otherClassRow} ${styles.otherClassRowMuted}`;
                 return (
                   <div key={`${c.session_id || idx}_${c.student_id}`} className={rowClass}>
                     <div className={styles.rowText}>
                       <span className={styles.otherClassName}>{c.student_name || c.student_id} — {getSubject(c)}</span>
-                      <span className={styles.otherClassMeta}>{formatSessionTimeRange(c, pkg, activeTz)} • {getClassStatusTag(c)}</span>
+                      <span className={styles.otherClassMeta}>
+                        {formatSessionTimeRange(c, pkg, activeTz)}
+                        {statusTag ? ` • ${statusTag}` : ''}
+                      </span>
                       {note && <span className={styles.lastClassNote} title={note}><span className={styles.lastClassNoteLabel}>In last class</span> {note}</span>}
                     </div>
-                    <TodayClassActions session={c} packageDuration={getSessionDuration(c, pkg)} joinUrl={getMeetingUrl(c.student_id, c.meeting_url)} canJoin={isEligible(c)} activeTz={activeTz} token={token} onRefresh={onRefresh} />
+                    <TodayClassActions session={c} packageDuration={getSessionDuration(c, pkg)} joinUrl={getMeetingUrl(c.student_id, c.meeting_url)} canJoin={isEligible(c)} activeTz={activeTz} token={token} onRefresh={onRefresh} onMakeupCreated={onMakeupCreated} />
                   </div>
                 );
               })}

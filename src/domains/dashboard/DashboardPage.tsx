@@ -7,6 +7,8 @@ import { DashboardSummary } from './DashboardSummary';
 import { TodayClassesSection } from './TodayClassesSection';
 import { ThingsThatNeedAttention } from './ThingsThatNeedAttention';
 import { DashboardMiniCalendar } from './DashboardMiniCalendar';
+import { MakeupConfirmationHost } from '../classes/MakeupConfirmationHost';
+import { useMakeupReschedule } from '../classes/useMakeupReschedule';
 import { toInputDateFormat } from '../../lib/dateFormat';
 import { generateCalendarEvents } from './calendarEventGenerator';
 import styles from './dashboardPage.module.css';
@@ -24,20 +26,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
   usePageTitle('Dashboard');
   const { token } = useAuth();
   const {
-    overview,
-    classes,
-    schedules,
-    students,
-    packages,
-    payments,
-    meetingLinks,
-    fees,
-    lastAttendedNotes,
-    loading,
-    attentionReady,
-    error,
-    refreshData,
+    overview, classes, schedules, students, packages, payments, meetingLinks, fees,
+    lastAttendedNotes, loading, attentionReady, error, refreshData,
   } = useDashboardData(token);
+  const makeup = useMakeupReschedule(token, refreshData);
 
   const activeTz = 'Asia/Kolkata';
   const todayKey = toInputDateFormat(new Date(), activeTz);
@@ -112,6 +104,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
             onSelectDateKey={setSelectedDateKey}
             token={token}
             onRefresh={refreshData}
+            onMakeupCreated={makeup.showMakeupConfirmation}
           />
         </div>
 
@@ -122,6 +115,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
             error={error}
             loading={!attentionReady}
             onRefresh={refreshData}
+            onMakeupCreated={makeup.showMakeupConfirmation}
           />
         </div>
 
@@ -137,6 +131,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
           />
         </div>
       </div>
+      <MakeupConfirmationHost state={makeup} />
       </div>
     </div>
   );

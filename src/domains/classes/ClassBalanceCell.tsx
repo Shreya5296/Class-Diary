@@ -1,7 +1,7 @@
 import React from 'react';
 import { SessionProgress } from './sessionProgressCalculator';
 import { CreditBookingSummary } from '../packages/creditBookingSummary';
-import { formatClassBalanceOutOf, formatFullClassBalance } from '../students/classBalanceFormatter';
+import { formatClassBalance, formatFullClassBalance } from '../students/classBalanceFormatter';
 import styles from './classSchedule.module.css';
 
 interface ClassBalanceCellProps {
@@ -19,7 +19,7 @@ export const ClassBalanceCell: React.FC<ClassBalanceCellProps> = ({
     return <span className={styles.colRem}>No package</span>;
   }
   if (variant === 'past') {
-    return <span className={styles.colBalance}>{formatClassBalanceOutOf(consumed, purchased)}</span>;
+    return <span className={styles.colBalance}>{formatClassBalance(consumed, purchased)}</span>;
   }
   const full = formatFullClassBalance(consumed, purchased, bookingSummary);
   return (

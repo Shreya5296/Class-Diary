@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import React from 'react';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -21,7 +21,7 @@ import { TodayClassesSection } from '../../src/domains/dashboard/TodayClassesSec
 import { SessionNotesPanel } from '../../src/domains/calendar/SessionNotesPanel';
 import { MeetingLinkButton } from '../../src/domains/meeting-links/MeetingLinkButton';
 import { StudentRow } from '../../src/domains/students/StudentRow';
-import { formatClassBalanceOutOf, formatMakeupNeededLabel } from '../../src/domains/students/classBalanceFormatter';
+import { formatClassBalance, formatMakeupNeededLabel } from '../../src/domains/students/classBalanceFormatter';
 import { buildClassScheduleColumns } from '../../src/domains/classes/classScheduleColumns';
 import { ClassBalanceCell } from '../../src/domains/classes/ClassBalanceCell';
 import { AttendanceControl } from '../../src/domains/classes/AttendanceControl';
@@ -116,6 +116,9 @@ describe('Dec 22d Fix Round (Items 1–8)', () => {
   });
 
   it('Item 2 (backend): ReportService includes same-day attended class and clears note when latest has no note', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-22T20:00:00+05:30'));
+    try {
     const stu = StudentService.Students_create(spreadsheet, { student_name: 'Saieesh', parent_name: 'P', parent_phone: '+919876540006', status: 'ACTIVE' }, actor).data;
     PackageService.Packages_create(spreadsheet, { student_id: stu.student_id, package_name: 'Pack', purchased_classes: 10, package_price: 5000, currency: 'INR', end_date: '2027-06-30' }, actor);
     const todayIst = new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
@@ -133,6 +136,9 @@ describe('Dec 22d Fix Round (Items 1–8)', () => {
     ClassService.Classes_complete(spreadsheet, { class_session_id: todayEvening.class_session_id, attendance_status: 'PRESENT', session_notes: '' }, actor);
     const dash2 = ReportService.Reports_getDashboardCombined(spreadsheet, {});
     expect(dash2.data.lastAttendedNotes[stu.student_id]).toBe('');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('Item 3: CalendarPage removes EditSessionNotesModal and SessionNotesPanel is strictly read-only with responsive layout', () => {
@@ -163,17 +169,17 @@ describe('Dec 22d Fix Round (Items 1–8)', () => {
     expect(withNoteHtml).not.toContain('<textarea');
   });
 
-  it('Item 4: Zoom chip uses border-shade hover token matching Meet and shares HoverTooltip', () => {
+  it('Item 4: Zoom chip uses border-shade hover token matching Meet and omits HoverTooltip', () => {
     const tokensCss = fs.readFileSync(path.join(process.cwd(), 'src/styles/controlTokens.css'), 'utf8');
     expect(tokensCss).toContain('--chip-zoom-hover-bg: var(--color-info-border);');
     expect(tokensCss).toContain('--chip-meet-hover-bg: var(--color-success-border);');
     const zoomHtml = renderToStaticMarkup(<MeetingLinkButton url="https://zoom.us/j/123456789" compact />);
-    expect(zoomHtml).toContain('hoverTooltipWrap');
+    expect(zoomHtml).not.toContain('hoverTooltipWrap');
     expect(zoomHtml).toContain('chipZoom');
   });
 
-  it('Item 5: Students Classes column shows "X out of Y" with singular/plural make-up line above', () => {
-    expect(formatClassBalanceOutOf(27, 30)).toBe('27 out of 30');
+  it('Item 5: Students Classes column shows "X/Y" with singular/plural make-up line below', () => {
+    expect(formatClassBalance(27, 30)).toBe('27/30');
     expect(formatMakeupNeededLabel(0)).toBeNull();
     expect(formatMakeupNeededLabel(1)).toBe('1 make-up class needed');
     expect(formatMakeupNeededLabel(3)).toBe('3 make-up classes needed');
@@ -191,19 +197,19 @@ describe('Dec 22d Fix Round (Items 1–8)', () => {
     );
 
     const html0 = mkRow(0);
-    expect(html0).toContain('27 out of 30');
+    expect(html0).toContain('27/30');
     expect(html0).not.toContain('credits left');
     expect(html0).not.toContain('booked');
     expect(html0).not.toContain('make-up');
 
     const html1 = mkRow(1);
-    expect(html1.indexOf('1 make-up class needed')).toBeLessThan(html1.indexOf('27 out of 30'));
+    expect(html1.indexOf('1 make-up class needed')).toBeGreaterThan(html1.indexOf('27/30'));
 
     const html3 = mkRow(3);
-    expect(html3.indexOf('3 make-up classes needed')).toBeLessThan(html3.indexOf('27 out of 30'));
+    expect(html3.indexOf('3 make-up classes needed')).toBeGreaterThan(html3.indexOf('27/30'));
   });
 
-  it('Item 6 & Item 7: Class Schedule omits Cancel, Past Classes Balance shows "27 out of 30", widths sum to 100%', () => {
+  it('Item 6 & Item 7: Class Schedule omits Cancel, Past Classes Balance shows "27/30", widths sum to 100%', () => {
     const cols = buildClassScheduleColumns({
       activeTab: 'past',
       getStudentConsumedClasses: () => ({ consumed: 27, purchased: 30 }),
@@ -221,7 +227,7 @@ describe('Dec 22d Fix Round (Items 1–8)', () => {
     expect(standaloneHtml).toContain('Cancel');
 
     const pastBalHtml = renderToStaticMarkup(<ClassBalanceCell consumed={27} purchased={30} variant="past" />);
-    expect(pastBalHtml).toContain('27 out of 30');
+    expect(pastBalHtml).toContain('27/30');
     expect(pastBalHtml).not.toContain('consumed');
     expect(pastBalHtml).not.toContain('remaining');
 

@@ -180,7 +180,7 @@ describe('v99: UI polish fixes (all 8 items)', () => {
     const pastHtml = renderToStaticMarkup(<>{pastCols[2].render?.(sess)}</>);
     expect(upHtml).toContain(scheduleStyles.colRemUpcoming);
     expect(pastHtml).toContain(scheduleStyles.colBalance);
-    expect(pastHtml).toContain('2 out of 10');
+    expect(pastHtml).toContain('2/10');
     expect(pastHtml).not.toContain('consumed');
   });
 

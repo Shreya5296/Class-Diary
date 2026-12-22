@@ -31,7 +31,9 @@ export function getClassStatusTag(session: ClassSession): string {
   const st = session.session_status || session.status;
   const label = getAttendanceDisplayLabel(st, session.attendance_status);
   if (label) return label;
-  return st || 'SCHEDULED';
+  const norm = String(st || '').trim().toUpperCase();
+  if (!norm || norm === 'SCHEDULED') return '';
+  return st || '';
 }
 
 interface SplitDayClassesResult {

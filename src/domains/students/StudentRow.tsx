@@ -3,7 +3,7 @@ import { Student } from './studentTypes';
 import { WeeklyScheduleEntry } from '../classes/scheduleApi';
 import { Package } from '../packages/packageTypes';
 import { StudentFinancialInfo } from './useStudentAggregates';
-import { formatClassBalanceOutOf, formatMakeupNeededLabel } from './classBalanceFormatter';
+import { formatClassBalance, formatMakeupNeededLabel } from './classBalanceFormatter';
 import { formatStudentSubjects } from './studentSubjectFormat';
 import { CreditBookingSummary } from '../packages/creditBookingSummary';
 import { formatScheduleLines } from './scheduleFormatter';
@@ -35,7 +35,7 @@ export const StudentRow: React.FC<StudentRowProps> = ({
 }) => {
   const scheduleLines = formatScheduleLines(schedule);
   const scheduleTooltip = scheduleLines.join('\n') || 'No configured schedule';
-  const classBalanceText = formatClassBalanceOutOf(balance.totalConsumed, balance.totalPurchased);
+  const classBalanceText = formatClassBalance(balance.totalConsumed, balance.totalPurchased);
   const remainingCount = Math.max(0, (balance.totalPurchased || 0) - (balance.totalConsumed || 0));
   const makeupNeededLabel = formatMakeupNeededLabel(bookingSummary?.unbookedNoShowCredits);
   const statusUpper = (student.status || '').trim().toUpperCase();
@@ -82,15 +82,15 @@ export const StudentRow: React.FC<StudentRowProps> = ({
 
         <td className={pageStyles.headerCell}>
           <div className={pageStyles.scheduleStack}>
-            {makeupNeededLabel && (
-              <span className={pageStyles.remainingNote} title={makeupNeededLabel}>{makeupNeededLabel}</span>
-            )}
             <span
               className={pageStyles.monoBalance}
               title={`${balance.totalConsumed} of ${balance.totalPurchased} classes consumed (${remainingCount} remaining)`}
             >
               {classBalanceText}
             </span>
+            {makeupNeededLabel && (
+              <span className={pageStyles.remainingNote} title={makeupNeededLabel}>{makeupNeededLabel}</span>
+            )}
           </div>
         </td>
 

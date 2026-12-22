@@ -3,6 +3,7 @@ import { AttendanceStatus, ClassSession } from '../classes/classTypes';
 import { AttendanceNotesModal } from '../classes/AttendanceNotesModal';
 import { isFutureSession } from '../classes/sessionFutureValidator';
 import { recordAttendance, scheduleClass } from '../classes/classApi';
+import { resolveReplacementSession } from '../classes/makeupConfirmation';
 import { invalidateAppData } from '../../context/AppDataContext';
 import { getSessionStartTime } from '../classes/sessionTimeNormalizer';
 import { getAttendanceDisplayState, getAttendanceDisplayLabel } from '../classes/attendanceStatus';
@@ -17,10 +18,11 @@ interface TodayClassActionsProps {
   activeTz?: string;
   token?: string | null;
   onRefresh?: () => Promise<void>;
+  onMakeupCreated?: (session: ClassSession) => void;
 }
 
 export const TodayClassActions: React.FC<TodayClassActionsProps> = ({
-  session, packageDuration, joinUrl, canJoin, activeTz = 'Asia/Kolkata', token, onRefresh,
+  session, packageDuration, joinUrl, canJoin, activeTz = 'Asia/Kolkata', token, onRefresh, onMakeupCreated,
 }) => {
   const [notesTarget, setNotesTarget] = useState<AttendanceStatus | null>(null);
   const [localOutcome, setLocalOutcome] = useState<AttendanceStatus | null>(null);
@@ -71,7 +73,9 @@ export const TodayClassActions: React.FC<TodayClassActionsProps> = ({
         }, token);
         sid = created.session_id || created.class_session_id || sid;
       }
-      await recordAttendance(sid, outcome, token, undefined, notes);
+      const res = await recordAttendance(sid, outcome, token, undefined, notes);
+      const rep = resolveReplacementSession(res as any, session);
+      if (rep && onMakeupCreated) onMakeupCreated(rep);
       setLocalOutcome(outcome);
       invalidateAppData('dashboard');
       if (onRefresh) await onRefresh();
