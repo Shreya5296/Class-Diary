@@ -82,15 +82,15 @@ export const StudentRow: React.FC<StudentRowProps> = ({
 
         <td className={pageStyles.headerCell}>
           <div className={pageStyles.scheduleStack}>
-            {makeupNeededLabel && (
-              <span className={pageStyles.remainingNote} title={makeupNeededLabel}>{makeupNeededLabel}</span>
-            )}
             <span
               className={pageStyles.monoBalance}
               title={`${balance.totalConsumed} of ${balance.totalPurchased} classes consumed (${remainingCount} remaining)`}
             >
               {classBalanceText}
             </span>
+            {makeupNeededLabel && (
+              <span className={pageStyles.remainingNote} title={makeupNeededLabel}>{makeupNeededLabel}</span>
+            )}
           </div>
         </td>
 

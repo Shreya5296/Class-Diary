@@ -5,6 +5,7 @@ import { TodayClassesSection } from '../../src/domains/dashboard/TodayClassesSec
 import { getClassStatusTag } from '../../src/domains/dashboard/upcomingClassSplit';
 import { DayCalendarView, formatDayTimeRange } from '../../src/domains/calendar/DayCalendarView';
 import { MeetingLinkButton } from '../../src/domains/meeting-links/MeetingLinkButton';
+import { StudentRow } from '../../src/domains/students/StudentRow';
 import { toInputDateFormat } from '../../src/lib/dateFormat';
 import type { ClassSession } from '../../src/domains/classes/classTypes';
 
@@ -91,5 +92,27 @@ describe('Dec 23b Fix Round', () => {
     expect(zoomHtml).toContain('chipZoom');
     expect(meetHtml).toContain('chipMeet');
     expect(otherHtml).toContain('chipNeutral');
+  });
+
+  it('Item 4: Students page Classes column places the make-up line below the balance', () => {
+    const html = renderToStaticMarkup(
+      <table><tbody>
+        <StudentRow
+          student={{ student_id: 'S1', student_name: 'Maya', status: 'ACTIVE' }}
+          isExpanded={false}
+          onToggleExpand={() => {}}
+          onSelectStudent={() => {}}
+          onEditStudent={() => {}}
+          schedule={[]}
+          balance={{ totalPurchased: 30, totalConsumed: 27, packages: [] }}
+          bookingSummary={{ remainingCredits: 3, bookedCount: 0, unbookedNoShowCredits: 3, headline: '3 credits left, 0 classes booked', noShowNote: null }}
+          financials={{ totalInvoiced: 0, totalPaid: 0, outstanding: 0, currency: 'INR' }}
+        />
+      </tbody></table>
+    );
+    const balIdx = html.indexOf('27 out of 30');
+    const makeupIdx = html.indexOf('3 make-up classes needed');
+    expect(balIdx).toBeGreaterThan(-1);
+    expect(makeupIdx).toBeGreaterThan(balIdx);
   });
 });

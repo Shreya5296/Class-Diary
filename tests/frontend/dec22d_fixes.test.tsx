@@ -197,10 +197,10 @@ describe('Dec 22d Fix Round (Items 1–8)', () => {
     expect(html0).not.toContain('make-up');
 
     const html1 = mkRow(1);
-    expect(html1.indexOf('1 make-up class needed')).toBeLessThan(html1.indexOf('27 out of 30'));
+    expect(html1.indexOf('1 make-up class needed')).toBeGreaterThan(html1.indexOf('27 out of 30'));
 
     const html3 = mkRow(3);
-    expect(html3.indexOf('3 make-up classes needed')).toBeLessThan(html3.indexOf('27 out of 30'));
+    expect(html3.indexOf('3 make-up classes needed')).toBeGreaterThan(html3.indexOf('27 out of 30'));
   });
 
   it('Item 6 & Item 7: Class Schedule omits Cancel, Past Classes Balance shows "27 out of 30", widths sum to 100%', () => {
