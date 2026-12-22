@@ -6,11 +6,11 @@ import { Package } from '../packages/packageTypes';
 import { MeetingLink } from '../meeting-links/meetingLinkTypes';
 import { toInputDateFormat } from '../../lib/dateFormat';
 import { getSessionStartTime, getSessionDuration, formatSessionTimeRange, isSessionOnDate, resolveStudentPackage } from '../classes/sessionTimeNormalizer';
-import { getAttendanceDisplayState } from '../classes/attendanceStatus';
 import { formatSelectedDateDisplay, formatEmptyStateDate } from './scheduleDateNavigation';
 import { CalendarIcon } from '../../components/icons/NavIcons';
 import { TodayClassActions } from './TodayClassActions';
 import { getClassStatusTag, isUpcomingClass, splitDayClasses } from './upcomingClassSplit';
+import { deriveLastAttendedNotes } from './lastAttendedNotes';
 
 interface TodayClassesSectionProps {
   classes: ClassSession[];
@@ -24,25 +24,6 @@ interface TodayClassesSectionProps {
   onSelectDateKey?: (dateKey: string) => void;
   token?: string | null;
   onRefresh?: () => Promise<void>;
-}
-
-function deriveLastAttendedNotes(allClasses: ClassSession[], todayKey: string): Record<string, string> {
-  const notes: Record<string, string> = {};
-  const keys: Record<string, string> = {};
-  for (const c of allClasses) {
-    if (!c?.student_id) continue;
-    const d = String(c.schedule_date || c.class_date || '').slice(0, 10);
-    if (!d || d >= todayKey) continue;
-    if (getAttendanceDisplayState(c.session_status || c.status, c.attendance_status) !== 'ATTENDED') continue;
-    const note = String(c.session_notes || c.notes || '').trim();
-    if (!note) continue;
-    const k = `${d}__${String(c.schedule_time || c.start_time || '00:00').slice(0, 5)}`;
-    if (!keys[c.student_id] || k >= keys[c.student_id]) {
-      keys[c.student_id] = k;
-      notes[c.student_id] = note;
-    }
-  }
-  return notes;
 }
 
 export const TodayClassesSection: React.FC<TodayClassesSectionProps> = ({
@@ -59,9 +40,10 @@ export const TodayClassesSection: React.FC<TodayClassesSectionProps> = ({
   };
 
   const resolvedNotes = useMemo(() => {
+    if (allClasses && allClasses.length > 0) return deriveLastAttendedNotes(allClasses, todayKey, activeTz);
     if (lastAttendedNotes && Object.keys(lastAttendedNotes).length > 0) return lastAttendedNotes;
-    return deriveLastAttendedNotes(allClasses || classes, todayKey);
-  }, [lastAttendedNotes, allClasses, classes, todayKey]);
+    return deriveLastAttendedNotes(classes, todayKey, activeTz);
+  }, [lastAttendedNotes, allClasses, classes, todayKey, activeTz]);
 
   const getPkg = (id?: string, pkgId?: string) => resolveStudentPackage(packages, id, pkgId);
   const daySessions = classes
