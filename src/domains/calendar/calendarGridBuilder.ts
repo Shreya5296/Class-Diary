@@ -10,6 +10,7 @@ import { classifyCalendarEvent, isEventPast } from './calendarClassification';
 import { isValidHttpOrHttpsUrl } from '../../lib/urlSafety';
 import { isSessionOnDate, getSessionStartTime, getSessionDuration, resolveStudentPackage } from '../classes/sessionTimeNormalizer';
 import { classifyAttendanceOutcome } from '../classes/attendanceStatus';
+import { formatSessionNotesDisplay } from '../classes/sessionNotesFormat';
 
 export function buildDayColumns(params: {
   datedSessions: ClassSession[];
@@ -80,6 +81,8 @@ export function buildDayColumns(params: {
         attendanceStatus: (c as unknown as { attendance_status?: string }).attendance_status,
         isCancelled, isPast,
       });
+      const rawNote = String(c.session_notes || c.notes || '').trim();
+      const sessionNotes = formatSessionNotesDisplay(rawNote, c);
 
       return {
         id: c.session_id || `evt_${idx}_${dayKey}`,
@@ -106,6 +109,7 @@ export function buildDayColumns(params: {
         isMakeup: Boolean(c.is_makeup),
         canJoin,
         meetingUrl: joinUrl,
+        sessionNotes,
       };
     });
 

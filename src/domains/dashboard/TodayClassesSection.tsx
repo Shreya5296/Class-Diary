@@ -92,7 +92,12 @@ export const TodayClassesSection: React.FC<TodayClassesSectionProps> = ({
                 <div className={styles.imminentBadge}>Next Scheduled Class</div>
                 <span className={styles.imminentTitle}>{imminent.student_name || imminent.student_id} — {getSubject(imminent)}</span>
                 <span className={styles.imminentMeta}>{formatSessionTimeRange(imminent, imminentPkg, activeTz)}</span>
-                {imminentNote && <span className={styles.lastClassNote} title={imminentNote}><span className={styles.lastClassNoteLabel}>In last class</span> {imminentNote}</span>}
+                {imminentNote && (
+                  <div className={styles.lastClassBlock} title={imminentNote}>
+                    <span className={styles.lastClassCaption}>LAST CLASS</span>
+                    <span className={styles.lastClassNote}>{imminentNote}</span>
+                  </div>
+                )}
               </div>
               <TodayClassActions session={imminent} packageDuration={getSessionDuration(imminent, imminentPkg)} joinUrl={getMeetingUrl(imminent.student_id, imminent.meeting_url)} canJoin={isEligible(imminent)} activeTz={activeTz} token={token} onRefresh={onRefresh} onMakeupCreated={onMakeupCreated} />
             </div>
@@ -119,7 +124,12 @@ export const TodayClassesSection: React.FC<TodayClassesSectionProps> = ({
                         {formatSessionTimeRange(c, pkg, activeTz)}
                         {statusTag ? ` • ${statusTag}` : ''}
                       </span>
-                      {note && <span className={styles.lastClassNote} title={note}><span className={styles.lastClassNoteLabel}>In last class</span> {note}</span>}
+                      {note && (
+                        <div className={styles.lastClassBlock} title={note}>
+                          <span className={styles.lastClassCaption}>LAST CLASS</span>
+                          <span className={styles.lastClassNote}>{note}</span>
+                        </div>
+                      )}
                     </div>
                     <TodayClassActions session={c} packageDuration={getSessionDuration(c, pkg)} joinUrl={getMeetingUrl(c.student_id, c.meeting_url)} canJoin={isEligible(c)} activeTz={activeTz} token={token} onRefresh={onRefresh} onMakeupCreated={onMakeupCreated} />
                   </div>
