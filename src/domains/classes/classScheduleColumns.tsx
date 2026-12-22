@@ -36,7 +36,7 @@ export function buildClassScheduleColumns(params: {
       key: 'student', header: CLASS_TABLE_COLUMNS.student.header, width: getClassColumnWidth('student', withSelect),
       render: (c) => (
         <div>
-          <span className={styles.colPrimary}>
+          <span className={styles.colPrimary} title={c.student_name || c.student_id}>
             {c.student_name || c.student_id}
             {c.is_makeup && <span className={styles.makeupBadge}>Make-up</span>}
           </span>
