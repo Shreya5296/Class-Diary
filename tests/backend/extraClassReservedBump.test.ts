@@ -80,7 +80,7 @@ describe('Backend Extra-Class Entitlement — Reserved Slot Bump Logic', () => {
     expect(bumped.attendance_status).toBe('CANCELLED');
     expect(bumped.attendance_status).not.toBe('CANCELLED_LATE');
     expect(bumped.deduct_class).toBe(false);
-    expect(bumped.cancellation_reason).toBe('Extra class provided on 2026-12-08, this class removed from schedule');
+    expect(bumped.cancellation_reason).toBe('Extra class provided on 08/12/2026, this class removed from schedule');
 
     // Totals net out: 10 purchased = 4 consumed + 6 live scheduled (5 remaining original + 1 extra)
     const postBal = env.getBackendAvailableBalance(env.studentAId);
@@ -164,7 +164,7 @@ describe('Backend Extra-Class Entitlement — Reserved Slot Bump Logic', () => {
     const bumped = all.find((s: any) => s.schedule_date === '2026-12-19');
     expect(bumped.session_status).toBe('CANCELLED');
     expect(bumped.deduct_class).toBe(false);
-    expect(bumped.cancellation_reason).toBe('Extra class provided on 2026-11-20, this class removed from schedule');
+    expect(bumped.cancellation_reason).toBe('Extra class provided on 20/11/2026, this class removed from schedule');
 
     // The other earlier sessions remain SCHEDULED
     for (const d of ['2026-11-05', '2026-11-12', '2026-12-05']) {

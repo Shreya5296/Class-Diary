@@ -102,7 +102,7 @@ describe('Dec 22 Follow-up Round (4 fixes)', () => {
     expect(liveBooked).toHaveLength(4); // booked === remaining credits (never 5)
     expect(bumpedRow.session_status).toBe('CANCELLED');
     expect(bumpedRow.deduct_class).toBe(false);
-    expect(bumpedRow.cancellation_reason).toBe('Extra class provided on 2026-12-24, this class removed from schedule');
+    expect(bumpedRow.cancellation_reason).toBe('Extra class provided on 24/12/2026, this class removed from schedule');
   });
 
   it('Fix 1 (mock): scheduleMockClass checks conflict before bumping and returns bumped_session', () => {

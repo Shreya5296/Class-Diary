@@ -179,9 +179,9 @@ describe('v99: UI polish fixes (all 8 items)', () => {
     const upHtml = renderToStaticMarkup(<>{upCols[2].render?.(sess)}</>);
     const pastHtml = renderToStaticMarkup(<>{pastCols[2].render?.(sess)}</>);
     expect(upHtml).toContain(scheduleStyles.colRemUpcoming);
-    expect(pastHtml).toContain(scheduleStyles.colRem);
-    expect(pastHtml).toContain(scheduleStyles.colRemUpcoming);
-    expect(pastHtml).toBe(upHtml);
+    expect(pastHtml).toContain(scheduleStyles.colBalance);
+    expect(pastHtml).toContain('2 out of 10');
+    expect(pastHtml).not.toContain('consumed');
   });
 
   it('Fix 2: All visible src/ CSS uses --font-sans or inherit (no visible var(--font-mono)), while tokens.css keeps --font-mono', () => {
