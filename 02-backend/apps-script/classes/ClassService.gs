@@ -61,6 +61,11 @@ function _getClsPkgRepo() {
   return _clsPkgRepo;
 }
 var _clsEntitlement = typeof checkBookingEntitlement === 'function' ? { checkBookingEntitlement: checkBookingEntitlement, isPackageEligible: isPackageEligible, calculatePendingReservations: calculatePendingReservations } : (typeof require !== 'undefined' ? require('./ClassEntitlementService.gs') : null);
+var _clsPendingStore = typeof PendingMakeups_add === 'function' ? {
+  PendingMakeups_add: PendingMakeups_add,
+  PendingMakeups_getCount: PendingMakeups_getCount,
+  PendingMakeups_consumeOldest: PendingMakeups_consumeOldest
+} : (typeof require !== 'undefined' ? require('./PendingMakeupStore.gs') : null);
 var _clsLock = typeof withLock === 'function' ? { withLock: withLock } : (typeof require !== 'undefined' ? require('../sheets/LockManager.gs') : null);
 var _clsReg = {
   get SHEET_NAMES() {
@@ -389,10 +394,16 @@ function _hasYearlySessionIdConflict(allSessions, targetId, studentId, dateStr, 
 }
 
 function _findYearlyMakeupSlot(allSessions, studentId, schedEntries, tomorrowStr, endDateStr, cancelledDateStr, cancelledTimeStr) {
-  if (!endDateStr || !tomorrowStr || tomorrowStr > endDateStr) return null;
+  if (!endDateStr) return null;
+  var DAY_MAP_Y = { SUNDAY: 0, MONDAY: 1, TUESDAY: 2, WEDNESDAY: 3, THURSDAY: 4, FRIDAY: 5, SATURDAY: 6 };
+  var sortedPattern = (schedEntries || []).slice().sort(function(a, b) {
+    return String(a.start_time || '00:00').localeCompare(String(b.start_time || '00:00'));
+  });
+  if (sortedPattern.length === 0) return null;
+
   var nonCancelledDateTimeKeys = {};
-  var nonCancelledDates = {};
   var allDateTimeKeys = {};
+  var lastNonCancelledDateStr = '';
   var cFmtY = _getClsSvcFmt();
   for (var ek = 0; ek < allSessions.length; ek++) {
     var se = allSessions[ek];
@@ -408,57 +419,36 @@ function _findYearlyMakeupSlot(allSessions, studentId, schedEntries, tomorrowStr
     var attE = String(se.attendance_status || '').trim().toUpperCase();
     if (stE === 'CANCELLED' || attE === 'CANCELLED' || attE === 'CANCELLED_LATE') continue;
     if (ekDate) {
-      nonCancelledDates[ekDate] = true;
+      if (!lastNonCancelledDateStr || ekDate > lastNonCancelledDateStr) {
+        lastNonCancelledDateStr = ekDate;
+      }
       if (ekTime) nonCancelledDateTimeKeys[ekDate + '__' + ekTime] = true;
     }
   }
-  var DAY_MAP_Y = { SUNDAY: 0, MONDAY: 1, TUESDAY: 2, WEDNESDAY: 3, THURSDAY: 4, FRIDAY: 5, SATURDAY: 6 };
-  var sortedPattern = (schedEntries || []).slice().sort(function(a, b) {
-    return String(a.start_time || '00:00').localeCompare(String(b.start_time || '00:00'));
-  });
-  if (sortedPattern.length > 0) {
-    var cur = tomorrowStr;
-    var safA = 0;
-    while (cur && cur <= endDateStr && safA < 800) {
-      var curDow = new Date(cur + 'T12:00:00Z').getUTCDay();
-      for (var si = 0; si < sortedPattern.length; si++) {
-        var pe = sortedPattern[si];
-        if (DAY_MAP_Y[String(pe.day_of_week || '').trim().toUpperCase()] !== curDow) continue;
-        var pTime = (cFmtY && cFmtY.normalizeTime) ? cFmtY.normalizeTime(pe.start_time) : String(pe.start_time || '10:00').slice(0, 5);
-        if (!pTime) pTime = '10:00';
-        if (cur === cancelledDateStr && pTime === cancelledTimeStr) continue;
-        var slotKeyA = cur + '__' + pTime;
-        if (!nonCancelledDateTimeKeys[slotKeyA] && !allDateTimeKeys[slotKeyA]) {
-          return { dateStr: cur, timeStr: pTime };
-        }
-      }
-      cur = _addDaysYyyyMmDd(cur, 1);
-      safA++;
-    }
+
+  var startStr = lastNonCancelledDateStr ? _addDaysYyyyMmDd(lastNonCancelledDateStr, 1) : (tomorrowStr || '');
+  if (tomorrowStr && (!startStr || startStr < tomorrowStr)) {
+    startStr = tomorrowStr;
   }
-  var normCancelTime = (cFmtY && cFmtY.normalizeTime ? cFmtY.normalizeTime(cancelledTimeStr) : '') || cancelledTimeStr || '10:00';
-  var afterStart = (cancelledDateStr && cancelledDateStr >= tomorrowStr) ? _addDaysYyyyMmDd(cancelledDateStr, 1) : tomorrowStr;
-  var curB1 = afterStart;
-  var safB1 = 0;
-  while (curB1 && curB1 <= endDateStr && safB1 < 800) {
-    if (curB1 !== cancelledDateStr && !nonCancelledDates[curB1] && !allDateTimeKeys[curB1 + '__' + normCancelTime]) {
-      return { dateStr: curB1, timeStr: normCancelTime };
-    }
-    curB1 = _addDaysYyyyMmDd(curB1, 1);
-    safB1++;
-  }
-  if (cancelledDateStr && cancelledDateStr > tomorrowStr) {
-    var beforeEnd = _addDaysYyyyMmDd(cancelledDateStr, -1);
-    if (beforeEnd > endDateStr) beforeEnd = endDateStr;
-    var curB2 = tomorrowStr;
-    var safB2 = 0;
-    while (curB2 && curB2 <= beforeEnd && safB2 < 800) {
-      if (curB2 !== cancelledDateStr && !nonCancelledDates[curB2] && !allDateTimeKeys[curB2 + '__' + normCancelTime]) {
-        return { dateStr: curB2, timeStr: normCancelTime };
+  if (!startStr || startStr > endDateStr) return null;
+
+  var cur = startStr;
+  var safA = 0;
+  while (cur && cur <= endDateStr && safA < 800) {
+    var curDow = new Date(cur + 'T12:00:00Z').getUTCDay();
+    for (var si = 0; si < sortedPattern.length; si++) {
+      var pe = sortedPattern[si];
+      if (DAY_MAP_Y[String(pe.day_of_week || '').trim().toUpperCase()] !== curDow) continue;
+      var pTime = (cFmtY && cFmtY.normalizeTime) ? cFmtY.normalizeTime(pe.start_time) : String(pe.start_time || '').slice(0, 5);
+      if (!pTime) continue;
+      if (cur === cancelledDateStr && pTime === cancelledTimeStr) continue;
+      var slotKeyA = cur + '__' + pTime;
+      if (!nonCancelledDateTimeKeys[slotKeyA] && !allDateTimeKeys[slotKeyA]) {
+        return { dateStr: cur, timeStr: pTime };
       }
-      curB2 = _addDaysYyyyMmDd(curB2, 1);
-      safB2++;
     }
+    cur = _addDaysYyyyMmDd(cur, 1);
+    safA++;
   }
   return null;
 }
@@ -989,6 +979,17 @@ function Classes_schedule(spreadsheet, data, actor) {
       }
     }
 
+    var pendingCountFn = typeof PendingMakeups_getCount === 'function'
+      ? PendingMakeups_getCount
+      : (_clsPendingStore && _clsPendingStore.PendingMakeups_getCount);
+    var pendingConsumeFn = typeof PendingMakeups_consumeOldest === 'function'
+      ? PendingMakeups_consumeOldest
+      : (_clsPendingStore && _clsPendingStore.PendingMakeups_consumeOldest);
+    var hadPendingMakeup = Boolean(pendingCountFn && pendingCountFn(record.student_id) > 0);
+    if (hadPendingMakeup) {
+      record.is_makeup = true;
+    }
+
     var inserted = null;
     try {
       inserted = _clsRepo.Classes_insert(spreadsheet, record, allSessions);
@@ -1009,6 +1010,8 @@ function Classes_schedule(spreadsheet, data, actor) {
         message: 'This class is already scheduled for ' + displayName + ' on ' + classDate + ' at ' + classTime + '.'
       };
     }
+
+    var clearedPending = (hadPendingMakeup && pendingConsumeFn) ? pendingConsumeFn(record.student_id) : null;
 
     var csSheetNew = spreadsheet.getSheetByName(_clsReg.SHEET_NAMES.CLASS_SESSIONS || 'ClassSessions');
     if (csSheetNew) _clsRecolorAfterWrite(spreadsheet, csSheetNew.getLastRow());
@@ -1044,6 +1047,10 @@ function Classes_schedule(spreadsheet, data, actor) {
       class_credit_effect: 'PENDING'
     });
     if (bumpedSessionOut) schedOut.bumped_session = bumpedSessionOut;
+    if (clearedPending) {
+      schedOut.cleared_pending_makeup = clearedPending.consumed;
+      schedOut.pending_makeups_count = clearedPending.remainingCount;
+    }
     _attachSyncWarning(schedOut, syncInfo);
     _clsSyncStudentStatus(spreadsheet, record.student_id, allSessions.concat([record]));
     return schedOut;
@@ -1644,6 +1651,7 @@ function _isNotAttendedOutcomeForMakeup(att) {
 
 function _createMakeupForSession(spreadsheet, session, allSessionsAfterMark, data, refTime) {
   var replacementSession = null;
+  var pendingMakeupResult = null;
   var cachedSessionsForSync = allSessionsAfterMark;
   var cancelStudentPkgs = null;
   var yearlyCancelWarning = null;
@@ -1766,7 +1774,18 @@ function _createMakeupForSession(spreadsheet, session, allSessionsAfterMark, dat
               cachedSessionsForSync = allSessions.concat([ySession]);
               _syncYearlyPackageTotal(spreadsheet, stuPkg, cachedSessionsForSync, schedEntries, pkgRepo, stuPkgs);
             } else {
-              yearlyCancelWarning = 'No free day before end date, add the make-up manually or extend the end date';
+              var pendingAddFn = typeof PendingMakeups_add === 'function'
+                ? PendingMakeups_add
+                : (_clsPendingStore && _clsPendingStore.PendingMakeups_add);
+              if (pendingAddFn) {
+                var srcSessionId = String(session.class_session_id || session.session_id || (session.student_id + '__' + cancelledDateStr + '__' + cancelledTimeStr)).trim();
+                pendingMakeupResult = pendingAddFn(session.student_id, {
+                  source_session_id: srcSessionId,
+                  package_id: cancelPkgId || '',
+                  reason: 'No free own-slot day before package end date'
+                });
+              }
+              yearlyCancelWarning = 'No free own-slot day before end date, make-up recorded as pending';
             }
           }
         } else {
@@ -1903,6 +1922,7 @@ function _createMakeupForSession(spreadsheet, session, allSessionsAfterMark, dat
   }
   return {
     replacementSession: replacementSession,
+    pendingMakeup: pendingMakeupResult,
     warning: yearlyCancelWarning,
     updatedPackageEndDate: (syncInfo && syncInfo.endDate) ? syncInfo.endDate : null,
     syncInfo: syncInfo
@@ -2042,6 +2062,10 @@ function Classes_complete(spreadsheet, data, actor) {
       }
       var makeupRes = _createMakeupForSession(spreadsheet, session, allAfterAtt, data, new Date());
       if (makeupRes.replacementSession) returnData.replacement_session = makeupRes.replacementSession;
+      if (makeupRes.pendingMakeup) {
+        returnData.pending_makeup = makeupRes.pendingMakeup.entry;
+        returnData.pending_makeups_count = makeupRes.pendingMakeup.count;
+      }
       if (makeupRes.updatedPackageEndDate) returnData.updated_package_end_date = makeupRes.updatedPackageEndDate;
       if (makeupRes.warning) returnData.warning = makeupRes.warning;
     }
@@ -2181,6 +2205,10 @@ function Classes_cancel(spreadsheet, data, actor) {
       class_credit_effect: 'NO_CONSUME',
       replacement_session: makeupResC.replacementSession
     });
+    if (makeupResC.pendingMakeup) {
+      returnData.pending_makeup = makeupResC.pendingMakeup.entry;
+      returnData.pending_makeups_count = makeupResC.pendingMakeup.count;
+    }
     if (makeupResC.updatedPackageEndDate) {
       returnData.updated_package_end_date = makeupResC.updatedPackageEndDate;
     }

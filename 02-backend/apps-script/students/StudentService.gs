@@ -14,6 +14,7 @@ var _stuLock = typeof withLock === 'function' ? { withLock: withLock } : (typeof
 var _stuSchedSvc = typeof Schedules_list === 'function' ? { Schedules_list: Schedules_list } : (typeof require !== 'undefined' ? require('../classes/ClassScheduleService.gs') : null);
 var _stuClsRepo = typeof Classes_getAll === 'function' ? { Classes_getAll: Classes_getAll } : (typeof require !== 'undefined' ? require('../classes/ClassRepository.gs') : null);
 var _stuStatusSync = typeof applyDerivedStatusToStudents === 'function' ? { applyDerivedStatusToStudents: applyDerivedStatusToStudents } : (typeof require !== 'undefined' ? require('./StudentStatusSync.gs') : null);
+var _stuPendingStore = typeof PendingMakeups_getCount === 'function' ? { PendingMakeups_getCount: PendingMakeups_getCount } : (typeof require !== 'undefined' ? (function() { try { return require('../classes/PendingMakeupStore.gs'); } catch (e) { return null; } })() : null);
 var _stuReg = {
   get SHEET_NAMES() {
     if (typeof SHEET_NAMES !== 'undefined' && SHEET_NAMES) return SHEET_NAMES;
@@ -111,6 +112,11 @@ function Students_enrich(s) {
   copy.student_status = copy.status;
   copy.notes = s.notes || '';
   copy.primary_meeting_link = s.primary_meeting_link || s.meeting_link || '';
+  var pCountFn = typeof PendingMakeups_getCount === 'function' ? PendingMakeups_getCount : (_stuPendingStore && _stuPendingStore.PendingMakeups_getCount);
+  if (pCountFn && s.student_id) {
+    var pCount = pCountFn(s.student_id);
+    if (pCount > 0) copy.pending_makeups_count = pCount;
+  }
   return copy;
 }
 

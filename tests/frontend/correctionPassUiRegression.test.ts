@@ -61,8 +61,8 @@ describe('Correction Pass UI Regression Suite', () => {
       selectedDateStr: '2026-11-20', events: mockEvents, isToday: false,
     }));
 
-    // Upcoming: blue styling & Upcoming badge & dashed border
-    expect(html).toContain('Upcoming');
+    // Upcoming: blue styling & dashed border, no Upcoming badge chip
+    expect(html).not.toMatch(/>\s*Upcoming\s*</);
     expect(html).toContain('dayCardUpcoming');
     expect(html).toContain('dayCardRecurring');
 

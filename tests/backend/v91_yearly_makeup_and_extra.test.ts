@@ -18,6 +18,8 @@ const PackageRepository = require('../../02-backend/apps-script/packages/Package
 const ClassRepository = require('../../02-backend/apps-script/classes/ClassRepository.gs');
 // @ts-ignore
 const ClassService = require('../../02-backend/apps-script/classes/ClassService.gs');
+// @ts-ignore
+const PendingMakeupStore = require('../../02-backend/apps-script/classes/PendingMakeupStore.gs');
 
 describe('v91: Yearly cancel make-up placement before end_date & yearlyExtraClassCount', () => {
   let spreadsheet: MockSpreadsheet;
@@ -42,6 +44,7 @@ describe('v91: Yearly cancel make-up placement before end_date & yearlyExtraClas
 
   beforeEach(() => {
     vi.restoreAllMocks();
+    PendingMakeupStore.PendingMakeups_clearForTesting();
     if (typeof globalThis !== 'undefined') {
       (globalThis as any).__sessionMetaMap = {};
       (globalThis as any).__pkgMemoryMap = {};
@@ -84,8 +87,8 @@ describe('v91: Yearly cancel make-up placement before end_date & yearlyExtraClas
     return { api, stu, pkg, gen };
   }
 
-  it('(a) & (b) Yearly cancel places 1st and 2nd make-ups >= tomorrow and <= end_date, end_date unchanged, non-cancelled total preserved', () => {
-    // Mondays 17:00 from 2026-12-07 to 2027-01-18 -> 7 Mondays
+  it('(a) & (b) Yearly cancel with full own-slot schedule records pending make-ups instead of placing on other weekdays; end_date & total unchanged', () => {
+    // Mondays 17:00 from 2026-12-07 to 2027-01-18 -> 7 Mondays (all filled)
     const { api, stu, pkg } = setupYearlyStudent({
       start: '2026-12-07',
       end: '2027-01-18',
@@ -93,7 +96,7 @@ describe('v91: Yearly cancel make-up placement before end_date & yearlyExtraClas
     });
     expect(pkg.classes_purchased).toBe(7);
 
-    // Cancel Dec 14 (Monday 5 PM) on Dec 14 (so tomorrow = Dec 15) -> make-up 1 goes to Dec 15
+    // Cancel Dec 14 (Monday 5 PM) -> no free Monday after last class (Jan 18) within end_date -> pending #1
     const cancel1 = api.call('classes.cancel', {
       class_session_id: `${stu.student_id}__2026-12-14__17:00`,
       cancellation_reason: 'Sick',
@@ -101,72 +104,66 @@ describe('v91: Yearly cancel make-up placement before end_date & yearlyExtraClas
       current_time: '2026-12-14T10:00:00+05:30',
     });
     expect(cancel1.success).toBe(true);
-    const rep1 = cancel1.data.replacement_session;
-    expect(rep1).toBeTruthy();
-    // Closest date after Dec 14 with no non-cancelled class -> Dec 15 (Tuesday) at 17:00
-    expect(rep1.schedule_date).toBe('2026-12-15');
-    expect(rep1.schedule_time).toBe('17:00');
-    expect(rep1.schedule_date <= '2027-01-18').toBe(true);
-    expect(rep1.schedule_date >= '2026-12-15').toBe(true);
+    expect(cancel1.data.replacement_session).toBeNull();
+    expect(cancel1.data.pending_makeups_count).toBe(1);
+    expect(cancel1.warning).toMatch(/pending/i);
 
-    // Cancel Dec 21 (Monday 5 PM) -> make-up 2 goes to Dec 22 (since Dec 14 is today/past)
+    // Cancel Dec 21 (Monday 5 PM) -> pending #2 (never placed on a Tuesday fallback)
     const cancel2 = api.call('classes.cancel', {
       class_session_id: `${stu.student_id}__2026-12-21__17:00`,
       cancellation_reason: 'Travel',
       deduct_class: false,
       current_time: '2026-12-14T10:00:00+05:30',
     });
-    const rep2 = cancel2.data.replacement_session;
-    expect(rep2).toBeTruthy();
-    expect(rep2.schedule_date).toBe('2026-12-22');
-    expect(rep2.schedule_date <= '2027-01-18').toBe(true);
-    expect(rep2.schedule_date).not.toBe(rep1.schedule_date);
+    expect(cancel2.data.replacement_session).toBeNull();
+    expect(cancel2.data.pending_makeups_count).toBe(2);
+
+    const allSessions = ClassRepository.Classes_getAll(spreadsheet).filter((s: any) => s.student_id === stu.student_id);
+    expect(allSessions).toHaveLength(7);
+    expect(PendingMakeupStore.PendingMakeups_getCount(stu.student_id)).toBe(2);
 
     const refreshedPkg = api.call('packages.list', { student_id: stu.student_id }).data[0];
     expect(refreshedPkg.end_date).toBe('2027-01-18');
-    // Option 1: 5 remaining + 2 make-ups = 7 non-cancelled -> extra = 0, total = 7 (finishes 7/7)
     expect(refreshedPkg.classes_purchased).toBe(7);
   });
 
-  it('(1a) & (i) prefers free weekly-pattern slot >= tomorrow (never today or past, cancelled slots do not block)', () => {
-    // Mon & Thu 17:00 from 2026-12-07 to 2026-12-24 -> 6 slots
+  it('(1a) & (i) places make-up only after the last scheduled non-cancelled class on own weekday, else records pending', () => {
+    // Mon & Thu 17:00 from 2026-12-07 to 2026-12-24 -> 6 slots; last non-cancelled class is Dec 24 (end_date)
     const { api, stu } = setupYearlyStudent({
       start: '2026-12-07',
       end: '2026-12-24',
       schedule: 'Mon - 5:00 PM, Thu - 5:00 PM',
     });
-    // Delete Dec 17 (Thu) so Dec 17 is a free weekly-pattern slot, while Dec 7 & Dec 10 are in past/today
     api.call('classes.deleteSession', { session_id: `${stu.student_id}__2026-12-17__17:00` });
 
-    // Today = Dec 10, tomorrow = Dec 11. Cancel Dec 21 (Mon) -> should pick Dec 17 (Thu pattern slot), never Dec 7 or Dec 10!
+    // Even with Dec 17 empty, it is before the last scheduled class (Dec 24), so no own slot exists after Dec 24 <= end_date
     const res = api.call('classes.cancel', {
       class_session_id: `${stu.student_id}__2026-12-21__17:00`,
       cancellation_reason: 'Conflict',
       deduct_class: false,
       current_time: '2026-12-10T09:00:00+05:30',
     });
-    expect(res.data.replacement_session).toBeTruthy();
-    expect(res.data.replacement_session.schedule_date).toBe('2026-12-17');
-    expect(res.data.replacement_session.schedule_time).toBe('17:00');
+    expect(res.data.replacement_session).toBeNull();
+    expect(res.data.pending_makeups_count).toBe(1);
+    expect(PendingMakeupStore.PendingMakeups_getCount(stu.student_id)).toBe(1);
   });
 
-  it('(1b wrap) wraps to earlier free date >= tomorrow when dates after cancelled class are busy', () => {
-    // Mon, Tue, Wed 17:00 from 2026-12-14 to 2026-12-16 -> Dec 14, 15, 16 all occupied
+  it('(1b wrap) does not wrap onto non-pattern weekdays; records pending when own slots are full through end_date', () => {
+    // Mon, Tue, Wed 17:00 from 2026-12-14 to 2026-12-16 -> all occupied
     const { api, stu } = setupYearlyStudent({
       start: '2026-12-14',
       end: '2026-12-16',
       schedule: 'Mon - 5:00 PM, Tue - 5:00 PM, Wed - 5:00 PM',
     });
 
-    // Today = Dec 10 -> tomorrow = Dec 11. Cancel Dec 14 -> wraps to Dec 11
     const res = api.call('classes.cancel', {
       class_session_id: `${stu.student_id}__2026-12-14__17:00`,
       cancellation_reason: 'Event',
       deduct_class: false,
       current_time: '2026-12-10T09:00:00+05:30',
     });
-    expect(res.data.replacement_session).toBeTruthy();
-    expect(res.data.replacement_session.schedule_date).toBe('2026-12-11');
+    expect(res.data.replacement_session).toBeNull();
+    expect(res.data.pending_makeups_count).toBe(1);
   });
 
   it('(c) & (g) extra non-cancelled class inside start..end raises total +1 and rate = price/(occ+1); delete/cancel drops +1 back', () => {
@@ -239,8 +236,9 @@ describe('v91: Yearly cancel make-up placement before end_date & yearlyExtraClas
     expect(cancelRes.success).toBe(true);
     expect(cancelRes.data.session_status).toBe('CANCELLED');
     expect(cancelRes.data.replacement_session).toBeNull();
-    expect(cancelRes.warning).toMatch(/No free day before end date/i);
-    expect(cancelRes.data.warning).toMatch(/No free day before end date/i);
+    expect(cancelRes.warning).toMatch(/No free own-slot day before end date/i);
+    expect(cancelRes.data.warning).toMatch(/No free own-slot day before end date/i);
+    expect(cancelRes.data.pending_makeups_count).toBe(1);
 
     const pkgAfter = PackageRepository.Packages_getByStudentId(spreadsheet, stu.student_id)[0];
     expect(pkgAfter.end_date).toBe('2026-12-15');
@@ -287,7 +285,7 @@ describe('v91: Yearly cancel make-up placement before end_date & yearlyExtraClas
     expect(pkgAfter.classes_purchased).toBe(4);
   });
 
-  it('(h) cancel on Yearly even with deduct_class:true in payload never deducts and creates a make-up', () => {
+  it('(h) cancel on Yearly even with deduct_class:true in payload never deducts and records pending when own slots are full', () => {
     const { api, stu } = setupYearlyStudent({
       start: '2026-12-07',
       end: '2027-01-18',
@@ -300,7 +298,8 @@ describe('v91: Yearly cancel make-up placement before end_date & yearlyExtraClas
       current_time: '2026-12-14T15:00:00+05:30',
     });
     expect(res.data.deduct_class).toBe(false);
-    expect(res.data.replacement_session).toBeTruthy();
+    expect(res.data.replacement_session).toBeNull();
+    expect(res.data.pending_makeups_count).toBe(1);
     const enriched = api.call('packages.list', { student_id: stu.student_id }).data[0];
     expect(enriched.classes_purchased).toBe(7);
     expect(enriched.end_date).toBe('2027-01-18');

@@ -124,8 +124,9 @@ export function useClassScheduleData(studentId?: string, token?: string | null, 
   }, [packages, sessions]);
   const getStudentBookingSummary = useCallback((sid: string): CreditBookingSummary => {
     const bal = getStudentClassBalance(packages, sessions, sid);
-    return getCreditBookingSummary(sessions, sid, bal.remaining, nowMs);
-  }, [packages, sessions, nowMs]);
+    const pending = students.find((s) => s.student_id === sid)?.pending_makeups_count || 0;
+    return getCreditBookingSummary(sessions, sid, bal.remaining, nowMs, pending);
+  }, [packages, sessions, students, nowMs]);
   const getStudentSchedule = useCallback((sid: string): WeeklyScheduleEntry[] => {
     const stuPkgs = packages.filter((p) => p.student_id === sid);
     const activePkg = stuPkgs.find((p) => p.status === 'ACTIVE' && Boolean(p.class_schedule)) || stuPkgs.find((p) => Boolean(p.class_schedule)) || stuPkgs[0];

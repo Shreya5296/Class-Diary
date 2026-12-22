@@ -111,10 +111,12 @@ export function useStudentAggregates(studentIds: string[], token?: string | null
   }, [packages, classes]);
 
   const getStudentBookingSummary = useCallback((sid: string): CreditBookingSummary | undefined => {
-    if (classes.length === 0) return undefined;
+    const stuList = ctx?.dashboardData?.students || [];
+    const pending = stuList.find((s: any) => s.student_id === sid)?.pending_makeups_count || 0;
+    if (classes.length === 0 && pending <= 0) return undefined;
     const bal = getStudentClassBalance(packages, classes, sid);
-    return getCreditBookingSummary(classes, sid, bal.remaining);
-  }, [packages, classes]);
+    return getCreditBookingSummary(classes, sid, bal.remaining, Date.now(), pending);
+  }, [packages, classes, ctx?.dashboardData?.students]);
 
   const getStudentLastCompletedDate = useCallback(
     (sid: string): string | null => getLatestCompletedClassDate(classes, sid),

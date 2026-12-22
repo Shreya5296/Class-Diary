@@ -18,6 +18,8 @@ const PackageRepository = require('../../02-backend/apps-script/packages/Package
 const ClassRepository = require('../../02-backend/apps-script/classes/ClassRepository.gs');
 // @ts-ignore
 const ClassService = require('../../02-backend/apps-script/classes/ClassService.gs');
+// @ts-ignore
+const PendingMakeupStore = require('../../02-backend/apps-script/classes/PendingMakeupStore.gs');
 
 describe('v92: Yearly make-up must never reuse date+time of any existing class (even cancelled)', () => {
   let spreadsheet: MockSpreadsheet;
@@ -42,6 +44,7 @@ describe('v92: Yearly make-up must never reuse date+time of any existing class (
 
   beforeEach(() => {
     vi.restoreAllMocks();
+    PendingMakeupStore.PendingMakeups_clearForTesting();
     ClassService._setYearlyMakeupSlotFinder(null);
     if (typeof globalThis !== 'undefined') {
       (globalThis as any).__sessionMetaMap = {};
@@ -89,7 +92,7 @@ describe('v92: Yearly make-up must never reuse date+time of any existing class (
     return { api, stu, pkg, gen };
   }
 
-  it('(a) & (f) cancel A -> make-up X; cancel B -> second make-up avoids A and X, all class_session_ids unique, total stays at occurrence count', () => {
+  it('(a) & (f) cancel A & B when all own slots are full -> no off-pattern classes created, recorded as pending, ids unique, total stays 7', () => {
     const { api, stu, pkg } = setupYearlyStudent({
       start: '2026-12-07',
       end: '2027-01-18',
@@ -97,7 +100,6 @@ describe('v92: Yearly make-up must never reuse date+time of any existing class (
     });
     expect(pkg.classes_purchased).toBe(7);
 
-    // Cancel A (Mon 14 Dec 5 PM) with today = 2026-12-06 -> tomorrow = 2026-12-07 -> make-up goes to X (Tue 15 Dec 5 PM)
     const cancelA = api.call('classes.cancel', {
       class_session_id: `${stu.student_id}__2026-12-14__17:00`,
       cancellation_reason: 'Sick',
@@ -105,12 +107,9 @@ describe('v92: Yearly make-up must never reuse date+time of any existing class (
       current_time: '2026-12-06T10:00:00+05:30',
     });
     expect(cancelA.success).toBe(true);
-    const repA = cancelA.data.replacement_session;
-    expect(repA).toBeTruthy();
-    expect(repA.schedule_date).toBe('2026-12-15');
-    expect(repA.schedule_time).toBe('17:00');
+    expect(cancelA.data.replacement_session).toBeNull();
+    expect(cancelA.data.pending_makeups_count).toBe(1);
 
-    // Cancel B (Mon 28 Dec 5 PM) -> must NOT reuse cancelled A (2026-12-14 17:00) and must NOT reuse X (2026-12-15 17:00)
     const cancelB = api.call('classes.cancel', {
       class_session_id: `${stu.student_id}__2026-12-28__17:00`,
       cancellation_reason: 'Travel',
@@ -118,72 +117,44 @@ describe('v92: Yearly make-up must never reuse date+time of any existing class (
       current_time: '2026-12-06T10:00:00+05:30',
     });
     expect(cancelB.success).toBe(true);
-    const repB = cancelB.data.replacement_session;
-    expect(repB).toBeTruthy();
-    expect(`${repB.schedule_date}__${repB.schedule_time}`).not.toBe('2026-12-14__17:00');
-    expect(`${repB.schedule_date}__${repB.schedule_time}`).not.toBe('2026-12-15__17:00');
-    expect(repB.schedule_date).toBe('2026-12-29');
-    expect(repB.schedule_time).toBe('17:00');
+    expect(cancelB.data.replacement_session).toBeNull();
+    expect(cancelB.data.pending_makeups_count).toBe(2);
 
-    // All class_session_ids for the student must be strictly unique
     const sessions = ClassRepository.Classes_getAll(spreadsheet).filter((s: any) => s.student_id === stu.student_id);
     const ids = sessions.map((s: any) => s.class_session_id);
-    expect(ids).toHaveLength(9);
+    expect(ids).toHaveLength(7);
     expect(new Set(ids).size).toBe(ids.length);
 
-    // (f) Total stays at the occurrence count (7) after 2 cancels
     const refreshedPkg = api.call('packages.list', { student_id: stu.student_id }).data[0];
     expect(refreshedPkg.classes_purchased).toBe(7);
     expect(refreshedPkg.total_classes).toBe(7);
     expect(refreshedPkg.end_date).toBe('2027-01-18');
   });
 
-  it('(b) a day holding only a cancelled row at the same time is skipped (Step A pattern and Step B wrap)', () => {
-    // Part 1: Step A pattern slot holding a cancelled row must be skipped
+  it('(b) never falls back to other weekdays or earlier cancelled slots; records pending instead', () => {
     const { api, stu } = setupYearlyStudent({
       start: '2026-12-07',
       end: '2026-12-24',
       schedule: 'Mon - 5:00 PM, Thu - 5:00 PM',
     });
 
-    // Cancel Thu 17 Dec 5 PM (today = Dec 14, tomorrow = Dec 15) -> make-up goes to Fri 18 Dec
     const c1 = api.call('classes.cancel', {
       class_session_id: `${stu.student_id}__2026-12-17__17:00`,
       cancellation_reason: 'Trip',
       deduct_class: false,
       current_time: '2026-12-14T09:00:00+05:30',
     });
-    expect(c1.data.replacement_session.schedule_date).toBe('2026-12-18');
+    expect(c1.data.replacement_session).toBeNull();
+    expect(c1.data.pending_makeups_count).toBe(1);
 
-    // Cancel Mon 21 Dec 5 PM (today = Dec 14) -> Step A must skip Thu 17 Dec (cancelled row) and Step B picks Tue 22 Dec
     const c2 = api.call('classes.cancel', {
       class_session_id: `${stu.student_id}__2026-12-21__17:00`,
       cancellation_reason: 'Conflict',
       deduct_class: false,
       current_time: '2026-12-14T09:00:00+05:30',
     });
-    expect(c2.data.replacement_session.schedule_date).toBe('2026-12-22');
-    expect(c2.data.replacement_session.schedule_time).toBe('17:00');
-
-    // Part 2: Step B wrap skips a day holding only a cancelled row at the same time
-    const s2 = setupYearlyStudent({
-      start: '2026-12-14',
-      end: '2026-12-16',
-      schedule: 'Mon - 5:00 PM, Tue - 5:00 PM, Wed - 5:00 PM',
-    });
-    const csSheet = spreadsheet.getSheetByName(SheetRegistry.SHEET_NAMES.CLASS_SESSIONS)!;
-    csSheet.appendRow([s2.stu.student_id, 'Yearly V92', '2026-12-11', '17:00', 'CANCELLED', 'CANCELLED', 'Earlier cancel', false, '']);
-
-    // Today = Dec 10 (tomorrow = Dec 11). Cancel Mon 14 Dec -> wraps to Dec 11..13, skips Dec 11 (cancelled 17:00), picks Dec 12
-    const cWrap = s2.api.call('classes.cancel', {
-      class_session_id: `${s2.stu.student_id}__2026-12-14__17:00`,
-      cancellation_reason: 'Event',
-      deduct_class: false,
-      current_time: '2026-12-10T09:00:00+05:30',
-    });
-    expect(cWrap.data.replacement_session).toBeTruthy();
-    expect(cWrap.data.replacement_session.schedule_date).toBe('2026-12-12');
-    expect(cWrap.data.replacement_session.schedule_time).toBe('17:00');
+    expect(c2.data.replacement_session).toBeNull();
+    expect(c2.data.pending_makeups_count).toBe(2);
   });
 
   it('(c) no free slot left because cancelled rows fill it -> no insert, warning returned, total unchanged', () => {
@@ -208,8 +179,9 @@ describe('v92: Yearly make-up must never reuse date+time of any existing class (
     expect(cancelRes.success).toBe(true);
     expect(cancelRes.data.session_status).toBe('CANCELLED');
     expect(cancelRes.data.replacement_session).toBeNull();
-    expect(cancelRes.warning).toMatch(/No free day before end date/i);
-    expect(cancelRes.data.warning).toMatch(/No free day before end date/i);
+    expect(cancelRes.warning).toMatch(/No free own-slot day before end date/i);
+    expect(cancelRes.data.warning).toMatch(/No free own-slot day before end date/i);
+    expect(cancelRes.data.pending_makeups_count).toBe(1);
 
     const rowsAfter = ClassRepository.Classes_getAll(spreadsheet).filter((s: any) => s.student_id === stu.student_id).length;
     expect(rowsAfter).toBe(rowsBefore);
@@ -246,8 +218,9 @@ describe('v92: Yearly make-up must never reuse date+time of any existing class (
     expect(cancel2.success).toBe(true);
     expect(cancel2.data.session_status).toBe('CANCELLED');
     expect(cancel2.data.replacement_session).toBeNull();
-    expect(cancel2.warning).toMatch(/No free day before end date/i);
-    expect(cancel2.data.warning).toMatch(/No free day before end date/i);
+    expect(cancel2.warning).toMatch(/No free own-slot day before end date/i);
+    expect(cancel2.data.warning).toMatch(/No free own-slot day before end date/i);
+    expect(cancel2.data.pending_makeups_count).toBe(2);
 
     const rowsAfter = ClassRepository.Classes_getAll(spreadsheet).filter((s: any) => s.student_id === stu.student_id).length;
     expect(rowsAfter).toBe(rowsBefore);

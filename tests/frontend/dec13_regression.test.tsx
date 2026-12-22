@@ -315,7 +315,7 @@ describe('Dec 13 Regression Suite (Items 3–18)', () => {
         />
       </tbody></table>
     );
-    expect(rowHtml).toContain('1 make-up class needed');
+    expect(rowHtml).toContain('1 make-up class pending');
     expect(rowHtml).toContain('1/48');
     expect(rowHtml).not.toContain('47 credits left, 46 classes booked');
     expect(rowHtml).toContain('General');

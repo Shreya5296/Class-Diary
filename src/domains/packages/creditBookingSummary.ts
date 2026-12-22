@@ -9,6 +9,7 @@ export interface CreditBookingSummary {
   bookedCount: number;
   owedMakeupCount?: number;
   bookedMakeupCount?: number;
+  pendingMakeupCount?: number;
   unbookedNoShowCredits: number;
   nextMakeupLabel?: string | null;
   headline: string;
@@ -34,7 +35,8 @@ export function getCreditBookingSummary(
   sessions: ClassSession[],
   studentId: string,
   remainingCredits: number,
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
+  pendingMakeupCount: number = 0
 ): CreditBookingSummary {
   let regularBookedCount = 0;
   let noShowCount = 0;
@@ -87,7 +89,8 @@ export function getCreditBookingSummary(
     safeRem > regularBookedCount && noShowCount > 0
       ? Math.min(noShowCount, safeRem - regularBookedCount)
       : 0;
-  const unbookedNoShowCredits = Math.max(0, owedMakeupCount - bookedMakeupCount);
+  const safePending = Math.max(0, Math.round(pendingMakeupCount || 0));
+  const unbookedNoShowCredits = Math.max(0, owedMakeupCount - bookedMakeupCount) + safePending;
   const nextMakeupLabel = bookedMakeupCount > 0
     ? formatMakeupSlotLabel(upcomingMakeups[0].session, 'Asia/Kolkata')
     : null;
@@ -108,12 +111,17 @@ export function getCreditBookingSummary(
       noShowNote = `${prefix}, ${bookedMakeupCount} make-ups booked (next ${nextMakeupLabel})`;
     }
   }
+  if (safePending > 0) {
+    const pendingText = safePending === 1 ? '1 make-up class pending' : `${safePending} make-up classes pending`;
+    noShowNote = noShowNote ? `${noShowNote}; ${pendingText}` : pendingText;
+  }
 
   return {
     remainingCredits: safeRem,
     bookedCount,
     owedMakeupCount,
     bookedMakeupCount,
+    pendingMakeupCount: safePending,
     unbookedNoShowCredits,
     nextMakeupLabel,
     headline,

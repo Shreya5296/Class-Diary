@@ -5,30 +5,19 @@ import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 import { UntimedClassesStrip } from './UntimedClassesStrip';
 import { Button } from '../../components/buttons/Button';
 import { getAttendanceDisplayState, getAttendanceDisplayLabel } from '../classes/attendanceStatus';
+import { getJoinClassState } from '../classes/joinClassState';
+import { formatDayTimeRange, resolveDayEffectiveStatus } from './dayCalendarFormat';
 import styles from './calendarViews.module.css';
+
+export { formatDayTimeRange };
 
 interface DayCalendarViewProps {
   selectedDateStr: string;
   events: CalendarEventItem[];
 }
 
-export function formatDayTimeRange(startTime12?: string, endTime12?: string): string {
-  const norm = (val?: string) =>
-    String(val || '').replace(/\s+/g, ' ').trim().replace(/\b(am|pm)\b/gi, (m) => m.toUpperCase());
-  const start = norm(startTime12);
-  const end = norm(endTime12);
-  if (!start) return '—';
-  if (!end) return start;
-  const startMatch = /^(.*?)\s*(AM|PM)$/.exec(start);
-  const endMatch = /^(.*?)\s*(AM|PM)$/.exec(end);
-  if (startMatch && endMatch && startMatch[2] === endMatch[2]) {
-    return `${startMatch[1]} - ${end}`;
-  }
-  return `${start} - ${end}`;
-}
-
 function getDayCardConfig(evt: CalendarEventItem) {
-  const effectiveStatus = evt.isCancelled || evt.category === 'CANCELLED' ? 'CANCELLED' : evt.category === 'PAST_COMPLETED' ? 'COMPLETED' : evt.category === 'PAST_NO_SHOW' || evt.category === 'PAST_ABSENT' ? 'NO_SHOW' : evt.status;
+  const effectiveStatus = resolveDayEffectiveStatus(evt);
   const state = getAttendanceDisplayState(effectiveStatus, evt.attendanceStatus);
   if (state === 'NOT_ATTENDED') {
     return {
@@ -43,7 +32,7 @@ function getDayCardConfig(evt: CalendarEventItem) {
   if (evt.category === 'PAST_UNATTENDED') {
     return { cardCls: styles.dayCardUnrecorded, badgeCls: styles.badgeUnrecorded, badgeLabel: 'Unrecorded' };
   }
-  return { cardCls: styles.dayCardUpcoming, badgeCls: styles.badgeUpcoming, badgeLabel: 'Upcoming' };
+  return { cardCls: styles.dayCardUpcoming, badgeCls: styles.badgeUpcoming, badgeLabel: '' };
 }
 
 const DayCalendarViewComponent: React.FC<DayCalendarViewProps> = ({
@@ -77,6 +66,12 @@ const DayCalendarViewComponent: React.FC<DayCalendarViewProps> = ({
           </div>
           {timedEvents.map((evt) => {
             const cfg = getDayCardConfig(evt);
+            const effStatus = resolveDayEffectiveStatus(evt);
+            const joinState = getJoinClassState({
+              session: { status: effStatus, session_status: effStatus, attendance_status: evt.attendanceStatus },
+              joinUrl: evt.meetingUrl,
+              canJoinOverride: evt.canJoin,
+            });
             const recurringCls = evt.isRecurring ? styles.dayCardRecurring : '';
             const noteText = String(evt.sessionNotes || '').trim();
 
@@ -112,14 +107,14 @@ const DayCalendarViewComponent: React.FC<DayCalendarViewProps> = ({
                     <span className={`${styles.dayBadge} ${cfg.badgeCls}`}>{cfg.badgeLabel}</span>
                   )}
 
-                  {evt.canJoin && evt.meetingUrl && (
-                    <Button
-                      variant="primary"
-                      href={evt.meetingUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      Join Class ↗
+                  {joinState.mode === 'enabled' && evt.meetingUrl && (
+                    <Button variant="primary" href={evt.meetingUrl} target="_blank" rel="noopener noreferrer">
+                      {joinState.label}
+                    </Button>
+                  )}
+                  {joinState.mode === 'disabled' && (
+                    <Button variant="primary" disabled title={joinState.title}>
+                      {joinState.label}
                     </Button>
                   )}
                 </div>
