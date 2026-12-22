@@ -108,12 +108,16 @@ export const TodayClassesSection: React.FC<TodayClassesSectionProps> = ({
                 const pkg = getPkg(c.student_id, c.package_id);
                 const upcoming = isUpcomingClass(c);
                 const note = getLastNote(c.student_id);
+                const statusTag = getClassStatusTag(c);
                 const rowClass = upcoming ? styles.otherClassRow : `${styles.otherClassRow} ${styles.otherClassRowMuted}`;
                 return (
                   <div key={`${c.session_id || idx}_${c.student_id}`} className={rowClass}>
                     <div className={styles.rowText}>
                       <span className={styles.otherClassName}>{c.student_name || c.student_id} — {getSubject(c)}</span>
-                      <span className={styles.otherClassMeta}>{formatSessionTimeRange(c, pkg, activeTz)} • {getClassStatusTag(c)}</span>
+                      <span className={styles.otherClassMeta}>
+                        {formatSessionTimeRange(c, pkg, activeTz)}
+                        {statusTag ? ` • ${statusTag}` : ''}
+                      </span>
                       {note && <span className={styles.lastClassNote} title={note}><span className={styles.lastClassNoteLabel}>In last class</span> {note}</span>}
                     </div>
                     <TodayClassActions session={c} packageDuration={getSessionDuration(c, pkg)} joinUrl={getMeetingUrl(c.student_id, c.meeting_url)} canJoin={isEligible(c)} activeTz={activeTz} token={token} onRefresh={onRefresh} />
