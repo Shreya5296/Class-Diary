@@ -1,5 +1,5 @@
 import { ClassSession } from './classTypes';
-import { classifyAttendanceOutcome } from './attendanceStatus';
+import { getAttendanceDisplayState, getAttendanceDisplayLabel } from './attendanceStatus';
 
 export function formatClassDate(rawDate?: string): string {
   if (!rawDate) return '—';
@@ -27,9 +27,8 @@ export function formatSessionNotesDisplay(
   if (!trimmed) return '';
 
   let out = trimmed;
-  const outcome = classifyAttendanceOutcome(session?.session_status || session?.status, session?.attendance_status);
-  if (outcome === 'NO_SHOW' && /^absent\b/i.test(out)) {
-    out = out.replace(/^absent\b/i, 'No-Show');
+  if (getAttendanceDisplayState(session?.session_status || session?.status, session?.attendance_status) === 'NOT_ATTENDED' && /^(absent|no[-\s]?show)\b/i.test(out)) {
+    out = out.replace(/^(absent|no[-\s]?show)\b/i, getAttendanceDisplayLabel(session?.session_status || session?.status, session?.attendance_status));
   }
 
   const rawRef = String(session?.schedule_date || session?.class_date || session?.scheduled_start || '').trim();

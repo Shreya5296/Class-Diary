@@ -1,6 +1,7 @@
 import React from 'react';
 import { RenewalStudentSummary } from './packageRenewalTypes';
 import { formatCurrency, formatRateAmount } from '../../lib/currencyFormat';
+import { formatClassCount } from '../../lib/textFormat';
 import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 import { formatWeeklySchedule } from '../students/scheduleFormatter';
 import styles from './renewalModal.module.css';
@@ -29,7 +30,7 @@ export const RenewalCurrentSummaryStep: React.FC<RenewalCurrentSummaryStepProps>
         <div>
           <div className={styles.metricLabel}>Current Available Balance</div>
           <div className={`${styles.metricNum} ${availableBalance > 0 ? styles.metricSuccess : styles.metricWarn}`}>
-            {availableBalance} classes
+            {formatClassCount(availableBalance)}
           </div>
         </div>
       </div>
@@ -64,13 +65,16 @@ export const RenewalCurrentSummaryStep: React.FC<RenewalCurrentSummaryStepProps>
           <div className={styles.hintText}>No payment records recorded yet.</div>
         ) : (
           <div className={styles.payList}>
-            {payments.map((p, idx) => (
-              <div key={idx} className={styles.payRow}>
-                <span>{p.payment_date ? formatDateDdMmYyyy(p.payment_date) : '—'}</span>
-                <strong className={styles.payAmt}>{formatCurrency(Number(p.amount), true, p.currency || curr)}</strong>
-                {p.in_inr ? <span className={styles.hintText}>(₹{p.in_inr})</span> : null}
-              </div>
-            ))}
+            {payments.map((p, idx) => {
+              const pCurr = String(p.currency || curr).trim().toUpperCase();
+              return (
+                <div key={idx} className={styles.payRow}>
+                  <span>{p.payment_date ? formatDateDdMmYyyy(p.payment_date) : '—'}</span>
+                  <strong className={styles.payAmt}>{formatCurrency(Number(p.amount), true, pCurr)}</strong>
+                  {pCurr !== 'INR' && p.in_inr ? <span className={styles.hintText}>(₹{p.in_inr})</span> : null}
+                </div>
+              );
+            })}
           </div>
         )}
       </div>

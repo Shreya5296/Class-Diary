@@ -13,10 +13,8 @@ interface HoverTooltipProps {
 
 /**
  * Small shared tooltip that opens immediately on hover or keyboard focus
- * and shows the full (wrapped) URL. Rendered through a portal into
- * document.body with position: fixed, so a table cell cannot clip it and
- * the layout does not move. Closes on mouse leave, blur and Escape.
- * In non-DOM environments (tests) the panel renders inline instead.
+ * and shows the full (wrapped) URL strictly above or below the anchor so it
+ * never overlaps adjacent buttons such as Copy.
  */
 export const HoverTooltip: React.FC<HoverTooltipProps> = ({ content, children, defaultOpen = false, ariaLabel = 'Full link' }) => {
   const [open, setOpen] = useState(defaultOpen);
@@ -28,9 +26,15 @@ export const HoverTooltip: React.FC<HoverTooltipProps> = ({ content, children, d
     const panel = panelRef.current;
     if (!anchor || !panel) return;
     const rect = anchor.getBoundingClientRect();
-    const top = Math.max(8, rect.top - 8);
-    panel.style.top = `${top}px`;
-    panel.style.left = `${Math.max(8, Math.min(rect.left, (typeof window !== 'undefined' ? window.innerWidth : 1200) - 376))}px`;
+    const panelHeight = panel.getBoundingClientRect().height || 32;
+    const gap = 8;
+    const spaceAbove = rect.top;
+    const top = spaceAbove >= panelHeight + gap
+      ? rect.top - panelHeight - gap
+      : rect.bottom + gap;
+    const vw = typeof window !== 'undefined' ? window.innerWidth : 1200;
+    panel.style.top = `${Math.max(8, top)}px`;
+    panel.style.left = `${Math.max(8, Math.min(rect.left, vw - 376))}px`;
   }, []);
 
   useEffect(() => {
@@ -60,6 +64,7 @@ export const HoverTooltip: React.FC<HoverTooltipProps> = ({ content, children, d
         padding: '6px 10px',
         fontSize: '12px',
         lineHeight: '1.4',
+        pointerEvents: 'none',
       }}
     >
       {content}
@@ -70,7 +75,7 @@ export const HoverTooltip: React.FC<HoverTooltipProps> = ({ content, children, d
     <span
       ref={anchorRef}
       className="hoverTooltipWrap"
-      style={{ display: 'inline-flex', alignItems: 'center', position: 'relative' }}
+      style={{ display: 'inline-flex', alignItems: 'center', position: 'relative', minWidth: 0, maxWidth: '100%' }}
       onMouseEnter={() => setOpen(true)}
       onMouseLeave={() => setOpen(false)}
       onFocus={() => setOpen(true)}

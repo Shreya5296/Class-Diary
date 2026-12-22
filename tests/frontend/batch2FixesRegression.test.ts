@@ -11,11 +11,11 @@ import { isStudentActive } from '../../src/domains/students/studentStatusClassif
 describe('Fix Batch 2 Comprehensive Verification', () => {
   describe('Fix 1: Students Table Column Widths & Layout', () => {
     it('uses shared consistent column definitions with target proportions', () => {
-      expect(STUDENT_TABLE_COLUMNS.student.width).toBe('18%');
-      expect(STUDENT_TABLE_COLUMNS.subject.width).toBe('20%');
-      expect(STUDENT_TABLE_COLUMNS.schedule.width).toBe('22%');
-      expect(STUDENT_TABLE_COLUMNS.classes.width).toBe('12%');
-      expect(STUDENT_TABLE_COLUMNS.meetingLink.width).toBe('28%');
+      expect(STUDENT_TABLE_COLUMNS.student.width).toBe('19%');
+      expect(STUDENT_TABLE_COLUMNS.subject.width).toBe('16%');
+      expect(STUDENT_TABLE_COLUMNS.schedule.width).toBe('20%');
+      expect(STUDENT_TABLE_COLUMNS.classes.width).toBe('20%');
+      expect(STUDENT_TABLE_COLUMNS.meetingLink.width).toBe('25%');
     });
 
     it('ensures column widths sum to 100%', () => {
@@ -65,16 +65,14 @@ describe('Fix Batch 2 Comprehensive Verification', () => {
 
       const progressMap = buildSessionProgressMap(sessions as any, packages as any);
 
-      // Session 1: 01 / 48, 47 remaining
       const p1 = progressMap.get('sess_1');
-      expect(p1?.display).toBe('01 / 48');
+      expect(p1?.display).toBe('1 / 48');
       expect(p1?.remainingDisplay).toBe('47 remaining');
       expect(p1?.sessionNumber).toBe(1);
       expect(p1?.remainingAfterSession).toBe(47);
 
-      // Session 2: 02 / 48, 46 remaining
       const p2 = progressMap.get('sess_2');
-      expect(p2?.display).toBe('02 / 48');
+      expect(p2?.display).toBe('2 / 48');
       expect(p2?.remainingDisplay).toBe('46 remaining');
 
       // Session 44: 44 / 48, 4 remaining
@@ -101,9 +99,9 @@ describe('Fix Batch 2 Comprehensive Verification', () => {
       ];
 
       const progressMap = buildSessionProgressMap(sessions as any, packages as any);
-      expect(progressMap.get('A_1')?.display).toBe('01 / 10');
-      expect(progressMap.get('B_1')?.display).toBe('01 / 20');
-      expect(progressMap.get('A_2')?.display).toBe('02 / 10');
+      expect(progressMap.get('A_1')?.display).toBe('1 / 10');
+      expect(progressMap.get('B_1')?.display).toBe('1 / 20');
+      expect(progressMap.get('A_2')?.display).toBe('2 / 10');
     });
 
     it('sorts sessions on same day chronologically by time', () => {
@@ -115,9 +113,9 @@ describe('Fix Batch 2 Comprehensive Verification', () => {
 
       const progressMap = buildSessionProgressMap(sessions as any, packages as any);
       expect(progressMap.get('morning')?.sessionNumber).toBe(1);
-      expect(progressMap.get('morning')?.display).toBe('01 / 10');
+      expect(progressMap.get('morning')?.display).toBe('1 / 10');
       expect(progressMap.get('afternoon')?.sessionNumber).toBe(2);
-      expect(progressMap.get('afternoon')?.display).toBe('02 / 10');
+      expect(progressMap.get('afternoon')?.display).toBe('2 / 10');
     });
 
     it('handles cancelled non-deductible sessions without incrementing package count', () => {
@@ -129,10 +127,10 @@ describe('Fix Batch 2 Comprehensive Verification', () => {
       ];
 
       const progressMap = buildSessionProgressMap(sessions as any, packages as any);
-      expect(progressMap.get('c1')?.display).toBe('01 / 10');
-      expect(progressMap.get('c2')?.display).toBe('01 / 10');
+      expect(progressMap.get('c1')?.display).toBe('1 / 10');
+      expect(progressMap.get('c2')?.display).toBe('1 / 10');
       expect(progressMap.get('c2')?.countsTowardPackage).toBe(false);
-      expect(progressMap.get('c3')?.display).toBe('02 / 10');
+      expect(progressMap.get('c3')?.display).toBe('2 / 10');
       expect(progressMap.get('c3')?.remainingAfterSession).toBe(8);
     });
   });

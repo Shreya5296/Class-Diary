@@ -2,7 +2,7 @@ import React from 'react';
 import { ScheduleItem } from './registrationTypes';
 import { ScheduleItemRow } from './ScheduleItemRow';
 import { Button } from '../../components/buttons/Button';
-import formStyles from '../../components/forms/forms.module.css';
+import { DateField } from '../../components/forms/DateField';
 import styles from './studentsPage.module.css';
 import modalStyles from './studentForms.module.css';
 
@@ -66,14 +66,14 @@ export const ScheduleDetailsSection: React.FC<ScheduleDetailsSectionProps> = ({
             <label className={modalStyles.schedDateLabel}>
               First Class Date: <span className={modalStyles.reqMark}>*</span>
             </label>
-            <input
-              type="date"
-              aria-label="First Class Date"
-              className={`${formStyles.input} ${modalStyles.schedDateInput}`}
-              value={firstClassDate}
-              onChange={(e) => onFirstClassDateChange(e.target.value)}
-              disabled={disabled}
-            />
+            <div className={modalStyles.schedDateInput}>
+              <DateField
+                aria-label="First Class Date"
+                value={firstClassDate}
+                onChange={onFirstClassDateChange}
+                disabled={disabled}
+              />
+            </div>
           </div>
           {dateErr && (
             <span className={modalStyles.schedErr}>

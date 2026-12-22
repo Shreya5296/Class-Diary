@@ -81,17 +81,17 @@ describe('v101 A: DayCalendarView PAST_NO_SHOW and PAST_ABSENT', () => {
     const html = renderToStaticMarkup(
       React.createElement(DayCalendarView, { selectedDateStr: '2025-01-01', events: [makeEvt('ABSENT', 'PAST_ABSENT')] })
     );
-    expect(html).toContain('Absent');
-    expect(html).toContain(calStyles.dayCardUnrecorded);
-    expect(html).toContain(calStyles.badgeUnrecorded);
+    expect(html).toContain('Not Attended');
+    expect(html).toContain(calStyles.dayCardCancelled);
+    expect(html).toContain(calStyles.badgeCancelled);
   });
 
   it('EXCUSED (PAST_ABSENT): amber card, badge "Excused"', () => {
     const html = renderToStaticMarkup(
       React.createElement(DayCalendarView, { selectedDateStr: '2025-01-01', events: [makeEvt('EXCUSED', 'PAST_ABSENT')] })
     );
-    expect(html).toContain('Excused');
-    expect(html).toContain(calStyles.dayCardUnrecorded);
+    expect(html).toContain('Not Attended');
+    expect(html).toContain(calStyles.dayCardCancelled);
   });
 });
 
@@ -112,7 +112,7 @@ describe('v101 A: MonthCalendarView NO_SHOW vs ABSENT/EXCUSED', () => {
         onSelectDate: () => {},
       })
     );
-    expect(html).toContain(calStyles.pillNoShow);
+    expect(html).toContain(calStyles.pillCancelled);
     expect(html).not.toContain('No-show');
     expect(html).not.toContain('No-Show');
     expect(html).not.toContain(', No-show');
@@ -127,10 +127,8 @@ describe('v101 A: MonthCalendarView NO_SHOW vs ABSENT/EXCUSED', () => {
         onSelectDate: () => {},
       })
     );
-    expect(html).toContain(calStyles.pillUnrecorded);
-    expect(html).toContain(calStyles.absentTag);
-    expect(html).toContain('>Absent<');
-    expect(html).toContain(', Absent');
+    expect(html).toContain(calStyles.pillCancelled);
+    expect(html).toContain(', Not Attended');
   });
 
   it('EXCUSED: amber pill with "Excused" tag and title ending ", Excused"', () => {
@@ -142,10 +140,8 @@ describe('v101 A: MonthCalendarView NO_SHOW vs ABSENT/EXCUSED', () => {
         onSelectDate: () => {},
       })
     );
-    expect(html).toContain(calStyles.pillUnrecorded);
-    expect(html).toContain(calStyles.absentTag);
-    expect(html).toContain('>Excused<');
-    expect(html).toContain(', Excused');
+    expect(html).toContain(calStyles.pillCancelled);
+    expect(html).toContain(', Not Attended');
   });
 });
 

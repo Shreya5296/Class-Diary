@@ -5,15 +5,13 @@ import formStyles from '../../components/forms/forms.module.css';
 import { calculatePerClassRate } from '../packages/packageCalculations';
 import { isYearlyPackage, calculateYearlyOccurrencesCount } from '../packages/yearlyPackageCalculations';
 import { formatRateAmount } from '../../lib/currencyFormat';
+import { formatClassCount } from '../../lib/textFormat';
+import { DateField } from '../../components/forms/DateField';
+import { CLASS_DURATION_OPTIONS } from '../packages/packageDurations';
 import modalStyles from './studentForms.module.css';
 
 const PLAN_TYPES = ['Package', 'Annual / Early Childhood', 'Per Class', 'Hourly', 'Monthly'];
 const CURRENCIES = ['INR', 'USD', 'GBP', 'EUR', 'CAD', 'AUD', 'SGD', 'AED'];
-const DURATION_OPTIONS = [
-  { value: '30', label: '30 minutes' },
-  { value: '40', label: '40 minutes' },
-  { value: '60', label: '60 minutes' },
-];
 
 interface PackageDetailsSectionProps {
   values: PackageDetails;
@@ -79,7 +77,7 @@ export const PackageDetailsSection: React.FC<PackageDetailsSectionProps> = ({
         <FormField label="Class Duration" error={errors?.class_duration}>
           <select className={`${formStyles.select} ${errors?.class_duration ? formStyles.inputError : ''} ${modalStyles.selectArrowPad}`} value={values.class_duration || ''} onChange={(e) => onChange('class_duration', e.target.value)} disabled={disabled}>
             <option value="">Select duration…</option>
-            {DURATION_OPTIONS.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+            {CLASS_DURATION_OPTIONS.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
           </select>
         </FormField>
       </div>
@@ -96,7 +94,7 @@ export const PackageDetailsSection: React.FC<PackageDetailsSectionProps> = ({
             readOnly={isYearly}
             className={`${formStyles.input} ${errors?.classes_purchased ? formStyles.inputError : ''} ${isYearly ? modalStyles.readonlyStrong : ''}`.trim()}
             placeholder={isYearly ? 'Auto-calculated' : 'e.g. 20'}
-            value={isYearly ? (yearlyCount > 0 ? `${yearlyCount} classes` : 'Provide dates & schedule') : values.classes_purchased}
+            value={isYearly ? (yearlyCount > 0 ? formatClassCount(yearlyCount) : 'Provide dates & schedule') : values.classes_purchased}
             onChange={(e) => !isYearly && onChange('classes_purchased', e.target.value)}
             disabled={disabled}
           />
@@ -107,7 +105,7 @@ export const PackageDetailsSection: React.FC<PackageDetailsSectionProps> = ({
         </FormField>
         {isYearly && (
           <FormField label="Package End Date" required error={errors?.end_date}>
-            <input type="date" aria-label="Package End Date" className={`${formStyles.input} ${errors?.end_date ? formStyles.inputError : ''}`} value={values.end_date || ''} onChange={(e) => onChange('end_date', e.target.value)} disabled={disabled} />
+            <DateField aria-label="Package End Date" error={Boolean(errors?.end_date)} value={values.end_date || ''} onChange={(val) => onChange('end_date', val)} disabled={disabled} />
           </FormField>
         )}
       </div>

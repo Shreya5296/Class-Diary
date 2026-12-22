@@ -1,4 +1,6 @@
 type AttendanceOutcome = 'ATTENDED' | 'NO_SHOW' | 'ABSENT' | 'EXCUSED' | 'CANCELLED' | 'NONE';
+export type DisplayAttendanceState = 'ATTENDED' | 'NOT_ATTENDED' | 'NONE';
+export type DisplayAttendanceTone = 'green' | 'red' | 'default';
 
 export function normalizeAttendanceStatus(raw?: string | null): string {
   if (!raw) return '';
@@ -6,7 +8,7 @@ export function normalizeAttendanceStatus(raw?: string | null): string {
 }
 
 /**
- * Maps (session_status, attendance_status) to a single display outcome.
+ * Maps (session_status, attendance_status) to a single internal outcome.
  * attendance_status always wins when it carries a real attendance value.
  */
 export function classifyAttendanceOutcome(
@@ -28,11 +30,41 @@ export function classifyAttendanceOutcome(
   return 'NONE';
 }
 
+export function getAttendanceDisplayState(
+  sessionStatus?: string | null,
+  attendanceStatus?: string | null
+): DisplayAttendanceState {
+  const outcome = classifyAttendanceOutcome(sessionStatus, attendanceStatus);
+  if (outcome === 'ATTENDED') return 'ATTENDED';
+  if (outcome === 'NONE') return 'NONE';
+  return 'NOT_ATTENDED';
+}
+
+export function getAttendanceDisplayLabel(
+  sessionStatus?: string | null,
+  attendanceStatus?: string | null
+): string {
+  const state = getAttendanceDisplayState(sessionStatus, attendanceStatus);
+  if (state === 'ATTENDED') return 'Attended';
+  if (state === 'NOT_ATTENDED') return 'Not Attended';
+  return '';
+}
+
+export function getAttendanceDisplayTone(
+  sessionStatus?: string | null,
+  attendanceStatus?: string | null
+): DisplayAttendanceTone {
+  const state = getAttendanceDisplayState(sessionStatus, attendanceStatus);
+  if (state === 'ATTENDED') return 'green';
+  if (state === 'NOT_ATTENDED') return 'red';
+  return 'default';
+}
+
 export const OUTCOME_LABEL: Record<AttendanceOutcome, string> = {
   ATTENDED: 'Attended',
-  NO_SHOW: 'No-Show',
-  ABSENT: 'Absent',
-  EXCUSED: 'Excused',
-  CANCELLED: 'Cancelled',
+  NO_SHOW: 'Not Attended',
+  ABSENT: 'Not Attended',
+  EXCUSED: 'Not Attended',
+  CANCELLED: 'Not Attended',
   NONE: '',
 };

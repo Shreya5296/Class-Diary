@@ -117,6 +117,7 @@ export function useDashboardData(token?: string | null) {
     payments: data?.payments || ctx?.financesData?.payments || [],
     meetingLinks,
     fees: data?.fees || [],
+    lastAttendedNotes: data?.lastAttendedNotes || {},
     loading,
     attentionReady,
     error,

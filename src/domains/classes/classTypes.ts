@@ -25,6 +25,7 @@ export interface ClassSession {
   class_credit_effect?: 'CONSUME' | 'NO_CONSUME' | 'CREDIT_BACK' | 'PENDING';
   credit_restoration_for_session_id?: string;
   cancellation_reason?: string;
+  is_makeup?: boolean;
   meeting_url?: string;
   notes?: string;
   session_notes?: string;

@@ -23,6 +23,7 @@ export interface DashboardCombinedData {
   packages: Package[];
   payments?: Payment[];
   fees: any[];
+  lastAttendedNotes?: Record<string, string>;
 }
 
 export interface FinancesCombinedData {

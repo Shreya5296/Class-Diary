@@ -93,15 +93,15 @@ describe('classifyCalendarEvent — ABSENT_UNEXCUSED/NO_SHOW/EXCUSED never PAST_
 
 // ── classifySessionStatus ──────────────────────────────────────────────────
 describe('classifySessionStatus — ABSENT_UNEXCUSED and ABSENT_EXCUSED', () => {
-  it('COMPLETED + ABSENT_UNEXCUSED -> ALERT (No Show)', () => {
+  it('COMPLETED + ABSENT_UNEXCUSED -> ALERT (Not Attended)', () => {
     const r = classifySessionStatus('COMPLETED', 'ABSENT_UNEXCUSED');
     expect(r.category).toBe('ALERT');
-    expect(r.label).toBe('No Show');
+    expect(r.label).toBe('Not Attended');
   });
-  it('COMPLETED + ABSENT_EXCUSED -> ALERT (Excused), not UPCOMING', () => {
+  it('COMPLETED + ABSENT_EXCUSED -> ALERT (Not Attended), not UPCOMING', () => {
     const r = classifySessionStatus('COMPLETED', 'ABSENT_EXCUSED');
     expect(r.category).toBe('ALERT');
-    expect(r.label).toBe('Excused');
+    expect(r.label).toBe('Not Attended');
   });
   it('COMPLETED + PRESENT -> COMPLETED', () => {
     expect(classifySessionStatus('COMPLETED', 'PRESENT').category).toBe('COMPLETED');
@@ -159,19 +159,21 @@ describe('DayCalendarView — PAST_NO_SHOW red card no badge, PAST_ABSENT amber 
     expect(html).not.toContain('Present');
   });
 
-  it('ABSENT_EXCUSED (PAST_ABSENT) -> amber badge "Excused"', () => {
+  it('ABSENT_EXCUSED (PAST_ABSENT) -> red badge "Not Attended"', () => {
     const html = renderToStaticMarkup(
       React.createElement(DayCalendarView, { selectedDateStr: '2025-01-01', events: [makeEvt('ABSENT_EXCUSED', 'PAST_ABSENT')] })
     );
-    expect(html).toContain('Excused');
+    expect(html).toContain('Not Attended');
+    expect(html).not.toContain('Excused');
     expect(html).not.toContain('Present');
   });
 
-  it('ABSENT (PAST_ABSENT) -> amber badge "Absent"', () => {
+  it('ABSENT (PAST_ABSENT) -> red badge "Not Attended"', () => {
     const html = renderToStaticMarkup(
       React.createElement(DayCalendarView, { selectedDateStr: '2025-01-01', events: [makeEvt('ABSENT', 'PAST_ABSENT')] })
     );
-    expect(html).toContain('Absent');
+    expect(html).toContain('Not Attended');
+    expect(html).not.toContain('Absent');
     expect(html).not.toContain('Present');
   });
 });
@@ -189,11 +191,11 @@ describe('DashboardCalendar — COMPLETED + ABSENT_UNEXCUSED shows No-Show, not 
     attendance_status: 'ABSENT_UNEXCUSED',
   };
 
-  it('renders "No-Show" pill, not "Attended"', () => {
+  it('renders "Not Attended" pill, not "Attended"', () => {
     const html = renderToStaticMarkup(
       React.createElement(DashboardCalendar, { classes: [session as any], schedules: [], students: [], packages: [] })
     );
-    expect(html).toContain('No-Show');
+    expect(html).toContain('Not Attended');
     expect(html).not.toMatch(/statusAttended[^>]*>Attended/);
   });
 });

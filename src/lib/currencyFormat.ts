@@ -30,13 +30,13 @@ export function formatRateAmount(
   const symbol = getCurrencySymbol(currencyCode);
 
   if (amount === null || amount === undefined || isNaN(amount)) {
-    return showSymbol ? `${symbol}0.00` : '0.00';
+    return showSymbol ? `${symbol}0` : '0';
   }
 
   const locale = currencyCode === 'INR' ? 'en-IN' : 'en-US';
   const formatted = new Intl.NumberFormat(locale, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 10,
   }).format(amount);
 
   return showSymbol ? `${symbol}${formatted}` : formatted;

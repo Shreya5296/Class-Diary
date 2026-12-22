@@ -20,7 +20,6 @@ export function buildClassScheduleColumns(params: {
   getStudentMeetingLink?: (id: string) => any;
   getProgress?: (session: ClassSession) => SessionProgress | undefined;
   handleUpdateStatus: (sessionId: string, outcome: string, cancellationReason?: string, notes?: string) => Promise<void>;
-  handleRestore: (sessionId: string) => Promise<void>;
   onEditNotes?: (session: ClassSession) => void;
   batchSelection?: {
     isSelectable: (session: ClassSession) => boolean;
@@ -29,7 +28,7 @@ export function buildClassScheduleColumns(params: {
     disabled?: boolean;
   };
 }): Column<ClassSession>[] {
-  const { activeTab, getStudentConsumedClasses, getStudentBookingSummary, getProgress, handleUpdateStatus, handleRestore, onEditNotes, batchSelection } = params;
+  const { activeTab, getStudentConsumedClasses, getStudentBookingSummary, getProgress, handleUpdateStatus, onEditNotes, batchSelection } = params;
   const withSelect = Boolean(batchSelection);
 
   const baseColumns: Column<ClassSession>[] = [
@@ -37,7 +36,10 @@ export function buildClassScheduleColumns(params: {
       key: 'student', header: CLASS_TABLE_COLUMNS.student.header, width: getClassColumnWidth('student', withSelect),
       render: (c) => (
         <div>
-          <span className={styles.colPrimary}>{c.student_name || c.student_id}</span>
+          <span className={styles.colPrimary}>
+            {c.student_name || c.student_id}
+            {c.is_makeup && <span className={styles.makeupBadge}>Make-up</span>}
+          </span>
           <span className={styles.colSub}>{formatSessionTimeRange(c)}</span>
         </div>
       ),
@@ -73,7 +75,6 @@ export function buildClassScheduleColumns(params: {
           creditEffect={c.class_credit_effect || 'PENDING'}
           session={c}
           onUpdateStatus={(outcome, reason, notes) => handleUpdateStatus(c.session_id, outcome, reason, notes)}
-          onRestoreCredit={() => handleRestore(c.session_id)}
         />
       ),
     },

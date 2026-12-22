@@ -5,6 +5,7 @@ import { isFutureSession } from '../classes/sessionFutureValidator';
 import { recordAttendance, scheduleClass } from '../classes/classApi';
 import { invalidateAppData } from '../../context/AppDataContext';
 import { getSessionStartTime } from '../classes/sessionTimeNormalizer';
+import { getAttendanceDisplayState, getAttendanceDisplayLabel } from '../classes/attendanceStatus';
 import { Button } from '../../components/buttons/Button';
 import styles from './todayClassActions.module.css';
 
@@ -83,8 +84,9 @@ export const TodayClassActions: React.FC<TodayClassActionsProps> = ({
     }
   };
 
-  const isAttended = effAtt === 'PRESENT' || effAtt === 'ATTENDED';
-  const badgeText = effStatus === 'CANCELLED' ? 'Cancelled' : (isAttended ? 'Attended' : 'No-Show');
+  const displayState = getAttendanceDisplayState(effStatus, effAtt);
+  const isAttended = displayState === 'ATTENDED';
+  const badgeText = getAttendanceDisplayLabel(effStatus, effAtt) || (isAttended ? 'Attended' : 'Not Attended');
 
   return (
     <div className={styles.wrapper}>
@@ -101,7 +103,7 @@ export const TodayClassActions: React.FC<TodayClassActionsProps> = ({
             </Button>
             <Button variant="secondary" className={styles.btnNoShow} onClick={() => handleOpen('NO_SHOW')} disabled={loading}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
-              No-Show
+              Not Attended
             </Button>
           </>
         )}

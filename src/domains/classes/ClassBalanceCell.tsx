@@ -1,6 +1,7 @@
 import React from 'react';
 import { SessionProgress } from './sessionProgressCalculator';
 import { CreditBookingSummary } from '../packages/creditBookingSummary';
+import { formatFullClassBalance } from '../students/classBalanceFormatter';
 import styles from './classSchedule.module.css';
 
 interface ClassBalanceCellProps {
@@ -8,48 +9,23 @@ interface ClassBalanceCellProps {
   consumed: number;
   purchased: number;
   bookingSummary?: CreditBookingSummary;
-  /** 'past' shows "x / y" plus remaining; 'upcoming' shows remaining & booked. */
+  /** Both tabs use the same full balance format from formatFullClassBalance. */
   variant: 'past' | 'upcoming';
 }
 
-/**
- * Consumed / Remaining cell for the Class Schedule table. Numbers come
- * from the one shared student balance formula (same as the Students
- * page).
- */
 export const ClassBalanceCell: React.FC<ClassBalanceCellProps> = ({
-  progress, consumed, purchased, bookingSummary, variant,
+  consumed, purchased, bookingSummary,
 }) => {
-  if (variant === 'past') {
-    if (progress) {
-      return (
-        <div>
-          <span className={styles.colBalance}>{progress.display}</span>
-          <span className={styles.colRem}>{progress.remainingDisplay}</span>
-        </div>
-      );
-    }
-    const rem = Math.max(0, purchased - consumed);
-    return (
-      <div>
-        <span className={styles.colBalance}>{consumed} / {purchased || '—'}</span>
-        <span className={styles.colRem}>{purchased ? `${rem} remaining` : 'No package'}</span>
-      </div>
-    );
-  }
-
   if (!purchased) {
     return <span className={styles.colRem}>No package</span>;
   }
-  const remaining = Math.max(0, purchased - consumed);
+  const full = formatFullClassBalance(consumed, purchased, bookingSummary);
   return (
     <div>
-      <span className={styles.colRem}>{consumed} consumed</span>
-      <span className={styles.colRemUpcoming}>
-        {bookingSummary ? bookingSummary.headline : `${remaining} remaining`}
-      </span>
-      {bookingSummary?.noShowNote && (
-        <span className={styles.colRemNote}>{bookingSummary.noShowNote}</span>
+      <span className={styles.colRem}>{full.consumedText}</span>
+      <span className={styles.colRemUpcoming}>{full.remainingText}</span>
+      {full.noShowNote && (
+        <span className={styles.colRemNote}>{full.noShowNote}</span>
       )}
     </div>
   );

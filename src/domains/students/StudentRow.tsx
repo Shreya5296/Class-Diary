@@ -88,11 +88,11 @@ export const StudentRow: React.FC<StudentRowProps> = ({
             >
               {classBalanceText}
             </span>
-            <span className={remainingCount > 0 ? pageStyles.remainingOk : pageStyles.remainingZero}>
+            <span className={remainingCount > 0 ? pageStyles.remainingOk : pageStyles.remainingZero} title={remainingText}>
               {remainingText}
             </span>
             {bookingSummary?.noShowNote && (
-              <span className={pageStyles.remainingNote}>{bookingSummary.noShowNote}</span>
+              <span className={pageStyles.remainingNote} title={bookingSummary.noShowNote}>{bookingSummary.noShowNote}</span>
             )}
           </div>
         </td>

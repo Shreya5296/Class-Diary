@@ -138,7 +138,7 @@ describe('v88 Addendum Item 2: No Join Class button on cancelled or completed cl
         selectedDateKey: '2026-12-05',
       })
     );
-    expect(sectionHtml).toContain('Cancelled');
+    expect(sectionHtml).toContain('Not Attended');
     expect(sectionHtml).not.toContain('Join Class');
 
     const actionsHtml = renderToStaticMarkup(
@@ -149,7 +149,7 @@ describe('v88 Addendum Item 2: No Join Class button on cancelled or completed cl
         isImminent: true,
       })
     );
-    expect(actionsHtml).toContain('Cancelled');
+    expect(actionsHtml).toContain('Not Attended');
     expect(actionsHtml).not.toContain('Join Class');
   });
 

@@ -99,7 +99,9 @@ export async function recordAttendance(
     payload,
     { token }
   );
-  return response.data!;
+  const data = response.data!;
+  const warn = response.warning || data?.warning;
+  return warn ? { ...data, warning: warn } : data;
 }
 
 export async function cancelClass(
@@ -115,19 +117,6 @@ export async function cancelClass(
   const data = response.data!;
   const warn = response.warning || data?.warning;
   return warn ? { ...data, warning: warn } : data;
-}
-
-export async function restoreCredit(
-  sessionId: string,
-  reason?: string,
-  token?: string | null
-): Promise<ClassSession> {
-  const response = await sendApiRequest<ClassSession>(
-    'classes.restoreCredit',
-    { session_id: sessionId, reason },
-    { token }
-  );
-  return response.data!;
 }
 
 export async function updateSessionNotes(

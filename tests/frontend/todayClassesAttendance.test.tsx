@@ -47,7 +47,7 @@ describe('Item 4: Dashboard TodayClassesSection Attended / No-Show Buttons & Syn
     expect(futureHtml.match(/Join Class ↗/g)?.length).toBe(2);
     expect(futureHtml).not.toContain('Starts');
     expect(futureHtml).not.toContain('Attended');
-    expect(futureHtml).not.toContain('No-Show');
+    expect(futureHtml).not.toContain('Not Attended');
 
     const startedSession: ClassSession = {
       session_id: 'cls_started', student_id: 'stu_3', student_name: 'Rohan',
@@ -58,8 +58,8 @@ describe('Item 4: Dashboard TodayClassesSection Attended / No-Show Buttons & Syn
     const startedHtml = renderToString(
       <TodayClassesSection classes={[startedSession]} selectedDateKey={todayKey} activeTz="Asia/Kolkata" />
     );
-    expect(startedHtml.match(/Attended/g)?.length).toBe(1);
-    expect(startedHtml.match(/No-Show/g)?.length).toBe(1);
+    expect(startedHtml.match(/(?<!Not )Attended/g)?.length).toBe(1);
+    expect(startedHtml.match(/Not Attended/g)?.length).toBe(1);
     expect(startedHtml.match(/Join Class ↗/g)?.length).toBe(1);
 
     const markedSession: ClassSession = {
@@ -71,7 +71,7 @@ describe('Item 4: Dashboard TodayClassesSection Attended / No-Show Buttons & Syn
     );
     expect(markedHtml).toContain('Attended');
     expect(markedHtml).not.toContain('<button');
-    expect(markedHtml).not.toContain('No-Show');
+    expect(markedHtml).not.toContain('Not Attended');
     expect(markedHtml).not.toContain('Join Class');
   });
 
@@ -157,7 +157,7 @@ describe('Item 4: Dashboard TodayClassesSection Attended / No-Show Buttons & Syn
       expect(beforeText).toContain('Join Class ↗');
       expect(beforeText).not.toContain('Starts');
       expect(beforeText).not.toContain('Attended');
-      expect(beforeText).not.toContain('No-Show');
+      expect(beforeText).not.toContain('Not Attended');
 
       await act(async () => {
         vi.advanceTimersByTime(60000);
@@ -165,7 +165,7 @@ describe('Item 4: Dashboard TodayClassesSection Attended / No-Show Buttons & Syn
 
       const afterText = readText(container);
       expect(afterText).toContain('Attended');
-      expect(afterText).toContain('No-Show');
+      expect(afterText).toContain('Not Attended');
       expect(afterText).toContain('Join Class ↗');
       expect(afterText).not.toContain('Starts');
 
@@ -180,8 +180,8 @@ describe('Item 4: Dashboard TodayClassesSection Attended / No-Show Buttons & Syn
         );
       });
       const markedText = readText(container);
-      expect(markedText).toContain('No-Show');
-      expect(markedText).not.toContain('Attended');
+      expect(markedText).toContain('Not Attended');
+      expect(markedText).not.toMatch(/(?<!Not )Attended/);
       expect(markedText).not.toContain('Join Class');
 
       await act(async () => { root.unmount(); });
@@ -262,7 +262,7 @@ describe('Item 4: Dashboard TodayClassesSection Attended / No-Show Buttons & Syn
         activeTz="Asia/Kolkata"
       />
     );
-    expect(htmlAfter).toContain('No-Show');
-    expect(htmlAfter).not.toContain('Attended');
+    expect(htmlAfter).toContain('Not Attended');
+    expect(htmlAfter).not.toMatch(/(?<!Not )Attended/);
   });
 });

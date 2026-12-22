@@ -32,6 +32,12 @@ export function handleMockClassRecordAttendance(payload: Record<string, unknown>
     session.attendance_status = attStatus; session.session_status = 'COMPLETED'; session.status = 'COMPLETED';
     session.deduct_class = deduct; session.class_credit_effect = deduct ? 'CONSUME' : 'NO_CONSUME';
     if (payload.session_notes !== undefined) session.session_notes = String(payload.session_notes).trim();
+    if (isAbsent && !deduct && session.student_id) {
+      const pkg = MOCK_PACKAGES.find((p) => p.student_id === session.student_id);
+      const res = handleMockReplacementCancel(session, pkg as unknown as Record<string, unknown> | undefined, classesList, payload);
+      syncMockPackageEndDate(String(session.student_id));
+      return { ...session, replacement_session: res.replacement, ...(res.warning ? { warning: res.warning } : {}) };
+    }
     return session;
   }
   return { session_id: sid, attendance_status: attStatus, session_status: 'COMPLETED', deduct_class: deduct };

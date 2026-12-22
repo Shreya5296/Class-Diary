@@ -103,6 +103,7 @@ export function buildDayColumns(params: {
         category,
         isPast,
         isCancelled,
+        isMakeup: Boolean(c.is_makeup),
         canJoin,
         meetingUrl: joinUrl,
       };

@@ -6,7 +6,7 @@ import { formatIsoTo12Hour, formatTimeTo12Hour } from '../../lib/time12Format';
 import { cleanTime } from '../classes/scheduleApi';
 import { toInputDateFormat } from '../../lib/dateFormat';
 import { isEventPast } from './calendarClassification';
-import { classifyAttendanceOutcome, OUTCOME_LABEL } from '../classes/attendanceStatus';
+import { getAttendanceDisplayState, getAttendanceDisplayLabel } from '../classes/attendanceStatus';
 import { PageCard } from '../../components/layout/PageCard';
 import styles from './calendarViews.module.css';
 
@@ -94,39 +94,29 @@ const MonthCalendarViewComponent: React.FC<MonthCalendarViewProps> = ({
                       const isPast = isEventPast(dateStr, sess.scheduled_end || sTime, activeTz);
                       const attStatus = ((sess as unknown as { attendance_status?: string }).attendance_status || '');
                       const sessStat = (sess.session_status || sess.status || '');
-                      const outcome = classifyAttendanceOutcome(sessStat, attStatus);
-                      const isCancelled = outcome === 'CANCELLED';
-                      const isNoShow = outcome === 'NO_SHOW';
-                      const isAbsentOrExcused = outcome === 'ABSENT' || outcome === 'EXCUSED';
-                      const isCompleted = outcome === 'ATTENDED';
+                      const state = getAttendanceDisplayState(sessStat, attStatus);
+                      const isNotAttended = state === 'NOT_ATTENDED';
+                      const isCompleted = state === 'ATTENDED';
+                      const dispLabel = getAttendanceDisplayLabel(sessStat, attStatus);
 
-                      const toneCls = isCancelled
+                      const toneCls = isNotAttended
                         ? styles.pillCancelled
-                        : isNoShow
-                        ? styles.pillNoShow
-                        : isAbsentOrExcused
-                        ? styles.pillUnrecorded
                         : isCompleted
                         ? styles.pillCompleted
                         : isPast
                         ? styles.pillUnrecorded
                         : styles.pillUpcoming;
                       const baseText = `${time12 ? `${time12} ` : ''}${studentName}`;
-                      const titleText = isCancelled
-                        ? `${baseText}, Cancelled`
-                        : isAbsentOrExcused
-                        ? `${baseText}, ${OUTCOME_LABEL[outcome]}`
-                        : baseText;
-                      const absentLabel = OUTCOME_LABEL[outcome as 'ABSENT' | 'EXCUSED'];
+                      const titleText = dispLabel ? `${baseText}, ${dispLabel}` : baseText;
 
                       return (
                         <div
                           key={sess.session_id || idx}
                           title={titleText}
-                          className={`${styles.monthPill} ${toneCls} ${isPast && !isCancelled && !isNoShow && !isAbsentOrExcused ? styles.pillPast : ''}`.trim()}
+                          className={`${styles.monthPill} ${toneCls} ${isPast && !isNotAttended ? styles.pillPast : ''}`.trim()}
                         >
                           {baseText}
-                          {isAbsentOrExcused && <span className={styles.absentTag}>{absentLabel}</span>}
+                          {sess.is_makeup && <span className={styles.makeupBadge}>Make-up</span>}
                         </div>
                       );
                     })}

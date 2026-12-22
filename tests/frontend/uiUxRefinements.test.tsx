@@ -99,17 +99,16 @@ describe('UI/UX Refinements (Time, Sidebar, Date, Dynamic Subjects & Mandatory A
       expect(htmlNoShow).toContain('reqMark');
     });
 
-    it('renders AttendanceControl buttons for Attended, No-Show, and Cancel', () => {
+    it('renders AttendanceControl buttons for Attended, Not Attended, and Cancel', () => {
       const html = renderToString(
         React.createElement(AttendanceControl, {
           status: 'SCHEDULED',
           creditEffect: 'PENDING',
           onUpdateStatus: vi.fn(),
-          onRestoreCredit: vi.fn(),
         })
       );
       expect(html).toContain('Attended');
-      expect(html).toContain('No-Show');
+      expect(html).toContain('Not Attended');
       expect(html).toContain('Cancel');
     });
   });

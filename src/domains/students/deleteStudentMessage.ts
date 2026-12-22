@@ -1,3 +1,29 @@
+interface ClassBreakdown {
+  total: number;
+  upcomingUnmarked: number;
+  attended: number;
+  notAttended: number;
+  cancelled: number;
+}
+
+export function classifyStudentClassesForDelete(
+  classes: Array<{ session_status?: string; status?: string; attendance_status?: string }>
+): ClassBreakdown {
+  let cancelled = 0;
+  let attended = 0;
+  let notAttended = 0;
+  let upcomingUnmarked = 0;
+  for (const c of classes) {
+    const sSt = String(c.session_status || c.status || '').trim().toUpperCase();
+    const aSt = String(c.attendance_status || '').trim().toUpperCase();
+    if (sSt === 'CANCELLED' || aSt === 'CANCELLED' || aSt === 'CANCELLED_LATE') cancelled++;
+    else if (aSt === 'NO_SHOW' || aSt === 'ABSENT' || aSt === 'ABSENT_UNEXCUSED' || aSt === 'ABSENT_EXCUSED' || aSt === 'EXCUSED') notAttended++;
+    else if (aSt === 'PRESENT' || aSt === 'ATTENDED' || sSt === 'COMPLETED') attended++;
+    else upcomingUnmarked++;
+  }
+  return { total: classes.length, upcomingUnmarked, attended, notAttended, cancelled };
+}
+
 interface DeleteImpactPreview {
   classesCount: number;
   packagesCount: number;

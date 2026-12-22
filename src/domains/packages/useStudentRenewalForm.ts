@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { Student } from '../students/studentTypes';
 import { Package } from './packageTypes';
-import { RenewalFormData, RenewalStudentSummary, isSessionCreditConsumed } from './packageRenewalTypes';
+import { RenewalFormData, RenewalStudentSummary } from './packageRenewalTypes';
+import { getStudentClassBalance } from './studentClassBalance';
 import { fetchPackages } from './packageApi';
 import { fetchClasses } from '../classes/classApi';
 import { fetchPayments } from '../payments/paymentApi';
@@ -88,13 +89,9 @@ export function useStudentRenewalForm(initialStudent: Student | null | undefined
     ]).then(([pkgs, cls, pays]) => {
       if (!active) return;
       const exPkg = resolveLatestActivePackage(pkgs);
-      let consumed = 0;
-      for (const c of cls) {
-        if (c.student_id === student.student_id && isSessionCreditConsumed(c)) {
-          consumed++;
-        }
-      }
-      const purchased = Number(exPkg ? (exPkg.classes_purchased || exPkg.total_classes || 0) : 0);
+      const balance = getStudentClassBalance(pkgs, cls, student.student_id);
+      const purchased = balance.totalPurchased;
+      const consumed = balance.totalConsumed;
       const cur = exPkg?.currency || 'INR';
       const dur = String(exPkg?.class_duration || '60');
       const rate = exPkg?.per_class ? String(exPkg.per_class) : '';
@@ -105,7 +102,7 @@ export function useStudentRenewalForm(initialStudent: Student | null | undefined
 
       setSummary({
         student, package: exPkg, cumulativePurchased: purchased,
-        cumulativeConsumed: consumed, availableBalance: Math.max(0, purchased - consumed),
+        cumulativeConsumed: consumed, availableBalance: balance.remaining,
         payments: pays, schedules: scheds,
       });
 

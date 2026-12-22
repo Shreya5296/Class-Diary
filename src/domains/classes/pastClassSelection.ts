@@ -1,6 +1,6 @@
 import { AttendanceStatus, ClassSession } from './classTypes';
 import { isFutureSession } from './sessionFutureValidator';
-import { recordAttendance, restoreCredit, cancelClass } from './classApi';
+import { recordAttendance, cancelClass } from './classApi';
 import { CancelClassResponse } from './classCachePatch';
 import { invalidateAppData } from '../../context/AppDataContext';
 
@@ -76,22 +76,10 @@ export async function executeClassStatusUpdate(params: {
     }
   } else {
     const updated = await recordAttendance(sessionId, outcome as AttendanceStatus, token, cancellationReason, notes);
+    warning = updated?.warning;
     patchSessionsById?.([sessionId], buildAttendancePatch(outcome, updated, notes));
   }
   invalidateAppData('all');
   void refetch(true);
   return { warning };
-}
-
-export async function executeRestoreCredit(params: {
-  sessionId: string;
-  token?: string | null;
-  patchSessionsById?: (ids: string[], updates: Partial<ClassSession>) => void;
-  refetch: (silent?: boolean) => Promise<void>;
-}) {
-  const { sessionId, token, patchSessionsById, refetch } = params;
-  await restoreCredit(sessionId, 'Admin manual credit restoration', token);
-  patchSessionsById?.([sessionId], { deduct_class: false, class_credit_effect: 'CREDIT_BACK' });
-  invalidateAppData('all');
-  void refetch(true);
 }

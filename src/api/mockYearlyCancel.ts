@@ -31,7 +31,15 @@ function handleMockYearlyCancel(
     parseCanonicalScheduleString(String(pkg.class_schedule || ''), dur);
   const occ = sDt && eDt ? calculateYearlyOccurrencesCount(sDt, eDt, scheds) : 0;
   const target = occ > 0 ? Math.max(occ, Number(pkg.classes_purchased || pkg.total_classes || 0)) : Number(pkg.classes_purchased || pkg.total_classes || 0);
-  const active = classesList.filter((c) => c.student_id === sid && c.session_status !== 'CANCELLED' && c.attendance_status !== 'CANCELLED');
+  const active = classesList.filter((c) => {
+    if (c.student_id !== sid) return false;
+    const st = String(c.session_status || c.status || '').toUpperCase();
+    const att = String(c.attendance_status || '').toUpperCase();
+    if (st === 'CANCELLED' || att === 'CANCELLED' || att === 'CANCELLED_LATE') return false;
+    const isNotAtt = att === 'NO_SHOW' || att === 'ABSENT' || att === 'ABSENT_UNEXCUSED' || att === 'ABSENT_EXCUSED' || att === 'EXCUSED';
+    if (!c.deduct_class && isNotAtt) return false;
+    return true;
+  });
   if (target <= 0 || active.length >= target) return { replacement: null };
 
   const nowMs = payload.current_time ? new Date(String(payload.current_time)).getTime() : Date.now();
@@ -83,7 +91,7 @@ function handleMockYearlyCancel(
     student_id: sid, student_name: session.student_name, schedule_date: slot.dateStr, schedule_time: slot.timeStr,
     class_date: slot.dateStr, start_time: slot.timeStr, scheduled_start: startIso, scheduled_end: endIso,
     duration_minutes: dur, status: 'SCHEDULED', session_status: 'SCHEDULED', attendance_status: 'NOT_MARKED',
-    deduct_class: false, cancellation_reason: '', class_credit_effect: 'PENDING', package_id: pkg.package_id,
+    deduct_class: false, cancellation_reason: '', class_credit_effect: 'PENDING', package_id: pkg.package_id, is_makeup: true,
   };
   classesList.push(rep);
   if (occ > 0) {
@@ -130,7 +138,7 @@ export function handleMockReplacementCancel(
       session_id: nextId, class_session_id: nextId, student_id: session.student_id, student_name: session.student_name,
       schedule_date: nextD, schedule_time: nextT, class_date: nextD, start_time: nextT,
       scheduled_start: startIso, scheduled_end: endIso, duration_minutes: dur,
-      status: 'SCHEDULED', session_status: 'SCHEDULED', attendance_status: 'NOT_MARKED', deduct_class: false, cancellation_reason: '', class_credit_effect: 'PENDING',
+      status: 'SCHEDULED', session_status: 'SCHEDULED', attendance_status: 'NOT_MARKED', deduct_class: false, cancellation_reason: '', class_credit_effect: 'PENDING', is_makeup: true,
     };
     classesList.push(rep);
     return { replacement: rep };

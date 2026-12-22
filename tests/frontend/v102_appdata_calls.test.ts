@@ -109,7 +109,7 @@ describe('v102 Fix 2b-2e: AppData controller (call counts, cache, persist)', () 
     // No shared cache (direct page open) -> current fetch behaviour stays
     expect(resolveSharedAggregates(null).needsFetch).toBe(true);
     expect(resolveSharedSchedule(null, undefined).needsFetch).toBe(true);
-    expect(resolveSharedSchedule(ctx as any, 'STU_1').needsFetch).toBe(true); // student view still fetches
+    expect(resolveSharedSchedule(ctx as any, 'STU_1').needsFetch).toBe(false); // filters shared cache in memory
   });
 
   it('(iii) re-opening Finances within 30 seconds makes no call', async () => {

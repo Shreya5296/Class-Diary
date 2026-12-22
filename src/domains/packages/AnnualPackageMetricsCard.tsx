@@ -2,6 +2,7 @@ import React from 'react';
 import { AnnualPackageMetrics } from './packageCalculations';
 import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 import { formatRateAmount } from '../../lib/currencyFormat';
+import { formatClassCount } from '../../lib/textFormat';
 import styles from './renewalModal.module.css';
 
 interface AnnualPackageMetricsCardProps {
@@ -25,11 +26,11 @@ export const AnnualPackageMetricsCard: React.FC<AnnualPackageMetricsCardProps> =
       </div>
       <div>
         <span className={styles.annualLabel}>Expected in Year:</span>
-        <div><strong>{metrics.yearlyClassCount}</strong> classes</div>
+        <div>{formatClassCount(metrics.yearlyClassCount)}</div>
       </div>
       <div>
         <span className={styles.annualLabel}>Total Entitlement:</span>
-        <div><strong>{metrics.totalClassesPurchased}</strong> classes</div>
+        <div>{formatClassCount(metrics.totalClassesPurchased)}</div>
       </div>
       <div>
         <span className={styles.annualLabel}>Effective Rate:</span>

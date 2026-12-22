@@ -75,7 +75,7 @@ describe('Correction Pass UI Regression Suite', () => {
 
     // Unrecorded: yellow styling & Unrecorded badge & dashed border
     expect(html).toContain('Unrecorded');
-    expect(html).toContain('dayCardUnrecorded');
+    expect(html).toContain('dayCardCancelled');
 
     const calCss = fs.readFileSync(path.join(process.cwd(), 'src/domains/calendar/calendarViews.module.css'), 'utf8');
     expect(calCss).toContain('.dayCardRecurring { border-style: dashed; border-left-style: dashed; }');

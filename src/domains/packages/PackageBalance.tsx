@@ -2,6 +2,7 @@ import React from 'react';
 import { PackageBalanceData } from './packageTypes';
 import { CreditBookingSummary } from './creditBookingSummary';
 import { PageCard } from '../../components/layout/PageCard';
+import { formatClassCount } from '../../lib/textFormat';
 import styles from './renewalModal.module.css';
 
 interface PackageBalanceProps {
@@ -28,7 +29,7 @@ export const PackageBalance: React.FC<PackageBalanceProps> = ({ balance, booking
         <div>
           <span className={styles.pkgBalLabel}>Remaining</span>
           <div className={`${styles.pkgBalVal} ${balance.remainingClasses > 2 ? styles.metricSuccess : styles.metricDanger}`}>
-            {bookingSummary ? bookingSummary.headline : `${balance.remainingClasses} classes`}
+            {bookingSummary ? bookingSummary.headline : formatClassCount(balance.remainingClasses)}
           </div>
           {bookingSummary?.noShowNote && (
             <div className={styles.hintText}>{bookingSummary.noShowNote}</div>

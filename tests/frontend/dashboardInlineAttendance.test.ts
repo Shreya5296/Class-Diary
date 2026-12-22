@@ -155,9 +155,9 @@ describe('Dashboard Inline Attendance — Markup & Inline Actions', () => {
     expect(html).toContain('Class date: Wednesday, 18 November 2026');
     expect(html).not.toContain('Select attendance status:');
     expect(html).toContain('Enter attendance notes...');
-    expect(html).toContain('Present');
-    expect(html).toContain('Absent');
-    expect(html).toContain('Rescheduled');
+    expect(html).toContain('Attended');
+    expect(html).toContain('Not Attended');
+    expect(html).toContain('Cancel');
     expect(html).toContain('Cancel');
   });
 
