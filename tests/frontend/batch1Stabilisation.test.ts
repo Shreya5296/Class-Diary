@@ -6,6 +6,7 @@ import { generateCalendarEvents } from '../../src/domains/dashboard/calendarEven
 import { buildDayColumns } from '../../src/domains/calendar/calendarGridBuilder';
 import { parseCanonicalScheduleString, formatCanonicalScheduleString } from '../../src/domains/students/scheduleFormatter';
 import { getFutureDate } from '../fixtures/testDateHelpers';
+import { toInputDateFormat } from '../../src/lib/dateFormat';
 import { submitEditStudent } from '../../src/domains/students/editStudentSubmitter';
 import * as studentApi from '../../src/domains/students/studentApi';
 import * as studentRegisterApi from '../../src/domains/students/studentRegisterApi';
@@ -271,7 +272,7 @@ describe('Batch 1 Stabilisation: FE-01, FE-02, FE-03', () => {
     });
 
     it('enables canJoin on today’s active sessions with meeting links, disables for past/cancelled/completed', () => {
-      const todayStr = new Date().toISOString().slice(0, 10);
+      const todayStr = toInputDateFormat(new Date(), 'Asia/Kolkata');
       const grid = buildDayColumns({
         datedSessions: [
           {
@@ -315,7 +316,7 @@ describe('Batch 1 Stabilisation: FE-01, FE-02, FE-03', () => {
     });
 
     it('disables canJoin when meeting link has unsafe protocol like javascript:', () => {
-      const todayStr = new Date().toISOString().slice(0, 10);
+      const todayStr = toInputDateFormat(new Date(), 'Asia/Kolkata');
       const unsafeStudent = {
         student_id: 'STU_UNSAFE',
         student_name: 'Hacker',
@@ -342,7 +343,7 @@ describe('Batch 1 Stabilisation: FE-01, FE-02, FE-03', () => {
     });
 
     it('F: dated session-specific meeting URL takes precedence over student-level fallback', () => {
-      const todayStr = new Date().toISOString().slice(0, 10);
+      const todayStr = toInputDateFormat(new Date(), 'Asia/Kolkata');
       const grid = buildDayColumns({
         datedSessions: [
           {

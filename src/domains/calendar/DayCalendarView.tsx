@@ -68,7 +68,14 @@ const DayCalendarViewComponent: React.FC<DayCalendarViewProps> = ({
             const cfg = getDayCardConfig(evt);
             const effStatus = resolveDayEffectiveStatus(evt);
             const joinState = getJoinClassState({
-              session: { status: effStatus, session_status: effStatus, attendance_status: evt.attendanceStatus },
+              session: {
+                status: effStatus,
+                session_status: effStatus,
+                attendance_status: evt.attendanceStatus,
+                schedule_date: evt.dateKey || selectedDateStr,
+                class_date: evt.dateKey || selectedDateStr,
+                scheduled_start: evt.startIso,
+              },
               joinUrl: evt.meetingUrl,
               canJoinOverride: evt.canJoin,
             });

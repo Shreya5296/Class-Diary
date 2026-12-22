@@ -45,8 +45,7 @@ export function checkFeeAlert(
   if (amt <= 0 && status !== 'OVERDUE') return null;
 
   const cur = fee.currency || 'INR';
-  const sym = cur === 'USD' ? '$' : cur === 'EUR' ? '€' : cur === 'GBP' ? '£' : '₹';
-  const amtStr = `${sym}${amt.toLocaleString()}`;
+  const amtStr = formatCurrency(amt, true, cur);
   const dueDate = fee.due_date ? String(fee.due_date).slice(0, 10) : '';
 
   if (!dueDate || dueDate < todayKey || status === 'OVERDUE') {

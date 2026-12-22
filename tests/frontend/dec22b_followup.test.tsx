@@ -140,9 +140,9 @@ describe('Dec 22 Follow-up Round (4 fixes)', () => {
     const s2 = renderToStaticMarkup(<RenewalCurrentSummaryStep summary={summary} />);
     const s3 = renderToStaticMarkup(<RenewalPackageDetailsStep data={formData} onChange={() => {}} />);
     const s6 = renderToStaticMarkup(<RenewalConfirmationStep summary={summary} data={formData} onConfirmChange={() => {}} />);
-    expect(s2).toContain('₹390.625');
-    expect(s3).toContain('₹390.625');
-    expect(s6).toContain('₹390.625');
+    expect(s2).toContain('₹391');
+    expect(s3).toContain('₹391');
+    expect(s6).toContain('₹391');
   });
 
   it('Fix 3: Not Attended dialogs contain only Not Attended wording', () => {
@@ -161,9 +161,10 @@ describe('Dec 22 Follow-up Round (4 fixes)', () => {
     expect(cancelHtml).not.toMatch(/No-Show|Absent|Excused|Cancelled|Cancellation Reason|Rescheduled/i);
   });
 
-  it('Fix 4: Students Classes column widens to 26% and does not truncate credit/booked text', () => {
-    expect(STUDENT_TABLE_COLUMNS.classes.width).toBe('26%');
-    expect(STUDENT_TABLE_GRID_TEMPLATE).toBe('19% 15% 18% 26% 22%');
+  it('Fix 4: Students Classes columns total 26% and do not truncate credit/booked text', () => {
+    expect(STUDENT_TABLE_COLUMNS.classesConsumed.width).toBe('11%');
+    expect(STUDENT_TABLE_COLUMNS.classesRemaining.width).toBe('15%');
+    expect(STUDENT_TABLE_GRID_TEMPLATE).toBe('19% 15% 18% 11% 15% 22%');
     const css = fs.readFileSync(path.join(process.cwd(), 'src/domains/students/studentsPage.module.css'), 'utf8');
     expect(css).not.toMatch(/\.remainingOk\s*\{[^}]*text-overflow:\s*ellipsis/);
     expect(css).not.toMatch(/\.remainingZero\s*\{[^}]*text-overflow:\s*ellipsis/);

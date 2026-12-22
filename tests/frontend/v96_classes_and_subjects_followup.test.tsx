@@ -64,7 +64,8 @@ describe('v96 follow-up 2: Class Schedule fixes & Students plain-text subjects',
     const upHtml = renderToStaticMarkup(
       <DataTable columns={upCols} data={[upSess]} keyExtractor={(r) => r.session_id} />
     );
-    expect(upHtml).toContain('187 remaining');
+    expect(upHtml).toContain('1/188');
+    expect(upHtml).toContain('>187<');
     expect(upHtml).not.toContain('— / 188');
 
     const pastCols = buildClassScheduleColumns({
@@ -101,7 +102,7 @@ describe('v96 follow-up 2: Class Schedule fixes & Students plain-text subjects',
       batchSelection: undefined,
     });
     expect(noSelectCols.find((c) => c.key === 'select')).toBeUndefined();
-    expect(noSelectCols).toHaveLength(5);
+    expect(noSelectCols).toHaveLength(6);
 
     const withSelectCols = buildClassScheduleColumns({
       activeTab: 'past',
@@ -111,7 +112,7 @@ describe('v96 follow-up 2: Class Schedule fixes & Students plain-text subjects',
       batchSelection: { isSelectable: () => true, isSelected: () => false, onToggle: () => {} },
     });
     expect(withSelectCols.find((c) => c.key === 'select')?.width).toBe('4%');
-    expect(withSelectCols).toHaveLength(6);
+    expect(withSelectCols).toHaveLength(7);
 
     const pastMs = new Date('2026-12-05T18:00:00Z').getTime();
     expect(isSessionSelectableForBatch({ session_id: 's_att', schedule_date: '2026-12-01', status: 'ATTENDED' }, pastMs)).toBe(false);
@@ -219,7 +220,7 @@ describe('v96 follow-up 2: Class Schedule fixes & Students plain-text subjects',
   it('B: StudentRow renders plain comma-separated subjects and updated 20%/28% widths', () => {
     expect(STUDENT_TABLE_COLUMNS.subject.width).toBe('15%');
     expect(STUDENT_TABLE_COLUMNS.meetingLink.width).toBe('22%');
-    expect(STUDENT_TABLE_GRID_TEMPLATE).toBe('19% 15% 18% 26% 22%');
+    expect(STUDENT_TABLE_GRID_TEMPLATE).toBe('19% 15% 18% 11% 15% 22%');
 
     const rowHtml = renderToStaticMarkup(
       <table><tbody>

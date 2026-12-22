@@ -92,7 +92,12 @@ export const TodayClassActions: React.FC<TodayClassActionsProps> = ({
   const displayState = getAttendanceDisplayState(effStatus, effAtt);
   const isAttended = displayState === 'ATTENDED';
   const badgeText = getAttendanceDisplayLabel(effStatus, effAtt) || (isAttended ? 'Attended' : 'Not Attended');
-  const joinState = getJoinClassState({ session: { status: effStatus, session_status: effStatus, attendance_status: effAtt }, joinUrl, canJoinOverride: canJoin });
+  const joinState = getJoinClassState({
+    session: { ...session, status: effStatus, session_status: effStatus, attendance_status: effAtt },
+    joinUrl,
+    canJoinOverride: canJoin,
+    timeZone: activeTz,
+  });
 
   return (
     <div className={styles.wrapper}>

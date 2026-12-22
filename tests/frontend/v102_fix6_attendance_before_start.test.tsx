@@ -79,7 +79,7 @@ describe('v102 Fix 6: Attended / No-Show not usable before the class starts', ()
         expect(html).toContain('Not Attended');
         expect(buttonState(html, 'Attended')).toBe('disabled');
         expect(buttonState(html, 'Not Attended')).toBe('disabled');
-        expect(html).toContain('Class has not started yet');
+        expect(html).toContain('Opens when the class starts');
         expect(buttonState(html, 'Cancel')).toBe('enabled');
       }
     });
@@ -90,7 +90,7 @@ describe('v102 Fix 6: Attended / No-Show not usable before the class starts', ()
         const html = render(recSession);
         expect(buttonState(html, 'Attended')).toBe('enabled');
         expect(buttonState(html, 'Not Attended')).toBe('enabled');
-        expect(html).not.toContain('Class has not started yet');
+        expect(html).not.toContain('Opens when the class starts');
       }
     });
 

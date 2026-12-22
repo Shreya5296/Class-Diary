@@ -59,7 +59,7 @@ export const TodayClassesSection: React.FC<TodayClassesSectionProps> = ({
   };
 
   const getSubject = (c: ClassSession) => students.find((s) => s.student_id === c.student_id)?.subject || c.topic || c.class_title || 'General';
-  const isEligible = (c?: ClassSession) => getJoinClassState({ session: c, joinUrl: getMeetingUrl(c?.student_id, c?.meeting_url) }).canJoin;
+  const isEligible = (c?: ClassSession) => getJoinClassState({ session: c, joinUrl: getMeetingUrl(c?.student_id, c?.meeting_url), timeZone: activeTz }).canJoin;
   const getLastNote = (sid?: string) => (sid ? (resolvedNotes[sid] || '') : '');
 
   const { nextClass: imminent, otherClasses: others } = splitDayClasses(daySessions);

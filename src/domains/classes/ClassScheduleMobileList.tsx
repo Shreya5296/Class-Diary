@@ -81,13 +81,29 @@ export const ClassScheduleMobileList: React.FC<ClassScheduleMobileListProps> = (
 
           <div className={styles.mobileCardMeta}>
             <div className={styles.mobileCardBalance}>
-              <ClassBalanceCell
-                progress={getProgress ? getProgress(c) : undefined}
-                consumed={consumed}
-                purchased={purchased}
-                bookingSummary={getStudentBookingSummary ? getStudentBookingSummary(c.student_id) : undefined}
-                variant={activeTab === 'upcoming' ? 'upcoming' : 'past'}
-              />
+              <div className={styles.mobileBalancePair}>
+                <div className={styles.mobileBalanceItem}>
+                  <span className={styles.mobileBalanceLabel}>Classes Consumed</span>
+                  <ClassBalanceCell
+                    progress={getProgress ? getProgress(c) : undefined}
+                    consumed={consumed}
+                    purchased={purchased}
+                    variant={activeTab === 'upcoming' ? 'upcoming' : 'past'}
+                    part="consumed"
+                  />
+                </div>
+                <div className={styles.mobileBalanceItem}>
+                  <span className={styles.mobileBalanceLabel}>Classes Remaining</span>
+                  <ClassBalanceCell
+                    progress={getProgress ? getProgress(c) : undefined}
+                    consumed={consumed}
+                    purchased={purchased}
+                    bookingSummary={getStudentBookingSummary ? getStudentBookingSummary(c.student_id) : undefined}
+                    variant={activeTab === 'upcoming' ? 'upcoming' : 'past'}
+                    part="remaining"
+                  />
+                </div>
+              </div>
             </div>
             <div className={styles.mobileCardStatus}>
               {isUnmarked ? (

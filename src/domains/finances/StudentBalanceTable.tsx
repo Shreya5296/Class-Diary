@@ -108,7 +108,7 @@ export const StudentBalanceTable: React.FC<StudentBalanceTableProps> = ({ record
             {r.paymentCount} payment(s) {r.lastPaymentDate ? `• last: ${formatDate(r.lastPaymentDate)}` : ''}
           </span>
           {r.recordedInrEquivalent ? (
-            <span className={styles.cellSub}>Total INR: ₹{r.recordedInrEquivalent.toLocaleString('en-IN')}</span>
+            <span className={styles.cellSub}>Total INR: {formatCurrency(r.recordedInrEquivalent, true, 'INR')}</span>
           ) : null}
         </div>
       ),

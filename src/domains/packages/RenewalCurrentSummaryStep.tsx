@@ -73,7 +73,7 @@ export const RenewalCurrentSummaryStep: React.FC<RenewalCurrentSummaryStepProps>
                 <div key={idx} className={styles.payRow}>
                   <span>{p.payment_date ? formatDateDdMmYyyy(p.payment_date) : '—'}</span>
                   <strong className={styles.payAmt}>{formatCurrency(Number(p.amount), true, pCurr)}</strong>
-                  {pCurr !== 'INR' && p.in_inr ? <span className={styles.hintText}>(₹{p.in_inr})</span> : null}
+                  {pCurr !== 'INR' && p.in_inr ? <span className={styles.hintText}>({formatCurrency(Number(p.in_inr), true, 'INR')})</span> : null}
                 </div>
               );
             })}

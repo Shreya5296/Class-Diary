@@ -56,7 +56,7 @@ export const PaymentList: React.FC<{ studentId?: string }> = ({ studentId }) => 
       render: (p) => {
         const hasInr = p.in_inr !== undefined && p.in_inr !== null && Number(p.in_inr) > 0;
         return hasInr ? (
-          <span className={styles.cellNum}>₹{Number(p.in_inr).toLocaleString('en-IN')}</span>
+          <span className={styles.cellNum}>{formatCurrency(Number(p.in_inr), true, 'INR')}</span>
         ) : (
           <span className={styles.cellMuted}>—</span>
         );

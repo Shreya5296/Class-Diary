@@ -1,6 +1,6 @@
 import { getSavedCurrency, getCurrencySymbol } from './userPreferences';
 
-export function formatCurrency(
+function formatWholeAmount(
   amount: number | null | undefined,
   showSymbol = true,
   currencyOverride?: string
@@ -12,13 +12,23 @@ export function formatCurrency(
     return showSymbol ? `${symbol}0` : '0';
   }
 
+  const rounded = Math.round(amount);
+  const safeRounded = Object.is(rounded, -0) ? 0 : rounded;
   const locale = currencyCode === 'INR' ? 'en-IN' : 'en-US';
   const formatted = new Intl.NumberFormat(locale, {
-    maximumFractionDigits: 2,
+    maximumFractionDigits: 0,
     minimumFractionDigits: 0,
-  }).format(amount);
+  }).format(safeRounded);
 
   return showSymbol ? `${symbol}${formatted}` : formatted;
+}
+
+export function formatCurrency(
+  amount: number | null | undefined,
+  showSymbol = true,
+  currencyOverride?: string
+): string {
+  return formatWholeAmount(amount, showSymbol, currencyOverride);
 }
 
 export function formatRateAmount(
@@ -26,20 +36,7 @@ export function formatRateAmount(
   showSymbol = true,
   currencyOverride?: string
 ): string {
-  const currencyCode = currencyOverride || getSavedCurrency();
-  const symbol = getCurrencySymbol(currencyCode);
-
-  if (amount === null || amount === undefined || isNaN(amount)) {
-    return showSymbol ? `${symbol}0` : '0';
-  }
-
-  const locale = currencyCode === 'INR' ? 'en-IN' : 'en-US';
-  const formatted = new Intl.NumberFormat(locale, {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 10,
-  }).format(amount);
-
-  return showSymbol ? `${symbol}${formatted}` : formatted;
+  return formatWholeAmount(amount, showSymbol, currencyOverride);
 }
 
 export function parseCurrencyInput(input: string): number {
