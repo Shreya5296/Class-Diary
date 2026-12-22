@@ -72,8 +72,16 @@ export function buildDayColumns(params: {
       const attStatus = (c as unknown as { attendance_status?: string }).attendance_status;
       const joinUrl = (c.meeting_url || stu?.primary_meeting_link || '').trim();
       const canJoin = getJoinClassState({
-        session: { status: c.status, session_status: sessStatus, attendance_status: attStatus },
+        session: {
+          status: c.status,
+          session_status: sessStatus,
+          attendance_status: attStatus,
+          schedule_date: dayKey,
+          class_date: dayKey,
+          scheduled_start: rawStart,
+        },
         joinUrl,
+        timeZone: activeTz,
       }).canJoin;
       const category = classifyCalendarEvent({
         status: c.status, sessionStatus: sessStatus,
