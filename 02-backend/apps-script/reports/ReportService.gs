@@ -13,6 +13,7 @@ var _repReg = {
 var _repMap = typeof createHeaderMap === 'function' ? { createHeaderMap: createHeaderMap, rowToRecord: rowToRecord } : (typeof require !== 'undefined' ? require('../sheets/HeaderMapper.gs') : null);
 var _repPkgSvc = typeof Packages_enrichWithBalance === 'function' ? { Packages_enrichWithBalance: Packages_enrichWithBalance } : (typeof require !== 'undefined' ? require('../packages/PackageService.gs') : null);
 var _repStuStatus = typeof applyDerivedStatusToStudents === 'function' ? { applyDerivedStatusToStudents: applyDerivedStatusToStudents } : (typeof require !== 'undefined' ? require('../students/StudentStatusSync.gs') : null);
+var _repPendingStore = typeof PendingMakeups_getCountsMap === 'function' ? { PendingMakeups_getCountsMap: PendingMakeups_getCountsMap } : (typeof require !== 'undefined' ? (function() { try { return require('../classes/PendingMakeupStore.gs'); } catch (e) { return null; } })() : null);
 var _repFmtCache = null;
 function _getRepFmt() {
   if (_repFmtCache) return _repFmtCache;
@@ -309,7 +310,14 @@ function Reports_getDashboardCombined(spreadsheet, payload) {
   var payments = paySheet ? _repRowReader.readAllRecords(paySheet, _repMap) : [];
 
   var applyStatusDash = typeof applyDerivedStatusToStudents === 'function' ? applyDerivedStatusToStudents : (_repStuStatus && _repStuStatus.applyDerivedStatusToStudents);
-  var derivedStudents = applyStatusDash ? applyStatusDash(spreadsheet, students, { allPackages: packages, sessions: rawClasses }) : students;
+  var rawDerivedStudents = applyStatusDash ? applyStatusDash(spreadsheet, students, { allPackages: packages, sessions: rawClasses }) : students;
+  var pendingCountsFn = typeof PendingMakeups_getCountsMap === 'function' ? PendingMakeups_getCountsMap : (_repPendingStore && _repPendingStore.PendingMakeups_getCountsMap);
+  var pendingCounts = pendingCountsFn ? (pendingCountsFn() || {}) : {};
+  var derivedStudents = rawDerivedStudents.map(function(st) {
+    if (!st || !st.student_id) return st;
+    var pCount = pendingCounts[st.student_id] || 0;
+    return pCount > 0 ? Object.assign({}, st, { pending_makeups_count: pCount }) : st;
+  });
 
   var overviewRes = Reports_getDashboardOverview(spreadsheet, {
     students: derivedStudents,

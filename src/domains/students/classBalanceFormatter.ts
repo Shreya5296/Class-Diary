@@ -11,12 +11,12 @@ export function formatClassBalance(consumed: number, total: number): string {
 }
 
 /**
- * Returns '1 make-up class needed' / 'N make-up classes needed', or null when count <= 0.
+ * Returns '1 make-up class pending' / 'N make-up classes pending', or null when count <= 0.
  */
 export function formatMakeupNeededLabel(count?: number | null): string | null {
   const safeCount = Math.max(0, Math.round(count || 0));
   if (safeCount <= 0) return null;
-  return safeCount === 1 ? '1 make-up class needed' : `${safeCount} make-up classes needed`;
+  return safeCount === 1 ? '1 make-up class pending' : `${safeCount} make-up classes pending`;
 }
 
 export function formatRemainingClasses(consumed: number, total: number): string {

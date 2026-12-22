@@ -87,8 +87,8 @@ describe('Calendar Page Refinement — Monday-First, Layout & Profile Sync', () 
       })
     );
 
-    // Both Upcoming and Join Class rendered
-    expect(html).toContain('Upcoming');
+    // Upcoming badge removed; Join Class rendered
+    expect(html).not.toMatch(/>\s*Upcoming\s*</);
     expect(html).toContain('Join Class ↗');
     // Standardized button height and button radius tokens in calendarViews.module.css
     const calCss = fs.readFileSync(path.join(process.cwd(), 'src/domains/calendar/calendarViews.module.css'), 'utf8');

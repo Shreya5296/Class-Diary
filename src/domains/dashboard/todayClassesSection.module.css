@@ -105,11 +105,13 @@
   border-left: 3px solid var(--color-info-border); max-width: 100%; min-width: 0; box-sizing: border-box;
 }
 .lastClassCaption {
-  font-size: 10px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+  font-family: inherit; font-size: var(--font-size-xs); font-weight: 700;
+  letter-spacing: 0.05em; text-transform: uppercase;
   color: var(--brand-slate); line-height: 1.2;
 }
 .lastClassNote {
-  display: block; font-size: var(--font-size-sm); color: var(--color-text-muted);
+  display: block; font-family: inherit; font-size: var(--font-size-sm); letter-spacing: inherit;
+  color: var(--color-text-muted);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.35; margin: 0; padding: 0;
 }
 @container (max-width: 559px) {

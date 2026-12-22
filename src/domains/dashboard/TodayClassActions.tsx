@@ -7,6 +7,7 @@ import { resolveReplacementSession } from '../classes/makeupConfirmation';
 import { invalidateAppData } from '../../context/AppDataContext';
 import { getSessionStartTime } from '../classes/sessionTimeNormalizer';
 import { getAttendanceDisplayState, getAttendanceDisplayLabel } from '../classes/attendanceStatus';
+import { getJoinClassState } from '../classes/joinClassState';
 import { Button } from '../../components/buttons/Button';
 import styles from './todayClassActions.module.css';
 
@@ -91,6 +92,7 @@ export const TodayClassActions: React.FC<TodayClassActionsProps> = ({
   const displayState = getAttendanceDisplayState(effStatus, effAtt);
   const isAttended = displayState === 'ATTENDED';
   const badgeText = getAttendanceDisplayLabel(effStatus, effAtt) || (isAttended ? 'Attended' : 'Not Attended');
+  const joinState = getJoinClassState({ session: { status: effStatus, session_status: effStatus, attendance_status: effAtt }, joinUrl, canJoinOverride: canJoin });
 
   return (
     <div className={styles.wrapper}>
@@ -111,20 +113,16 @@ export const TodayClassActions: React.FC<TodayClassActionsProps> = ({
             </Button>
           </>
         )}
-        {!isDone && (canJoin && joinUrl ? (
+        {joinState.mode === 'enabled' && joinUrl && (
           <Button variant="primary" href={joinUrl} target="_blank" rel="noopener noreferrer" className={styles.btnJoinPrimary}>
-            Join Class ↗
+            {joinState.label}
           </Button>
-        ) : (
-          <Button
-            variant="primary"
-            className={styles.btnJoinPrimary}
-            disabled
-            title={joinUrl ? 'Not open yet' : 'No meeting link'}
-          >
-            Join Class
+        )}
+        {joinState.mode === 'disabled' && (
+          <Button variant="primary" className={styles.btnJoinPrimary} disabled title={joinState.title}>
+            {joinState.label}
           </Button>
-        ))}
+        )}
       </div>
       {errorMsg && <div role="alert" className={styles.errorMsg}>{errorMsg}</div>}
       <AttendanceNotesModal isOpen={Boolean(notesTarget)} outcome={notesTarget} isLoading={loading} onConfirm={handleConfirm} onCancel={() => setNotesTarget(null)} />

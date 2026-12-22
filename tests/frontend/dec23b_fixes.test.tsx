@@ -117,7 +117,7 @@ describe('Dec 23b Fix Round', () => {
       </tbody></table>
     );
     const balIdx = html.indexOf('27/30');
-    const makeupIdx = html.indexOf('3 make-up classes needed');
+    const makeupIdx = html.indexOf('3 make-up classes pending');
     expect(balIdx).toBeGreaterThan(-1);
     expect(makeupIdx).toBeGreaterThan(balIdx);
   });
@@ -190,8 +190,8 @@ describe('Dec 23b Fix Round', () => {
         />
       </tbody></table>
     );
-    expect(stuHtml).toContain('2 make-up classes needed');
-    expect(stuHtml).not.toContain('3 make-up classes needed');
+    expect(stuHtml).toContain('2 make-up classes pending');
+    expect(stuHtml).not.toContain('3 make-up classes pending');
 
     const schedHtml = renderToStaticMarkup(
       <ClassBalanceCell consumed={147} purchased={189} bookingSummary={summary} variant="upcoming" />

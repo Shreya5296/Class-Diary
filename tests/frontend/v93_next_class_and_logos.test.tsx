@@ -88,7 +88,10 @@ describe('v93 Item 1: Next Scheduled Class skips cancelled & finished classes', 
       <TodayClassesSection classes={otherDayClasses} selectedDateKey={otherDayKey} activeTz="Asia/Kolkata" />
     );
     expect(otherDayHtml).not.toContain('Next Scheduled Class');
-    expect(otherDayHtml).toContain('No more classes on this day');
+    expect(otherDayHtml).not.toContain('No more classes on this day');
+    expect(otherDayHtml).not.toContain('No more classes today');
+    expect(otherDayHtml).not.toContain('noMoreCard');
+    expect(otherDayHtml).toContain('Go to Today');
   });
 
   it('(c) cancelled and done rows appear greyed with status tags (Cancelled / Completed / Attended / Absent / No-Show)', () => {

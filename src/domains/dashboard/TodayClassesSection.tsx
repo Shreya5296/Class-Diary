@@ -10,6 +10,7 @@ import { formatSelectedDateDisplay, formatEmptyStateDate } from './scheduleDateN
 import { CalendarIcon } from '../../components/icons/NavIcons';
 import { TodayClassActions } from './TodayClassActions';
 import { getClassStatusTag, isUpcomingClass, splitDayClasses } from './upcomingClassSplit';
+import { getJoinClassState } from '../classes/joinClassState';
 import { deriveLastAttendedNotes } from './lastAttendedNotes';
 
 interface TodayClassesSectionProps {
@@ -58,7 +59,7 @@ export const TodayClassesSection: React.FC<TodayClassesSectionProps> = ({
   };
 
   const getSubject = (c: ClassSession) => students.find((s) => s.student_id === c.student_id)?.subject || c.topic || c.class_title || 'General';
-  const isEligible = (c?: ClassSession) => isUpcomingClass(c) && Boolean(getMeetingUrl(c?.student_id, c?.meeting_url));
+  const isEligible = (c?: ClassSession) => getJoinClassState({ session: c, joinUrl: getMeetingUrl(c?.student_id, c?.meeting_url) }).canJoin;
   const getLastNote = (sid?: string) => (sid ? (resolvedNotes[sid] || '') : '');
 
   const { nextClass: imminent, otherClasses: others } = splitDayClasses(daySessions);
@@ -101,12 +102,12 @@ export const TodayClassesSection: React.FC<TodayClassesSectionProps> = ({
               </div>
               <TodayClassActions session={imminent} packageDuration={getSessionDuration(imminent, imminentPkg)} joinUrl={getMeetingUrl(imminent.student_id, imminent.meeting_url)} canJoin={isEligible(imminent)} activeTz={activeTz} token={token} onRefresh={onRefresh} onMakeupCreated={onMakeupCreated} />
             </div>
-          ) : (
+          ) : currentDateKey === todayKey ? (
             <div className={styles.noMoreCard}>
               <div className={styles.emptyIconCircle}><CalendarIcon size={16} /></div>
-              <span>{currentDateKey === todayKey ? 'No more classes today' : 'No more classes on this day'}</span>
+              <span>No more classes today</span>
             </div>
-          )}
+          ) : null}
 
           {others.length > 0 && (
             <div className={styles.otherClassesWrapper}>

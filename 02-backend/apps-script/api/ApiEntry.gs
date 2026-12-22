@@ -14,6 +14,7 @@ var _succRes = typeof createSuccessResponse === 'function' ? createSuccessRespon
 var _jsonRes = typeof createJsonResponse === 'function' ? createJsonResponse : (typeof require !== 'undefined' ? require('./ResponseFactory.gs').createJsonResponse : null);
 var _handleLogin = typeof handleAuthLogin === 'function' ? handleAuthLogin : (typeof require !== 'undefined' ? require('../auth/AuthService.gs').handleAuthLogin : null);
 var _getDashCombined = typeof Reports_getDashboardCombined === 'function' ? Reports_getDashboardCombined : (typeof require !== 'undefined' ? (function() { try { return require('../reports/ReportService.gs').Reports_getDashboardCombined; } catch (e) { return null; } })() : null);
+var _cleanupWrongMakeupsIfNeeded = typeof cleanupWrongMakeupsIfNeeded === 'function' ? cleanupWrongMakeupsIfNeeded : (typeof require !== 'undefined' ? (function() { try { return require('../classes/CleanupWrongMakeups.gs').cleanupWrongMakeupsIfNeeded; } catch (e) { return null; } })() : null);
 
 function doPost(e) {
   var opStartMs = new Date().getTime();
@@ -44,6 +45,9 @@ function doPost(e) {
         var dashData = null;
         try {
           var ss = _getSpreadsheet ? _getSpreadsheet() : null;
+          if (ss && _cleanupWrongMakeupsIfNeeded) {
+            try { _cleanupWrongMakeupsIfNeeded(ss); } catch (cleanErr) {}
+          }
           var dashRes = _getDashCombined ? _getDashCombined(ss, req.payload) : null;
           dashData = (dashRes && dashRes.data) ? dashRes.data : dashRes;
         } catch (dashErr) {
@@ -77,6 +81,9 @@ function doPost(e) {
       if (_getSpreadsheet) spreadsheet = _getSpreadsheet();
     } catch (sheetErr) {
       // Non-persistence operations can proceed without spreadsheet
+    }
+    if (spreadsheet && _cleanupWrongMakeupsIfNeeded) {
+      try { _cleanupWrongMakeupsIfNeeded(spreadsheet); } catch (cleanErr) {}
     }
 
     // 6. Build context and route operation
