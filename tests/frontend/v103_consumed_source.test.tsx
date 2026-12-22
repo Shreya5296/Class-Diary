@@ -96,13 +96,13 @@ describe('v103 Fix A: consumed classes derived from deductible sessions on raw d
       </AppDataContext.Provider>
     );
 
-    expect(html).toContain('141 out of 188');
+    expect(html).toContain('141/188');
     expect(html).not.toContain('47 left');
-    expect(html).toContain('31 out of 32');
+    expect(html).toContain('31/32');
     expect(html).not.toContain('1 left');
-    expect(html).toContain('32 out of 36');
+    expect(html).toContain('32/36');
     expect(html).not.toContain('4 left');
-    expect(html).toContain('0 out of 24');
+    expect(html).toContain('0/24');
     expect(html).not.toContain('24 left');
   });
 

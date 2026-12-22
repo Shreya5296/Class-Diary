@@ -6,6 +6,7 @@ import { getClassStatusTag } from '../../src/domains/dashboard/upcomingClassSpli
 import { DayCalendarView, formatDayTimeRange } from '../../src/domains/calendar/DayCalendarView';
 import { MeetingLinkButton } from '../../src/domains/meeting-links/MeetingLinkButton';
 import { StudentRow } from '../../src/domains/students/StudentRow';
+import { ClassBalanceCell } from '../../src/domains/classes/ClassBalanceCell';
 import { toInputDateFormat } from '../../src/lib/dateFormat';
 import type { ClassSession } from '../../src/domains/classes/classTypes';
 
@@ -110,9 +111,32 @@ describe('Dec 23b Fix Round', () => {
         />
       </tbody></table>
     );
-    const balIdx = html.indexOf('27 out of 30');
+    const balIdx = html.indexOf('27/30');
     const makeupIdx = html.indexOf('3 make-up classes needed');
     expect(balIdx).toBeGreaterThan(-1);
     expect(makeupIdx).toBeGreaterThan(balIdx);
+  });
+
+  it('Item 5: Students Classes column and Past Classes Balance use compact X/Y format', () => {
+    const stuHtml = renderToStaticMarkup(
+      <table><tbody>
+        <StudentRow
+          student={{ student_id: 'S2', student_name: 'Rehaan', status: 'ACTIVE' }}
+          isExpanded={false}
+          onToggleExpand={() => {}}
+          onSelectStudent={() => {}}
+          onEditStudent={() => {}}
+          schedule={[]}
+          balance={{ totalPurchased: 189, totalConsumed: 147, packages: [] }}
+          financials={{ totalInvoiced: 0, totalPaid: 0, outstanding: 0, currency: 'INR' }}
+        />
+      </tbody></table>
+    );
+    expect(stuHtml).toContain('147/189');
+    expect(stuHtml).not.toContain('out of');
+
+    const pastHtml = renderToStaticMarkup(<ClassBalanceCell consumed={147} purchased={189} variant="past" />);
+    expect(pastHtml).toContain('147/189');
+    expect(pastHtml).not.toContain('out of');
   });
 });

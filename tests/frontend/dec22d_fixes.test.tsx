@@ -21,7 +21,7 @@ import { TodayClassesSection } from '../../src/domains/dashboard/TodayClassesSec
 import { SessionNotesPanel } from '../../src/domains/calendar/SessionNotesPanel';
 import { MeetingLinkButton } from '../../src/domains/meeting-links/MeetingLinkButton';
 import { StudentRow } from '../../src/domains/students/StudentRow';
-import { formatClassBalanceOutOf, formatMakeupNeededLabel } from '../../src/domains/students/classBalanceFormatter';
+import { formatClassBalance, formatMakeupNeededLabel } from '../../src/domains/students/classBalanceFormatter';
 import { buildClassScheduleColumns } from '../../src/domains/classes/classScheduleColumns';
 import { ClassBalanceCell } from '../../src/domains/classes/ClassBalanceCell';
 import { AttendanceControl } from '../../src/domains/classes/AttendanceControl';
@@ -172,8 +172,8 @@ describe('Dec 22d Fix Round (Items 1–8)', () => {
     expect(zoomHtml).toContain('chipZoom');
   });
 
-  it('Item 5: Students Classes column shows "X out of Y" with singular/plural make-up line above', () => {
-    expect(formatClassBalanceOutOf(27, 30)).toBe('27 out of 30');
+  it('Item 5: Students Classes column shows "X/Y" with singular/plural make-up line below', () => {
+    expect(formatClassBalance(27, 30)).toBe('27/30');
     expect(formatMakeupNeededLabel(0)).toBeNull();
     expect(formatMakeupNeededLabel(1)).toBe('1 make-up class needed');
     expect(formatMakeupNeededLabel(3)).toBe('3 make-up classes needed');
@@ -191,19 +191,19 @@ describe('Dec 22d Fix Round (Items 1–8)', () => {
     );
 
     const html0 = mkRow(0);
-    expect(html0).toContain('27 out of 30');
+    expect(html0).toContain('27/30');
     expect(html0).not.toContain('credits left');
     expect(html0).not.toContain('booked');
     expect(html0).not.toContain('make-up');
 
     const html1 = mkRow(1);
-    expect(html1.indexOf('1 make-up class needed')).toBeGreaterThan(html1.indexOf('27 out of 30'));
+    expect(html1.indexOf('1 make-up class needed')).toBeGreaterThan(html1.indexOf('27/30'));
 
     const html3 = mkRow(3);
-    expect(html3.indexOf('3 make-up classes needed')).toBeGreaterThan(html3.indexOf('27 out of 30'));
+    expect(html3.indexOf('3 make-up classes needed')).toBeGreaterThan(html3.indexOf('27/30'));
   });
 
-  it('Item 6 & Item 7: Class Schedule omits Cancel, Past Classes Balance shows "27 out of 30", widths sum to 100%', () => {
+  it('Item 6 & Item 7: Class Schedule omits Cancel, Past Classes Balance shows "27/30", widths sum to 100%', () => {
     const cols = buildClassScheduleColumns({
       activeTab: 'past',
       getStudentConsumedClasses: () => ({ consumed: 27, purchased: 30 }),
@@ -221,7 +221,7 @@ describe('Dec 22d Fix Round (Items 1–8)', () => {
     expect(standaloneHtml).toContain('Cancel');
 
     const pastBalHtml = renderToStaticMarkup(<ClassBalanceCell consumed={27} purchased={30} variant="past" />);
-    expect(pastBalHtml).toContain('27 out of 30');
+    expect(pastBalHtml).toContain('27/30');
     expect(pastBalHtml).not.toContain('consumed');
     expect(pastBalHtml).not.toContain('remaining');
 
