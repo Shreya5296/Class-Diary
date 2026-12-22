@@ -163,12 +163,12 @@ describe('Dec 22d Fix Round (Items 1–8)', () => {
     expect(withNoteHtml).not.toContain('<textarea');
   });
 
-  it('Item 4: Zoom chip uses border-shade hover token matching Meet and shares HoverTooltip', () => {
+  it('Item 4: Zoom chip uses border-shade hover token matching Meet and omits HoverTooltip', () => {
     const tokensCss = fs.readFileSync(path.join(process.cwd(), 'src/styles/controlTokens.css'), 'utf8');
     expect(tokensCss).toContain('--chip-zoom-hover-bg: var(--color-info-border);');
     expect(tokensCss).toContain('--chip-meet-hover-bg: var(--color-success-border);');
     const zoomHtml = renderToStaticMarkup(<MeetingLinkButton url="https://zoom.us/j/123456789" compact />);
-    expect(zoomHtml).toContain('hoverTooltipWrap');
+    expect(zoomHtml).not.toContain('hoverTooltipWrap');
     expect(zoomHtml).toContain('chipZoom');
   });
 

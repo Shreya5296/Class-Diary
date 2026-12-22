@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { TodayClassesSection } from '../../src/domains/dashboard/TodayClassesSection';
 import { getClassStatusTag } from '../../src/domains/dashboard/upcomingClassSplit';
 import { DayCalendarView, formatDayTimeRange } from '../../src/domains/calendar/DayCalendarView';
+import { MeetingLinkButton } from '../../src/domains/meeting-links/MeetingLinkButton';
 import { toInputDateFormat } from '../../src/lib/dateFormat';
 import type { ClassSession } from '../../src/domains/classes/classTypes';
 
@@ -73,5 +74,22 @@ describe('Dec 23b Fix Round', () => {
     expect(dayHtml).toContain('11:30 AM - 12:30 PM');
     expect(dayHtml).not.toContain('until');
     expect(dayHtml).not.toContain('min)');
+  });
+
+  it('Item 3: Compact meeting link chip opens in new tab without hover tooltip and keeps Copy button', () => {
+    const zoomHtml = renderToStaticMarkup(<MeetingLinkButton url="https://zoom.us/j/123456789" compact />);
+    const meetHtml = renderToStaticMarkup(<MeetingLinkButton url="https://meet.google.com/abc-defg-hij" compact />);
+    const otherHtml = renderToStaticMarkup(<MeetingLinkButton url="https://example.com/room" compact />);
+
+    for (const html of [zoomHtml, meetHtml, otherHtml]) {
+      expect(html).not.toContain('hoverTooltipWrap');
+      expect(html).not.toContain('title=');
+      expect(html).toContain('target="_blank"');
+      expect(html).toContain('rel="noopener noreferrer"');
+      expect(html).toContain('Copy');
+    }
+    expect(zoomHtml).toContain('chipZoom');
+    expect(meetHtml).toContain('chipMeet');
+    expect(otherHtml).toContain('chipNeutral');
   });
 });
