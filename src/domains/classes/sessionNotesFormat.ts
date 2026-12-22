@@ -1,5 +1,24 @@
 import { ClassSession } from './classTypes';
 import { classifyAttendanceOutcome, getAttendanceDisplayState, getAttendanceDisplayLabel } from './attendanceStatus';
+import { formatDateDdMmYyyy } from '../../lib/dateFormat';
+
+/**
+ * Converts ISO (YYYY-MM-DD) dates inside known code-generated system notes/reasons
+ * to DD/MM/YYYY without touching free-text dates typed by the user.
+ */
+export function formatSystemNoteDates(text: string): string {
+  const trimmed = String(text || '').trim();
+  if (!trimmed) return '';
+  return trimmed
+    .replace(
+      /(Extra class provided on )(\d{4}-\d{2}-\d{2})(, this class removed from schedule)/g,
+      (_m, pre: string, iso: string, post: string) => `${pre}${formatDateDdMmYyyy(iso)}${post}`
+    )
+    .replace(
+      /(\b(?:Rescheduled to|Moved from|Moved to) )(\d{4}-\d{2}-\d{2})\b/g,
+      (_m, pre: string, iso: string) => `${pre}${formatDateDdMmYyyy(iso)}`
+    );
+}
 
 export function formatClassDate(rawDate?: string): string {
   if (!rawDate) return '—';
@@ -46,6 +65,8 @@ export function formatSessionNotesDisplay(
       return `marked on ${dd.padStart(2, '0')}-${mm.padStart(2, '0')}-${yyyy}`;
     }
   );
+
+  out = formatSystemNoteDates(out);
 
   return out;
 }

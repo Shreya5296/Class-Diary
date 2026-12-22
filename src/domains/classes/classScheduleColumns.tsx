@@ -6,7 +6,7 @@ import { Button } from '../../components/buttons/Button';
 import { SessionProgress } from './sessionProgressCalculator';
 import { formatSessionTimeRange } from './sessionTimeNormalizer';
 import { CLASS_TABLE_COLUMNS, CLASS_SELECT_COLUMN_WIDTH, getClassColumnWidth } from './classTableLayout';
-import { formatClassDate, formatSessionNotesDisplay } from './sessionNotesFormat';
+import { formatClassDate, formatSessionNotesDisplay, formatSystemNoteDates } from './sessionNotesFormat';
 import { CreditBookingSummary } from '../packages/creditBookingSummary';
 import styles from './classSchedule.module.css';
 
@@ -84,7 +84,7 @@ export function buildClassScheduleColumns(params: {
       render: (c) => {
         const rawNotesText = String(c.session_notes || c.notes || '').trim();
         const notesText = formatSessionNotesDisplay(rawNotesText, c);
-        const reasonText = String(c.cancellation_reason || '').trim();
+        const reasonText = formatSystemNoteDates(String(c.cancellation_reason || '').trim());
         const displayText = notesText || reasonText || 'No notes';
         const titleText = notesText && reasonText
           ? `${notesText} (Reason: ${reasonText})`

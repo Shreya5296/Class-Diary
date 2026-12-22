@@ -1,3 +1,5 @@
+import { formatDateDdMmYyyy } from '../lib/dateFormat';
+
 export const MOCK_STUDENTS = [
   { student_id: 'STU_001', student_name: 'Aarav Sharma', parent_name: 'Priya Sharma', parent_phone: '+91 98765 43210', student_phone: '+91 98765 43211', parent_email: 'priya@example.com', student_email: 'aarav@example.com', subject: 'AP Calculus BC', status: 'ACTIVE', primary_meeting_link: 'https://meet.google.com/abc-xyz-pqr', created_at: '2026-01-15T09:00:00Z' },
   { student_id: 'STU_002', student_name: 'Diya Patel', parent_name: 'Rajesh Patel', parent_phone: '+91 98234 56789', student_phone: '+91 98234 56780', parent_email: 'rajesh@example.com', student_email: 'diya@example.com', subject: 'IB Physics HL', status: 'ACTIVE', primary_meeting_link: 'https://zoom.us/j/987654321', created_at: '2026-02-01T10:30:00Z' },
@@ -121,7 +123,7 @@ export function scheduleMockClass(payload: Record<string, unknown>) {
         const target = reqBumpId ? live.find((s) => s.session_id === reqBumpId || s.class_session_id === reqBumpId) : live[live.length - 1];
         if (!target) throw new Error('The scheduled class selected for removal is no longer active.');
         target.session_status = 'CANCELLED'; target.status = 'CANCELLED'; target.attendance_status = 'CANCELLED'; target.deduct_class = false;
-        target.cancellation_reason = `Extra class provided on ${dateStr}, this class removed from schedule`;
+        target.cancellation_reason = `Extra class provided on ${formatDateDdMmYyyy(dateStr)}, this class removed from schedule`;
         bumped = target;
       } else {
         throw new Error(`Insufficient package credits: Student has ${totalPurch - consumed - reserved} available entitlements`);
