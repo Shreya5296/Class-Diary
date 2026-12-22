@@ -12,12 +12,13 @@ import { resolve } from 'node:path';
 import { AuthProvider } from '../../src/auth/AuthProvider';
 
 describe('Class Schedule & Profile Refinement Regression Suite', () => {
-  it('verifies exact 5 column labels, order, and content-aware widths', () => {
+  it('verifies exact 6 column labels, order, and content-aware widths', () => {
     const keys = Object.keys(CLASS_TABLE_COLUMNS);
-    expect(keys).toEqual(['student', 'date', 'consumed', 'attendance', 'notes']);
+    expect(keys).toEqual(['student', 'date', 'classesConsumed', 'classesRemaining', 'attendance', 'notes']);
     expect(CLASS_TABLE_COLUMNS.student.header).toBe('Student Name');
     expect(CLASS_TABLE_COLUMNS.date.header).toBe('Date');
-    expect(CLASS_TABLE_COLUMNS.consumed.header).toBe('Balance');
+    expect(CLASS_TABLE_COLUMNS.classesConsumed.header).toBe('Classes Consumed');
+    expect(CLASS_TABLE_COLUMNS.classesRemaining.header).toBe('Classes Remaining');
     expect(CLASS_TABLE_COLUMNS.notes.header).toBe('Notes');
     expect(CLASS_TABLE_COLUMNS.attendance.header).toBe('Status');
 

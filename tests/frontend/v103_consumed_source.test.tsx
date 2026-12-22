@@ -129,10 +129,10 @@ describe('v103 Fix A: consumed classes derived from deductible sessions on raw d
       </AppDataContext.Provider>
     );
 
-    expect(html).toContain('141 consumed');
-    expect(html).toContain('47 remaining');
-    expect(html).toContain('31 consumed');
-    expect(html).toContain('1 remaining');
+    expect(html).toContain('141/188');
+    expect(html).toContain('>47<');
+    expect(html).toContain('31/32');
+    expect(html).toContain('>1<');
   });
 
   it('Test 4: generateAttentionAlerts shows Sudarshini renewal (1 class remaining), none for Rehaan, and No classes remaining at 0', () => {

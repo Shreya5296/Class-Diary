@@ -162,19 +162,20 @@ describe('Student Directory Alignment & Class Schedule Refinement Suite', () => 
       onEditNotes: (s) => { notesEditedSession = s; },
     });
 
-    // Exactly 5 columns
-    expect(cols).toHaveLength(5);
+    // Exactly 6 columns
+    expect(cols).toHaveLength(6);
     const keys = cols.map((c) => c.key);
-    expect(keys).toEqual(['student', 'date', 'consumed', 'attendance', 'notes']);
+    expect(keys).toEqual(['student', 'date', 'classesConsumed', 'classesRemaining', 'attendance', 'notes']);
 
     // Exact headers
-    expect(cols.map((c) => c.header)).toEqual(['Student Name', 'Date', 'Balance', 'Status', 'Notes']);
+    expect(cols.map((c) => c.header)).toEqual(['Student Name', 'Date', 'Classes Consumed', 'Classes Remaining', 'Status', 'Notes']);
 
     // Content-aware column widths
-    expect(cols.find((c) => c.key === 'student')?.width).toBe('20%');
-    expect(cols.find((c) => c.key === 'date')?.width).toBe('16%');
-    expect(cols.find((c) => c.key === 'consumed')?.width).toBe('15%');
-    expect(cols.find((c) => c.key === 'notes')?.width).toBe('27%');
+    expect(cols.find((c) => c.key === 'student')?.width).toBe('18%');
+    expect(cols.find((c) => c.key === 'date')?.width).toBe('12%');
+    expect(cols.find((c) => c.key === 'classesConsumed')?.width).toBe('10%');
+    expect(cols.find((c) => c.key === 'classesRemaining')?.width).toBe('15%');
+    expect(cols.find((c) => c.key === 'notes')?.width).toBe('23%');
     expect(cols.find((c) => c.key === 'attendance')?.width).toBe('22%');
 
     // Old columns absent

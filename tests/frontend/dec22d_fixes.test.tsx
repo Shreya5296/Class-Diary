@@ -230,7 +230,7 @@ describe('Dec 22d Fix Round (Items 1–8)', () => {
       getStudentConsumedClasses: () => ({ consumed: 27, purchased: 30 }),
       handleUpdateStatus: async () => {},
     });
-    const attHtml = renderToStaticMarkup(<>{cols[3].render?.({ session_id: 's1', student_id: 'S1', schedule_date: '2026-12-22', schedule_time: '10:00', status: 'SCHEDULED', session_status: 'SCHEDULED', attendance_status: 'NOT_MARKED' })}</>);
+    const attHtml = renderToStaticMarkup(<>{cols[4].render?.({ session_id: 's1', student_id: 'S1', schedule_date: '2026-12-22', schedule_time: '10:00', status: 'SCHEDULED', session_status: 'SCHEDULED', attendance_status: 'NOT_MARKED' })}</>);
     expect(attHtml).toContain('Attended');
     expect(attHtml).toContain('Not Attended');
     expect(attHtml).not.toContain('Cancel');

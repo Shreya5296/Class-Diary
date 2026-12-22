@@ -88,11 +88,12 @@ describe('Batch 2 Correction Pass Suite', () => {
   });
 
   it('Change 5: Join Class button label simply reads "Join Class" when ineligible', () => {
+    const todayKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
     const imminentClass: any = {
       session_id: 'sess_1',
       student_id: 'STU_1',
       student_name: 'Test Student',
-      schedule_date: '2026-11-26',
+      schedule_date: todayKey,
       start_time: '23:00',
       end_time: '23:45',
       session_status: 'SCHEDULED',
@@ -100,7 +101,7 @@ describe('Batch 2 Correction Pass Suite', () => {
     };
 
     const html = renderToString(
-      <TodayClassesSection classes={[imminentClass]} selectedDateKey="2026-11-26" />
+      <TodayClassesSection classes={[imminentClass]} selectedDateKey={todayKey} />
     );
 
     expect(html).toContain('Join Class');

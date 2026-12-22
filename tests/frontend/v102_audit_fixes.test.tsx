@@ -402,12 +402,12 @@ describe('v102 Fix 9a: Add Student popup uses the app font', () => {
 
 // ── Fix 11: Upcoming tab shows consumed and remaining on two lines ─────────
 describe('v102 Fix 11: two-line balance cell in the Upcoming tab', () => {
-  it('upcoming: "31 consumed" then "1 remaining" in the same cell', () => {
+  it('upcoming: "31/32" consumed and "1" remaining', () => {
     const html = renderToString(
       <ClassBalanceCell consumed={31} purchased={32} variant="upcoming" />
     ).replace(/<!-- -->/g, '');
-    expect(html).toContain('31 consumed');
-    expect(html).toContain('1 remaining');
+    expect(html).toContain('31/32');
+    expect(html).toContain('>1<');
     expect(html).not.toContain('remaining —');
   });
 

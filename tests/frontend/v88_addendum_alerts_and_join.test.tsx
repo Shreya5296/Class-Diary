@@ -154,11 +154,12 @@ describe('v88 Addendum Item 2: No Join Class button on cancelled or completed cl
   });
 
   it('still shows Join Class for a normal scheduled imminent class and hides it for a completed class', () => {
+    const todayKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
     const scheduledSession: ClassSession = {
       session_id: 'cls_sched_1',
       student_id: 'STU_JOIN_1',
       student_name: 'Diya Patel',
-      schedule_date: '2026-12-05',
+      schedule_date: todayKey,
       schedule_time: '19:00',
       start_time: '19:00',
       duration_minutes: 60,
@@ -172,7 +173,7 @@ describe('v88 Addendum Item 2: No Join Class button on cancelled or completed cl
       React.createElement(TodayClassesSection, {
         classes: [scheduledSession],
         students: [baseStudent],
-        selectedDateKey: '2026-12-05',
+        selectedDateKey: todayKey,
       })
     );
     expect(scheduledHtml).toContain('Join Class ↗');
@@ -189,7 +190,7 @@ describe('v88 Addendum Item 2: No Join Class button on cancelled or completed cl
       React.createElement(TodayClassesSection, {
         classes: [completedSession],
         students: [baseStudent],
-        selectedDateKey: '2026-12-05',
+        selectedDateKey: todayKey,
       })
     );
     expect(completedHtml).toContain('Attended');

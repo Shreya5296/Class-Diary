@@ -86,20 +86,21 @@ describe('Dec 23d Frontend Fixes (Items 1-5, 7)', () => {
       activeTz: 'Asia/Kolkata',
     });
 
+    const todayKey = toInputDateFormat(new Date(), 'Asia/Kolkata');
     const events = cols[0].events;
-    expect(events[0].canJoin).toBe(true);  // matches dashboard: upcoming + valid URL, regardless of isToday
+    expect(events[0].canJoin).toBe(false); // future date -> Join hidden
     expect(events[1].canJoin).toBe(false); // upcoming without URL
     expect(events[2].canJoin).toBe(false); // finished/attended
 
-    expect(getJoinClassState({ session: { session_status: 'SCHEDULED' }, joinUrl: 'https://meet.google.com/a' }).mode).toBe('enabled');
-    expect(getJoinClassState({ session: { session_status: 'SCHEDULED' }, joinUrl: 'javascript:alert(1)' }).mode).toBe('disabled');
-    expect(getJoinClassState({ session: { session_status: 'SCHEDULED' }, joinUrl: '' }).mode).toBe('disabled');
-    expect(getJoinClassState({ session: { session_status: 'COMPLETED', attendance_status: 'PRESENT' }, joinUrl: 'https://meet.google.com/a' }).mode).toBe('hidden');
+    expect(getJoinClassState({ session: { session_status: 'SCHEDULED', schedule_date: todayKey }, joinUrl: 'https://meet.google.com/a', todayKey }).mode).toBe('enabled');
+    expect(getJoinClassState({ session: { session_status: 'SCHEDULED', schedule_date: futureDate }, joinUrl: 'https://meet.google.com/a', todayKey }).mode).toBe('hidden');
+    expect(getJoinClassState({ session: { session_status: 'SCHEDULED', schedule_date: todayKey }, joinUrl: 'javascript:alert(1)', todayKey }).mode).toBe('disabled');
+    expect(getJoinClassState({ session: { session_status: 'SCHEDULED', schedule_date: todayKey }, joinUrl: '', todayKey }).mode).toBe('disabled');
+    expect(getJoinClassState({ session: { session_status: 'COMPLETED', attendance_status: 'PRESENT', schedule_date: todayKey }, joinUrl: 'https://meet.google.com/a', todayKey }).mode).toBe('hidden');
 
     const html = renderToStaticMarkup(<DayCalendarView selectedDateStr={futureDate} events={events} />);
     expect(html).not.toMatch(/>\s*Upcoming\s*</);
-    expect(html).toContain('Join Class ↗');
-    expect(html).toMatch(/disabled=""[^>]*>Join Class</);
+    expect(html).not.toContain('Join Class');
     expect(html).toContain('Attended');
     expect(html).toContain('Status');
   });

@@ -30,12 +30,13 @@ describe('Student Directory & Global Layout Refinement Suite', () => {
     currency: 'INR',
   };
 
-  it('1. verifies exactly five column proportions and absence of actions column', () => {
-    expect(Object.keys(STUDENT_TABLE_COLUMNS)).toHaveLength(5);
+  it('1. verifies exactly six column proportions and absence of actions column', () => {
+    expect(Object.keys(STUDENT_TABLE_COLUMNS)).toHaveLength(6);
     expect(STUDENT_TABLE_COLUMNS.student.width).toBe('19%');
     expect(STUDENT_TABLE_COLUMNS.subject.width).toBe('15%');
     expect(STUDENT_TABLE_COLUMNS.schedule.width).toBe('18%');
-    expect(STUDENT_TABLE_COLUMNS.classes.width).toBe('26%');
+    expect(STUDENT_TABLE_COLUMNS.classesConsumed.width).toBe('11%');
+    expect(STUDENT_TABLE_COLUMNS.classesRemaining.width).toBe('15%');
     expect(STUDENT_TABLE_COLUMNS.meetingLink.width).toBe('22%');
     expect((STUDENT_TABLE_COLUMNS as any).actions).toBeUndefined();
   });
@@ -62,9 +63,9 @@ describe('Student Directory & Global Layout Refinement Suite', () => {
     expect(html).not.toContain('>Edit</button>');
     expect(html).not.toContain('STUDENT_TABLE_COLUMNS.actions');
 
-    // Should have 5 td elements in the tr
+    // Should have 6 td elements in the tr
     const tdMatches = html.match(/<td\b/g);
-    expect(tdMatches).toHaveLength(5);
+    expect(tdMatches).toHaveLength(6);
 
     // 5th td contains the clickable meeting link and Copy button (without separate Open button)
     expect(html).toContain('meet.google.com/xyz-uvwx-rst');

@@ -79,9 +79,12 @@ describe('Calendar Page Refinement — Monday-First, Layout & Profile Sync', () 
       },
     ];
 
+    const todayKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    mockEvents[0].dateKey = todayKey;
+
     const html = renderToString(
       React.createElement(DayCalendarView, {
-        selectedDateStr: '2026-11-20',
+        selectedDateStr: todayKey,
         events: mockEvents,
         isToday: true,
       })

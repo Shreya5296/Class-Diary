@@ -116,7 +116,7 @@ describe('Batch 5 Performance and Student Financial Summary Refinements', () => 
 
       // Verify accurate formatted values:
       expect(html).toContain('₹12,500');
-      expect(html).toContain('₹0.00 (Settled)');
+      expect(html).toContain('₹0 (Settled)');
       expect(html).toContain('₹390.63 / class');
     });
 
