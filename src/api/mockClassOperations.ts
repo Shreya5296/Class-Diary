@@ -19,7 +19,7 @@ export function handleMockClassRecordAttendance(payload: Record<string, unknown>
   const rawOutcome = String(payload.outcome || payload.attendance_status || 'PRESENT').toUpperCase();
   const isAbsent = ['NO_SHOW', 'ABSENT', 'ABSENT_UNEXCUSED', 'ABSENT_EXCUSED', 'EXCUSED'].includes(rawOutcome);
   const trimmedNotes = String(payload.session_notes ?? payload.notes ?? '').trim();
-  if (isAbsent && !trimmedNotes) throw new ApiClientError({ message: 'Notes are required when marking Absent or No-Show.', code: 'VALIDATION_ERROR' });
+  if (isAbsent && !trimmedNotes) throw new ApiClientError({ message: 'Notes are required when marking Not Attended.', code: 'VALIDATION_ERROR' });
   const attStatus = (rawOutcome === 'EXCUSED' || rawOutcome === 'ABSENT_EXCUSED') ? 'ABSENT_EXCUSED' : (isAbsent ? 'NO_SHOW' : 'PRESENT');
   const deduct = isAbsent ? Boolean(payload.deduct_class ?? false) : true;
   if (!isAbsent && session) {
@@ -46,7 +46,7 @@ export function handleMockClassRecordAttendance(payload: Record<string, unknown>
 export function handleMockClassCancel(payload: Record<string, unknown>) {
   const sid = String(payload.session_id || payload.class_session_id || '');
   const reason = String(payload.cancellation_reason ?? payload.reason ?? '').trim();
-  if (!reason) throw new ApiClientError({ message: 'Cancellation reason is required.', code: 'VALIDATION_ERROR' });
+  if (!reason) throw new ApiClientError({ message: 'Reason is required when marking Not Attended.', code: 'VALIDATION_ERROR' });
   const classesList = MOCK_CLASSES as unknown as Record<string, unknown>[];
   const { session } = getSingleLiveOrRefuse(classesList, sid);
   let replacement: Record<string, unknown> | null = null;

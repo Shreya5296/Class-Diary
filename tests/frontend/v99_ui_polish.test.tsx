@@ -241,7 +241,7 @@ describe('v99: UI polish fixes (all 8 items)', () => {
 
     const totalPct = Object.values(STUDENT_TABLE_COLUMNS).reduce((s, c) => s + parseInt(c.width, 10), 0);
     expect(totalPct).toBe(100);
-    expect(STUDENT_TABLE_GRID_TEMPLATE).toBe('19% 16% 20% 20% 25%');
+    expect(STUDENT_TABLE_GRID_TEMPLATE).toBe('19% 15% 18% 26% 22%');
 
     expect(formatClassBalance(0, 24)).toBe('0/24');
     expect(formatClassBalance(0, 0)).toBe('0/0');

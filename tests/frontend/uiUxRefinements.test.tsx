@@ -95,7 +95,8 @@ describe('UI/UX Refinements (Time, Sidebar, Date, Dynamic Subjects & Mandatory A
           onCancel: vi.fn(),
         })
       );
-      expect(htmlNoShow).toContain('No-Show');
+      expect(htmlNoShow).toContain('Not Attended');
+      expect(htmlNoShow).not.toContain('No-Show');
       expect(htmlNoShow).toContain('reqMark');
     });
 

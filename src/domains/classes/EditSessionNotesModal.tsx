@@ -63,7 +63,7 @@ export const EditSessionNotesModal: React.FC<EditSessionNotesModalProps> = ({
               className={`${formStyles.textarea} ${styles.notesTextarea}`}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Record lesson coverage, story/topic covered, concept remarks, or contextual cancellation reasons..."
+              placeholder="Record lesson coverage, story/topic covered, concept remarks, or Not Attended reasons..."
               disabled={isSaving}
               aria-label="Session Notes"
             />

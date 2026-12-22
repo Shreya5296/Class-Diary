@@ -134,8 +134,8 @@ describe('POST-CLEANUP REGRESSION PASS: 6 Targeted Bug Fixes', () => {
         />
       );
 
-      expect(html).toContain('Cancel Class Session');
-      expect(html).toContain('Cancellation Reason');
+      expect(html).toContain('Mark Class Not Attended');
+      expect(html).toContain('Reason');
       expect(html).toContain('e.g. Student ill, Family emergency, Scheduling conflict...');
       // By default with empty reason, confirm button is disabled
       expect(html).toContain('disabled=""');

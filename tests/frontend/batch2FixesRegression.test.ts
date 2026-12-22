@@ -12,10 +12,10 @@ describe('Fix Batch 2 Comprehensive Verification', () => {
   describe('Fix 1: Students Table Column Widths & Layout', () => {
     it('uses shared consistent column definitions with target proportions', () => {
       expect(STUDENT_TABLE_COLUMNS.student.width).toBe('19%');
-      expect(STUDENT_TABLE_COLUMNS.subject.width).toBe('16%');
-      expect(STUDENT_TABLE_COLUMNS.schedule.width).toBe('20%');
-      expect(STUDENT_TABLE_COLUMNS.classes.width).toBe('20%');
-      expect(STUDENT_TABLE_COLUMNS.meetingLink.width).toBe('25%');
+      expect(STUDENT_TABLE_COLUMNS.subject.width).toBe('15%');
+      expect(STUDENT_TABLE_COLUMNS.schedule.width).toBe('18%');
+      expect(STUDENT_TABLE_COLUMNS.classes.width).toBe('26%');
+      expect(STUDENT_TABLE_COLUMNS.meetingLink.width).toBe('22%');
     });
 
     it('ensures column widths sum to 100%', () => {

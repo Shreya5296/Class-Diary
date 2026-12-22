@@ -1,9 +1,9 @@
 export const STUDENT_TABLE_COLUMNS = {
   student: { width: '19%' },
-  subject: { width: '16%' },
-  schedule: { width: '20%' },
-  classes: { width: '20%' },
-  meetingLink: { width: '25%' },
+  subject: { width: '15%' },
+  schedule: { width: '18%' },
+  classes: { width: '26%' },
+  meetingLink: { width: '22%' },
 } as const;
 
 export const STUDENT_TABLE_GRID_TEMPLATE = [

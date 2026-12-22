@@ -86,7 +86,7 @@ export function buildClassScheduleColumns(params: {
         const reasonText = String(c.cancellation_reason || '').trim();
         const displayText = notesText || reasonText || 'No notes';
         const titleText = notesText && reasonText
-          ? `${notesText} (Cancellation reason: ${reasonText})`
+          ? `${notesText} (Reason: ${reasonText})`
           : (notesText || reasonText || 'No session notes');
         const hasNotes = Boolean(notesText);
         return (

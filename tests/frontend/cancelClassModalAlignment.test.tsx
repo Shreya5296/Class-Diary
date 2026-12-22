@@ -18,7 +18,7 @@ describe('CancelClassModal UI & Text Alignment Fix', () => {
     const modalsCss = fs.readFileSync(path.join(process.cwd(), 'src/domains/classes/classModals.module.css'), 'utf8');
 
     // Modal Title
-    expect(html).toContain('Cancel Class Session');
+    expect(html).toContain('Mark Class Not Attended');
     expect(html).toContain('modalMedium');
     expect(html).toContain('modalLeftTitle');
     expect(modalsCss).toContain('text-align: left');
@@ -33,7 +33,7 @@ describe('CancelClassModal UI & Text Alignment Fix', () => {
     expect(modalsCss).toContain('min-width: 0');
 
     // Field Label
-    expect(html).toContain('Cancellation Reason');
+    expect(html).toContain('Reason');
     expect(html).toContain('*');
 
     // Textarea
@@ -44,7 +44,7 @@ describe('CancelClassModal UI & Text Alignment Fix', () => {
 
     // Footer actions
     expect(html).toContain('Cancel');
-    expect(html).toContain('Confirm Cancellation');
+    expect(html).toContain('Confirm Not Attended');
     expect(html).toContain('modalActionsEnd');
     expect(modalsCss).toContain('justify-content: flex-end');
   });

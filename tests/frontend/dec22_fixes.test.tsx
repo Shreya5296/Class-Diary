@@ -29,7 +29,7 @@ describe('Dec 22 Fix Round regression coverage', () => {
   it('Fix 1, 11, 12, 13: Renewal cumulative balance, rate, pluralisation, and INR bracket suppression', () => {
     const pkgs = [
       { package_id: 'p1', student_id: 'S_CUM', classes_purchased: 24, status: 'EXHAUSTED' },
-      { package_id: 'p2', student_id: 'S_CUM', classes_purchased: 12, status: 'ACTIVE', currency: 'INR', per_class: 390.625, package_price: 12500 },
+      { package_id: 'p2', student_id: 'S_CUM', classes_purchased: 12, status: 'ACTIVE', currency: 'INR', per_class: 390.625, package_price: 4687.5 },
     ] as any;
     const cls = Array.from({ length: 34 }, (_, i) => ({
       session_id: `c_${i}`, student_id: 'S_CUM', session_status: 'COMPLETED', attendance_status: 'PRESENT', deduct_class: true,

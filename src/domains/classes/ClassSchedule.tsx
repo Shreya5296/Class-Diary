@@ -66,7 +66,7 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({ studentId, initial
     if (isFilterLocked) return;
     setCancelWarning(null); setCancelNotice(null);
     const res = await executeClassStatusUpdate({ sessionId, outcome, cancellationReason, notes, token, patchSessionsById, applyCancelUpdate, refetch });
-    if (outcome === 'CANCELLED') setCancelNotice('Class cancelled. No credit cut.');
+    if (outcome === 'CANCELLED') setCancelNotice('Class marked Not Attended. No credit cut.');
     if (res?.warning) setCancelWarning(res.warning);
   };
 

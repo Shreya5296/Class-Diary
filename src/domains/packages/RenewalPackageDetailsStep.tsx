@@ -44,6 +44,7 @@ export const RenewalPackageDetailsStep: React.FC<RenewalPackageDetailsStepProps>
     if (rate > 0 && count > 0) onChange('package_price', String(Math.round(count * rate * 100) / 100));
   };
 
+  const derivedRate = calculatePerClassRate(Number(data.package_price), Number(data.new_classes_purchased)) || Number(data.per_class) || 0;
   return (
     <div className={styles.stepWrap}>
       <h4 className={styles.stepHeading}>Step 3: Configure New Package Commercial Terms</h4>
@@ -87,7 +88,7 @@ export const RenewalPackageDetailsStep: React.FC<RenewalPackageDetailsStepProps>
         <div>
           <label className={styles.fieldLabel}>Per-Class Fee ({data.currency})</label>
           <input type="number" step="any" value={data.per_class} onChange={(e) => handlePerClassChange(e.target.value)} placeholder="e.g. 10.50" className={formStyles.input} />
-          {Number(data.per_class) > 0 && <span className={styles.hintText}>Rate: {formatRateAmount(Number(data.per_class), true, data.currency)} / class</span>}
+          {derivedRate > 0 && <span className={styles.hintText}>Rate: {formatRateAmount(derivedRate, true, data.currency)} / class</span>}
         </div>
         <div>
           <label className={styles.fieldLabel}>Total Package Price ({data.currency})</label>

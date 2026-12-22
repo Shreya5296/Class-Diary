@@ -216,9 +216,9 @@ describe('v96 follow-up 2: Class Schedule fixes & Students plain-text subjects',
   });
 
   it('B: StudentRow renders plain comma-separated subjects and updated 20%/28% widths', () => {
-    expect(STUDENT_TABLE_COLUMNS.subject.width).toBe('16%');
-    expect(STUDENT_TABLE_COLUMNS.meetingLink.width).toBe('25%');
-    expect(STUDENT_TABLE_GRID_TEMPLATE).toBe('19% 16% 20% 20% 25%');
+    expect(STUDENT_TABLE_COLUMNS.subject.width).toBe('15%');
+    expect(STUDENT_TABLE_COLUMNS.meetingLink.width).toBe('22%');
+    expect(STUDENT_TABLE_GRID_TEMPLATE).toBe('19% 15% 18% 26% 22%');
 
     const rowHtml = renderToStaticMarkup(
       <table><tbody>

@@ -46,7 +46,7 @@ export const CancelClassModal: React.FC<CancelClassModalProps> = ({
   const handleConfirm = async () => {
     const trimmed = reason.trim();
     if (!trimmed) {
-      setError('Please provide a cancellation reason.');
+      setError('Please provide a reason before marking Not Attended.');
       return;
     }
     setError(null);
@@ -71,7 +71,7 @@ export const CancelClassModal: React.FC<CancelClassModalProps> = ({
     >
       <div className={`${styles.dialog} ${modalStyles.modalMedium}`}>
         <h2 id="cancel-dialog-title" className={`${styles.title} ${modalStyles.modalLeftTitle}`}>
-          Cancel Class Session
+          Mark Class Not Attended
         </h2>
         {(studentLabel || dateLabel) && (
           <div className={modalStyles.cancelSummaryBox}>
@@ -89,7 +89,7 @@ export const CancelClassModal: React.FC<CancelClassModalProps> = ({
 
         <div className={modalStyles.modalFieldGroupSm}>
           <label htmlFor="cancellation-reason-input" className={modalStyles.modalLabel}>
-            Cancellation Reason <span className={modalStyles.reqMark}>*</span>
+            Reason <span className={modalStyles.reqMark}>*</span>
           </label>
           <textarea
             id="cancellation-reason-input"
@@ -123,7 +123,7 @@ export const CancelClassModal: React.FC<CancelClassModalProps> = ({
             disabled={isLoading || isBlank}
             data-testid="confirm-cancel-class-button"
           >
-            Confirm Cancellation
+            Confirm Not Attended
           </Button>
         </div>
       </div>

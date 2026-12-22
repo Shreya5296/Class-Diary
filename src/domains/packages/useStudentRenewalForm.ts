@@ -3,6 +3,7 @@ import { Student } from '../students/studentTypes';
 import { Package } from './packageTypes';
 import { RenewalFormData, RenewalStudentSummary } from './packageRenewalTypes';
 import { getStudentClassBalance } from './studentClassBalance';
+import { getPackagePerClassRate } from './packagePlanCalculations';
 import { fetchPackages } from './packageApi';
 import { fetchClasses } from '../classes/classApi';
 import { fetchPayments } from '../payments/paymentApi';
@@ -94,10 +95,11 @@ export function useStudentRenewalForm(initialStudent: Student | null | undefined
       const consumed = balance.totalConsumed;
       const cur = exPkg?.currency || 'INR';
       const dur = String(exPkg?.class_duration || '60');
-      const rate = exPkg?.per_class ? String(exPkg.per_class) : '';
       const scheds = exPkg?.class_schedule
         ? parseCanonicalScheduleString(exPkg.class_schedule, Number(dur) || 60)
         : [];
+      const exactRate = exPkg ? (getPackagePerClassRate(exPkg, scheds, cls) || Number(exPkg.per_class || 0)) : 0;
+      const rate = exactRate > 0 ? String(exactRate) : '';
       const planType = resolveRenewalPlanType(exPkg, 'Per Class');
 
       setSummary({

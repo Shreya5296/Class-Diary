@@ -57,4 +57,5 @@ export interface ClassSessionInput {
   notes?: string;
   session_notes?: string;
   allow_bump_last_reserved?: boolean;
+  bump_session_id?: string;
 }

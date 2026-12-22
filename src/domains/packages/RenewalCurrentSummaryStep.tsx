@@ -1,6 +1,7 @@
 import React from 'react';
 import { RenewalStudentSummary } from './packageRenewalTypes';
 import { formatCurrency, formatRateAmount } from '../../lib/currencyFormat';
+import { getPackagePerClassRate } from './packagePlanCalculations';
 import { formatClassCount } from '../../lib/textFormat';
 import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 import { formatWeeklySchedule } from '../students/scheduleFormatter';
@@ -13,6 +14,7 @@ interface RenewalCurrentSummaryStepProps {
 export const RenewalCurrentSummaryStep: React.FC<RenewalCurrentSummaryStepProps> = ({ summary }) => {
   const { package: pkg, cumulativePurchased, cumulativeConsumed, availableBalance, payments, schedules } = summary;
   const curr = pkg?.currency || 'INR';
+  const perClassRate = pkg ? (getPackagePerClassRate(pkg, schedules) || Number(pkg.per_class || 0)) : 0;
 
   return (
     <div className={styles.stepWrap}>
@@ -41,7 +43,7 @@ export const RenewalCurrentSummaryStep: React.FC<RenewalCurrentSummaryStepProps>
         </div>
         <div className={styles.infoGrid}>
           <div>Price: <strong>{formatCurrency(Number(pkg?.package_price || pkg?.price || 0), true, curr)}</strong></div>
-          <div>Per Class: <strong>{pkg?.per_class ? formatRateAmount(Number(pkg.per_class), true, curr) : '—'}</strong></div>
+          <div>Per Class: <strong>{perClassRate > 0 ? formatRateAmount(perClassRate, true, curr) : '—'}</strong></div>
           <div>Dates: {pkg?.start_date ? formatDateDdMmYyyy(pkg.start_date) : '—'} to {(pkg?.end_date || pkg?.expiry_date) ? formatDateDdMmYyyy(pkg?.end_date || pkg?.expiry_date) : '—'}</div>
           <div>Status: <strong className={availableBalance > 0 ? styles.metricSuccess : styles.metricDanger}>{availableBalance > 0 ? 'Active Credits' : 'Exhausted'}</strong></div>
         </div>
