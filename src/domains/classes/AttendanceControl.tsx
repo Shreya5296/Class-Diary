@@ -13,11 +13,12 @@ interface AttendanceControlProps {
   status: string;
   creditEffect: string;
   session?: Partial<ClassSession>;
+  showCancel?: boolean;
   onUpdateStatus: (outcome: AttendanceStatus, cancellationReason?: string, notes?: string) => Promise<void>;
 }
 
 export const AttendanceControl: React.FC<AttendanceControlProps> = ({
-  status, session, onUpdateStatus,
+  status, session, showCancel = true, onUpdateStatus,
 }) => {
   const [loading, setLoading] = useState(false);
   const [showCancelModal, setShowCancelModal] = useState(false);
@@ -80,9 +81,13 @@ export const AttendanceControl: React.FC<AttendanceControlProps> = ({
         <div className={styles.attBtns}>
           <Button variant="primary" size="sm" onClick={() => handleOpenNotes('PRESENT')} disabled={loading || notStarted} title={notStarted ? 'Class has not started yet' : undefined}>Attended</Button>
           <Button variant="secondary" size="sm" onClick={() => handleOpenNotes('NO_SHOW')} disabled={loading || notStarted} title={notStarted ? 'Class has not started yet' : undefined}>Not Attended</Button>
-          <Button variant="dangerOutline" size="sm" onClick={() => { setErrorMessage(null); setShowCancelModal(true); }} disabled={loading} data-testid="cancel-class-button">Cancel</Button>
+          {showCancel && (
+            <Button variant="dangerOutline" size="sm" onClick={() => { setErrorMessage(null); setShowCancelModal(true); }} disabled={loading} data-testid="cancel-class-button">Cancel</Button>
+          )}
           <AttendanceNotesModal isOpen={Boolean(notesTargetOutcome)} outcome={notesTargetOutcome} isLoading={loading} onConfirm={handleConfirmNotes} onCancel={() => setNotesTargetOutcome(null)} />
-          <CancelClassModal isOpen={showCancelModal} isLoading={loading} session={session} onConfirm={handleConfirmCancel} onCancel={() => setShowCancelModal(false)} />
+          {showCancel && (
+            <CancelClassModal isOpen={showCancelModal} isLoading={loading} session={session} onConfirm={handleConfirmCancel} onCancel={() => setShowCancelModal(false)} />
+          )}
         </div>
         {errorEl}
       </div>
