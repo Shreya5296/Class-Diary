@@ -53,7 +53,22 @@ export function buildClassScheduleColumns(params: {
       ),
     },
     {
-      key: 'consumed', header: CLASS_TABLE_COLUMNS.consumed.header, width: getClassColumnWidth('consumed', withSelect),
+      key: 'classesConsumed', header: CLASS_TABLE_COLUMNS.classesConsumed.header, width: getClassColumnWidth('classesConsumed', withSelect),
+      render: (c) => {
+        const { consumed, purchased } = getStudentConsumedClasses(c.student_id);
+        return (
+          <ClassBalanceCell
+            progress={getProgress ? getProgress(c) : undefined}
+            consumed={consumed}
+            purchased={purchased}
+            variant={activeTab === 'upcoming' ? 'upcoming' : 'past'}
+            part="consumed"
+          />
+        );
+      },
+    },
+    {
+      key: 'classesRemaining', header: CLASS_TABLE_COLUMNS.classesRemaining.header, width: getClassColumnWidth('classesRemaining', withSelect),
       render: (c) => {
         const { consumed, purchased } = getStudentConsumedClasses(c.student_id);
         return (
@@ -63,6 +78,7 @@ export function buildClassScheduleColumns(params: {
             purchased={purchased}
             bookingSummary={getStudentBookingSummary ? getStudentBookingSummary(c.student_id) : undefined}
             variant={activeTab === 'upcoming' ? 'upcoming' : 'past'}
+            part="remaining"
           />
         );
       },

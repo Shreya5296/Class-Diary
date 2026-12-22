@@ -4,23 +4,30 @@ export const CLASS_TABLE_COLUMNS = {
   student: {
     key: 'student',
     header: 'Student Name',
-    width: '20%',
-    minWidth: '170px',
-    maxWidth: '210px',
+    width: '18%',
+    minWidth: '155px',
+    maxWidth: '200px',
   },
   date: {
     key: 'date',
     header: 'Date',
-    width: '16%',
-    minWidth: '130px',
-    maxWidth: '165px',
+    width: '12%',
+    minWidth: '105px',
+    maxWidth: '140px',
   },
-  consumed: {
-    key: 'consumed',
-    header: 'Balance',
+  classesConsumed: {
+    key: 'classesConsumed',
+    header: 'Classes Consumed',
+    width: '10%',
+    minWidth: '85px',
+    maxWidth: '110px',
+  },
+  classesRemaining: {
+    key: 'classesRemaining',
+    header: 'Classes Remaining',
     width: '15%',
-    minWidth: '95px',
-    maxWidth: '125px',
+    minWidth: '115px',
+    maxWidth: '155px',
   },
   attendance: {
     key: 'attendance',
@@ -31,8 +38,8 @@ export const CLASS_TABLE_COLUMNS = {
   notes: {
     key: 'notes',
     header: 'Notes',
-    width: '27%',
-    minWidth: '170px',
+    width: '23%',
+    minWidth: '160px',
   },
 } as const;
 
