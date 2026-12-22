@@ -217,7 +217,7 @@ describe('Third-Round Engineering Challenge: Renewal Failure Boundaries & Durabi
       student_name: 'Compensate Student', parent_name: 'P Compensate', parent_phone: '+91 9888888888', status: 'INACTIVE', subject: 'Math'
     }, actor);
     const sid = s.data.student_id;
-    PackageService.Packages_create(spreadsheet, { student_id: sid, plan_type: 'Per Class', classes_purchased: 10, currency: 'INR', class_schedule: 'Tue - 16:00, Fri - 16:00' }, actor);
+    PackageService.Packages_create(spreadsheet, { student_id: sid, plan_type: 'Per Class', classes_purchased: 10, currency: 'INR', class_schedule: 'Tue - 16:00, Fri - 16:00', end_date: '2025-12-31' }, actor);
 
     // Trigger payment failure via invalid negative payment amount
     const renFail = RenewalService.Packages_renew(spreadsheet, {

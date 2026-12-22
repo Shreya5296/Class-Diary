@@ -25,6 +25,13 @@ var _pkgSvcRowReader = typeof readAllRecords === 'function' ? { readAllRecords: 
 var _pkgLock = typeof withLock === 'function' ? { withLock: withLock } : (typeof require !== 'undefined' ? require('../sheets/LockManager.gs') : null);
 var _pkgEntitlement = typeof calculateChronologicalBalances === 'function' ? { calculateChronologicalBalances: calculateChronologicalBalances } : (typeof require !== 'undefined' ? require('../classes/ClassEntitlementService.gs') : null);
 var _pkgDateFmt = typeof normalizeDate === 'function' ? { normalizeDate: normalizeDate } : (typeof require !== 'undefined' ? require('../shared/ClassDateTimeFormat.gs') : null);
+var _pkgStatusSync = typeof syncStudentStatusFromPackages === 'function' ? { syncStudentStatusFromPackages: syncStudentStatusFromPackages } : (typeof require !== 'undefined' ? require('../students/StudentStatusSync.gs') : null);
+
+function _pkgSyncStudentStatus(spreadsheet, studentId, allPkgs, sessions, preloadedStudent) {
+  var fn = typeof syncStudentStatusFromPackages === 'function' ? syncStudentStatusFromPackages : (_pkgStatusSync && _pkgStatusSync.syncStudentStatusFromPackages);
+  if (!fn || !studentId) return;
+  try { fn(spreadsheet, studentId, { student: preloadedStudent || undefined, allPackages: allPkgs, sessions: sessions }); } catch (e) {}
+}
 
 function _pkgToYyyyMmDd(val) {
   if (!val) return '';
@@ -398,6 +405,7 @@ function Packages_create(spreadsheet, data, actor) {
       var updatedAllPkgs = allPkgsBefore.map(function(p) {
         return (matchingPkg._rowIndex && Number(p._rowIndex) === Number(matchingPkg._rowIndex)) ? updatedRecord : p;
       });
+      _pkgSyncStudentStatus(spreadsheet, data.student_id, updatedAllPkgs, enrichSessions, data._preloadedStudent);
       return { success: true, data: Packages_enrichWithBalance(spreadsheet, updatedRecord, { sessions: enrichSessions, allPackages: updatedAllPkgs }) };
     }
 
@@ -406,6 +414,7 @@ function Packages_create(spreadsheet, data, actor) {
     mem[id] = createdRecord;
     var insertedAllPkgs = allPkgsBefore.concat([createdRecord]);
 
+    _pkgSyncStudentStatus(spreadsheet, data.student_id, insertedAllPkgs, enrichSessions, data._preloadedStudent);
     return { success: true, data: Packages_enrichWithBalance(spreadsheet, createdRecord, { sessions: enrichSessions, allPackages: insertedAllPkgs }) };
   });
 
@@ -613,6 +622,7 @@ function Packages_update(spreadsheet, targetId, data, actor) {
         })
       : [updatedMerged];
 
+    _pkgSyncStudentStatus(spreadsheet, existing.student_id, updatedAllPkgsList, sessForUpdPreload);
     return { success: true, data: Packages_enrichWithBalance(spreadsheet, updatedMerged, { sessions: sessForUpdPreload, allPackages: updatedAllPkgsList }) };
   });
 

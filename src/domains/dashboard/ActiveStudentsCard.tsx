@@ -2,12 +2,16 @@ import React from 'react';
 import styles from './activeStudentsCard.module.css';
 import { DashboardOverviewData } from './dashboardTypes';
 import { Student } from '../students/studentTypes';
+import { Package } from '../packages/packageTypes';
+import { ClassSession } from '../classes/classTypes';
 import { StudentsIcon } from '../../components/icons/NavIcons';
 import { computeActiveStudentsRatio } from './activeStudentsRatio';
 
 interface ActiveStudentsCardProps {
   overview: DashboardOverviewData;
   students?: Student[];
+  packages?: Package[];
+  classes?: ClassSession[];
   loading?: boolean;
 }
 
@@ -16,12 +20,14 @@ const CIRCUMFERENCE = 163.36;
 export const ActiveStudentsCard: React.FC<ActiveStudentsCardProps> = ({
   overview,
   students,
+  packages,
+  classes,
   loading = false,
 }) => {
   const isDataLoading = loading || students === undefined;
   const { active: activeStudents, denominator, hold: holdStudents, pct } = isDataLoading
     ? { active: 0, denominator: 0, hold: 0, pct: 0 }
-    : computeActiveStudentsRatio(students!, overview.activeStudentsCount);
+    : computeActiveStudentsRatio(students!, overview.activeStudentsCount, packages, classes);
 
   const strokeOffset = isDataLoading || denominator === 0
     ? CIRCUMFERENCE

@@ -257,7 +257,7 @@ describe('v103 Fix A: consumed classes derived from deductible sessions on raw d
 
     expect(progressMap.get('STU_REHAAN_ND_CANCEL')).toMatchObject({
       display: '140 / 188',
-      remainingDisplay: 'Not Attended, not counted',
+      remainingDisplay: 'Cancelled, not counted',
       countsTowardPackage: false,
     });
 

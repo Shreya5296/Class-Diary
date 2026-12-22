@@ -1,5 +1,5 @@
 import { ClassSession } from './classTypes';
-import { getAttendanceDisplayState, getAttendanceDisplayLabel } from './attendanceStatus';
+import { classifyAttendanceOutcome, getAttendanceDisplayState, getAttendanceDisplayLabel } from './attendanceStatus';
 
 export function formatClassDate(rawDate?: string): string {
   if (!rawDate) return '—';
@@ -27,7 +27,11 @@ export function formatSessionNotesDisplay(
   if (!trimmed) return '';
 
   let out = trimmed;
-  if (getAttendanceDisplayState(session?.session_status || session?.status, session?.attendance_status) === 'NOT_ATTENDED' && /^(absent|no[-\s]?show)\b/i.test(out)) {
+  if (
+    classifyAttendanceOutcome(session?.session_status || session?.status, session?.attendance_status) !== 'CANCELLED' &&
+    getAttendanceDisplayState(session?.session_status || session?.status, session?.attendance_status) === 'NOT_ATTENDED' &&
+    /^(absent|no[-\s]?show)\b/i.test(out)
+  ) {
     out = out.replace(/^(absent|no[-\s]?show)\b/i, getAttendanceDisplayLabel(session?.session_status || session?.status, session?.attendance_status));
   }
 

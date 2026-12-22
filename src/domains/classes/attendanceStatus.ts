@@ -44,10 +44,11 @@ export function getAttendanceDisplayLabel(
   sessionStatus?: string | null,
   attendanceStatus?: string | null
 ): string {
-  const state = getAttendanceDisplayState(sessionStatus, attendanceStatus);
-  if (state === 'ATTENDED') return 'Attended';
-  if (state === 'NOT_ATTENDED') return 'Not Attended';
-  return '';
+  const outcome = classifyAttendanceOutcome(sessionStatus, attendanceStatus);
+  if (outcome === 'ATTENDED') return 'Attended';
+  if (outcome === 'CANCELLED') return 'Cancelled';
+  if (outcome === 'NONE') return '';
+  return 'Not Attended';
 }
 
 export function getAttendanceDisplayTone(
@@ -65,6 +66,6 @@ export const OUTCOME_LABEL: Record<AttendanceOutcome, string> = {
   NO_SHOW: 'Not Attended',
   ABSENT: 'Not Attended',
   EXCUSED: 'Not Attended',
-  CANCELLED: 'Not Attended',
+  CANCELLED: 'Cancelled',
   NONE: '',
 };

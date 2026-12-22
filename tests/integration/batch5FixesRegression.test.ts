@@ -75,7 +75,7 @@ describe('Fix Batch 5 — Calendar Status, Student Classification, Session Integ
 
     // Cancelled non-deductible: not consumed, shows standing so far and Cancelled, not counted
     expect(progressMap.get('S3_CANC')?.display).toBe('2 / 32');
-    expect(progressMap.get('S3_CANC')?.remainingDisplay).toBe('Not Attended, not counted');
+    expect(progressMap.get('S3_CANC')?.remainingDisplay).toBe('Cancelled, not counted');
 
     // Future scheduled: NOT consumed, remaining stays 30, standing stays 02 / 32
     expect(progressMap.get('S4_FUTURE')?.display).toBe('2 / 32');

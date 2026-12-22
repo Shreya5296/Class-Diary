@@ -13,6 +13,7 @@ var _stuRepo = typeof Students_getAll === 'function' ? {
 var _stuLock = typeof withLock === 'function' ? { withLock: withLock } : (typeof require !== 'undefined' ? require('../sheets/LockManager.gs') : null);
 var _stuSchedSvc = typeof Schedules_list === 'function' ? { Schedules_list: Schedules_list } : (typeof require !== 'undefined' ? require('../classes/ClassScheduleService.gs') : null);
 var _stuClsRepo = typeof Classes_getAll === 'function' ? { Classes_getAll: Classes_getAll } : (typeof require !== 'undefined' ? require('../classes/ClassRepository.gs') : null);
+var _stuStatusSync = typeof applyDerivedStatusToStudents === 'function' ? { applyDerivedStatusToStudents: applyDerivedStatusToStudents } : (typeof require !== 'undefined' ? require('./StudentStatusSync.gs') : null);
 var _stuReg = {
   get SHEET_NAMES() {
     if (typeof SHEET_NAMES !== 'undefined' && SHEET_NAMES) return SHEET_NAMES;
@@ -326,7 +327,9 @@ function Students_reactivate(spreadsheet, studentId, actor) {
 }
 
 function Students_list(spreadsheet, filter) {
-  var records = _stuRepo.Students_getAll(spreadsheet);
+  var rawRecords = _stuRepo.Students_getAll(spreadsheet);
+  var applyStatusFn = typeof applyDerivedStatusToStudents === 'function' ? applyDerivedStatusToStudents : (_stuStatusSync && _stuStatusSync.applyDerivedStatusToStudents);
+  var records = applyStatusFn ? applyStatusFn(spreadsheet, rawRecords) : rawRecords;
   var status = filter && filter.status ? String(filter.status).trim() : 'ALL';
   var search = filter && (filter.search || filter.query) ? String(filter.search || filter.query).toLowerCase().trim() : '';
 

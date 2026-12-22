@@ -101,7 +101,7 @@ describe('v93 Item 1: Next Scheduled Class skips cancelled & finished classes', 
       makeSession({ session_id: 'r5', student_name: 'NoShow Kid', start_time: '13:00', schedule_time: '13:00', status: 'COMPLETED', session_status: 'COMPLETED', attendance_status: 'NO_SHOW' }),
     ];
 
-    expect(getClassStatusTag(rows[1])).toBe('Not Attended');
+    expect(getClassStatusTag(rows[1])).toBe('Cancelled');
     expect(getClassStatusTag(rows[2])).toBe('Attended');
     expect(getClassStatusTag(rows[3])).toBe('Attended');
     expect(getClassStatusTag(rows[4])).toBe('Not Attended');
@@ -110,7 +110,7 @@ describe('v93 Item 1: Next Scheduled Class skips cancelled & finished classes', 
     const html = renderToStaticMarkup(
       <TodayClassesSection classes={rows} selectedDateKey={todayKey} activeTz="Asia/Kolkata" />
     );
-    expect(html).toContain('• Not Attended');
+    expect(html).toContain('• Cancelled');
     expect(html).toContain('• Attended');
     expect(html).toContain('• Attended');
     expect(html).toContain('• Not Attended');
