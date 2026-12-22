@@ -365,7 +365,7 @@ describe('Calendar Final Fix — Correct Time Slots and Consistent Event Colors'
       );
       expect(markup).toContain('Akshara');
       expect(markup).toContain('Math');
-      expect(markup).toContain('2:00 pm');
+      expect(markup).toContain('2:00 - 3:00 PM');
       // Renders Cancelled badge on the red card
       expect(markup).toContain('>Cancelled<');
       expect(markup).toContain('badgeCancelled');

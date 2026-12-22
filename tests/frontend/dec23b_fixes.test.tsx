@@ -3,6 +3,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { TodayClassesSection } from '../../src/domains/dashboard/TodayClassesSection';
 import { getClassStatusTag } from '../../src/domains/dashboard/upcomingClassSplit';
+import { DayCalendarView, formatDayTimeRange } from '../../src/domains/calendar/DayCalendarView';
 import { toInputDateFormat } from '../../src/lib/dateFormat';
 import type { ClassSession } from '../../src/domains/classes/classTypes';
 
@@ -41,5 +42,36 @@ describe('Dec 23b Fix Round', () => {
     expect(html).toContain('• Cancelled');
     expect(html).toContain('• Attended');
     expect(html).toContain('• Not Attended');
+  });
+
+  it('Item 2: DayCalendarView renders class times as plain ranges with shared meridiem omitted on start', () => {
+    expect(formatDayTimeRange('2:30 PM', '3:00 PM')).toBe('2:30 - 3:00 PM');
+    expect(formatDayTimeRange('2:30 pm', '3:00 pm')).toBe('2:30 - 3:00 PM');
+    expect(formatDayTimeRange('11:30 AM', '12:30 PM')).toBe('11:30 AM - 12:30 PM');
+    expect(formatDayTimeRange('9:00 AM', '')).toBe('9:00 AM');
+
+    const dayHtml = renderToStaticMarkup(
+      <DayCalendarView
+        selectedDateStr="2026-12-23"
+        events={[
+          {
+            id: 'e1', studentId: 'S1', studentName: 'Aarav', topic: 'Math', subject: 'Math',
+            startIso: '', endIso: '', startTime12: '2:30 PM', endTime12: '3:00 PM',
+            timeRange12: '2:30 PM – 3:00 PM', durationMinutes: 30, startHour: 14, startMinute: 30,
+            dateKey: '2026-12-23', isRecurring: false, status: 'SCHEDULED',
+          },
+          {
+            id: 'e2', studentId: 'S2', studentName: 'Diya', topic: 'Physics', subject: 'Physics',
+            startIso: '', endIso: '', startTime12: '11:30 AM', endTime12: '12:30 PM',
+            timeRange12: '11:30 AM – 12:30 PM', durationMinutes: 60, startHour: 11, startMinute: 30,
+            dateKey: '2026-12-23', isRecurring: false, status: 'SCHEDULED',
+          },
+        ]}
+      />
+    );
+    expect(dayHtml).toContain('2:30 - 3:00 PM');
+    expect(dayHtml).toContain('11:30 AM - 12:30 PM');
+    expect(dayHtml).not.toContain('until');
+    expect(dayHtml).not.toContain('min)');
   });
 });
