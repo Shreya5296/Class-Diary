@@ -10,7 +10,6 @@ import styles from './calendarViews.module.css';
 interface DayCalendarViewProps {
   selectedDateStr: string;
   events: CalendarEventItem[];
-  onSelectEvent?: (evt: CalendarEventItem) => void;
 }
 
 export function formatDayTimeRange(startTime12?: string, endTime12?: string): string {
@@ -50,7 +49,6 @@ function getDayCardConfig(evt: CalendarEventItem) {
 const DayCalendarViewComponent: React.FC<DayCalendarViewProps> = ({
   selectedDateStr,
   events,
-  onSelectEvent,
 }) => {
   if (events.length === 0) {
     return (
@@ -69,22 +67,24 @@ const DayCalendarViewComponent: React.FC<DayCalendarViewProps> = ({
   return (
     <div className={styles.dayViewWrap} data-doodle-avoid="true">
       <UntimedClassesStrip events={untimedEvents} />
-      <div className={styles.dayEventsList}>
-        {timedEvents.map((evt) => {
-          const cfg = getDayCardConfig(evt);
-          const recurringCls = evt.isRecurring ? styles.dayCardRecurring : '';
-          const clickableCls = onSelectEvent ? styles.dayCardClickable : '';
+      {timedEvents.length > 0 && (
+        <div className={styles.dayEventsList}>
+          <div className={styles.dayHeaderRow} role="row">
+            <span className={styles.dayHeaderCell}>Time</span>
+            <span className={styles.dayHeaderCell}>Class</span>
+            <span className={styles.dayHeaderCell}>Session Notes</span>
+            <span className={`${styles.dayHeaderCell} ${styles.dayHeaderCellRight}`}>Status</span>
+          </div>
+          {timedEvents.map((evt) => {
+            const cfg = getDayCardConfig(evt);
+            const recurringCls = evt.isRecurring ? styles.dayCardRecurring : '';
+            const noteText = String(evt.sessionNotes || '').trim();
 
-          return (
-            <div
-              key={evt.id}
-              className={`${styles.dayCard} ${cfg.cardCls} ${recurringCls} ${clickableCls}`.trim()}
-              onClick={onSelectEvent ? () => onSelectEvent(evt) : undefined}
-              role={onSelectEvent ? 'button' : undefined}
-              tabIndex={onSelectEvent ? 0 : undefined}
-              onKeyDown={onSelectEvent ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelectEvent(evt); } } : undefined}
-            >
-              <div className={styles.dayCardLeft}>
+            return (
+              <div
+                key={evt.id}
+                className={`${styles.dayCard} ${cfg.cardCls} ${recurringCls}`.trim()}
+              >
                 <div className={styles.dayTimeCol}>
                   <span className={styles.dayStartTime}>
                     {formatDayTimeRange(evt.startTime12, evt.endTime12)}
@@ -98,29 +98,36 @@ const DayCalendarViewComponent: React.FC<DayCalendarViewProps> = ({
                   </span>
                   <span className={styles.daySubject}>{evt.subject}</span>
                 </div>
-              </div>
 
-              <div className={styles.dayActionsCol}>
-                {cfg.badgeLabel && (
-                  <span className={`${styles.dayBadge} ${cfg.badgeCls}`}>{cfg.badgeLabel}</span>
-                )}
+                <div className={styles.dayNotesCol}>
+                  {noteText ? (
+                    <span className={styles.dayNotesText}>{noteText}</span>
+                  ) : (
+                    <span className={styles.dayNotesEmpty}>—</span>
+                  )}
+                </div>
 
-                {evt.canJoin && evt.meetingUrl && (
-                  <Button
-                    variant="primary"
-                    href={evt.meetingUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    Join Class ↗
-                  </Button>
-                )}
+                <div className={styles.dayActionsCol}>
+                  {cfg.badgeLabel && (
+                    <span className={`${styles.dayBadge} ${cfg.badgeCls}`}>{cfg.badgeLabel}</span>
+                  )}
+
+                  {evt.canJoin && evt.meetingUrl && (
+                    <Button
+                      variant="primary"
+                      href={evt.meetingUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Join Class ↗
+                    </Button>
+                  )}
+                </div>
               </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 };

@@ -18,7 +18,7 @@ import ClassService from '../../02-backend/apps-script/classes/ClassService.gs';
 import ReportService from '../../02-backend/apps-script/reports/ReportService.gs';
 import { deriveLastAttendedNotes } from '../../src/domains/dashboard/lastAttendedNotes';
 import { TodayClassesSection } from '../../src/domains/dashboard/TodayClassesSection';
-import { SessionNotesPanel } from '../../src/domains/calendar/SessionNotesPanel';
+import { DayCalendarView } from '../../src/domains/calendar/DayCalendarView';
 import { MeetingLinkButton } from '../../src/domains/meeting-links/MeetingLinkButton';
 import { StudentRow } from '../../src/domains/students/StudentRow';
 import { formatClassBalance, formatMakeupNeededLabel } from '../../src/domains/students/classBalanceFormatter';
@@ -40,7 +40,7 @@ describe('Dec 22d Fix Round (Items 1–8)', () => {
     SpreadsheetBootstrap.bootstrapSpreadsheet(spreadsheet, SheetRegistry, '1.0.0');
   });
 
-  it('Items 1 & 2 (frontend): labels note with "In last class", includes same-day completed classes, and never falls back past an empty latest note', () => {
+  it('Items 1 & 2 (frontend): labels note with "LAST CLASS", includes same-day completed classes, and never falls back past an empty latest note', () => {
     const todayKey = '2026-12-22';
     const earlierDay: ClassSession = {
       session_id: 'old_1', student_id: 'STU_006', student_name: 'Saieesh',
@@ -98,7 +98,8 @@ describe('Dec 22d Fix Round (Items 1–8)', () => {
         lastAttendedNotes={{ STU_006: 'Stale backend note' }}
       />
     );
-    expect(htmlWithNote).toContain('In last class');
+    expect(htmlWithNote).toContain('LAST CLASS');
+    expect(htmlWithNote).not.toContain('In last class');
     expect(htmlWithNote).toContain('Practised Arpeggios today');
     expect(htmlWithNote).not.toContain('Stale backend note');
 
@@ -110,6 +111,7 @@ describe('Dec 22d Fix Round (Items 1–8)', () => {
         lastAttendedNotes={{ STU_006: 'Stale backend note' }}
       />
     );
+    expect(htmlWithoutNote).not.toContain('LAST CLASS');
     expect(htmlWithoutNote).not.toContain('In last class');
     expect(htmlWithoutNote).not.toContain('Old scales practice');
     expect(htmlWithoutNote).not.toContain('Stale backend note');
@@ -141,32 +143,45 @@ describe('Dec 22d Fix Round (Items 1–8)', () => {
     }
   });
 
-  it('Item 3: CalendarPage removes EditSessionNotesModal and SessionNotesPanel is strictly read-only with responsive layout', () => {
+  it('Item 3: CalendarPage removes SessionNotesPanel/calendarWithNotes and DayCalendarView renders read-only Session Notes column', () => {
     const calSrc = fs.readFileSync(path.join(process.cwd(), 'src/domains/calendar/CalendarPage.tsx'), 'utf8');
     expect(calSrc).not.toContain('EditSessionNotesModal');
-    expect(calSrc).toContain('SessionNotesPanel');
+    expect(calSrc).not.toContain('SessionNotesPanel');
+    expect(calSrc).not.toContain('calendarWithNotes');
+
+    expect(fs.existsSync(path.join(process.cwd(), 'src/domains/calendar/SessionNotesPanel.tsx'))).toBe(false);
+    expect(fs.existsSync(path.join(process.cwd(), 'src/domains/calendar/sessionNotesPanel.module.css'))).toBe(false);
 
     const calCss = fs.readFileSync(path.join(process.cwd(), 'src/domains/calendar/calendarViews.module.css'), 'utf8');
-    expect(calCss).toContain('.calendarWithNotes');
+    expect(calCss).not.toContain('.calendarWithNotes');
+    expect(calCss).toContain('.dayHeaderRow');
     expect(calCss).toContain('@media (max-width: 767px)');
 
-    const emptyHtml = renderToStaticMarkup(<SessionNotesPanel session={null} />);
-    expect(emptyHtml).toContain('Select a class to view its session notes.');
-    expect(emptyHtml).not.toContain('<button');
-
-    const noNoteHtml = renderToStaticMarkup(
-      <SessionNotesPanel session={{ session_id: 's1', student_id: 'S1', student_name: 'Ria', schedule_date: '2026-12-22', schedule_time: '17:00', status: 'COMPLETED', session_notes: '' }} />
+    const dayHtml = renderToStaticMarkup(
+      <DayCalendarView
+        selectedDateStr="2026-12-22"
+        events={[
+          {
+            id: 's1', studentId: 'S1', studentName: 'Ria', topic: 'Math', subject: 'Math',
+            startIso: '', endIso: '', startTime12: '5:00 PM', endTime12: '6:00 PM',
+            timeRange12: '5:00 PM – 6:00 PM', durationMinutes: 60, startHour: 17, startMinute: 0,
+            dateKey: '2026-12-22', isRecurring: false, status: 'COMPLETED', sessionNotes: '',
+          },
+          {
+            id: 's2', studentId: 'S1', studentName: 'Ria', topic: 'Math', subject: 'Math',
+            startIso: '', endIso: '', startTime12: '6:00 PM', endTime12: '7:00 PM',
+            timeRange12: '6:00 PM – 7:00 PM', durationMinutes: 60, startHour: 18, startMinute: 0,
+            dateKey: '2026-12-22', isRecurring: false, status: 'COMPLETED', sessionNotes: 'Covered trigonometry',
+          },
+        ]}
+      />
     );
-    expect(noNoteHtml).toContain('No session notes recorded for this class.');
-    expect(noNoteHtml).not.toContain('<button');
-
-    const withNoteHtml = renderToStaticMarkup(
-      <SessionNotesPanel session={{ session_id: 's2', student_id: 'S1', student_name: 'Ria', schedule_date: '2026-12-22', schedule_time: '17:00', status: 'COMPLETED', session_notes: 'Covered trigonometry' }} />
-    );
-    expect(withNoteHtml).toContain('Covered trigonometry');
-    expect(withNoteHtml).toContain('22/12/2026');
-    expect(withNoteHtml).not.toContain('<button');
-    expect(withNoteHtml).not.toContain('<textarea');
+    expect(dayHtml).toContain('Session Notes');
+    expect(dayHtml).toContain('Covered trigonometry');
+    expect(dayHtml).toContain('—');
+    expect(dayHtml).not.toContain('<button');
+    expect(dayHtml).not.toContain('<textarea');
+    expect(dayHtml).not.toContain('role="button"');
   });
 
   it('Item 4: Zoom chip uses border-shade hover token matching Meet and omits HoverTooltip', () => {

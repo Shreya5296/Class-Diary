@@ -22,8 +22,6 @@ import { PageDoodles } from '../../components/decor/PageDoodles';
 import doodleStyles from '../../components/decor/pageDoodles.module.css';
 import { CalendarControlsBar } from './CalendarControlsBar';
 import { ScheduleExtraClassModal } from './ScheduleExtraClassModal';
-import { SessionNotesPanel } from './SessionNotesPanel';
-import { resolveClassSessionForEvent } from './calendarEventSession';
 import { PageHeader } from '../../layout/PageHeader';
 import { CalendarSkeleton } from '../../components/feedback/Skeleton';
 import { ErrorState } from '../../components/feedback/ErrorState';
@@ -47,8 +45,6 @@ export const CalendarPage: React.FC = () => {
   const [loading, setLoading] = useState(() => !cachedDash?.classes?.length);
   const [error, setError] = useState<string | null>(null);
   const [isExtraModalOpen, setIsExtraModalOpen] = useState(false);
-  const [selectedSession, setSelectedSession] = useState<ClassSession | null>(null);
-  const handleSelectEvent = useCallback((evt: Parameters<typeof resolveClassSessionForEvent>[0]) => setSelectedSession(resolveClassSessionForEvent(evt, classes)), [classes]);
 
   const loadCalendarData = useCallback(async () => {
     if (!classes.length) setLoading(true);
@@ -121,14 +117,11 @@ export const CalendarPage: React.FC = () => {
         />
         {loading && classes.length === 0 && schedules.length === 0 && <CalendarSkeleton />}
         {error && !loading && classes.length === 0 && <ErrorState message={error} onRetry={loadCalendarData} />}
-        {(!loading || classes.length > 0 || schedules.length > 0) && (viewMode === 'day' || viewMode === 'week') && (
-          <div className={viewStyles.calendarWithNotes}>
-            <div className={viewStyles.calendarGridPane}>
-              {viewMode === 'day' && <DayCalendarView selectedDateStr={selectedDateStr} events={dayEvents} onSelectEvent={handleSelectEvent} />}
-              {viewMode === 'week' && <WeeklyTimeGrid dayColumns={dayColumns} onSelectEvent={handleSelectEvent} />}
-            </div>
-            <SessionNotesPanel session={selectedSession} activeTz={activeTz} />
-          </div>
+        {(!loading || classes.length > 0 || schedules.length > 0) && viewMode === 'day' && (
+          <DayCalendarView selectedDateStr={selectedDateStr} events={dayEvents} />
+        )}
+        {(!loading || classes.length > 0 || schedules.length > 0) && viewMode === 'week' && (
+          <WeeklyTimeGrid dayColumns={dayColumns} />
         )}
         {(!loading || classes.length > 0 || schedules.length > 0) && viewMode === 'month' && (
           <MonthCalendarView

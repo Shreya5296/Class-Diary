@@ -26,6 +26,7 @@ export interface CalendarEventItem {
   isMakeup?: boolean;
   canJoin?: boolean;
   meetingUrl?: string;
+  sessionNotes?: string;
 }
 
 export interface DayColumnData {
