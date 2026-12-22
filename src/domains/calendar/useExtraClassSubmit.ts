@@ -44,6 +44,7 @@ export function useExtraClassSubmit(params: UseExtraClassSubmitParams) {
         topic: `${selectedStu?.subject || 'Class'} (Extra Class)`,
         class_title: `${selectedStu?.subject || 'Class'} (Extra Class)`,
         allow_bump_last_reserved: allowBump,
+        ...(allowBump && counts.lastClass?.session_id ? { bump_session_id: counts.lastClass.session_id } : {}),
       }, token);
 
       setSuccessMsg('Extra class scheduled successfully.');

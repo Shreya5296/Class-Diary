@@ -103,7 +103,7 @@ export const ClassSessionForm: React.FC<ClassSessionFormProps> = ({
           className={formStyles.textarea}
           value={sessionNotes}
           onChange={(e) => setSessionNotes(e.target.value)}
-          placeholder="e.g. Lesson plan, coverage remarks, or cancellation context"
+          placeholder="e.g. Lesson plan, coverage remarks, or Not Attended reason"
           rows={2}
           aria-label="Session Notes"
         />

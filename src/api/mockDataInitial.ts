@@ -89,26 +89,6 @@ export function updateMockPackage(payload: Record<string, unknown>) {
 
 export function scheduleMockClass(payload: Record<string, unknown>) {
   const sid = String(payload.student_id || '');
-  const stuPkgs = MOCK_PACKAGES.filter((p) => p.student_id === sid);
-  const totalPurch = stuPkgs.reduce((acc, p) => acc + (Number(p.classes_purchased !== undefined ? p.classes_purchased : p.total_classes) || 0), 0);
-  if (totalPurch > 0) {
-    const stuSessions = MOCK_CLASSES.filter((c) => c.student_id === sid) as Record<string, unknown>[];
-    const consumed = stuSessions.filter((s) => s.deduct_class === true || s.class_credit_effect === 'CONSUME').length;
-    const reserved = stuSessions.filter((s) => (s.session_status === 'SCHEDULED' || s.status === 'SCHEDULED') && s.attendance_status === 'NOT_MARKED' && s.deduct_class !== true).length;
-    if (totalPurch - consumed - reserved <= 0) {
-      if (payload.allow_bump_last_reserved && totalPurch - consumed > 0 && reserved > 0) {
-        const live = stuSessions.filter((s) => (s.session_status === 'SCHEDULED' || s.status === 'SCHEDULED') && s.attendance_status === 'NOT_MARKED' && s.deduct_class !== true);
-        live.sort((a, b) => `${a.schedule_date || a.class_date} ${a.schedule_time || a.start_time}`.localeCompare(`${b.schedule_date || b.class_date} ${b.schedule_time || b.start_time}`));
-        const last = live[live.length - 1];
-        if (last) {
-          last.session_status = 'CANCELLED'; last.status = 'CANCELLED'; last.attendance_status = 'CANCELLED'; last.deduct_class = false;
-          last.cancellation_reason = `Extra class provided on ${payload.schedule_date || payload.class_date || ''}, this class removed from schedule`;
-        }
-      } else {
-        throw new Error(`Insufficient package credits: Student has ${totalPurch - consumed - reserved} available entitlements`);
-      }
-    }
-  }
   const start = String(payload.scheduled_start || payload.start_time || new Date().toISOString());
   const dur = Number(payload.duration_minutes || 60);
   let end = String(payload.scheduled_end || '');
@@ -126,6 +106,28 @@ export function scheduleMockClass(payload: Record<string, unknown>) {
     const sName = String(payload.student_name || existing.student_name || sid);
     throw new Error(`This class is already scheduled for ${sName} on ${dateStr} at ${timeStr}.`);
   }
+  let bumped: Record<string, unknown> | undefined;
+  const stuPkgs = MOCK_PACKAGES.filter((p) => p.student_id === sid);
+  const totalPurch = stuPkgs.reduce((acc, p) => acc + (Number(p.classes_purchased !== undefined ? p.classes_purchased : p.total_classes) || 0), 0);
+  if (totalPurch > 0) {
+    const stuSessions = MOCK_CLASSES.filter((c) => c.student_id === sid) as Record<string, unknown>[];
+    const consumed = stuSessions.filter((s) => s.deduct_class === true || s.class_credit_effect === 'CONSUME').length;
+    const reserved = stuSessions.filter((s) => (s.session_status === 'SCHEDULED' || s.status === 'SCHEDULED') && s.attendance_status === 'NOT_MARKED' && s.deduct_class !== true).length;
+    if (totalPurch - consumed - reserved <= 0) {
+      if (payload.allow_bump_last_reserved && totalPurch - consumed > 0 && reserved > 0) {
+        const live = stuSessions.filter((s) => (s.session_status === 'SCHEDULED' || s.status === 'SCHEDULED') && s.attendance_status === 'NOT_MARKED' && s.deduct_class !== true);
+        live.sort((a, b) => `${a.schedule_date || a.class_date} ${a.schedule_time || a.start_time}`.localeCompare(`${b.schedule_date || b.class_date} ${b.schedule_time || b.start_time}`));
+        const reqBumpId = String(payload.bump_session_id || '').trim();
+        const target = reqBumpId ? live.find((s) => s.session_id === reqBumpId || s.class_session_id === reqBumpId) : live[live.length - 1];
+        if (!target) throw new Error('The scheduled class selected for removal is no longer active.');
+        target.session_status = 'CANCELLED'; target.status = 'CANCELLED'; target.attendance_status = 'CANCELLED'; target.deduct_class = false;
+        target.cancellation_reason = `Extra class provided on ${dateStr}, this class removed from schedule`;
+        bumped = target;
+      } else {
+        throw new Error(`Insufficient package credits: Student has ${totalPurch - consumed - reserved} available entitlements`);
+      }
+    }
+  }
   const id = `cls_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
   const item = {
     session_id: id, class_session_id: id, student_id: sid,
@@ -138,5 +140,5 @@ export function scheduleMockClass(payload: Record<string, unknown>) {
     schedule_date: dateStr, schedule_time: timeStr, class_credit_effect: 'PENDING', deduct_class: false,
   };
   MOCK_CLASSES.push(item);
-  return item;
+  return bumped ? { ...item, bumped_session: bumped } : item;
 }

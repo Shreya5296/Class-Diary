@@ -44,7 +44,7 @@ export const AttendanceNotesModal: React.FC<AttendanceNotesModalProps> = ({
   if (!isOpen || !outcome) return null;
 
   const isAttended = outcome === 'PRESENT' || outcome === 'ATTENDED';
-  const actionLabel = isAttended ? 'Attended' : 'No-Show';
+  const actionLabel = isAttended ? 'Attended' : 'Not Attended';
 
   const handleConfirm = async () => {
     const trimmed = notes.trim();
@@ -88,7 +88,7 @@ export const AttendanceNotesModal: React.FC<AttendanceNotesModalProps> = ({
               setNotes(e.target.value);
               if (error && e.target.value.trim()) setError(null);
             }}
-            placeholder={isAttended ? 'e.g. Covered Chapter 4 exercises; completed homework.' : 'e.g. Student absent without prior notice.'}
+            placeholder={isAttended ? 'e.g. Covered Chapter 4 exercises; completed homework.' : 'e.g. Student did not attend without prior notice.'}
             disabled={isLoading}
             autoFocus
           />

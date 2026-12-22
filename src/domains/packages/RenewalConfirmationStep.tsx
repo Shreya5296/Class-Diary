@@ -1,6 +1,7 @@
 import React from 'react';
 import { RenewalFormData, RenewalStudentSummary } from './packageRenewalTypes';
 import { formatCurrency, formatRateAmount } from '../../lib/currencyFormat';
+import { calculatePerClassRate } from './packageCalculations';
 import { formatClassCount } from '../../lib/textFormat';
 import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 import { formatWeeklySchedule } from '../students/scheduleFormatter';
@@ -19,6 +20,7 @@ export const RenewalConfirmationStep: React.FC<RenewalConfirmationStepProps> = (
   const newPurchased = Number(data.new_classes_purchased) || 0;
   const newAvailable = prevAvailable + newPurchased;
   const curr = data.currency || 'INR';
+  const displayRate = calculatePerClassRate(Number(data.package_price), newPurchased) || Number(data.per_class) || 0;
 
   return (
     <div className={styles.stepWrap}>
@@ -56,7 +58,7 @@ export const RenewalConfirmationStep: React.FC<RenewalConfirmationStepProps> = (
           <div className={styles.infoBoxTitle}>New Package Terms</div>
           <div>{data.plan_type} ({data.class_duration} min/session)</div>
           <div>Price: <strong>{formatCurrency(Number(data.package_price || 0), true, curr)}</strong></div>
-          {data.per_class ? <div>Rate: {formatRateAmount(Number(data.per_class), true, curr)}/class</div> : null}
+          {displayRate > 0 ? <div>Rate: {formatRateAmount(displayRate, true, curr)}/class</div> : null}
         </div>
 
         <div className={styles.detailCard}>

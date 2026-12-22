@@ -63,12 +63,12 @@ export const InlineAttendanceAlertRow: React.FC<InlineAttendanceAlertRowProps> =
       await scheduleClass({
         student_id: alert.studentId, student_name: alert.studentName, schedule_date: rescheduleDate,
         schedule_time: rescheduleTime, start_time: startDt.toISOString(), scheduled_start: startDt.toISOString(),
-        scheduled_end: endDt.toISOString(), duration_minutes: dur, topic: `${alert.studentName} - Rescheduled Class`,
-        class_title: `${alert.studentName} - Rescheduled Class`, deduct_class: false,
-        session_notes: `${vNotes} (Rescheduled from ${alert.formattedClassDate || alert.classDate || 'previous session'})`,
+        scheduled_end: endDt.toISOString(), duration_minutes: dur, topic: `${alert.studentName} - Make-up Class`,
+        class_title: `${alert.studentName} - Make-up Class`, deduct_class: false,
+        session_notes: `${vNotes} (Moved from ${alert.formattedClassDate || alert.classDate || 'previous session'})`,
       }, token);
       invalidateAppData('dashboard');
-      setSuccessMsg(`✓ Rescheduled to ${rescheduleDate}`);
+      setSuccessMsg(`✓ Moved to ${rescheduleDate}`);
       if (onRefresh) await onRefresh();
     } catch (err: unknown) {
       setErrorMsg((err as Error).message || 'Failed to reschedule class');

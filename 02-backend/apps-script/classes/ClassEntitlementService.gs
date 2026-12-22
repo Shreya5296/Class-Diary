@@ -84,7 +84,7 @@ function calculateChronologicalBalances(studentPkgs, allSessions, studentId, ref
   return { totalConsumed: totalConsumed, totalRemaining: totalEligibleRemaining, balances: balances, hasActivePackage: hasActivePackage };
 }
 
-function checkBookingEntitlement(spreadsheet, studentId, targetPkgId, allSessions, classDate) {
+function checkBookingEntitlement(spreadsheet, studentId, targetPkgId, allSessions, classDate, options) {
   if (!allSessions) {
     var clsRepo = typeof Classes_getAll === 'function' ? { Classes_getAll: Classes_getAll } : (typeof require !== 'undefined' ? require('./ClassRepository.gs') : null);
     allSessions = (clsRepo && clsRepo.Classes_getAll) ? clsRepo.Classes_getAll(spreadsheet) : [];
@@ -110,7 +110,8 @@ function checkBookingEntitlement(spreadsheet, studentId, targetPkgId, allSession
   });
 
   var isPerClass = studentPkgs.length > 0 && studentPkgs.every(function(p) { return /per[\s_-]?class/i.test(String(p.plan_type || '')); });
-  if (isPerClass) return { valid: true, hasEntitlement: true, isPerClass: true };
+  var forceCap = Boolean(options && options.enforceCreditCap);
+  if (isPerClass && !forceCap) return { valid: true, hasEntitlement: true, isPerClass: true };
 
   var refDate = classDate || new Date().toISOString().slice(0, 10);
   var chrono = calculateChronologicalBalances(studentPkgs, allSessions, studentId, refDate);

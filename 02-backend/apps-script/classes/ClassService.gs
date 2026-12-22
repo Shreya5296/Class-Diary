@@ -753,6 +753,64 @@ function Classes_schedule(spreadsheet, data, actor) {
     var newEndMs = new Date(endIso).getTime();
     var didBump = false;
     var bumpedPkgId = '';
+    var bumpedSessionOut = null;
+    var bumpedRowRef = null;
+    var bumpedSidRef = '';
+    var bumpedPrevState = null;
+
+    function _rollbackBumpedRow() {
+      if (!didBump || !bumpedRowRef || !bumpedPrevState) return;
+      try {
+        _clsRepo.Classes_update(spreadsheet, bumpedSidRef, {
+          _rowIndex: bumpedRowRef._rowIndex,
+          rowIndex: bumpedRowRef._rowIndex,
+          student_id: bumpedRowRef.student_id,
+          session_status: bumpedPrevState.session_status,
+          attendance_status: bumpedPrevState.attendance_status,
+          deduct_class: bumpedPrevState.deduct_class,
+          cancellation_reason: bumpedPrevState.cancellation_reason
+        });
+        bumpedRowRef.session_status = bumpedPrevState.session_status;
+        bumpedRowRef.status = bumpedPrevState.status;
+        bumpedRowRef.attendance_status = bumpedPrevState.attendance_status;
+        bumpedRowRef.deduct_class = bumpedPrevState.deduct_class;
+        bumpedRowRef.cancellation_reason = bumpedPrevState.cancellation_reason;
+        _clsRecolorAfterWrite(spreadsheet, bumpedRowRef._rowIndex);
+      } catch (rbErr) {}
+      didBump = false;
+      bumpedSessionOut = null;
+    }
+
+    // Check scheduling conflicts BEFORE any bump mutation so conflicts never cancel a class.
+    for (var ci = 0; ci < allSessions.length; ci++) {
+      var cs = allSessions[ci];
+      var csStatus = cs.session_status || cs.status;
+      if (csStatus === 'CANCELLED') continue;
+      if (cs.student_id === record.student_id) {
+        var cFmtPre = _getClsSvcFmt();
+        var exDatePre = (cFmtPre && cFmtPre.normalizeDate) ? cFmtPre.normalizeDate(cs.schedule_date || cs.class_date || cs.scheduled_start) : (cs.schedule_date || cs.class_date || '');
+        var exTimePre = _cleanTimeHelper(cs.schedule_time || cs.start_time, cs.scheduled_start);
+        if (exDatePre === classDate && exTimePre.slice(0, 5) === classTime.slice(0, 5)) {
+          var dispPre = studentName || record.student_name || record.student_id;
+          return {
+            success: false,
+            code: 'SCHEDULING_CONFLICT',
+            message: 'This class is already scheduled for ' + dispPre + ' on ' + classDate + ' at ' + classTime + '.'
+          };
+        }
+        var exStartPre = new Date(cs.scheduled_start).getTime();
+        var exEndPre = new Date(cs.scheduled_end).getTime();
+        if (!isNaN(exStartPre) && !isNaN(exEndPre) && !isNaN(newStartMs) && !isNaN(newEndMs)) {
+          if (newStartMs < exEndPre && newEndMs > exStartPre) {
+            return {
+              success: false,
+              code: 'SCHEDULING_CONFLICT',
+              message: 'Scheduling conflict: Class already scheduled from ' + cs.scheduled_start + ' to ' + cs.scheduled_end
+            };
+          }
+        }
+      }
+    }
 
     var schedPkgRepo = _getClsPkgRepo();
     var schedStuPkgs = (schedPkgRepo && typeof schedPkgRepo.Packages_getByStudentId === 'function')
@@ -770,12 +828,17 @@ function Classes_schedule(spreadsheet, data, actor) {
     }
 
     if (_clsEntitlement && typeof _clsEntitlement.checkBookingEntitlement === 'function') {
-      var entCheck = _clsEntitlement.checkBookingEntitlement(spreadsheet, record.student_id, normalized.package_id, allSessions, classDate);
+      var allowBumpFlag = Boolean(
+        normalized.allow_bump_last_reserved === true || normalized.allow_bump_last_reserved === 'true' ||
+        data.allow_bump_last_reserved === true || data.allow_bump_last_reserved === 'true'
+      );
+      var reqBumpIdTop = String(normalized.bump_session_id || data.bump_session_id || '').trim();
+      var isExtraClassReq = allowBumpFlag || Boolean(reqBumpIdTop) || /\(extra class\)/i.test(String(title || ''));
+      var entOpts = isExtraClassReq ? { enforceCreditCap: true } : undefined;
+      var entCheck = _clsEntitlement.checkBookingEntitlement(spreadsheet, record.student_id, normalized.package_id, allSessions, classDate, entOpts);
       if (!entCheck.valid) {
-        var allowBump = Boolean(
-          normalized.allow_bump_last_reserved === true || normalized.allow_bump_last_reserved === 'true' ||
-          data.allow_bump_last_reserved === true || data.allow_bump_last_reserved === 'true'
-        );
+        var allowBump = allowBumpFlag;
+        var reqBumpId = reqBumpIdTop;
         var totalRem = (entCheck.totalRemaining !== undefined)
           ? Number(entCheck.totalRemaining)
           : (Number(entCheck.available || 0) + Number(entCheck.reserved || 0));
@@ -811,29 +874,57 @@ function Classes_schedule(spreadsheet, data, actor) {
               return ra - rb;
             });
 
-            var lastRow = liveRows[liveRows.length - 1];
-            if (liveRows.length > 1) {
-              var prevRow = liveRows[liveRows.length - 2];
-              var da1 = _toYyyyMmDdHelper(lastRow.schedule_date || lastRow.class_date || lastRow.scheduled_start);
-              var da2 = _toYyyyMmDdHelper(prevRow.schedule_date || prevRow.class_date || prevRow.scheduled_start);
-              var ta1 = _cleanTimeHelper(lastRow.schedule_time || lastRow.start_time, lastRow.scheduled_start).slice(0, 5);
-              var ta2 = _cleanTimeHelper(prevRow.schedule_time || prevRow.start_time, prevRow.scheduled_start).slice(0, 5);
-              var ra1 = Number(lastRow._rowIndex || lastRow.rowIndex || 0);
-              var ra2 = Number(prevRow._rowIndex || prevRow.rowIndex || 0);
-              if (da1 === da2 && ta1 === ta2 && ra1 === ra2) {
+            var bFmt = _getClsSvcFmt();
+            var lastRow = null;
+            if (reqBumpId) {
+              for (var lr = 0; lr < liveRows.length; lr++) {
+                var cand = liveRows[lr];
+                var cDateN = bFmt && bFmt.normalizeDate ? bFmt.normalizeDate(cand.schedule_date || cand.class_date) : (cand.schedule_date || cand.class_date);
+                var cTimeN = bFmt && bFmt.normalizeTime ? bFmt.normalizeTime(cand.schedule_time || cand.start_time) : (cand.schedule_time || cand.start_time);
+                var cCompId = cand.student_id + '__' + cDateN + '__' + cTimeN;
+                if (cand.session_id === reqBumpId || cand.class_session_id === reqBumpId || cCompId === reqBumpId) {
+                  lastRow = cand;
+                  break;
+                }
+              }
+              if (!lastRow) {
                 return {
                   success: false,
-                  code: 'AMBIGUOUS_SESSION',
-                  message: 'Cannot deterministically select last scheduled class to bump due to identical date, time, and row index.'
+                  code: 'BUMP_TARGET_NOT_FOUND',
+                  message: 'The scheduled class selected for removal is no longer active. Please refresh and try again.'
                 };
+              }
+            } else {
+              lastRow = liveRows[liveRows.length - 1];
+              if (liveRows.length > 1) {
+                var prevRow = liveRows[liveRows.length - 2];
+                var da1 = _toYyyyMmDdHelper(lastRow.schedule_date || lastRow.class_date || lastRow.scheduled_start);
+                var da2 = _toYyyyMmDdHelper(prevRow.schedule_date || prevRow.class_date || prevRow.scheduled_start);
+                var ta1 = _cleanTimeHelper(lastRow.schedule_time || lastRow.start_time, lastRow.scheduled_start).slice(0, 5);
+                var ta2 = _cleanTimeHelper(prevRow.schedule_time || prevRow.start_time, prevRow.scheduled_start).slice(0, 5);
+                var ra1 = Number(lastRow._rowIndex || lastRow.rowIndex || 0);
+                var ra2 = Number(prevRow._rowIndex || prevRow.rowIndex || 0);
+                if (da1 === da2 && ta1 === ta2 && ra1 === ra2) {
+                  return {
+                    success: false,
+                    code: 'AMBIGUOUS_SESSION',
+                    message: 'Cannot deterministically select last scheduled class to bump due to identical date, time, and row index.'
+                  };
+                }
               }
             }
 
             var bumpReason = 'Extra class provided on ' + classDate + ', this class removed from schedule';
-            var bFmt = _getClsSvcFmt();
             var bDate = bFmt && bFmt.normalizeDate ? bFmt.normalizeDate(lastRow.schedule_date || lastRow.class_date) : (lastRow.schedule_date || lastRow.class_date);
             var bTime = bFmt && bFmt.normalizeTime ? bFmt.normalizeTime(lastRow.schedule_time || lastRow.start_time) : (lastRow.schedule_time || lastRow.start_time);
             var bumpSid = lastRow.class_session_id || lastRow.session_id || (lastRow.student_id + '__' + bDate + '__' + bTime);
+            bumpedPrevState = {
+              session_status: lastRow.session_status || 'SCHEDULED',
+              status: lastRow.status || lastRow.session_status || 'SCHEDULED',
+              attendance_status: lastRow.attendance_status || 'NOT_MARKED',
+              deduct_class: lastRow.deduct_class === true || lastRow.deduct_class === 'TRUE' || lastRow.deduct_class === 'true',
+              cancellation_reason: lastRow.cancellation_reason || ''
+            };
             var bumpUpdates = {
               _rowIndex: lastRow._rowIndex,
               rowIndex: lastRow._rowIndex,
@@ -848,7 +939,7 @@ function Classes_schedule(spreadsheet, data, actor) {
               return {
                 success: false,
                 code: 'BUMP_FAILED',
-                message: 'Failed to bump last scheduled class'
+                message: 'Failed to remove the last scheduled class before booking the extra class.'
               };
             }
             lastRow.session_status = 'CANCELLED';
@@ -857,11 +948,15 @@ function Classes_schedule(spreadsheet, data, actor) {
             lastRow.deduct_class = false;
             lastRow.cancellation_reason = bumpReason;
             didBump = true;
+            bumpedRowRef = lastRow;
+            bumpedSidRef = bumpSid;
             bumpedPkgId = lastRow.package_id ? String(lastRow.package_id).trim() : '';
+            bumpedSessionOut = Object.assign({}, lastRow, { session_id: bumpSid });
             _clsRecolorAfterWrite(spreadsheet, lastRow._rowIndex);
 
-            var recheck = _clsEntitlement.checkBookingEntitlement(spreadsheet, record.student_id, normalized.package_id, allSessions, classDate);
+            var recheck = _clsEntitlement.checkBookingEntitlement(spreadsheet, record.student_id, normalized.package_id, allSessions, classDate, entOpts);
             if (!recheck.valid) {
+              _rollbackBumpedRow();
               return {
                 success: false,
                 code: recheck.code || 'INSUFFICIENT_PACKAGE_CREDITS',
@@ -885,40 +980,19 @@ function Classes_schedule(spreadsheet, data, actor) {
       }
     }
 
-    for (var i = 0; i < allSessions.length; i++) {
-      var s = allSessions[i];
-      var sStatus = s.session_status || s.status;
-      if (sStatus === 'CANCELLED') continue;
-
-      if (s.student_id === record.student_id) {
-        var cFmt = _getClsSvcFmt();
-        var exDate = (cFmt && cFmt.normalizeDate) ? cFmt.normalizeDate(s.schedule_date || s.class_date || s.scheduled_start) : (s.schedule_date || s.class_date || '');
-        var exTime = _cleanTimeHelper(s.schedule_time || s.start_time, s.scheduled_start);
-        if (exDate === classDate && exTime.slice(0, 5) === classTime.slice(0, 5)) {
-          var displayName = studentName || record.student_name || record.student_id;
-          return {
-            success: false,
-            code: 'SCHEDULING_CONFLICT',
-            message: 'This class is already scheduled for ' + displayName + ' on ' + classDate + ' at ' + classTime + '.'
-          };
-        }
-
-        var exStartMs = new Date(s.scheduled_start).getTime();
-        var exEndMs = new Date(s.scheduled_end).getTime();
-        if (!isNaN(exStartMs) && !isNaN(exEndMs) && !isNaN(newStartMs) && !isNaN(newEndMs)) {
-          if (newStartMs < exEndMs && newEndMs > exStartMs) {
-            return {
-              success: false,
-              code: 'SCHEDULING_CONFLICT',
-              message: 'Scheduling conflict: Class already scheduled from ' + s.scheduled_start + ' to ' + s.scheduled_end
-            };
-          }
-        }
-      }
+    var inserted = null;
+    try {
+      inserted = _clsRepo.Classes_insert(spreadsheet, record, allSessions);
+    } catch (insErr) {
+      _rollbackBumpedRow();
+      return {
+        success: false,
+        code: 'INSERT_FAILED',
+        message: (insErr && insErr.message) ? insErr.message : 'Failed to book extra class. No scheduled class was removed.'
+      };
     }
-
-    var inserted = _clsRepo.Classes_insert(spreadsheet, record, allSessions);
     if (inserted && inserted._rowIndex) {
+      _rollbackBumpedRow();
       var displayName = studentName || record.student_name || record.student_id;
       return {
         success: false,
@@ -960,6 +1034,7 @@ function Classes_schedule(spreadsheet, data, actor) {
       scheduled_end: endIso,
       class_credit_effect: 'PENDING'
     });
+    if (bumpedSessionOut) schedOut.bumped_session = bumpedSessionOut;
     _attachSyncWarning(schedOut, syncInfo);
     return schedOut;
   });

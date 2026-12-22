@@ -229,7 +229,7 @@ describe('v85 Student Entry & Schedule Fixes', () => {
         />
       );
       expect(bothHtml).toContain('>Covered algebra<');
-      expect(bothHtml).toContain('title="Covered algebra (Cancellation reason: Student requested shift)"');
+      expect(bothHtml).toContain('title="Covered algebra (Reason: Student requested shift)"');
 
       const emptyHtml = renderToStaticMarkup(
         <DataTable columns={cols} data={[{ ...base, session_id: 'SES_C3' }]} keyExtractor={(s) => s.session_id} />
