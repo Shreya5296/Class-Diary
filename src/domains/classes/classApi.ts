@@ -124,11 +124,16 @@ export async function updateSessionNotes(
   sessionNotes: string,
   token?: string | null
 ): Promise<ClassSession> {
-  const response = await sendApiRequest<ClassSession>(
-    'classes.update',
-    { session_id: sessionId, session_notes: sessionNotes },
-    { token }
-  );
+  const response = await sendApiRequest<ClassSession>('classes.update', { session_id: sessionId, session_notes: sessionNotes }, { token });
+  return response.data!;
+}
+
+export async function updateClassSession(
+  sessionId: string,
+  updates: Partial<ClassSessionInput>,
+  token?: string | null
+): Promise<ClassSession> {
+  const response = await sendApiRequest<ClassSession>('classes.update', { session_id: sessionId, ...updates }, { token });
   return response.data!;
 }
 

@@ -8,6 +8,10 @@ import { MeetingLinkButton } from '../../src/domains/meeting-links/MeetingLinkBu
 import { StudentRow } from '../../src/domains/students/StudentRow';
 import { ClassBalanceCell } from '../../src/domains/classes/ClassBalanceCell';
 import { getCreditBookingSummary } from '../../src/domains/packages/creditBookingSummary';
+import { formatMakeupConfirmation, resolveReplacementSession } from '../../src/domains/classes/makeupConfirmation';
+import { CancelWarningToast } from '../../src/domains/classes/CancelWarningToast';
+import { ScheduleClassModal } from '../../src/domains/classes/ScheduleClassModal';
+import { AuthContext } from '../../src/auth/AuthProvider';
 import { toInputDateFormat } from '../../src/lib/dateFormat';
 import type { ClassSession } from '../../src/domains/classes/classTypes';
 
@@ -198,5 +202,47 @@ describe('Dec 23b Fix Round', () => {
     const fullSummary = getCreditBookingSummary([makeNoShow('ns1'), bookedMakeup], 'STU_007', 3, nowMs);
     expect(fullSummary.unbookedNoShowCredits).toBe(0);
     expect(fullSummary.noShowNote).toBe('1 credit from Not Attended, make-up booked 24/12, 6:30 PM');
+  });
+
+  it('Item 7: make-up confirmation names student, date, time and opens pre-filled ScheduleClassModal', () => {
+    const rep = resolveReplacementSession(
+      {
+        replacement_session: {
+          session_id: 'STU_007__2026-12-24__18:30',
+          student_id: 'STU_007',
+          schedule_date: '2026-12-24',
+          schedule_time: '18:30',
+          start_time: '18:30',
+          duration_minutes: 60,
+          status: 'SCHEDULED',
+          is_makeup: true,
+        },
+      },
+      { student_id: 'STU_007', student_name: 'Rehaan' }
+    );
+    expect(rep).not.toBeNull();
+    expect(formatMakeupConfirmation(rep!)).toBe('Make-up class for Rehaan booked on 24/12/2026 at 6:30 PM.');
+
+    const toastHtml = renderToStaticMarkup(
+      <CancelWarningToast warning={null} makeupSession={rep} onChangeMakeup={() => {}} onDismiss={() => {}} />
+    );
+    expect(toastHtml).toContain('Make-up class for Rehaan booked on 24/12/2026 at 6:30 PM.');
+    expect(toastHtml).toContain('Change date &amp; time');
+
+    const modalHtml = renderToStaticMarkup(
+      <AuthContext.Provider value={{ status: 'authenticated', user: null, token: null, signInWithToken: async () => {}, signOut: () => {} } as any}>
+        <ScheduleClassModal
+          isOpen
+          title="Change Make-up Date & Time"
+          initialSession={rep}
+          onSubmit={async () => {}}
+          onClose={() => {}}
+        />
+      </AuthContext.Provider>
+    );
+    expect(modalHtml).toContain('Change Make-up Date &amp; Time');
+    expect(modalHtml).toContain('value="24/12/2026"');
+    expect(modalHtml).toContain('Rehaan');
+    expect(modalHtml).toContain('Save Changes');
   });
 });

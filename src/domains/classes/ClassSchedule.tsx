@@ -16,7 +16,9 @@ import { filterPastClasses, getPastMonthOptions } from './pastClassFilters';
 import { usePastClassBatchSelection } from './usePastClassBatchSelection';
 import { PastClassesBatchBar } from './PastClassesBatchBar';
 import { ClassScheduleTabBar } from './ClassScheduleTabBar';
-import { CancelWarningToast } from './CancelWarningToast';
+import { MakeupConfirmationHost } from './MakeupConfirmationHost';
+import { useMakeupReschedule } from './useMakeupReschedule';
+import { resolveReplacementSession } from './makeupConfirmation';
 import { ClassScheduleMobileList } from './ClassScheduleMobileList';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import styles from './classSchedule.module.css';
@@ -37,22 +39,16 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({ studentId, initial
   const [renderedStudentId, setRenderedStudentId] = useState<string | undefined>(studentId);
   const [isPending, startTransition] = useTransition();
   const isFilterLocked = isPending || renderedStudentId !== studentId;
-
-  useEffect(() => {
-    startTransition(() => { setRenderedStudentId(studentId); });
-  }, [studentId]);
-
+  useEffect(() => { startTransition(() => { setRenderedStudentId(studentId); }); }, [studentId]);
   const {
     sessions, packages, loading, refetch, patchSessionNotes, patchSessionsById, applyCancelUpdate, getStudentConsumedClasses, getStudentBookingSummary, getStudentMeetingLink,
   } = useClassScheduleData(renderedStudentId, token, activeTab);
-
   const activeTz = 'Asia/Kolkata';
   const todayKey = toInputDateFormat(new Date(), activeTz);
   const nowMs = useMemo(() => Date.now(), [sessions]);
   const progressMap = useMemo(() => buildSessionProgressMap(sessions, packages), [sessions, packages]);
   const { upcoming, past, invalid } = useMemo(() => splitAndSortSessions(sessions, nowMs, activeTz), [sessions, nowMs, activeTz]);
   const monthOptions = useMemo(() => getPastMonthOptions(past, activeTz), [past, activeTz]);
-
   useEffect(() => { setPastPage(1); }, [renderedStudentId, selectedMonth]);
   useEffect(() => { if (selectedMonth && !monthOptions.some((o) => o.value === selectedMonth)) setSelectedMonth(''); }, [selectedMonth, monthOptions]);
 
@@ -62,11 +58,15 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({ studentId, initial
   const getProgress = (s: ClassSession) => progressMap.get(s.session_id) || progressMap.get(`${s.student_id}__${s.schedule_date}__${s.schedule_time}`);
   const batch = usePastClassBatchSelection({ displayedPastSessions: pagedPast, nowMs, activeTz, token, patchSessionsById, refetch });
 
+  const makeup = useMakeupReschedule(token, refetch);
   const handleUpdateStatus = async (sessionId: string, outcome: string, cancellationReason?: string, notes?: string) => {
     if (isFilterLocked) return;
     setCancelWarning(null); setCancelNotice(null);
+    const targetSession = sessions.find((s) => s.session_id === sessionId || s.class_session_id === sessionId);
     const res = await executeClassStatusUpdate({ sessionId, outcome, cancellationReason, notes, token, patchSessionsById, applyCancelUpdate, refetch });
-    if (outcome === 'CANCELLED') setCancelNotice('Class marked Not Attended. No credit cut.');
+    const rep = res?.replacementSession ? resolveReplacementSession({ replacement_session: res.replacementSession }, targetSession) : null;
+    if (rep) makeup.showMakeupConfirmation(rep);
+    else if (outcome === 'CANCELLED') setCancelNotice('Class marked Not Attended. No credit cut.');
     if (res?.warning) setCancelWarning(res.warning);
   };
 
@@ -138,7 +138,7 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({ studentId, initial
           onSaved={async (sid, text) => { if (sid !== undefined && text !== undefined) patchSessionNotes?.(sid, text); await refetch(); }}
         />
       )}
-      <CancelWarningToast warning={cancelWarning} notice={cancelNotice} onDismiss={() => { setCancelWarning(null); setCancelNotice(null); }} />
+      <MakeupConfirmationHost state={makeup} warning={cancelWarning} notice={cancelNotice} onDismissNotice={() => { setCancelWarning(null); setCancelNotice(null); }} />
     </div>
   );
 };
