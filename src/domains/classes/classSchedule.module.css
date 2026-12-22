@@ -47,6 +47,13 @@
 
 .loadMoreWrap { text-align: center; margin: 16px 0; }
 .colPrimary { font-weight: 600; color: var(--brand-navy); font-size: var(--font-size-sm); display: block; }
+.makeupBadge {
+  display: inline-flex; align-items: center; margin-left: 6px; padding: 1px 6px;
+  border-radius: var(--radius-pill); background-color: var(--brand-ice);
+  border: 1px solid var(--color-info-border); color: var(--brand-blue);
+  font-size: 10px; font-weight: 700; vertical-align: middle; white-space: nowrap;
+}
+.listLocked { pointer-events: none; opacity: 0.55; transition: opacity 120ms ease; }
 .colSub { font-size: var(--font-size-xs); color: var(--brand-slate); display: block; margin-top: 2px; }
 .colBalance { font-weight: 600; font-size: var(--font-size-sm); color: var(--brand-navy); }
 .colRem { display: block; font-size: var(--font-size-sm); color: var(--color-text-main); }

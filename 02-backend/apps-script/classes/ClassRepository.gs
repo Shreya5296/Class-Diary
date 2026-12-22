@@ -101,6 +101,44 @@ function _isSyntheticClsPkgId(pkgId, studentId) {
   return false;
 }
 
+function _ensureIsMakeupColumn(sheet, records) {
+  if (!sheet || !records || !records.length) return;
+  if (sheet._hasIsMakeupCol) return;
+  var hasFlag = false;
+  for (var i = 0; i < records.length; i++) {
+    if (records[i] && (records[i].is_makeup === true || String(records[i].is_makeup || '').toUpperCase() === 'TRUE')) {
+      hasFlag = true;
+      break;
+    }
+  }
+  if (!hasFlag) return;
+
+  var headerRow = (sheet._cachedRows && sheet._cachedRows.length > 0) ? sheet._cachedRows[0] : sheet._cachedHeaderRow;
+  if (!headerRow) {
+    var lastCol = typeof sheet.getLastColumn === 'function' ? sheet.getLastColumn() : 0;
+    var lastRow = typeof sheet.getLastRow === 'function' ? sheet.getLastRow() : 0;
+    if (lastRow < 1 || lastCol < 1 || typeof sheet.getRange !== 'function') return;
+    headerRow = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+    sheet._cachedHeaderRow = headerRow;
+    sheet._cachedLastRow = lastRow;
+  }
+  for (var h = 0; h < headerRow.length; h++) {
+    if (String(headerRow[h] || '').trim() === 'is_makeup') {
+      sheet._hasIsMakeupCol = true;
+      return;
+    }
+  }
+  var nextCol = headerRow.length + 1;
+  if (typeof sheet.getMaxColumns === 'function' && typeof sheet.insertColumnAfter === 'function') {
+    var maxCols = sheet.getMaxColumns();
+    if (nextCol > maxCols) sheet.insertColumnAfter(maxCols);
+  }
+  sheet.getRange(1, nextCol, 1, 1).setValues([['is_makeup']]);
+  sheet._hasIsMakeupCol = true;
+  if (sheet._cachedHeaderRow) sheet._cachedHeaderRow = headerRow.concat(['is_makeup']);
+  if (sheet._cachedRows && sheet._cachedRows.length > 0) sheet._cachedRows[0] = headerRow.concat(['is_makeup']);
+}
+
 function _ensurePackageIdColumn(sheet, records) {
   if (!sheet || !records || !records.length) return;
   if (sheet._hasPackageIdCol) return;
@@ -345,6 +383,7 @@ function Classes_insert(spreadsheet, record, preloadedAll) {
   var sheet = spreadsheet.getSheetByName(_clsRegistry.SHEET_NAMES.CLASS_SESSIONS);
   var headers = _clsRegistry.getExpectedHeaders(_clsRegistry.SHEET_NAMES.CLASS_SESSIONS);
   _ensurePackageIdColumn(sheet, [record]);
+  _ensureIsMakeupColumn(sheet, [record]);
   return _clsRowWriter.appendRecord(sheet, _clsMapper, headers, record);
 }
 
@@ -390,6 +429,7 @@ function Classes_insertMany(spreadsheet, records, preloadedAll) {
   var sheet = spreadsheet.getSheetByName(_clsRegistry.SHEET_NAMES.CLASS_SESSIONS);
   var headers = _clsRegistry.getExpectedHeaders(_clsRegistry.SHEET_NAMES.CLASS_SESSIONS);
   _ensurePackageIdColumn(sheet, filtered);
+  _ensureIsMakeupColumn(sheet, filtered);
   if (_clsRowWriter && typeof _clsRowWriter.appendRecords === 'function') {
     return _clsRowWriter.appendRecords(sheet, _clsMapper, headers, filtered);
   }
@@ -402,6 +442,9 @@ function Classes_repoUpdate(spreadsheet, id, updates) {
   var headers = _clsRegistry.getExpectedHeaders(_clsRegistry.SHEET_NAMES.CLASS_SESSIONS);
   if (updates && updates.package_id) {
     _ensurePackageIdColumn(sheet, [updates]);
+  }
+  if (updates && updates.is_makeup !== undefined) {
+    _ensureIsMakeupColumn(sheet, [updates]);
   }
 
   // 1. Direct row index update

@@ -4,39 +4,38 @@ import { EmptyState } from '../../components/feedback/EmptyState';
 import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 import { UntimedClassesStrip } from './UntimedClassesStrip';
 import { Button } from '../../components/buttons/Button';
-import { classifyAttendanceOutcome, OUTCOME_LABEL } from '../classes/attendanceStatus';
+import { getAttendanceDisplayState, getAttendanceDisplayLabel } from '../classes/attendanceStatus';
 import styles from './calendarViews.module.css';
 
 interface DayCalendarViewProps {
   selectedDateStr: string;
   events: CalendarEventItem[];
+  onSelectEvent?: (evt: CalendarEventItem) => void;
 }
 
 function getDayCardConfig(evt: CalendarEventItem) {
-  const isCancelled = evt.category === 'CANCELLED' || evt.isCancelled;
-  if (isCancelled) {
-    return { cardCls: styles.dayCardCancelled, badgeCls: styles.badgeCancelled, badgeLabel: 'Cancelled', isCancelled: true };
+  const effectiveStatus = evt.isCancelled || evt.category === 'CANCELLED' ? 'CANCELLED' : evt.category === 'PAST_COMPLETED' ? 'COMPLETED' : evt.category === 'PAST_NO_SHOW' || evt.category === 'PAST_ABSENT' ? 'NO_SHOW' : evt.status;
+  const state = getAttendanceDisplayState(effectiveStatus, evt.attendanceStatus);
+  if (state === 'NOT_ATTENDED') {
+    return {
+      cardCls: styles.dayCardCancelled,
+      badgeCls: styles.badgeCancelled,
+      badgeLabel: getAttendanceDisplayLabel(effectiveStatus, evt.attendanceStatus),
+    };
   }
-  if (evt.category === 'PAST_NO_SHOW') {
-    return { cardCls: styles.dayCardCancelled, badgeCls: '', badgeLabel: '', isCancelled: false };
-  }
-  if (evt.category === 'PAST_ABSENT') {
-    const outcome = classifyAttendanceOutcome(evt.status, evt.attendanceStatus);
-    const label = (outcome === 'ABSENT' || outcome === 'EXCUSED') ? OUTCOME_LABEL[outcome] : 'Absent';
-    return { cardCls: styles.dayCardUnrecorded, badgeCls: styles.badgeUnrecorded, badgeLabel: label, isCancelled: false };
-  }
-  if (evt.category === 'PAST_COMPLETED') {
-    return { cardCls: styles.dayCardCompleted, badgeCls: styles.badgeCompleted, badgeLabel: 'Attended', isCancelled: false };
+  if (state === 'ATTENDED') {
+    return { cardCls: styles.dayCardCompleted, badgeCls: styles.badgeCompleted, badgeLabel: 'Attended' };
   }
   if (evt.category === 'PAST_UNATTENDED') {
-    return { cardCls: styles.dayCardUnrecorded, badgeCls: styles.badgeUnrecorded, badgeLabel: 'Unrecorded', isCancelled: false };
+    return { cardCls: styles.dayCardUnrecorded, badgeCls: styles.badgeUnrecorded, badgeLabel: 'Unrecorded' };
   }
-  return { cardCls: styles.dayCardUpcoming, badgeCls: styles.badgeUpcoming, badgeLabel: 'Upcoming', isCancelled: false };
+  return { cardCls: styles.dayCardUpcoming, badgeCls: styles.badgeUpcoming, badgeLabel: 'Upcoming' };
 }
 
 const DayCalendarViewComponent: React.FC<DayCalendarViewProps> = ({
   selectedDateStr,
   events,
+  onSelectEvent,
 }) => {
   if (events.length === 0) {
     return (
@@ -59,9 +58,17 @@ const DayCalendarViewComponent: React.FC<DayCalendarViewProps> = ({
         {timedEvents.map((evt) => {
           const cfg = getDayCardConfig(evt);
           const recurringCls = evt.isRecurring ? styles.dayCardRecurring : '';
+          const clickableCls = onSelectEvent ? styles.dayCardClickable : '';
 
           return (
-            <div key={evt.id} className={`${styles.dayCard} ${cfg.cardCls} ${recurringCls}`.trim()}>
+            <div
+              key={evt.id}
+              className={`${styles.dayCard} ${cfg.cardCls} ${recurringCls} ${clickableCls}`.trim()}
+              onClick={onSelectEvent ? () => onSelectEvent(evt) : undefined}
+              role={onSelectEvent ? 'button' : undefined}
+              tabIndex={onSelectEvent ? 0 : undefined}
+              onKeyDown={onSelectEvent ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelectEvent(evt); } } : undefined}
+            >
               <div className={styles.dayCardLeft}>
                 <div className={styles.dayTimeCol}>
                   <span className={styles.dayStartTime}>{evt.startTime12}</span>
@@ -71,7 +78,10 @@ const DayCalendarViewComponent: React.FC<DayCalendarViewProps> = ({
                 </div>
 
                 <div className={styles.dayInfoCol}>
-                  <span className={styles.dayStudent}>{evt.studentName}</span>
+                  <span className={styles.dayStudent}>
+                    {evt.studentName}
+                    {evt.isMakeup && <span className={styles.makeupBadge}>Make-up</span>}
+                  </span>
                   <span className={styles.daySubject}>{evt.subject}</span>
                 </div>
               </div>
@@ -87,6 +97,7 @@ const DayCalendarViewComponent: React.FC<DayCalendarViewProps> = ({
                     href={evt.meetingUrl}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={(e) => e.stopPropagation()}
                   >
                     Join Class ↗
                   </Button>

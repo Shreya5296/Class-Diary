@@ -1,5 +1,6 @@
 import { ClassSession } from '../classes/classTypes';
 import { getSessionScheduledTimestamp } from '../classes/classSorting';
+import { formatClassCount } from '../../lib/textFormat';
 
 export interface CreditBookingSummary {
   remainingCredits: number;
@@ -57,14 +58,13 @@ export function getCreditBookingSummary(
     safeRem > bookedCount && noShowCount > 0 ? Math.min(noShowCount, safeRem - bookedCount) : 0;
 
   const creditWord = safeRem === 1 ? 'credit' : 'credits';
-  const classWord = bookedCount === 1 ? 'class' : 'classes';
-  const headline = `${safeRem} ${creditWord} left, ${bookedCount} ${classWord} booked`;
+  const headline = `${safeRem} ${creditWord} left, ${formatClassCount(bookedCount)} booked`;
 
   const noShowNote =
     unbookedNoShowCredits > 0
       ? unbookedNoShowCredits === 1
-        ? '1 credit from a No-Show, no make-up booked'
-        : `${unbookedNoShowCredits} credits from No-Shows, no make-up booked`
+        ? '1 credit from Not Attended, no make-up booked'
+        : `${unbookedNoShowCredits} credits from Not Attended, no make-up booked`
       : null;
 
   return {

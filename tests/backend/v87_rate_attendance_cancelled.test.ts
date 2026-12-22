@@ -44,21 +44,21 @@ describe('v87 Item 1: Exact per-class rate (4 decimals stored, up to 3 decimals 
     expect(calculatePerClassRate(12500, 32)).toBe(390.625);
     expect(calculatePerClassRate(100, 3)).toBe(33.3333);
 
-    expect(formatRateAmount(390.625, true, 'INR')).toBe('₹390.63');
-    expect(formatRateAmount(350, true, 'INR')).toBe('₹350.00');
-    expect(formatRateAmount(33.3333, true, 'INR')).toBe('₹33.33');
+    expect(formatRateAmount(390.625, true, 'INR')).toBe('₹390.625');
+    expect(formatRateAmount(350, true, 'INR')).toBe('₹350');
+    expect(formatRateAmount(33.3333, true, 'INR')).toBe('₹33.3333');
 
     const finRate = calculateStudentPerClassRate('STU_R1', [
       { student_id: 'STU_R1', package_price: 12500, classes_purchased: 32, currency: 'INR', status: 'ACTIVE' } as any,
     ]);
     expect(finRate.inrRate).toBe(390.625);
-    expect(finRate.inrDisplay).toBe('₹390.63 / class');
+    expect(finRate.inrDisplay).toBe('₹390.625 / class');
 
     const finRepeat = calculateStudentPerClassRate('STU_R2', [
       { student_id: 'STU_R2', package_price: 100, classes_purchased: 3, currency: 'INR', status: 'ACTIVE' } as any,
     ]);
     expect(finRepeat.inrRate).toBe(33.3333);
-    expect(finRepeat.inrDisplay).toBe('₹33.33 / class');
+    expect(finRepeat.inrDisplay).toBe('₹33.3333 / class');
 
     const formHtml = renderToStaticMarkup(
       React.createElement(PackageDetailsSection, {
@@ -74,7 +74,7 @@ describe('v87 Item 1: Exact per-class rate (4 decimals stored, up to 3 decimals 
       })
     );
     expect(formHtml).toContain('value="390.625"');
-    expect(formHtml).toContain('₹390.63 / class');
+    expect(formHtml).toContain('₹390.625 / class');
   });
 
   it('saves 390.625 and manual overrides exactly in packages.create and Packages sheet', async () => {
@@ -287,12 +287,12 @@ describe('v87 Item 3: Cancelled class balance display and status normalization',
     const s3 = { session_id: 's3', student_id: 'STU_C', schedule_date: '2026-09-20', schedule_time: '10:00', start_time: '10:00', duration_minutes: 30, status: 'COMPLETED', session_status: 'COMPLETED', attendance_status: 'PRESENT', deduct_class: true };
 
     const map = buildSessionProgressMap([s1, sCanc, s3] as any, [pkg]);
-    expect(map.get('s1')?.display).toBe('01 / 32');
+    expect(map.get('s1')?.display).toBe('1 / 32');
     expect(map.get('s1')?.remainingDisplay).toBe('31 remaining');
-    expect(map.get('s2')?.display).toBe('01 / 32');
-    expect(map.get('s2')?.remainingDisplay).toBe('Cancelled, not counted');
+    expect(map.get('s2')?.display).toBe('1 / 32');
+    expect(map.get('s2')?.remainingDisplay).toBe('Not Attended, not counted');
     expect(map.get('s2')?.remainingDisplay).not.toMatch(/\d/);
-    expect(map.get('s3')?.display).toBe('02 / 32');
+    expect(map.get('s3')?.display).toBe('2 / 32');
     expect(map.get('s3')?.remainingDisplay).toBe('30 remaining');
 
     const cols = buildClassScheduleColumns({
@@ -308,12 +308,10 @@ describe('v87 Item 3: Cancelled class balance display and status normalization',
         keyExtractor: (r: any) => r.session_id,
       })
     );
-    expect(html).toContain('01 / 32');
-    expect(html).toContain('31 remaining');
-    expect(html).not.toContain('— / 32');
-    expect(html).toContain('Cancelled, not counted');
-    expect(html).toContain('02 / 32');
+    expect(html).toContain('2 consumed');
     expect(html).toContain('30 remaining');
+    expect(html).not.toContain('— / 32');
+    expect(html).toContain('Not Attended');
   });
 
   it('normalizes attendance_status to CANCELLED on read when session_status is CANCELLED and attendance_status is NOT_MARKED', () => {

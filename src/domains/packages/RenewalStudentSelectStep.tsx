@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Student } from '../students/studentTypes';
 import { fetchStudents } from '../students/studentApi';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
+import { useOptionalAppData } from '../../context/AppDataContext';
 import formStyles from '../../components/forms/forms.module.css';
 import styles from './renewalModal.module.css';
 
@@ -11,9 +12,24 @@ interface RenewalStudentSelectStepProps {
   token?: string | null;
 }
 
+export function getRenewalDisabledReason(
+  student: Student,
+  hasPackagesData?: boolean,
+  hasNonVoidPackage?: boolean
+): string | null {
+  const st = String(student.status || 'ACTIVE').trim().toUpperCase();
+  if (st === 'HOLD' || st === 'PAUSED') return 'On hold';
+  if (st === 'INACTIVE') return 'Inactive';
+  if (st === 'ARCHIVED') return 'Archived';
+  if (hasPackagesData && !hasNonVoidPackage) return 'No active package';
+  return null;
+}
+
 export const RenewalStudentSelectStep: React.FC<RenewalStudentSelectStepProps> = ({
   selectedStudent, onSelectStudent, token,
 }) => {
+  const appData = useOptionalAppData();
+  const cachedPackages = appData?.dashboardData?.packages;
   const [search, setSearch] = useState('');
   const debounced = useDebouncedValue(search, 250);
   const [candidates, setCandidates] = useState<Student[]>([]);
@@ -34,7 +50,7 @@ export const RenewalStudentSelectStep: React.FC<RenewalStudentSelectStepProps> =
             const phone = (s.parent_phone || s.phone || '').toLowerCase();
             return name.includes(q) || sid.includes(q) || phone.includes(q);
           });
-          setCandidates(filtered.slice(0, 8));
+          setCandidates(filtered);
         }
       } finally {
         if (active) setLoading(false);
@@ -43,6 +59,16 @@ export const RenewalStudentSelectStep: React.FC<RenewalStudentSelectStepProps> =
     runSearch();
     return () => { active = false; };
   }, [debounced, token]);
+
+  const activePkgStudentIds = new Set(
+    (cachedPackages || [])
+      .filter((p) => {
+        const st = String(p.status || p.package_status || 'ACTIVE').trim().toUpperCase();
+        return st !== 'VOID' && st !== 'CANCELLED';
+      })
+      .map((p) => p.student_id)
+  );
+  const hasPackagesLoaded = Array.isArray(cachedPackages) && cachedPackages.length > 0;
 
   return (
     <div className={styles.stepWrap}>
@@ -58,11 +84,14 @@ export const RenewalStudentSelectStep: React.FC<RenewalStudentSelectStepProps> =
       <div className={styles.candidateList}>
         {candidates.map((s) => {
           const isSelected = selectedStudent?.student_id === s.student_id;
+          const disabledReason = getRenewalDisabledReason(s, hasPackagesLoaded, activePkgStudentIds.has(s.student_id));
+          const isDisabled = Boolean(disabledReason);
           return (
             <div
               key={s.student_id}
-              onClick={() => onSelectStudent(s)}
-              className={`${styles.candidateCard} ${isSelected ? styles.candidateSelected : ''}`.trim()}
+              onClick={isDisabled ? undefined : () => onSelectStudent(s)}
+              aria-disabled={isDisabled || undefined}
+              className={`${styles.candidateCard} ${isSelected ? styles.candidateSelected : ''} ${isDisabled ? styles.candidateDisabled : ''}`.trim()}
             >
               <div>
                 <strong className={styles.candidateName}>{s.student_name || s.full_name}</strong>
@@ -70,6 +99,7 @@ export const RenewalStudentSelectStep: React.FC<RenewalStudentSelectStepProps> =
                 <div className={styles.candidateMeta}>
                   Parent: {s.parent_name || '—'} · Phone: {s.parent_phone || s.phone || '—'} · Subject: {s.subject || 'General'}
                 </div>
+                {disabledReason && <div className={styles.candidateDisabledReason}>{disabledReason}</div>}
               </div>
               <span className={s.status === 'ACTIVE' ? styles.pillActive : styles.pillInactive}>
                 {s.status || 'ACTIVE'}

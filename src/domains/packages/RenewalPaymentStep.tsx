@@ -1,6 +1,7 @@
 import React from 'react';
 import { RenewalPaymentInput } from './packageRenewalTypes';
 import { formatCurrency } from '../../lib/currencyFormat';
+import { DateField } from '../../components/forms/DateField';
 import formStyles from '../../components/forms/forms.module.css';
 import styles from './renewalModal.module.css';
 
@@ -70,10 +71,10 @@ export const RenewalPaymentStep: React.FC<RenewalPaymentStepProps> = ({
 
             <div>
               <label className={styles.fieldLabel}>Payment Date *</label>
-              <input
-                type="date" value={payment.payment_date}
-                onChange={(e) => onChange({ ...payment, payment_date: e.target.value })}
-                className={formStyles.input}
+              <DateField
+                value={payment.payment_date}
+                onChange={(val) => onChange({ ...payment, payment_date: val })}
+                aria-label="Payment Date"
               />
             </div>
 

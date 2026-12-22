@@ -95,12 +95,12 @@ describe('Batch 2 UI/UX Enhancements Suite', () => {
 
     const inrResult = calculateStudentPerClassRate('STU_INR', pkgs, pays);
     expect(inrResult.hasRate).toBe(true);
-    expect(inrResult.inrDisplay).toBe('₹500.00 / class');
+    expect(inrResult.inrDisplay).toBe('₹500 / class');
 
     const gbpResult = calculateStudentPerClassRate('STU_GBP', pkgs, pays);
     expect(gbpResult.hasRate).toBe(true);
-    expect(gbpResult.localDisplay).toBe('£10.00 / class');
-    expect(gbpResult.inrDisplay).toBe('₹1,000.00 / class');
+    expect(gbpResult.localDisplay).toBe('£10 / class');
+    expect(gbpResult.inrDisplay).toBe('₹1,000 / class');
   });
 
   it('Change 5: StudentBalanceTable renders Per Class Rate column with INR and local currency', () => {

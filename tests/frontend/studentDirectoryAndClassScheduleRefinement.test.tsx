@@ -208,7 +208,7 @@ describe('Student Directory Alignment & Class Schedule Refinement Suite', () => 
     const attCol = cols.find((c) => c.key === 'attendance')!;
     const renderedAtt = renderToString(attCol.render!(testSession) as React.ReactElement);
     expect(renderedAtt).toContain('Attended');
-    expect(renderedAtt).toContain('No-Show');
+    expect(renderedAtt).toContain('Not Attended');
     expect(renderedAtt).toContain('Cancel');
 
     // 12. Session Notes functional

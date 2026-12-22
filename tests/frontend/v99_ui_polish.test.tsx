@@ -180,7 +180,8 @@ describe('v99: UI polish fixes (all 8 items)', () => {
     const pastHtml = renderToStaticMarkup(<>{pastCols[2].render?.(sess)}</>);
     expect(upHtml).toContain(scheduleStyles.colRemUpcoming);
     expect(pastHtml).toContain(scheduleStyles.colRem);
-    expect(pastHtml).not.toContain(scheduleStyles.colRemUpcoming);
+    expect(pastHtml).toContain(scheduleStyles.colRemUpcoming);
+    expect(pastHtml).toBe(upHtml);
   });
 
   it('Fix 2: All visible src/ CSS uses --font-sans or inherit (no visible var(--font-mono)), while tokens.css keeps --font-mono', () => {
@@ -240,7 +241,7 @@ describe('v99: UI polish fixes (all 8 items)', () => {
 
     const totalPct = Object.values(STUDENT_TABLE_COLUMNS).reduce((s, c) => s + parseInt(c.width, 10), 0);
     expect(totalPct).toBe(100);
-    expect(STUDENT_TABLE_GRID_TEMPLATE).toBe('18% 20% 22% 12% 28%');
+    expect(STUDENT_TABLE_GRID_TEMPLATE).toBe('19% 16% 20% 20% 25%');
 
     expect(formatClassBalance(0, 24)).toBe('0/24');
     expect(formatClassBalance(0, 0)).toBe('0/0');
@@ -276,9 +277,9 @@ describe('v99: UI polish fixes (all 8 items)', () => {
       { session_id: 'u1', student_id: 'STU_UNK', schedule_date: '2026-12-03', schedule_time: '11:00', session_status: 'CANCELLED', deduct_class: false },
     ];
     const map = buildSessionProgressMap(sessions, [pkg]);
-    expect(map.get('s2')?.display).toBe('01 / 188');
-    expect(map.get('s2')?.remainingDisplay).toBe('Cancelled, not counted');
-    expect(map.get('s3')?.display).toBe('01 / 188');
+    expect(map.get('s2')?.display).toBe('1 / 188');
+    expect(map.get('s2')?.remainingDisplay).toBe('Not Attended, not counted');
+    expect(map.get('s3')?.display).toBe('1 / 188');
     expect(map.get('s3')?.remainingDisplay).toBe('187 remaining');
     expect(map.get('u1')?.display).toBe('— / —');
   });

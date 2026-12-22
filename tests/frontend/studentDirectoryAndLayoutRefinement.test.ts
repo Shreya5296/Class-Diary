@@ -32,11 +32,11 @@ describe('Student Directory & Global Layout Refinement Suite', () => {
 
   it('1. verifies exactly five column proportions and absence of actions column', () => {
     expect(Object.keys(STUDENT_TABLE_COLUMNS)).toHaveLength(5);
-    expect(STUDENT_TABLE_COLUMNS.student.width).toBe('18%');
-    expect(STUDENT_TABLE_COLUMNS.subject.width).toBe('20%');
-    expect(STUDENT_TABLE_COLUMNS.schedule.width).toBe('22%');
-    expect(STUDENT_TABLE_COLUMNS.classes.width).toBe('12%');
-    expect(STUDENT_TABLE_COLUMNS.meetingLink.width).toBe('28%');
+    expect(STUDENT_TABLE_COLUMNS.student.width).toBe('19%');
+    expect(STUDENT_TABLE_COLUMNS.subject.width).toBe('16%');
+    expect(STUDENT_TABLE_COLUMNS.schedule.width).toBe('20%');
+    expect(STUDENT_TABLE_COLUMNS.classes.width).toBe('20%');
+    expect(STUDENT_TABLE_COLUMNS.meetingLink.width).toBe('25%');
     expect((STUDENT_TABLE_COLUMNS as any).actions).toBeUndefined();
   });
 

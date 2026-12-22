@@ -135,7 +135,7 @@ describe('Dec 13 Regression Suite (Items 3–18)', () => {
     expect(res.success).toBe(true);
     expect(res.data.deduct_class).toBe(false);
     expect(res.data.replacement_session).toBeTruthy();
-    expect(res.data.replacement_session.schedule_date).toBe('2026-12-22');
+    expect(res.data.replacement_session.schedule_date).toBe('2026-12-25');
   });
 
   it('restore credit se balance +1 aur koi make-up na bane + classes.list sends class_credit_effect', () => {
@@ -200,12 +200,12 @@ describe('Dec 13 Regression Suite (Items 3–18)', () => {
     };
     const mapBefore = buildSessionProgressMap([newCancel, oldCountedCancel], [pkg]);
     expect(mapBefore.get('s_new_canc')?.display).toBe('0 / 4');
-    expect(mapBefore.get('s_new_canc')?.remainingDisplay).toBe('Cancelled, not counted');
-    expect(mapBefore.get('s_old_canc')?.remainingDisplay).toBe('Cancelled, 1 credit used');
+    expect(mapBefore.get('s_new_canc')?.remainingDisplay).toBe('Not Attended, not counted');
+    expect(mapBefore.get('s_old_canc')?.remainingDisplay).toBe('Not Attended, 1 credit used');
 
     // After restoring oldCountedCancel -> deduct_class: false
     const mapAfter = buildSessionProgressMap([newCancel, { ...oldCountedCancel, deduct_class: false }], [pkg]);
-    expect(mapAfter.get('s_old_canc')?.remainingDisplay).toBe('Cancelled, not counted');
+    expect(mapAfter.get('s_old_canc')?.remainingDisplay).toBe('Not Attended, not counted');
   });
 
   it('cancel popup me student naam, date, time aur credit line + Button shows "Saving…"', () => {
@@ -244,7 +244,8 @@ describe('Dec 13 Regression Suite (Items 3–18)', () => {
         onRestoreCredit={async () => {}}
       />
     );
-    expect(html).toContain('Restore Credit');
+    expect(html).not.toContain('Restore Credit');
+    expect(html).toContain('Not Attended');
   });
 
   it('payment ke baad invalidate hone par bhi Finance cards pe Rs 0 na aaye (retains previous numbers)', () => {
@@ -302,7 +303,7 @@ describe('Dec 13 Regression Suite (Items 3–18)', () => {
     ];
     const summary = getCreditBookingSummary(sessions, 'S_REH', 47, Date.parse('2026-12-13T12:00:00Z'));
     expect(summary.headline).toBe('47 credits left, 46 classes booked');
-    expect(summary.noShowNote).toBe('1 credit from a No-Show, no make-up booked');
+    expect(summary.noShowNote).toBe('1 credit from Not Attended, no make-up booked');
 
     const stu: Student = { student_id: 'S_REH', student_name: 'ZZ TEST DummyLongName', status: 'ACTIVE' };
     const rowHtml = renderToStaticMarkup(
@@ -315,7 +316,7 @@ describe('Dec 13 Regression Suite (Items 3–18)', () => {
       </tbody></table>
     );
     expect(rowHtml).toContain('47 credits left, 46 classes booked');
-    expect(rowHtml).toContain('1 credit from a No-Show, no make-up booked');
+    expect(rowHtml).toContain('1 credit from Not Attended, no make-up booked');
     expect(rowHtml).toContain('General');
 
     const expHtml = renderToStaticMarkup(
@@ -333,11 +334,11 @@ describe('Dec 13 Regression Suite (Items 3–18)', () => {
     const noteOut = formatSessionNotesDisplay('Absent, marked on 09/12', {
       schedule_date: '2026-12-08', session_status: 'COMPLETED', attendance_status: 'ABSENT_UNEXCUSED',
     });
-    expect(noteOut).toBe('No-Show, marked on 09-12-2026');
+    expect(noteOut).toBe('Not Attended, marked on 09-12-2026');
 
-    // Name wrap CSS check (no ellipsis truncation on .cellName)
+    // Name truncation CSS check (Fix 16: single-line ellipsis truncation on .cellName)
     const ctrlCss = fs.readFileSync(path.join(process.cwd(), 'src/domains/students/studentControls.module.css'), 'utf8');
-    expect(ctrlCss).not.toMatch(/\.cellName\s*\{[^}]*text-overflow:\s*ellipsis/);
+    expect(ctrlCss).toMatch(/\.cellName\s*\{[^}]*text-overflow:\s*ellipsis/);
 
     // Invalid hash -> Page not found
     expect(isUnknownHash('#schedule')).toBe(true);

@@ -23,6 +23,7 @@ export interface CalendarEventItem {
   category?: CalendarDisplayCategory;
   isPast?: boolean;
   isCancelled?: boolean;
+  isMakeup?: boolean;
   canJoin?: boolean;
   meetingUrl?: string;
 }

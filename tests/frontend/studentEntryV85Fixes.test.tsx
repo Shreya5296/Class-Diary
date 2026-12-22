@@ -280,9 +280,9 @@ describe('v85 Student Entry & Schedule Fixes', () => {
       );
       expect(html).not.toContain('Delete class');
       expect(html).toContain('Attended');
-      expect(html).toContain('No-Show');
+      expect(html).toContain('Not Attended');
       expect(html).toContain('Cancel');
-      expect(html).toContain('Cancelled');
+      expect(html).toContain('Not Attended');
       expect(html).toContain('Rescheduled, class taken on 05/09/2026');
       expect(html).toContain('aria-label="Edit session notes"');
     });

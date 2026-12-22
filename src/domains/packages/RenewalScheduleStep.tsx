@@ -4,6 +4,7 @@ import { calculateEndTime } from '../classes/scheduleDurationCalculator';
 import { Button } from '../../components/buttons/Button';
 import { formatTimeTo12Hour } from '../../lib/time12Format';
 import { TimePicker12 } from '../../components/forms/TimePicker12';
+import { DateField } from '../../components/forms/DateField';
 import formStyles from '../../components/forms/forms.module.css';
 import styles from './renewalModal.module.css';
 
@@ -54,7 +55,7 @@ export const RenewalScheduleStep: React.FC<RenewalScheduleStepProps> = ({
 
       <div>
         <label className={styles.fieldLabel}>Effective Schedule Start Date *</label>
-        <input type="date" value={startDate} onChange={(e) => onStartDateChange(e.target.value)} className={formStyles.input} />
+        <DateField value={startDate} onChange={onStartDateChange} aria-label="Effective Schedule Start Date" />
         <span className={styles.hintText}>New recurring sessions will be generated starting from this date.</span>
       </div>
 

@@ -13,7 +13,7 @@ import {
   generateCalendarEvents,
 } from './calendarEventGenerator';
 import { isSessionOnDate, getSessionStartTime } from '../classes/sessionTimeNormalizer';
-import { classifyAttendanceOutcome, OUTCOME_LABEL } from '../classes/attendanceStatus';
+import { getAttendanceDisplayState, getAttendanceDisplayLabel } from '../classes/attendanceStatus';
 
 interface DashboardCalendarProps {
   classes: ClassSession[];
@@ -98,20 +98,20 @@ export const DashboardCalendar: React.FC<DashboardCalendarProps> = ({
                     let statusLabel = c.status || 'Scheduled';
 
                     if (isCancelled) {
-                      statusClass = styles.statusCancelled;
-                      statusLabel = 'Cancelled';
+                      statusClass = styles.statusAbsent;
+                      statusLabel = getAttendanceDisplayLabel('CANCELLED', 'CANCELLED');
                     } else if (isRec) {
                       statusClass = styles.statusRecurring;
                     } else if (isPast) {
                       const sessStatus = (c as unknown as { session_status?: string }).session_status;
                       const attStatus = (c as unknown as { attendance_status?: string }).attendance_status;
-                      const outcome = classifyAttendanceOutcome(sessStatus || c.status, attStatus);
-                      if (outcome === 'ATTENDED') {
+                      const state = getAttendanceDisplayState(sessStatus || c.status, attStatus);
+                      if (state === 'ATTENDED') {
                         statusClass = styles.statusAttended;
-                        statusLabel = 'Attended';
-                      } else if (outcome === 'NO_SHOW' || outcome === 'ABSENT' || outcome === 'EXCUSED') {
+                        statusLabel = getAttendanceDisplayLabel(sessStatus || c.status, attStatus);
+                      } else if (state === 'NOT_ATTENDED') {
                         statusClass = styles.statusAbsent;
-                        statusLabel = OUTCOME_LABEL[outcome];
+                        statusLabel = getAttendanceDisplayLabel(sessStatus || c.status, attStatus);
                       } else {
                         statusClass = styles.statusUnmarked;
                         statusLabel = 'Unmarked';

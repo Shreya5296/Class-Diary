@@ -49,14 +49,14 @@ describe('Batch 2 Correction Pass Suite', () => {
     // STU_A has no payments -> INR display must be '—', NOT STU_B's exchange rate!
     const resA = calculateStudentPerClassRate('STU_A', pkgs, pays);
     expect(resA.hasRate).toBe(true);
-    expect(resA.localDisplay).toBe('£10.00 / class');
+    expect(resA.localDisplay).toBe('£10 / class');
     expect(resA.inrDisplay).toBe('—');
 
     // STU_B has payment -> converts to INR
     const resB = calculateStudentPerClassRate('STU_B', pkgs, pays);
     expect(resB.hasRate).toBe(true);
-    expect(resB.localDisplay).toBe('£10.00 / class');
-    expect(resB.inrDisplay).toBe('₹1,000.00 / class');
+    expect(resB.localDisplay).toBe('£10 / class');
+    expect(resB.inrDisplay).toBe('₹1,000 / class');
 
     // Zero-division safety
     const resZero = calculateStudentPerClassRate('STU_ZERO', [{ student_id: 'STU_ZERO', price: 0, total_classes: 0, status: 'ACTIVE' }], []);

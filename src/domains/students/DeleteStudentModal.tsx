@@ -7,10 +7,11 @@ import { fetchClasses } from '../classes/classApi';
 import { fetchPackages } from '../packages/packageApi';
 import { fetchPayments } from '../payments/paymentApi';
 import { deleteStudent } from './studentApi';
-import { formatDeleteResultMessage } from './deleteStudentMessage';
+import { formatDeleteResultMessage, classifyStudentClassesForDelete } from './deleteStudentMessage';
 import { invalidateAppData, useOptionalAppData } from '../../context/AppDataContext';
 import { Button } from '../../components/buttons/Button';
 import { formatCurrency } from '../../lib/currencyFormat';
+import { formatClassCount } from '../../lib/textFormat';
 import formStyles from '../../components/forms/forms.module.css';
 import styles from './studentsPage.module.css';
 import modalStyles from './studentForms.module.css';
@@ -61,9 +62,7 @@ export const DeleteStudentModal: React.FC<DeleteStudentModalProps> = ({
 
   if (!isOpen) return null;
 
-  const upcomingUnmarked = classes.filter((c) => (String(c.session_status || c.status || '').toUpperCase() === 'SCHEDULED' && !['PRESENT', 'ATTENDED'].includes(String(c.attendance_status || '').toUpperCase()))).length;
-  const pastMarked = classes.filter((c) => ['PRESENT', 'ATTENDED'].includes(String(c.attendance_status || '').toUpperCase()) || String(c.session_status || c.status || '').toUpperCase() === 'COMPLETED').length;
-  const cancelled = classes.filter((c) => String(c.session_status || c.status || '').toUpperCase() === 'CANCELLED' || String(c.attendance_status || '').toUpperCase() === 'CANCELLED').length;
+  const { upcomingUnmarked, attended, notAttended, cancelled } = classifyStudentClassesForDelete(classes);
   const totalPaymentsAmount = payments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
   const payCurrency = payments[0]?.currency || 'INR';
   const isNameMatched = nameInput.trim() === studentName;
@@ -108,7 +107,7 @@ export const DeleteStudentModal: React.FC<DeleteStudentModalProps> = ({
           ) : (
             <ul className={styles.deleteList}>
               <li>Student Profile: <strong>{studentName}</strong> ({student.student_id})</li>
-              <li><strong>{classes.length}</strong> scheduled classes ({upcomingUnmarked} upcoming unmarked / {pastMarked} past marked / {cancelled} cancelled)</li>
+              <li><strong>{formatClassCount(classes.length)}</strong> ({upcomingUnmarked} upcoming unmarked / {attended} attended / {notAttended} not attended / {cancelled} cancelled)</li>
               <li><strong>{packages.length}</strong> package record{packages.length === 1 ? '' : 's'}</li>
               <li><strong>{payments.length}</strong> payment record{payments.length === 1 ? '' : 's'} ({formatCurrency(totalPaymentsAmount, true, payCurrency)})</li>
             </ul>

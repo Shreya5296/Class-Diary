@@ -355,6 +355,7 @@ function Reports_getDashboardCombined(spreadsheet, payload) {
     }
     copy.duration_minutes = Number(c.duration_minutes) || pkgDurationMap[c.student_id] || 60;
     copy.session_notes = c.session_notes || '';
+    copy.is_makeup = (c.is_makeup === true || String(c.is_makeup || '').trim().toUpperCase() === 'TRUE');
     var isDedC = (c.deduct_class === true || c.deduct_class === 'true' || c.deduct_class === 'TRUE');
     copy.deduct_class = isDedC;
     var sUpC = String(copy.status).toUpperCase();
@@ -377,6 +378,27 @@ function Reports_getDashboardCombined(spreadsheet, payload) {
   var feeSheet = spreadsheet.getSheetByName('Fees') || spreadsheet.getSheetByName('FeeObligations');
   var fees = feeSheet ? _repRowReader.readAllRecords(feeSheet, _repMap) : [];
 
+  var todayIst = new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
+  var lastAttendedNotes = {};
+  var latestAttendedKey = {};
+  for (var ln = 0; ln < classes.length; ln++) {
+    var lc = classes[ln];
+    if (!lc || !lc.student_id) continue;
+    var lDate = String(lc.schedule_date || lc.class_date || '').slice(0, 10);
+    if (!lDate || lDate >= todayIst) continue;
+    var lAtt = String(lc.attendance_status || '').trim().toUpperCase();
+    var lSt = String(lc.session_status || lc.status || '').trim().toUpperCase();
+    var isAttended = (lAtt === 'PRESENT' || lAtt === 'ATTENDED' || (lSt === 'COMPLETED' && lAtt !== 'NO_SHOW' && lAtt !== 'ABSENT' && lAtt !== 'ABSENT_UNEXCUSED' && lAtt !== 'ABSENT_EXCUSED' && lAtt !== 'EXCUSED' && lAtt !== 'CANCELLED'));
+    if (!isAttended) continue;
+    var lNote = String(lc.session_notes || lc.notes || '').trim();
+    if (!lNote) continue;
+    var sortKey = lDate + '__' + String(lc.schedule_time || lc.start_time || '00:00').slice(0, 5);
+    if (!latestAttendedKey[lc.student_id] || sortKey >= latestAttendedKey[lc.student_id]) {
+      latestAttendedKey[lc.student_id] = sortKey;
+      lastAttendedNotes[lc.student_id] = lNote;
+    }
+  }
+
   return {
     success: true,
     data: {
@@ -386,7 +408,8 @@ function Reports_getDashboardCombined(spreadsheet, payload) {
       students: students,
       packages: packages,
       payments: payments,
-      fees: fees
+      fees: fees,
+      lastAttendedNotes: lastAttendedNotes
     }
   };
 }

@@ -28,13 +28,16 @@ const sessionKey = (s: ClassSession) =>
 export function resolveSharedSchedule(ctx: { dashboardData?: any } | null, studentId?: string): {
   needsFetch: boolean; classes: ClassSession[]; packages: Package[]; students: Student[];
 } {
-  const dash = (!studentId && ctx?.dashboardData) ? ctx.dashboardData : null;
+  const dash = ctx?.dashboardData ? ctx.dashboardData : null;
   if (!dash) return { needsFetch: true, classes: [], packages: [], students: [] };
+  const allClasses: ClassSession[] = dash.classes || [];
+  const allPackages: Package[] = dash.packages || [];
+  const allStudents: Student[] = dash.students || [];
   return {
     needsFetch: false,
-    classes: dash.classes || [],
-    packages: dash.packages || [],
-    students: dash.students || [],
+    classes: studentId ? allClasses.filter((c) => c.student_id === studentId) : allClasses,
+    packages: studentId ? allPackages.filter((p) => p.student_id === studentId) : allPackages,
+    students: studentId ? allStudents.filter((s) => s.student_id === studentId) : allStudents,
   };
 }
 
@@ -74,16 +77,22 @@ export function useClassScheduleData(studentId?: string, token?: string | null, 
   }, [shared.needsFetch, loadBaseData]);
 
   const fallback = local ?? lastSharedRef.current;
-  const baseClasses = useMemo<ClassSession[]>(
-    () => shared.needsFetch ? (fallback?.classes ?? []) : shared.classes,
-    [shared, fallback]
-  );
+  const baseClasses = useMemo<ClassSession[]>(() => {
+    const raw = shared.needsFetch ? (fallback?.classes ?? []) : shared.classes;
+    return studentId ? raw.filter((c) => c.student_id === studentId) : raw;
+  }, [shared, fallback, studentId]);
   const classes = useMemo<ClassSession[]>(() => {
     if (Object.keys(patches).length === 0) return baseClasses;
     return baseClasses.map((s) => (patches[sessionKey(s)] ? { ...s, ...patches[sessionKey(s)] } : s));
   }, [baseClasses, patches]);
-  const packages = useMemo<Package[]>(() => shared.needsFetch ? (fallback?.packages ?? []) : shared.packages, [shared, fallback]);
-  const students = useMemo<Student[]>(() => shared.needsFetch ? (fallback?.students ?? []) : shared.students, [shared, fallback]);
+  const packages = useMemo<Package[]>(() => {
+    const raw = shared.needsFetch ? (fallback?.packages ?? []) : shared.packages;
+    return studentId ? raw.filter((p) => p.student_id === studentId) : raw;
+  }, [shared, fallback, studentId]);
+  const students = useMemo<Student[]>(() => {
+    const raw = shared.needsFetch ? (fallback?.students ?? []) : shared.students;
+    return studentId ? raw.filter((s) => s.student_id === studentId) : raw;
+  }, [shared, fallback, studentId]);
   const loading = shared.needsFetch && !fallback;
 
   const nowMs = useMemo(() => Date.now(), [classes]);

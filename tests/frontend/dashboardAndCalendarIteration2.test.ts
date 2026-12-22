@@ -52,9 +52,9 @@ describe('Iteration 2 — Attendance Mandatory Notes & Control Labels', () => {
     const html = renderToString(React.createElement(InlineAttendanceAlertRow, { alert, isExpanded: true, onToggle: vi.fn() }));
     expect(html).not.toContain('Select attendance status:');
     expect(html).toContain('placeholder="Enter attendance notes..."');
-    expect(html).toContain('Present');
-    expect(html).toContain('Absent');
-    expect(html).toContain('Rescheduled');
+    expect(html).toContain('Attended');
+    expect(html).toContain('Not Attended');
+    expect(html).toContain('Cancel');
   });
 });
 

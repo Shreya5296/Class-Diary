@@ -32,9 +32,9 @@ describe('Batch 3 UI/UX Refinement Suite', () => {
     expect(html).not.toContain('Enter your administrator access key to authenticate.');
     expect(html).toContain('Class Diary');
     expect(html).toContain('Sign In as Administrator');
-    // Button styling retains brand gradient in CSS module and disabled attribute
+    // Button styling retains brand gradient and stays clickable so empty submit shows validation error
     expect(html).toContain('submitBtn');
-    expect(html).toContain('disabled=""');
+    expect(html).not.toContain('disabled=""');
   });
 
   it('Change 4: Sidebar profile picture renders avatar container for 56px visual styling', () => {

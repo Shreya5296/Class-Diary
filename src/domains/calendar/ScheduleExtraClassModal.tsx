@@ -8,6 +8,7 @@ import { TimePicker12 } from '../../components/forms/TimePicker12';
 import { DateField } from '../../components/forms/DateField';
 import { Student, isBookableStudent } from '../students/studentTypes';
 import { Package } from '../packages/packageTypes';
+import { CLASS_DURATION_OPTIONS } from '../packages/packageDurations';
 import { ClassSession } from '../classes/classTypes';
 import { getStudentEntitlementCounts, formatBumpClassDescription } from './bumpClassAccounting';
 import { useExtraClassSubmit } from './useExtraClassSubmit';
@@ -33,7 +34,7 @@ export const ScheduleExtraClassModal: React.FC<ScheduleExtraClassModalProps> = (
   const selectedStu = students.find((s) => s.student_id === studentId);
   const studentName = selectedStu?.student_name || selectedStu?.full_name || studentId;
 
-  const { isSubmitting, error, setError, showBumpDialog, setShowBumpDialog, executeSchedule, handleSubmit } =
+  const { isSubmitting, error, setError, successMsg, setSuccessMsg, showBumpDialog, setShowBumpDialog, executeSchedule, handleSubmit } =
     useExtraClassSubmit({
       studentId, activePkg, date, startTime, duration, activeTz, token, selectedStu, counts, onScheduled, onClose,
     });
@@ -47,9 +48,10 @@ export const ScheduleExtraClassModal: React.FC<ScheduleExtraClassModalProps> = (
       setStudentId(initialStudentId || '');
       if (initialDate) setDate(initialDate);
       setError(null);
+      setSuccessMsg(null);
       setShowBumpDialog(false);
     }
-  }, [isOpen, initialDate, initialStudentId, setError, setShowBumpDialog]);
+  }, [isOpen, initialDate, initialStudentId, setError, setSuccessMsg, setShowBumpDialog]);
 
   if (!isOpen) return null;
 
@@ -62,8 +64,9 @@ export const ScheduleExtraClassModal: React.FC<ScheduleExtraClassModalProps> = (
         <div className={`${styles.dialog} ${viewStyles.extraDialog}`}>
           <h2 id="sec-title" className={styles.title}>Schedule Extra Class</h2>
           <p className={`${styles.body} ${viewStyles.extraBody}`}>Schedule a one-time dated session using a package credit. If all remaining credits are already reserved by scheduled classes, you will be asked to confirm removing the last scheduled class first.</p>
-          {error && <div className={viewStyles.extraError}>{error}</div>}
-          <form onSubmit={handleSubmit} className={viewStyles.extraForm}>
+          {error && <div role="alert" className={viewStyles.extraError}>{error}</div>}
+          {successMsg && <div role="status" className={viewStyles.creditsBox}>{successMsg}</div>}
+          <form noValidate onSubmit={handleSubmit} className={viewStyles.extraForm}>
             <div className={viewStyles.extraField}>
               <label className={formStyles.label} htmlFor="sec-student">Student</label>
               <select id="sec-student" className={formStyles.select} value={studentId} onChange={(e) => setStudentId(e.target.value)} disabled={isSubmitting}>
@@ -91,7 +94,7 @@ export const ScheduleExtraClassModal: React.FC<ScheduleExtraClassModalProps> = (
             <div className={viewStyles.extraField}>
               <label className={formStyles.label} htmlFor="sec-duration">Duration (Minutes)</label>
               <select id="sec-duration" className={formStyles.select} value={duration} onChange={(e) => setDuration(Number(e.target.value))} disabled={isSubmitting}>
-                <option value={30}>30 minutes</option><option value={45}>45 minutes</option><option value={60}>60 minutes</option><option value={90}>90 minutes</option>
+                {CLASS_DURATION_OPTIONS.map((opt) => <option key={opt.value} value={Number(opt.value)}>{opt.label}</option>)}
               </select>
             </div>
             <div className={`${styles.actions} ${viewStyles.extraActions}`}>

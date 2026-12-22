@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useAuth } from './AuthProvider';
 import { rememberDeepLink, setLoginHash } from './loginRoute';
 import { getRuntimeConfig } from '../config/runtimeConfig';
@@ -24,6 +24,7 @@ export const RequireAdmin: React.FC<{ children: React.ReactNode; doodleRandom?: 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
   const [errorShakeKey, setErrorShakeKey] = useState(0);
+  const passwordInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (status === 'unauthenticated' || (status !== 'loading' && !user)) {
@@ -46,7 +47,12 @@ export const RequireAdmin: React.FC<{ children: React.ReactNode; doodleRandom?: 
     const handleLogin = async (e: React.FormEvent) => {
       e.preventDefault();
       const key = accessKey.trim();
-      if (!key) return;
+      if (!key) {
+        setLoginError('Please enter the administrator password.');
+        setErrorShakeKey((k) => k + 1);
+        passwordInputRef.current?.focus();
+        return;
+      }
       setIsSubmitting(true);
       setLoginError(null);
       try {
@@ -79,7 +85,7 @@ export const RequireAdmin: React.FC<{ children: React.ReactNode; doodleRandom?: 
       }
     };
 
-    const isBtnDisabled = isSubmitting || !accessKey.trim();
+    const isBtnDisabled = isSubmitting;
     const cardMotionClass =
       errorShakeKey === 0
         ? authStyles.cardEnter
@@ -102,9 +108,9 @@ export const RequireAdmin: React.FC<{ children: React.ReactNode; doodleRandom?: 
 
           <div className={`${authStyles.card} ${cardMotionClass}`}>
             <p className={authStyles.cardTagline}>Teach More. Worry Less.</p>
-            <form onSubmit={handleLogin} className={authStyles.cardForm}>
-              <PasswordField value={accessKey} onChange={setAccessKey} disabled={isSubmitting} />
-              {loginError && <div className={authStyles.errorBox}>{loginError}</div>}
+            <form noValidate onSubmit={handleLogin} className={authStyles.cardForm}>
+              <PasswordField ref={passwordInputRef} value={accessKey} onChange={(v) => { setAccessKey(v); if (loginError) setLoginError(null); }} disabled={isSubmitting} invalid={Boolean(loginError)} describedBy={loginError ? 'admin-login-error' : undefined} />
+              {loginError && <div id="admin-login-error" role="alert" className={authStyles.errorBox}>{loginError}</div>}
               <Button
                 type="submit"
                 variant="primary"

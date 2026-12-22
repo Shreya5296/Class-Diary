@@ -25,7 +25,7 @@ export function formatIsoToDmy(iso?: string): string {
   const clean = String(iso || '').trim();
   const match = clean.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!match) return '';
-  return `${match[3]}-${match[2]}-${match[1]}`;
+  return `${match[3]}/${match[2]}/${match[1]}`;
 }
 
 export function parseDateInputToIso(raw: string): string | null {
@@ -55,7 +55,7 @@ export const DateField: React.FC<DateFieldProps> = ({
   required = false,
   error = false,
   'aria-label': ariaLabel = 'Date',
-  placeholder = 'DD-MM-YYYY',
+  placeholder = 'DD/MM/YYYY',
   min,
   max,
 }) => {

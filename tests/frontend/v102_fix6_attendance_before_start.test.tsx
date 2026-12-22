@@ -76,9 +76,9 @@ describe('v102 Fix 6: Attended / No-Show not usable before the class starts', ()
       for (const session of [recSession, savedSession]) {
         const html = render(session);
         expect(html).toContain('Attended');
-        expect(html).toContain('No-Show');
+        expect(html).toContain('Not Attended');
         expect(buttonState(html, 'Attended')).toBe('disabled');
-        expect(buttonState(html, 'No-Show')).toBe('disabled');
+        expect(buttonState(html, 'Not Attended')).toBe('disabled');
         expect(html).toContain('Class has not started yet');
         expect(buttonState(html, 'Cancel')).toBe('enabled');
       }
@@ -89,7 +89,7 @@ describe('v102 Fix 6: Attended / No-Show not usable before the class starts', ()
         vi.setSystemTime(new Date(when));
         const html = render(recSession);
         expect(buttonState(html, 'Attended')).toBe('enabled');
-        expect(buttonState(html, 'No-Show')).toBe('enabled');
+        expect(buttonState(html, 'Not Attended')).toBe('enabled');
         expect(html).not.toContain('Class has not started yet');
       }
     });
@@ -102,7 +102,7 @@ describe('v102 Fix 6: Attended / No-Show not usable before the class starts', ()
       };
       const html = render(unreadable);
       expect(buttonState(html, 'Attended')).toBe('enabled');
-      expect(buttonState(html, 'No-Show')).toBe('enabled');
+      expect(buttonState(html, 'Not Attended')).toBe('enabled');
     });
   });
 
@@ -137,7 +137,7 @@ describe('v102 Fix 6: Attended / No-Show not usable before the class starts', ()
       vi.setSystemTime(new Date(AT_START_IST));
       const html = render(recSession);
       expect(/<button[^>]*>(?:(?!<\/button>)[\s\S])*?Attended/.test(html)).toBe(true);
-      expect(/<button[^>]*>(?:(?!<\/button>)[\s\S])*?No-Show/.test(html)).toBe(true);
+      expect(/<button[^>]*>(?:(?!<\/button>)[\s\S])*?Not Attended/.test(html)).toBe(true);
     });
   });
 });

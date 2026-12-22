@@ -67,21 +67,21 @@ describe('Fix Batch 5 — Calendar Status, Student Classification, Session Integ
     expect(isSessionDeductible(sessions[4])).toBe(false);
 
     const progressMap = buildSessionProgressMap(sessions, pkgs);
-    expect(progressMap.get('S1')?.display).toBe('01 / 32');
+    expect(progressMap.get('S1')?.display).toBe('1 / 32');
     expect(progressMap.get('S1')?.remainingDisplay).toBe('31 remaining');
 
-    expect(progressMap.get('S2')?.display).toBe('02 / 32');
+    expect(progressMap.get('S2')?.display).toBe('2 / 32');
     expect(progressMap.get('S2')?.remainingDisplay).toBe('30 remaining');
 
     // Cancelled non-deductible: not consumed, shows standing so far and Cancelled, not counted
-    expect(progressMap.get('S3_CANC')?.display).toBe('02 / 32');
-    expect(progressMap.get('S3_CANC')?.remainingDisplay).toBe('Cancelled, not counted');
+    expect(progressMap.get('S3_CANC')?.display).toBe('2 / 32');
+    expect(progressMap.get('S3_CANC')?.remainingDisplay).toBe('Not Attended, not counted');
 
     // Future scheduled: NOT consumed, remaining stays 30, standing stays 02 / 32
-    expect(progressMap.get('S4_FUTURE')?.display).toBe('02 / 32');
+    expect(progressMap.get('S4_FUTURE')?.display).toBe('2 / 32');
     expect(progressMap.get('S4_FUTURE')?.remainingDisplay).toBe('30 remaining');
 
-    expect(progressMap.get('S5_FUTURE')?.display).toBe('02 / 32');
+    expect(progressMap.get('S5_FUTURE')?.display).toBe('2 / 32');
     expect(progressMap.get('S5_FUTURE')?.remainingDisplay).toBe('30 remaining');
   });
 

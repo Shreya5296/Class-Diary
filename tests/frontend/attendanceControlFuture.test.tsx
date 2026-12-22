@@ -23,7 +23,7 @@ describe('AttendanceControl Future Class Safety & Error Presentation', () => {
     );
 
     expect(html).toContain('Attended');
-    expect(html).toContain('No-Show');
+    expect(html).toContain('Not Attended');
     expect(html).toContain('Cancel');
   });
 
@@ -45,7 +45,7 @@ describe('AttendanceControl Future Class Safety & Error Presentation', () => {
     );
 
     expect(html).toContain('Attended');
-    expect(html).toContain('Restore Credit');
+    expect(html).not.toContain('Restore Credit');
   });
 
   it('displays "Attended" and "No-Show" badges based on session.attendance_status for COMPLETED sessions', () => {
@@ -82,7 +82,7 @@ describe('AttendanceControl Future Class Safety & Error Presentation', () => {
         onRestoreCredit={vi.fn()}
       />
     );
-    expect(htmlNoShow).toContain('No-Show');
+    expect(htmlNoShow).toContain('Not Attended');
     expect(htmlNoShow).not.toContain('>COMPLETED<');
 
     const excusedSession: Partial<ClassSession> = {
@@ -100,6 +100,6 @@ describe('AttendanceControl Future Class Safety & Error Presentation', () => {
         onRestoreCredit={vi.fn()}
       />
     );
-    expect(htmlExcused).toContain('Excused');
+    expect(htmlExcused).toContain('Not Attended');
   });
 });

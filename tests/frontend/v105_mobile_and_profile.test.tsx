@@ -82,7 +82,7 @@ describe('ClassDiary v105: Mobile Class Schedule & Display Name Consistency', ()
     expect(mobileHtml).toContain('data-testid="class-schedule-mobile-list"');
     expect(mobileHtml).toContain('Aarav Sharma');
     expect(mobileHtml).toContain('Attended');
-    expect(mobileHtml).toContain('No-Show');
+    expect(mobileHtml).toContain('Not Attended');
     expect(mobileHtml).toContain('Cancel');
     expect(mobileHtml).not.toContain('min-width:900px');
 

@@ -9,6 +9,7 @@ import { PackageBalance } from './PackageBalance';
 import { PackageForm } from './PackageForm';
 import { DataTable, Column } from '../../components/tables/DataTable';
 import { formatCurrency, formatRateAmount } from '../../lib/currencyFormat';
+import { formatClassCount } from '../../lib/textFormat';
 import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 import { Button } from '../../components/buttons/Button';
 import { StudentsTableSkeleton } from '../../components/feedback/Skeleton';
@@ -80,7 +81,7 @@ export const PackageList: React.FC<PackageListProps> = ({ studentId, studentStat
       width: '11%',
       render: (p) => {
         const d = getPackagePlanDetails(p);
-        return <span className={formCss.pkgTabular}>{d.totalClasses} classes</span>;
+        return <span className={formCss.pkgTabular}>{formatClassCount(d.totalClasses)}</span>;
       },
     },
     {

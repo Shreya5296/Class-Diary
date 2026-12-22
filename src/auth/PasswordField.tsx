@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useImperativeHandle, useRef, useState } from 'react';
 import styles from './passwordField.module.css';
 
 export function shouldAutoFocusField(): boolean {
@@ -13,16 +13,21 @@ interface PasswordFieldProps {
   onChange: (nextValue: string) => void;
   disabled?: boolean;
   placeholder?: string;
+  invalid?: boolean;
+  describedBy?: string;
 }
 
-export const PasswordField: React.FC<PasswordFieldProps> = ({
+export const PasswordField = React.forwardRef<HTMLInputElement, PasswordFieldProps>(({
   value,
   onChange,
   disabled = false,
   placeholder = 'Administrator Access Key',
-}) => {
+  invalid = false,
+  describedBy,
+}, ref) => {
   const [showKey, setShowKey] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  useImperativeHandle(ref, () => inputRef.current as HTMLInputElement);
 
   useEffect(() => {
     if (!disabled && shouldAutoFocusField()) {
@@ -39,6 +44,8 @@ export const PasswordField: React.FC<PasswordFieldProps> = ({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         disabled={disabled}
+        aria-invalid={invalid || undefined}
+        aria-describedby={describedBy}
         className={styles.passwordInput}
       />
       <button
@@ -65,4 +72,5 @@ export const PasswordField: React.FC<PasswordFieldProps> = ({
       </button>
     </div>
   );
-};
+});
+PasswordField.displayName = 'PasswordField';

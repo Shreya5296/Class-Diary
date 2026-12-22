@@ -2,6 +2,8 @@ import React from 'react';
 import { RenewalFormData } from './packageRenewalTypes';
 import { calculatePerClassRate } from './packageCalculations';
 import { formatRateAmount } from '../../lib/currencyFormat';
+import { DateField } from '../../components/forms/DateField';
+import { CLASS_DURATION_OPTIONS } from './packageDurations';
 import formStyles from '../../components/forms/forms.module.css';
 import styles from './renewalModal.module.css';
 
@@ -79,11 +81,7 @@ export const RenewalPackageDetailsStep: React.FC<RenewalPackageDetailsStepProps>
         <div>
           <label className={styles.fieldLabel}>Class Duration</label>
           <select value={data.class_duration} onChange={(e) => onChange('class_duration', e.target.value)} className={formStyles.select}>
-            <option value="30">30 minutes</option>
-            <option value="40">40 minutes</option>
-            <option value="45">45 minutes</option>
-            <option value="60">60 minutes</option>
-            <option value="90">90 minutes</option>
+            {CLASS_DURATION_OPTIONS.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
           </select>
         </div>
         <div>
@@ -97,11 +95,11 @@ export const RenewalPackageDetailsStep: React.FC<RenewalPackageDetailsStepProps>
         </div>
         <div>
           <label className={styles.fieldLabel}>Package Start Date</label>
-          <input type="date" value={data.start_date} onChange={(e) => onChange('start_date', e.target.value)} className={formStyles.input} />
+          <DateField value={data.start_date} onChange={(val) => onChange('start_date', val)} aria-label="Package Start Date" />
         </div>
         <div>
           <label className={styles.fieldLabel}>Package End Date</label>
-          <input type="date" value={data.end_date} onChange={(e) => onChange('end_date', e.target.value)} className={formStyles.input} />
+          <DateField value={data.end_date} onChange={(val) => onChange('end_date', val)} aria-label="Package End Date" />
         </div>
       </div>
     </div>

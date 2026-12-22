@@ -240,7 +240,7 @@ describe('v103 Fix A: consumed classes derived from deductible sessions on raw d
     );
 
     expect(html).toContain('<strong>141</strong> done / <strong>188</strong> purchased (47 credits left, 1 class booked)');
-    expect(html).toContain('1 credit from a No-Show, no make-up booked');
+    expect(html).toContain('1 credit from Not Attended, no make-up booked');
   });
 
   it('Test 8: Past Classes progress output (display and remainingDisplay) matches fixture snapshot', () => {
@@ -257,7 +257,7 @@ describe('v103 Fix A: consumed classes derived from deductible sessions on raw d
 
     expect(progressMap.get('STU_REHAAN_ND_CANCEL')).toMatchObject({
       display: '140 / 188',
-      remainingDisplay: 'Cancelled, not counted',
+      remainingDisplay: 'Not Attended, not counted',
       countsTowardPackage: false,
     });
 

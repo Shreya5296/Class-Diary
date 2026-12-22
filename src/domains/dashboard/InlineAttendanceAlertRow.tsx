@@ -5,6 +5,8 @@ import { Button } from '../../components/buttons/Button';
 import { recordAttendance, cancelClass, scheduleClass } from '../classes/classApi';
 import { invalidateAppData } from '../../context/AppDataContext';
 import { TimePicker12 } from '../../components/forms/TimePicker12';
+import { DateField } from '../../components/forms/DateField';
+import { getAttendanceDisplayLabel } from '../classes/attendanceStatus';
 
 interface InlineAttendanceAlertRowProps {
   alert: AttentionAlert; isExpanded: boolean; onToggle: () => void;
@@ -90,9 +92,8 @@ export const InlineAttendanceAlertRow: React.FC<InlineAttendanceAlertRowProps> =
           <Button variant="secondary" size="sm" onClick={onToggle} aria-expanded={false}>{`${alert.actionLabel} →`}</Button>
         ) : !isRescheduling ? (
           <div className={styles.actionButtonsRow}>
-            <Button variant="successOutline" size="sm" onClick={() => submitStatus('PRESENT', 'Present')} disabled={loading}>{loading ? 'Marking…' : 'Present'}</Button>
-            <Button variant="dangerOutline" size="sm" onClick={() => submitStatus('NO_SHOW', 'Absent')} disabled={loading}>{loading ? 'Marking…' : 'Absent'}</Button>
-            <Button variant="infoOutline" size="sm" onClick={() => { setIsRescheduling(true); setValidationErr(null); }} disabled={loading}>Rescheduled</Button>
+            <Button variant="successOutline" size="sm" onClick={() => submitStatus('PRESENT', getAttendanceDisplayLabel('COMPLETED', 'PRESENT'))} disabled={loading}>{loading ? 'Marking…' : 'Attended'}</Button>
+            <Button variant="dangerOutline" size="sm" onClick={() => submitStatus('NO_SHOW', getAttendanceDisplayLabel('COMPLETED', 'NO_SHOW'))} disabled={loading}>{loading ? 'Marking…' : 'Not Attended'}</Button>
             <Button variant="neutral" size="sm" onClick={handleCancel} disabled={loading}>Cancel</Button>
           </div>
         ) : null}
@@ -110,7 +111,7 @@ export const InlineAttendanceAlertRow: React.FC<InlineAttendanceAlertRowProps> =
       {isExpanded && isRescheduling && (
         <div className={styles.rescheduleSection}>
           <div className={styles.rescheduleInputs}>
-            <label className={styles.inputGroup}><span className={styles.inputLabel}>New Date</span><input type="date" className={styles.inputField} value={rescheduleDate} onChange={(e) => setRescheduleDate(e.target.value)} disabled={loading} /></label>
+            <label className={styles.inputGroup}><span className={styles.inputLabel}>New Date</span><DateField aria-label="New Date" value={rescheduleDate} onChange={setRescheduleDate} disabled={loading} /></label>
             <label className={styles.inputGroup}><span className={styles.inputLabel}>New Time</span><TimePicker12 aria-label="New Time" value={rescheduleTime} onChange={(val) => setRescheduleTime(val)} disabled={loading} /></label>
             <label className={`${styles.inputGroup} ${styles.inputGroupGrow}`}><span className={styles.inputLabel}>Reason / Notes</span><input type="text" className={`${styles.inputField} ${validationErr ? styles.inputError : ''}`} placeholder="Enter attendance notes..." value={notes} onChange={(e) => { setNotes(e.target.value); setValidationErr(null); }} disabled={loading} /></label>
           </div>

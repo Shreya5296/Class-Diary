@@ -77,7 +77,7 @@ describe('v96 follow-up 2: Class Schedule fixes & Students plain-text subjects',
     const pastHtml = renderToStaticMarkup(
       <DataTable columns={pastCols} data={[pastSess]} keyExtractor={(r) => r.session_id} />
     );
-    expect(pastHtml).toContain('01 / 188');
+    expect(pastHtml).toContain('1 consumed');
     expect(pastHtml).toContain('187 remaining');
   });
 
@@ -180,18 +180,18 @@ describe('v96 follow-up 2: Class Schedule fixes & Students plain-text subjects',
     expect(pageHtml).not.toContain('Schedule New Class Session');
   });
 
-  it('A7: DateField displays DD-MM-YYYY, keeps ISO yyyy-mm-dd value, and ClassSessionForm omits Start Time helper text', () => {
-    expect(formatIsoToDmy('2026-12-07')).toBe('07-12-2026');
+  it('A7: DateField displays DD/MM/YYYY, keeps ISO yyyy-mm-dd value, and ClassSessionForm omits Start Time helper text', () => {
+    expect(formatIsoToDmy('2026-12-07')).toBe('07/12/2026');
     expect(parseDateInputToIso('07-12-2026')).toBe('2026-12-07');
     expect(parseDateInputToIso('31-02-2026')).toBeNull();
 
     const dateHtml = renderToStaticMarkup(<DateField value="2026-12-07" onChange={() => {}} aria-label="Class Date" />);
-    expect(dateHtml).toContain('value="07-12-2026"');
+    expect(dateHtml).toContain('value="07/12/2026"');
     expect(dateHtml).toContain('type="date"');
     expect(dateHtml).toContain('value="2026-12-07"');
 
     const formHtml = renderToStaticMarkup(<ClassSessionForm onSubmit={async () => {}} onCancel={() => {}} />);
-    expect(formHtml).toContain('DD-MM-YYYY');
+    expect(formHtml).toContain('DD/MM/YYYY');
     expect(formHtml).not.toContain('Set manually (no recurring schedule match)');
     expect(formHtml).not.toContain('Derived from recurring schedule');
   });
@@ -216,9 +216,9 @@ describe('v96 follow-up 2: Class Schedule fixes & Students plain-text subjects',
   });
 
   it('B: StudentRow renders plain comma-separated subjects and updated 20%/28% widths', () => {
-    expect(STUDENT_TABLE_COLUMNS.subject.width).toBe('20%');
-    expect(STUDENT_TABLE_COLUMNS.meetingLink.width).toBe('28%');
-    expect(STUDENT_TABLE_GRID_TEMPLATE).toBe('18% 20% 22% 12% 28%');
+    expect(STUDENT_TABLE_COLUMNS.subject.width).toBe('16%');
+    expect(STUDENT_TABLE_COLUMNS.meetingLink.width).toBe('25%');
+    expect(STUDENT_TABLE_GRID_TEMPLATE).toBe('19% 16% 20% 20% 25%');
 
     const rowHtml = renderToStaticMarkup(
       <table><tbody>

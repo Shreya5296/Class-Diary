@@ -18,7 +18,6 @@ interface ClassScheduleMobileListProps {
   getStudentBookingSummary?: (id: string) => CreditBookingSummary;
   getProgress?: (session: ClassSession) => SessionProgress | undefined;
   handleUpdateStatus: (sessionId: string, outcome: string, cancellationReason?: string, notes?: string) => Promise<void>;
-  handleRestore: (sessionId: string) => Promise<void>;
   onEditNotes?: (session: ClassSession) => void;
   batchSelection?: {
     isSelectable: (session: ClassSession) => boolean;
@@ -30,7 +29,7 @@ interface ClassScheduleMobileListProps {
 
 export const ClassScheduleMobileList: React.FC<ClassScheduleMobileListProps> = ({
   sessions, activeTab, getStudentConsumedClasses, getStudentBookingSummary,
-  getProgress, handleUpdateStatus, handleRestore, onEditNotes, batchSelection,
+  getProgress, handleUpdateStatus, onEditNotes, batchSelection,
 }) => (
   <div className={styles.mobileList} data-testid="class-schedule-mobile-list">
     {sessions.map((c, idx) => {
@@ -52,7 +51,6 @@ export const ClassScheduleMobileList: React.FC<ClassScheduleMobileListProps> = (
           creditEffect={c.class_credit_effect || 'PENDING'}
           session={c}
           onUpdateStatus={(outcome, reason, notes) => handleUpdateStatus(c.session_id, outcome, reason, notes)}
-          onRestoreCredit={() => handleRestore(c.session_id)}
         />
       );
 
@@ -69,7 +67,10 @@ export const ClassScheduleMobileList: React.FC<ClassScheduleMobileListProps> = (
                   onChange={() => batchSelection.onToggle(c)}
                 />
               )}
-              <span className={styles.colPrimary}>{c.student_name || c.student_id}</span>
+              <span className={styles.colPrimary}>
+                {c.student_name || c.student_id}
+                {c.is_makeup && <span className={styles.makeupBadge}>Make-up</span>}
+              </span>
             </div>
             <div className={styles.mobileCardWhen}>
               <span className={styles.mobileCardDate}>{formatClassDate(c.schedule_date || c.class_date || c.scheduled_start)}</span>

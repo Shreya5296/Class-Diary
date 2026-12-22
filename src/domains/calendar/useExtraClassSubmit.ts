@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Package } from '../packages/packageTypes';
 import { Student } from '../students/studentTypes';
 import { scheduleClass } from '../classes/classApi';
@@ -18,13 +18,18 @@ export function useExtraClassSubmit(params: UseExtraClassSubmitParams) {
   const { studentId, activePkg, date, startTime, duration, activeTz, token, selectedStu, counts, onScheduled, onClose, onBumpRequired } = params;
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [showBumpDialog, setShowBumpDialog] = useState(false);
+  const inFlightRef = useRef(false);
 
   const studentName = selectedStu?.student_name || selectedStu?.full_name || studentId;
 
   const executeSchedule = async (allowBump: boolean) => {
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
     setIsSubmitting(true);
     setError(null);
+    setSuccessMsg(null);
     try {
       const startIso = makeIsoInTz(date, startTime, activeTz);
       const endMins = Number(startTime.slice(0, 2)) * 60 + Number(startTime.slice(3, 5)) + duration;
@@ -41,6 +46,7 @@ export function useExtraClassSubmit(params: UseExtraClassSubmitParams) {
         allow_bump_last_reserved: allowBump,
       }, token);
 
+      setSuccessMsg('Extra class scheduled successfully.');
       invalidateAppData('dashboard');
       onScheduled();
       onClose();
@@ -55,13 +61,15 @@ export function useExtraClassSubmit(params: UseExtraClassSubmitParams) {
       }
       setError(msg);
     } finally {
+      inFlightRef.current = false;
       setIsSubmitting(false);
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isSubmitting) return;
+    if (isSubmitting || inFlightRef.current) return;
+    setSuccessMsg(null);
     if (!studentId) { setError('Please select a student.'); return; }
     if (!activePkg) { setError('Selected student has no active package.'); return; }
     if (counts.totalRemaining <= 0) { setError('No remaining credits. Cannot schedule extra class.'); return; }
@@ -75,5 +83,5 @@ export function useExtraClassSubmit(params: UseExtraClassSubmitParams) {
     await executeSchedule(false);
   };
 
-  return { isSubmitting, error, setError, showBumpDialog, setShowBumpDialog, executeSchedule, handleSubmit };
+  return { isSubmitting, error, setError, successMsg, setSuccessMsg, showBumpDialog, setShowBumpDialog, executeSchedule, handleSubmit };
 }

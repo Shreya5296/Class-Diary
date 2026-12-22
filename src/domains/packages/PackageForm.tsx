@@ -6,6 +6,8 @@ import { toInputDateFormat } from '../../lib/dateFormat';
 import formStyles from '../../components/forms/forms.module.css';
 import { calculatePerClassRate } from './packageCalculations';
 import { formatRateAmount } from '../../lib/currencyFormat';
+import { DateField } from '../../components/forms/DateField';
+import { CLASS_DURATION_OPTIONS } from './packageDurations';
 import modalStyles from '../students/studentForms.module.css';
 
 interface PackageFormProps {
@@ -73,9 +75,7 @@ export const PackageForm: React.FC<PackageFormProps> = ({
             value={classDuration}
             onChange={(e) => setClassDuration(Number(e.target.value))}
           >
-            <option value={30}>30 minutes</option>
-            <option value={40}>40 minutes</option>
-            <option value={60}>60 minutes</option>
+            {CLASS_DURATION_OPTIONS.map((opt) => <option key={opt.value} value={Number(opt.value)}>{opt.label}</option>)}
           </select>
         </FormField>
       </div>
@@ -101,12 +101,7 @@ export const PackageForm: React.FC<PackageFormProps> = ({
           />
         </FormField>
         <FormField label="Start Date" required>
-          <input
-            className={formStyles.input}
-            type="date"
-            value={startDate}
-            onChange={(e) => setStartDate(e.target.value)}
-          />
+          <DateField value={startDate} onChange={setStartDate} aria-label="Start Date" />
         </FormField>
       </div>
 

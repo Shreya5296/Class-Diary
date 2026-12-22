@@ -1,3 +1,8 @@
+export function formatClassCount(count: number | null | undefined): string {
+  const safe = Number.isFinite(Number(count)) ? Number(count) : 0;
+  return `${safe} ${safe === 1 ? 'class' : 'classes'}`;
+}
+
 export function truncateText(text: string | null | undefined, maxLength: number): string {
   if (!text) return '';
   if (text.length <= maxLength) return text;

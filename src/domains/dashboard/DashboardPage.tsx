@@ -32,6 +32,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
     payments,
     meetingLinks,
     fees,
+    lastAttendedNotes,
     loading,
     attentionReady,
     error,
@@ -99,6 +100,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
         <div className={styles.scheduleArea}>
           <TodayClassesSection
             classes={selectedDateEvents}
+            allClasses={classes}
+            lastAttendedNotes={lastAttendedNotes}
             students={students}
             packages={packages}
             meetingLinks={meetingLinks}

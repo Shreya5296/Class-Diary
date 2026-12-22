@@ -32,12 +32,12 @@ describe('v102 Fix 1: payment date field uses the shared DateField (DD-MM-YYYY)'
     const html = renderToString(
       <DateField id="payment-date" aria-label="Payment date" value="2026-12-08" onChange={() => {}} />
     );
-    expect(html).toContain('value="08-12-2026"');
+    expect(html).toContain('value="08/12/2026"');
   });
 
   it('parses DD-MM-YYYY input to ISO for storage/submit', () => {
     expect(parseDateInputToIso('08-12-2026')).toBe('2026-12-08');
-    expect(formatIsoToDmy('2026-12-08')).toBe('08-12-2026');
+    expect(formatIsoToDmy('2026-12-08')).toBe('08/12/2026');
     expect(parseDateInputToIso('2026-12-08')).toBe('2026-12-08');
   });
 
@@ -52,7 +52,7 @@ describe('v102 Fix 1: payment date field uses the shared DateField (DD-MM-YYYY)'
         onValuesChange={() => {}}
       />
     );
-    expect(html).toContain('08-12-2026');
+    expect(html).toContain('08/12/2026');
 
     // The AddPaymentModal submit sends values.payment_date unchanged (ISO).
     const modalSrc = fs.readFileSync(path.join(SRC, 'domains/finances/AddPaymentModal.tsx'), 'utf8');
@@ -411,7 +411,7 @@ describe('v102 Fix 11: two-line balance cell in the Upcoming tab', () => {
     expect(html).not.toContain('remaining —');
   });
 
-  it('past: keeps the "31 / 32" progress display', () => {
+  it('past: uses the same full balance format as upcoming', () => {
     const html = renderToString(
       <ClassBalanceCell
         consumed={31}
@@ -419,8 +419,8 @@ describe('v102 Fix 11: two-line balance cell in the Upcoming tab', () => {
         variant="past"
         progress={{ sessionNumber: 31, totalClasses: 32, remainingAfterSession: 1, display: '31 / 32', remainingDisplay: '1 remaining', countsTowardPackage: true } as any}
       />
-    );
-    expect(html).toContain('31 / 32');
+    ).replace(/<!-- -->/g, '');
+    expect(html).toContain('31 consumed');
     expect(html).toContain('1 remaining');
   });
 

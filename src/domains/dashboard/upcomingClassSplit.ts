@@ -1,4 +1,5 @@
 import { ClassSession } from '../classes/classTypes';
+import { getAttendanceDisplayLabel } from '../classes/attendanceStatus';
 
 const FINISHED_STATUSES = new Set([
   'COMPLETED',
@@ -27,15 +28,10 @@ export function isUpcomingClass(session?: ClassSession): boolean {
  * Returns the display status tag for a class row's meta line.
  */
 export function getClassStatusTag(session: ClassSession): string {
-  const st = String(session.session_status || session.status || '').trim().toUpperCase();
-  const att = String(session.attendance_status || '').trim().toUpperCase();
-
-  if (st === 'CANCELLED' || att === 'CANCELLED') return 'Cancelled';
-  if (st === 'NO_SHOW' || att === 'NO_SHOW') return 'No-Show';
-  if (st.startsWith('ABSENT') || att.startsWith('ABSENT')) return 'Absent';
-  if (st === 'PRESENT' || st === 'ATTENDED' || att === 'PRESENT' || att === 'ATTENDED') return 'Attended';
-  if (st === 'COMPLETED' || att === 'COMPLETED') return 'Completed';
-  return session.session_status || session.status || 'SCHEDULED';
+  const st = session.session_status || session.status;
+  const label = getAttendanceDisplayLabel(st, session.attendance_status);
+  if (label) return label;
+  return st || 'SCHEDULED';
 }
 
 interface SplitDayClassesResult {

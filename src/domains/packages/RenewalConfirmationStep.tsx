@@ -1,6 +1,7 @@
 import React from 'react';
 import { RenewalFormData, RenewalStudentSummary } from './packageRenewalTypes';
 import { formatCurrency, formatRateAmount } from '../../lib/currencyFormat';
+import { formatClassCount } from '../../lib/textFormat';
 import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 import { formatWeeklySchedule } from '../students/scheduleFormatter';
 import styles from './renewalModal.module.css';
@@ -38,7 +39,7 @@ export const RenewalConfirmationStep: React.FC<RenewalConfirmationStepProps> = (
           <span className={styles.mathOp}>=</span>
           <div>
             <div className={styles.hintText}>New Available Balance</div>
-            <strong className={styles.rolloverNum}>{newAvailable} classes</strong>
+            <strong className={styles.rolloverNum}>{formatClassCount(newAvailable)}</strong>
           </div>
         </div>
       </div>
@@ -70,7 +71,7 @@ export const RenewalConfirmationStep: React.FC<RenewalConfirmationStepProps> = (
             <div>
               <strong className={styles.payAmt}>{formatCurrency(Number(data.payment.amount), true, data.payment.currency || curr)}</strong>
               <div className={styles.hintText}>Date: {formatDateDdMmYyyy(data.payment.payment_date)}</div>
-              {data.payment.in_inr ? <div className={styles.hintText}>INR: ₹{data.payment.in_inr}</div> : null}
+              {String(data.payment.currency || curr).trim().toUpperCase() !== 'INR' && data.payment.in_inr ? <div className={styles.hintText}>INR: ₹{data.payment.in_inr}</div> : null}
             </div>
           ) : (
             <div className={`${styles.hintText} ${styles.italicHint}`}>No payment recorded at this time.</div>
@@ -84,7 +85,7 @@ export const RenewalConfirmationStep: React.FC<RenewalConfirmationStepProps> = (
           checked={data.confirmed}
           onChange={(e) => onConfirmChange(e.target.checked)}
         />
-        I confirm these renewal terms, credit rollover ({newAvailable} classes total), and schedule changes.
+        I confirm these renewal terms, credit rollover ({formatClassCount(newAvailable)} total), and schedule changes.
       </label>
     </div>
   );

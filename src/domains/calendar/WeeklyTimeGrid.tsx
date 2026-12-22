@@ -3,10 +3,12 @@ import styles from './weeklyTimeGrid.module.css';
 import { DayColumnData, CalendarEventItem } from './calendarTypes';
 import { formatTimeTo12Hour } from '../../lib/time12Format';
 import { UntimedClassesStrip } from './UntimedClassesStrip';
+import { getAttendanceDisplayTone } from '../classes/attendanceStatus';
 
 interface WeeklyTimeGridProps {
   dayColumns: DayColumnData[];
   startHour?: number;
+  onSelectEvent?: (evt: CalendarEventItem) => void;
 }
 
 export const DEFAULT_START_HOUR = 9;
@@ -37,20 +39,16 @@ export function getCalendarHours(startHour = DEFAULT_START_HOUR): string[] {
 }
 
 function getEventCardClass(evt: CalendarEventItem): string {
-  if (evt.category === 'CANCELLED' || evt.isCancelled) return styles.cardCancelled;
-  if (evt.category === 'PAST_NO_SHOW') return styles.cardCancelled;
-  if (evt.category === 'PAST_ABSENT') return styles.cardUnattended;
-  if (evt.category === 'PAST_COMPLETED') return styles.cardAttended;
+  const effectiveStatus = evt.isCancelled || evt.category === 'CANCELLED' ? 'CANCELLED' : evt.category === 'PAST_COMPLETED' ? 'COMPLETED' : evt.category === 'PAST_NO_SHOW' || evt.category === 'PAST_ABSENT' ? 'NO_SHOW' : evt.status;
+  const tone = getAttendanceDisplayTone(effectiveStatus, evt.attendanceStatus);
+  if (tone === 'red') return styles.cardCancelled;
+  if (tone === 'green') return styles.cardAttended;
   if (evt.category === 'PAST_UNATTENDED') return styles.cardUnattended;
-  if (evt.isPast) {
-    const isComp = evt.status === 'COMPLETED' || evt.attendanceStatus === 'PRESENT' || evt.attendanceStatus === 'ATTENDED';
-    if (isComp) return styles.cardAttended;
-    return styles.cardUnattended;
-  }
+  if (evt.isPast) return styles.cardUnattended;
   return evt.isRecurring ? styles.recurringCard : styles.sessionCard;
 }
 
-const WeeklyTimeGridComponent: React.FC<WeeklyTimeGridProps> = ({ dayColumns, startHour: propStartHour }) => {
+const WeeklyTimeGridComponent: React.FC<WeeklyTimeGridProps> = ({ dayColumns, startHour: propStartHour, onSelectEvent }) => {
   const computedStart = computeEffectiveStartHour(dayColumns, DEFAULT_START_HOUR);
   const effectiveStartHour = propStartHour !== undefined ? propStartHour : computedStart;
   const hours = getCalendarHours(effectiveStartHour);
@@ -98,18 +96,23 @@ const WeeklyTimeGridComponent: React.FC<WeeklyTimeGridProps> = ({ dayColumns, st
                           top: `${topPx}px`,
                           height: `${heightPx}px`,
                           zIndex: evt.isRecurring ? 5 : 6,
+                          cursor: onSelectEvent ? 'pointer' : undefined,
                         }}
-                        title={`${evt.studentName} — ${evt.subject} (${evt.timeRange12})`}
+                        title={`${evt.studentName}${evt.isMakeup ? ' (Make-up)' : ''} — ${evt.subject} (${evt.timeRange12})`}
+                        onClick={onSelectEvent ? () => onSelectEvent(evt) : undefined}
+                        role={onSelectEvent ? 'button' : undefined}
+                        tabIndex={onSelectEvent ? 0 : undefined}
+                        onKeyDown={onSelectEvent ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelectEvent(evt); } } : undefined}
                       >
                         {isCompact ? (
                           <div className={styles.compactRow}>
-                            <span className={styles.eventStudent}>{evt.studentName}</span>
+                            <span className={styles.eventStudent}>{evt.studentName}{evt.isMakeup ? ' (Make-up)' : ''}</span>
                             <span className={styles.eventTime}>{evt.startTime12 || evt.timeRange12}</span>
                           </div>
                         ) : (
                           <>
                             <div className={styles.eventHeader}>
-                              <span className={styles.eventStudent}>{evt.studentName}</span>
+                              <span className={styles.eventStudent}>{evt.studentName}{evt.isMakeup ? ' · Make-up' : ''}</span>
                             </div>
                             <span className={styles.eventSubject}>{evt.subject}</span>
                             <span className={styles.eventTime}>{evt.timeRange12}</span>

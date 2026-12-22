@@ -4,6 +4,9 @@ import formStyles from '../../components/forms/forms.module.css';
 import { PackageFormData } from './EditStudentPackageSection';
 import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 import { formatRateAmount } from '../../lib/currencyFormat';
+import { formatClassCount } from '../../lib/textFormat';
+import { DateField } from '../../components/forms/DateField';
+import { CLASS_DURATION_OPTIONS } from '../packages/packageDurations';
 import { isYearlyPackage } from '../packages/yearlyPackageCalculations';
 import modalStyles from './studentForms.module.css';
 
@@ -87,9 +90,7 @@ export const EditStudentPackageFields: React.FC<EditStudentPackageFieldsProps> =
         <FormField label="Class Duration" error={errors.class_duration}>
           <select className={formStyles.select} value={values.class_duration || ''} onChange={(e) => onChange('class_duration', e.target.value)} disabled={disabled}>
             <option value="">Select duration…</option>
-            <option value="30">30 minutes</option>
-            <option value="40">40 minutes</option>
-            <option value="60">60 minutes</option>
+            {CLASS_DURATION_OPTIONS.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
           </select>
         </FormField>
       </div>
@@ -105,7 +106,7 @@ export const EditStudentPackageFields: React.FC<EditStudentPackageFieldsProps> =
             min={isYearly ? undefined : 1}
             step={isYearly ? undefined : 1}
             readOnly={isYearly}
-            value={isYearly ? (yearlyCount > 0 ? `${yearlyCount} classes` : 'Provide dates & schedule') : values.classes_purchased}
+            value={isYearly ? (yearlyCount > 0 ? formatClassCount(yearlyCount) : 'Provide dates & schedule') : values.classes_purchased}
             onChange={(e) => !isYearly && onChange('classes_purchased', e.target.value)}
             placeholder={isYearly ? 'Auto-calculated' : 'e.g. 10'}
             disabled={disabled}
@@ -117,7 +118,7 @@ export const EditStudentPackageFields: React.FC<EditStudentPackageFieldsProps> =
         </FormField>
         <FormField label={isYearly ? 'Package End Date' : 'Projected Last Class Date'} required={isYearly}>
           {isYearly ? (
-            <input className={formStyles.input} type="date" value={values.end_date || ''} onChange={(e) => onChange('end_date', e.target.value)} disabled={disabled} />
+            <DateField value={values.end_date || ''} onChange={(val) => onChange('end_date', val)} disabled={disabled} aria-label="Package End Date" />
           ) : (
             <input className={`${formStyles.input} ${modalStyles.readonlyDisabled}`} type="text" readOnly value={projectedLastDate ? formatDateDdMmYyyy(projectedLastDate) : 'Calculated from schedule & classes'} disabled />
           )}
