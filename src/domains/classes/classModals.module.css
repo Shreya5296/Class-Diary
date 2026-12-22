@@ -1,5 +1,10 @@
 .attCol { display: flex; flex-direction: column; align-items: flex-start; }
 .attBtns { display: flex; gap: var(--space-1); align-items: center; flex-wrap: nowrap; }
+.attBtnWrap { display: inline-flex; align-items: center; flex-shrink: 0; }
+.srOnly {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
 .attMarkedRow { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
 .attError { color: var(--color-danger); font-size: 11px; margin-top: 4px; max-width: 240px; line-height: 1.2; }
 
@@ -45,6 +50,7 @@
   color: var(--color-danger-text); font-size: var(--font-size-xs);
 }
 .notesTextarea { width: 100%; min-height: 120px; resize: vertical; }
+.notesHint { margin: 6px 0 0; font-size: var(--font-size-xs); color: var(--color-danger-text); }
 .notesFooter { display: flex; justify-content: space-between; align-items: center; margin-top: 1.25rem; }
 .notesActions { display: flex; gap: 8px; }
 

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { AttendanceStatus, ClassSession } from './classTypes';
 import { Button } from '../../components/buttons/Button';
 import { CancelClassModal } from './CancelClassModal';
@@ -24,6 +24,7 @@ export const AttendanceControl: React.FC<AttendanceControlProps> = ({
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [notesTargetOutcome, setNotesTargetOutcome] = useState<AttendanceStatus | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const startHintId = useId();
 
   // Live "has the class started?" check: while the session is still in
   // the future the clock ticks so the buttons enable themselves at start
@@ -76,11 +77,18 @@ export const AttendanceControl: React.FC<AttendanceControlProps> = ({
   ) : null;
 
   if (status === 'SCHEDULED' || status === 'NOT_MARKED') {
+    const startHint = notStarted ? 'Opens when the class starts' : undefined;
+    const describedBy = notStarted ? startHintId : undefined;
     return (
       <div className={styles.attCol}>
         <div className={styles.attBtns}>
-          <Button variant="primary" size="sm" onClick={() => handleOpenNotes('PRESENT')} disabled={loading || notStarted} title={notStarted ? 'Class has not started yet' : undefined}>Attended</Button>
-          <Button variant="secondary" size="sm" onClick={() => handleOpenNotes('NO_SHOW')} disabled={loading || notStarted} title={notStarted ? 'Class has not started yet' : undefined}>Not Attended</Button>
+          <span className={styles.attBtnWrap} title={startHint}>
+            <Button variant="primary" size="sm" onClick={() => handleOpenNotes('PRESENT')} disabled={loading || notStarted} title={startHint} aria-describedby={describedBy}>Attended</Button>
+          </span>
+          <span className={styles.attBtnWrap} title={startHint}>
+            <Button variant="secondary" size="sm" onClick={() => handleOpenNotes('NO_SHOW')} disabled={loading || notStarted} title={startHint} aria-describedby={describedBy}>Not Attended</Button>
+          </span>
+          {notStarted && <span id={startHintId} className={styles.srOnly}>{startHint}</span>}
           {showCancel && (
             <Button variant="dangerOutline" size="sm" onClick={() => { setErrorMessage(null); setShowCancelModal(true); }} disabled={loading} data-testid="cancel-class-button">Cancel</Button>
           )}
