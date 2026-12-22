@@ -1,13 +1,33 @@
 import { ClassSession } from '../classes/classTypes';
 import { getSessionScheduledTimestamp } from '../classes/classSorting';
+import { getSessionDate, getSessionStartTime } from '../classes/sessionTimeNormalizer';
+import { formatTimeTo12Hour } from '../../lib/time12Format';
 import { formatClassCount } from '../../lib/textFormat';
 
 export interface CreditBookingSummary {
   remainingCredits: number;
   bookedCount: number;
+  owedMakeupCount?: number;
+  bookedMakeupCount?: number;
   unbookedNoShowCredits: number;
+  nextMakeupLabel?: string | null;
   headline: string;
   noShowNote: string | null;
+}
+
+function isMakeupSession(s: ClassSession): boolean {
+  return s.is_makeup === true || String(s.is_makeup || '').trim().toUpperCase() === 'TRUE';
+}
+
+function formatMakeupSlotLabel(session: ClassSession, timeZone = 'Asia/Kolkata'): string {
+  const dateIso = getSessionDate(session, timeZone);
+  const datePart = /^\d{4}-\d{2}-\d{2}$/.test(dateIso)
+    ? `${dateIso.slice(8, 10)}/${dateIso.slice(5, 7)}`
+    : dateIso;
+  const rawTime = getSessionStartTime(session, timeZone);
+  const timePart = rawTime ? formatTimeTo12Hour(rawTime) : '';
+  if (datePart && timePart && timePart !== '—') return `${datePart}, ${timePart}`;
+  return datePart || timePart || '';
 }
 
 export function getCreditBookingSummary(
@@ -16,8 +36,9 @@ export function getCreditBookingSummary(
   remainingCredits: number,
   nowMs: number = Date.now()
 ): CreditBookingSummary {
-  let bookedCount = 0;
+  let regularBookedCount = 0;
   let noShowCount = 0;
+  const upcomingMakeups: Array<{ session: ClassSession; ts: number }> = [];
 
   for (const s of sessions) {
     if (s.student_id !== studentId) continue;
@@ -48,29 +69,53 @@ export function getCreditBookingSummary(
     if (!isMarked && (sSt === 'SCHEDULED' || sSt === '')) {
       const ts = getSessionScheduledTimestamp(s, 'Asia/Kolkata');
       if (ts === null || ts >= nowMs) {
-        bookedCount++;
+        if (isMakeupSession(s)) {
+          upcomingMakeups.push({ session: s, ts: ts ?? Number.MAX_SAFE_INTEGER });
+        } else {
+          regularBookedCount++;
+        }
       }
     }
   }
 
+  upcomingMakeups.sort((a, b) => a.ts - b.ts);
+  const bookedMakeupCount = upcomingMakeups.length;
+  const bookedCount = regularBookedCount + bookedMakeupCount;
+
   const safeRem = Math.max(0, Math.round(remainingCredits || 0));
-  const unbookedNoShowCredits =
-    safeRem > bookedCount && noShowCount > 0 ? Math.min(noShowCount, safeRem - bookedCount) : 0;
+  const owedMakeupCount =
+    safeRem > regularBookedCount && noShowCount > 0
+      ? Math.min(noShowCount, safeRem - regularBookedCount)
+      : 0;
+  const unbookedNoShowCredits = Math.max(0, owedMakeupCount - bookedMakeupCount);
+  const nextMakeupLabel = bookedMakeupCount > 0
+    ? formatMakeupSlotLabel(upcomingMakeups[0].session, 'Asia/Kolkata')
+    : null;
 
   const creditWord = safeRem === 1 ? 'credit' : 'credits';
   const headline = `${safeRem} ${creditWord} left, ${formatClassCount(bookedCount)} booked`;
 
-  const noShowNote =
-    unbookedNoShowCredits > 0
-      ? unbookedNoShowCredits === 1
-        ? '1 credit from Not Attended, no make-up booked'
-        : `${unbookedNoShowCredits} credits from Not Attended, no make-up booked`
-      : null;
+  let noShowNote: string | null = null;
+  if (owedMakeupCount > 0) {
+    const prefix = owedMakeupCount === 1
+      ? '1 credit from Not Attended'
+      : `${owedMakeupCount} credits from Not Attended`;
+    if (bookedMakeupCount === 0) {
+      noShowNote = `${prefix}, no make-up booked`;
+    } else if (bookedMakeupCount === 1) {
+      noShowNote = `${prefix}, make-up booked ${nextMakeupLabel}`;
+    } else {
+      noShowNote = `${prefix}, ${bookedMakeupCount} make-ups booked (next ${nextMakeupLabel})`;
+    }
+  }
 
   return {
     remainingCredits: safeRem,
     bookedCount,
+    owedMakeupCount,
+    bookedMakeupCount,
     unbookedNoShowCredits,
+    nextMakeupLabel,
     headline,
     noShowNote,
   };
