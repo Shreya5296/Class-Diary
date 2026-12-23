@@ -2,6 +2,7 @@ import React from 'react';
 import { ExternalCalendar } from '../externalCalendar/externalCalendarTypes';
 import { formatLastSyncedLabel } from '../externalCalendar/externalCalendarPalette';
 import { LinkedCalendarRow } from './LinkedCalendarRow';
+import { Button } from '../../components/buttons/Button';
 import styles from './externalCalendar.module.css';
 
 interface ExternalCalendarPanelProps {
@@ -13,6 +14,7 @@ interface ExternalCalendarPanelProps {
   onToggleEnabled: (calendarId: string, enabled: boolean) => Promise<void>;
   onEdit?: (calendar: ExternalCalendar) => void;
   onRemove: (calendarId: string) => Promise<void>;
+  onSyncNow?: () => Promise<void>;
 }
 
 export const ExternalCalendarPanel: React.FC<ExternalCalendarPanelProps> = ({
@@ -24,6 +26,7 @@ export const ExternalCalendarPanel: React.FC<ExternalCalendarPanelProps> = ({
   onToggleEnabled,
   onEdit,
   onRemove,
+  onSyncNow,
 }) => {
   const isBusy = syncing || !hasLoaded;
   if (calendars.length === 0 && !isBusy && !stale) return null;
@@ -36,8 +39,21 @@ export const ExternalCalendarPanel: React.FC<ExternalCalendarPanelProps> = ({
 
   return (
     <div className={styles.panel} data-testid="external-calendar-panel">
-      <div className={`${styles.syncLine} ${!isBusy && stale ? styles.syncLineWarn : ''}`.trim()}>
-        {syncText}
+      <div className={styles.syncHeader}>
+        <div className={`${styles.syncLine} ${!isBusy && stale ? styles.syncLineWarn : ''}`.trim()}>
+          {syncText}
+        </div>
+        {onSyncNow && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void onSyncNow()}
+            disabled={isBusy}
+          >
+            {isBusy ? 'Syncing...' : 'Sync now'}
+          </Button>
+        )}
       </div>
       {calendars.length > 0 && (
         <div className={styles.rowsWrap}>

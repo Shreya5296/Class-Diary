@@ -1,9 +1,7 @@
 import React from 'react';
 import styles from './todayClassesSection.module.css';
-import mergedStyles from './mergedSchedule.module.css';
 import { ClassSession } from '../classes/classTypes';
 import { TodayClassActions } from './TodayClassActions';
-import { ScheduleTimeGutter } from './ScheduleTimeGutter';
 
 interface TodayClassRowProps {
   session: ClassSession;
@@ -27,36 +25,35 @@ export const TodayClassRow: React.FC<TodayClassRowProps> = ({
 }) => {
   const rowClass = muted ? `${styles.otherClassRow} ${styles.otherClassRowMuted}` : styles.otherClassRow;
   const titleText = `${session.student_name || session.student_id} — ${subject}`;
+  const timeText = endLabel ? `${startLabel} – ${endLabel}` : startLabel;
 
   return (
-    <div className={mergedStyles.scheduleRow} data-row-kind="internal">
-      <ScheduleTimeGutter startLabel={startLabel} endLabel={endLabel} />
-      <div className={rowClass}>
-        <div className={styles.rowTop}>
-          <span className={styles.otherClassName} title={titleText}>
-            {titleText}
-          </span>
+    <div className={rowClass} data-row-kind="internal">
+      <div className={styles.rowTop}>
+        <span className={styles.otherClassName} title={titleText}>
+          {titleText}
+        </span>
+        <span className={styles.otherClassMeta}>{timeText}</span>
+      </div>
+      <div className={styles.rowBottom}>
+        <div className={styles.rowNoteSlot}>
+          {lastNote && (
+            <div className={styles.lastClassBlock} title={lastNote}>
+              <span className={styles.lastClassCaption}>LAST CLASS</span>
+              <span className={styles.lastClassNote}>{lastNote}</span>
+            </div>
+          )}
         </div>
-        <div className={styles.rowBottom}>
-          <div className={styles.rowNoteSlot}>
-            {lastNote && (
-              <div className={styles.lastClassBlock} title={lastNote}>
-                <span className={styles.lastClassCaption}>LAST CLASS</span>
-                <span className={styles.lastClassNote}>{lastNote}</span>
-              </div>
-            )}
-          </div>
-          <TodayClassActions
-            session={session}
-            packageDuration={packageDuration}
-            joinUrl={joinUrl}
-            canJoin={canJoin}
-            activeTz={activeTz}
-            token={token}
-            onRefresh={onRefresh}
-            onMakeupCreated={onMakeupCreated}
-          />
-        </div>
+        <TodayClassActions
+          session={session}
+          packageDuration={packageDuration}
+          joinUrl={joinUrl}
+          canJoin={canJoin}
+          activeTz={activeTz}
+          token={token}
+          onRefresh={onRefresh}
+          onMakeupCreated={onMakeupCreated}
+        />
       </div>
     </div>
   );

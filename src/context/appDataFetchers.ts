@@ -100,11 +100,9 @@ export class AppDataController {
     return p.finally(() => this.emit());
   }
 
-  /** Loads Dashboard and Finances together right after sign-in. Both
-   *  de-duplicate, so later page opens reuse these calls. */
+  /** Loads Dashboard right after sign-in. Finances loads lazily when the Finances page opens. */
   primeAfterSignIn(token: string | null): void {
     void this.getDashboard(token);
-    void this.getFinances(token);
   }
 
   invalidate(scope?: Scope): void {
@@ -135,6 +133,11 @@ export class AppDataController {
 
   updateDashboardCache(updater: (prev: DashboardCombinedData | null) => DashboardCombinedData | null): void {
     this.dash.update(updater);
+    this.emit();
+  }
+
+  updateFinancesCache(updater: (prev: FinancesCombinedData | null) => FinancesCombinedData | null): void {
+    this.fin.update(updater);
     this.emit();
   }
 }

@@ -3,6 +3,7 @@ import { useAuth } from '../../auth/AuthProvider';
 import { Student } from './studentTypes';
 import { StudentSummary } from './StudentSummary';
 import { StudentFinancialSummaryCard } from './StudentFinancialSummaryCard';
+import { useStudentProfileData } from './useStudentProfileData';
 import { Button } from '../../components/buttons/Button';
 import { ArrowLeftIcon } from '../../components/icons/ActionIcons';
 import { PackageList } from '../packages/PackageList';
@@ -34,6 +35,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
   const [showGenerateModal, setShowGenerateModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [scheduleVersion, setScheduleVersion] = useState(0);
+  const profileData = useStudentProfileData(student.student_id, token);
 
   const tabs: { id: TabType; label: string }[] = [
     { id: 'packages', label: 'Packages & Balances' },
@@ -56,7 +58,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
         </div>
 
         <StudentSummary student={student} />
-        <StudentFinancialSummaryCard studentId={student.student_id} token={token} />
+        <StudentFinancialSummaryCard studentId={student.student_id} token={token} sharedData={profileData} />
 
         <div className={styles.profileTabs} data-doodle-avoid="true">
         {tabs.map((tab) => {
@@ -75,7 +77,14 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
       </div>
 
       <div>
-        {activeTab === 'packages' && <PackageList studentId={student.student_id} studentStatus={student.status} onRenew={onRenew} />}
+        {activeTab === 'packages' && (
+          <PackageList
+            studentId={student.student_id}
+            studentStatus={student.status}
+            onRenew={onRenew}
+            sharedData={{ packages: profileData.packages, classes: profileData.classes, loading: profileData.loading, onRefresh: profileData.reload }}
+          />
+        )}
         {activeTab === 'payments' && <PaymentList studentId={student.student_id} />}
         {activeTab === 'classes' && (
           <ClassSchedule

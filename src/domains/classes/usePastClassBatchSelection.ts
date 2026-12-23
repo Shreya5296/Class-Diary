@@ -10,9 +10,10 @@ export function usePastClassBatchSelection(params: {
   activeTz: string;
   token?: string | null;
   patchSessionsById?: (sessionIds: string[], updates: Partial<ClassSession>) => void;
+  applyBatchSessionsUpdate?: (sessionIds: string[], updates: Partial<ClassSession>) => boolean;
   refetch: (silent?: boolean) => Promise<void>;
 }) {
-  const { displayedPastSessions, nowMs, activeTz, token, patchSessionsById, refetch } = params;
+  const { displayedPastSessions, nowMs, activeTz, token, patchSessionsById, applyBatchSessionsUpdate, refetch } = params;
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [isBatchSaving, setIsBatchSaving] = useState(false);
   const [batchFeedback, setBatchFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
@@ -74,14 +75,12 @@ export function usePastClassBatchSelection(params: {
           else skipped++;
         }
       }
+      const batchPatch: Partial<ClassSession> = {
+        status: 'COMPLETED', session_status: 'COMPLETED', attendance_status: 'PRESENT',
+        deduct_class: true, class_credit_effect: 'CONSUME',
+      };
       if (doneIds.length > 0) {
-        patchSessionsById?.(doneIds, {
-          status: 'COMPLETED',
-          session_status: 'COMPLETED',
-          attendance_status: 'PRESENT',
-          deduct_class: true,
-          class_credit_effect: 'CONSUME',
-        });
+        patchSessionsById?.(doneIds, batchPatch);
         setSelectedIds((prev) => {
           const next = new Set(prev);
           doneIds.forEach((id) => next.delete(id));
@@ -92,14 +91,17 @@ export function usePastClassBatchSelection(params: {
         ? `Marked ${doneIds.length} Attended (${skipped} skipped).`
         : `Marked ${doneIds.length} ${doneIds.length === 1 ? 'class' : 'classes'} Attended.`;
       setBatchFeedback({ type: 'success', message: msg });
-      invalidateAppData('all');
-      void refetch(true);
+      const patched = doneIds.length > 0 && Boolean(applyBatchSessionsUpdate?.(doneIds, batchPatch));
+      if (!patched) {
+        invalidateAppData('all');
+        void refetch(true);
+      }
     } catch (err: unknown) {
       setBatchFeedback({ type: 'error', message: (err as Error)?.message || 'Batch attendance update failed.' });
     } finally {
       setIsBatchSaving(false);
     }
-  }, [selectedKeys, isBatchSaving, token, patchSessionsById, refetch]);
+  }, [selectedKeys, isBatchSaving, token, patchSessionsById, applyBatchSessionsUpdate, refetch]);
 
   return {
     selectableCount: selectableKeys.length,

@@ -133,9 +133,9 @@ function ExtCalSvc_listEvents(ss, payload) {
   return { success: true, data: { events: events, stale: stale, last_synced_at: lastSyncedAt || null, sync_error: syncError || null } };
 }
 
-function ExtCalSvc_sync(ss) {
+function ExtCalSvc_sync(ss, force) {
   var enabled = _ecSvcRepo.listCalendars(ss).filter(function(c) { return c.enabled; });
-  return { success: true, data: _ecSvcSync.syncEnabled(ss, enabled) };
+  return { success: true, data: _ecSvcSync.syncEnabled(ss, enabled, Boolean(force)) };
 }
 
 if (typeof module !== 'undefined' && module.exports) {

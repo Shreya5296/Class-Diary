@@ -60,7 +60,7 @@ describe('v102 Fix 2b-2e: AppData controller (call counts, cache, persist)', () 
     (globalThis as any).sessionStorage = sessionStorageMock;
   });
 
-  it('(i) after sign-in: exactly one dashboard.combined and one finances.combined call, started together', async () => {
+  it('(i) after sign-in: exactly one dashboard.combined call and zero finances.combined calls until Finances opens', async () => {
     const d1 = deferred<any>();
     const f1 = deferred<any>();
     fetchDash.mockReturnValueOnce(d1.promise);
@@ -69,24 +69,28 @@ describe('v102 Fix 2b-2e: AppData controller (call counts, cache, persist)', () 
     const c = new AppDataController({ userKey: () => 'shreya@test.dev' });
     c.primeAfterSignIn('tk');
 
-    // Both fetches start immediately, neither waits for the other
+    // Only dashboard.combined starts on sign-in; finances.combined waits until Finances opens
     expect(fetchDash).toHaveBeenCalledTimes(1);
-    expect(fetchFin).toHaveBeenCalledTimes(1);
+    expect(fetchFin).toHaveBeenCalledTimes(0);
 
-    // Pages opening while in flight reuse the same calls
+    // Pages opening while in flight reuse the same dashboard call
     const dAgain = c.getDashboard('tk');
-    const fAgain = c.getFinances('tk');
     await flushMicrotasks();
     expect(fetchDash).toHaveBeenCalledTimes(1);
-    expect(fetchFin).toHaveBeenCalledTimes(1);
+    expect(fetchFin).toHaveBeenCalledTimes(0);
 
     d1.resolve(dashData);
-    f1.resolve(finData);
-    await Promise.all([dAgain, fAgain]);
+    await dAgain;
     expect(c.getSnapshot().dashboardData).toEqual(dashData);
+    expect(c.getSnapshot().financesData).toBeNull();
+
+    // Opening Finances triggers finances.combined once; re-opening reuses cached data
+    const fPromise = c.getFinances('tk');
+    expect(fetchFin).toHaveBeenCalledTimes(1);
+    f1.resolve(finData);
+    await fPromise;
     expect(c.getSnapshot().financesData).toEqual(finData);
 
-    // Opening Dashboard / Finances afterwards reuses data, no new call
     await c.getDashboard('tk');
     await c.getFinances('tk');
     expect(fetchDash).toHaveBeenCalledTimes(1);

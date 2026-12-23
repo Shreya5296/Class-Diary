@@ -229,10 +229,16 @@ describe('External Calendar Backend', () => {
     expect(ExtSvc.ExtCalSvc_listEvents(ss, { from: '2026-12-23', to: '2026-12-30' }).data.events).toHaveLength(4);
     expect(JSON.stringify(failSync)).not.toContain(FAKE_TOKEN);
 
-    // Successful sync with 1 event reconciles vanished UIDs
+    // Immediate non-forced retry after failure is skipped by 15-minute backoff
+    const backedOffSync = ExtSvc.ExtCalSvc_sync(ss, false);
+    expect(backedOffSync.data.synced_count).toBe(0);
+    expect(backedOffSync.data.skipped_count).toBe(1);
+    expect(backedOffSync.data.stale).toBe(true);
+
+    // Forced manual sync with 1 event succeeds and reconciles vanished UIDs
     const oneEventIcs = 'BEGIN:VCALENDAR\nVERSION:2.0\nBEGIN:VEVENT\nUID:uid-utc-cross\nSUMMARY:Zaeemah  Khan\nDTSTART:20261224T040000Z\nDTEND:20261224T043000Z\nEND:VEVENT\nEND:VCALENDAR';
     fetchSpy.mockReturnValueOnce({ getResponseCode: () => 200, getContentText: () => oneEventIcs });
-    const okSync = ExtSvc.ExtCalSvc_sync(ss);
+    const okSync = ExtSvc.ExtCalSvc_sync(ss, true);
     expect(okSync.data.synced_count).toBe(1);
     expect(okSync.data.stale).toBe(false);
     const afterEvents = ExtSvc.ExtCalSvc_listEvents(ss, { from: '2026-12-23', to: '2026-12-30' });

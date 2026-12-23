@@ -1,9 +1,8 @@
 .externalCard {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: 0.7rem 1rem;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0.65rem 1rem;
   border-radius: var(--radius-md);
   background: var(--extcal-purple-bg);
   border: 1px solid color-mix(in srgb, var(--extcal-purple-border) 28%, var(--extcal-purple-bg));
@@ -23,6 +22,15 @@
 
 .externalMuted {
   opacity: 0.72;
+}
+
+.externalTop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-width: 0;
+  width: 100%;
 }
 
 .externalMain {
@@ -58,6 +66,21 @@
   flex-shrink: 0;
 }
 
+.externalTime {
+  font-size: var(--font-size-xs);
+  color: var(--extcal-purple-text);
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+  margin-left: auto;
+  text-align: right;
+}
+
+.externalBottom {
+  display: flex;
+  align-items: center;
+}
+
 .durationChip {
   font-size: var(--font-size-xs);
   font-weight: 600;
@@ -73,6 +96,5 @@
 @media (max-width: 520px) {
   .externalCard {
     padding: 0.6rem 0.75rem;
-    gap: var(--space-2);
   }
 }

@@ -13,6 +13,7 @@ import { savePendingPayment, removePendingPayment, classifyPaymentError, Pending
 import { getAdminScope } from './paymentAdminScope';
 import { useAuth } from '../../auth/AuthProvider';
 import { invalidateAppData, useOptionalAppData } from '../../context/AppDataContext';
+import { applyPaymentPatchToDashboard, applyPaymentPatchToFinances } from '../students/studentCachePatch';
 import { UnverifiedPaymentNotice } from './UnverifiedPaymentNotice';
 import { usePaymentModalForm } from './usePaymentModalForm';
 import { isIdempotencyConflictError } from './paymentIdempotencyState';
@@ -25,7 +26,7 @@ interface AddPaymentModalProps {
   packages: Package[];
   payments?: Payment[];
   onClose: () => void;
-  onSuccess: (message: string) => Promise<void>;
+  onSuccess: (message: string, patchedCache?: boolean) => Promise<void>;
 }
 
 export const AddPaymentModal: React.FC<AddPaymentModalProps> = ({
@@ -70,16 +71,18 @@ export const AddPaymentModal: React.FC<AddPaymentModalProps> = ({
 
     setIsSubmitting(true);
     try {
-      await recordPayment({
-        student_id: values.student_id, student_name: studentName, amount: numAmount,
-        currency: values.currency.toUpperCase(), in_inr: numInInr,
-        payment_date: values.payment_date, payment_method: 'RECORDED', idempotency_key: idempKey,
+      const savedPayment = await recordPayment({
+        student_id: values.student_id, student_name: studentName, amount: numAmount, currency: values.currency.toUpperCase(),
+        in_inr: numInInr, payment_date: values.payment_date, payment_method: 'RECORDED', idempotency_key: idempKey,
       }, token);
-      invalidateAppData('all');
+      const patchedDash = Boolean(appData?.dashboardData), patchedFin = Boolean(appData?.financesData && appData?.updateFinancesCache);
+      if (patchedDash) appData?.updateDashboardCache((prev) => applyPaymentPatchToDashboard(prev, savedPayment));
+      if (patchedFin) appData?.updateFinancesCache?.((prev) => applyPaymentPatchToFinances(prev, savedPayment));
+      if (!patchedDash && !patchedFin) invalidateAppData('all');
       removePendingPayment(idempKey, adminId);
       handlePaymentSaved();
       const formattedAmt = formatCurrency(numAmount, true, values.currency.toUpperCase());
-      await onSuccess(`Payment of ${formattedAmt} for ${studentName} recorded successfully.`);
+      await onSuccess(`Payment of ${formattedAmt} for ${studentName} recorded successfully.`, patchedDash || patchedFin);
     } catch (err: unknown) {
       if (isIdempotencyConflictError(err)) rotateIdempotencyKey();
       const pClass = classifyPaymentError(err);

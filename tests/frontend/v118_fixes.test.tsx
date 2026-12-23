@@ -145,17 +145,16 @@ describe('v118 Fix Round', () => {
         selectedDateKey={todayKey} activeTz="Asia/Kolkata"
       />
     );
-    expect(html.match(/timeGutter/g) || []).toHaveLength(3);
+    expect(html.match(/timeGutter/g) || []).toHaveLength(0);
     expect(html.match(/rowTop/g) || []).toHaveLength(3);
     expect(html.match(/rowBottom/g) || []).toHaveLength(3);
     expect(html).not.toContain('rowText');
-    // Time gutter holds start/end time; rowTop holds name; rowBottom holds LAST CLASS strip and Join button
-    const firstGutter = html.slice(html.indexOf('timeGutter'), html.indexOf('rowTop'));
-    expect(firstGutter).toContain('11:00 PM');
+    // rowTop holds name + inline time; rowBottom holds LAST CLASS strip and Join button
     const firstRowTop = html.slice(html.indexOf('rowTop'), html.indexOf('rowBottom'));
     expect(firstRowTop).toContain('Sidhant');
+    expect(firstRowTop).toContain('11:00 PM');
     expect(firstRowTop).not.toContain('LAST CLASS');
-    const firstRowBottomEnd = html.indexOf('timeGutter', html.indexOf('rowBottom'));
+    const firstRowBottomEnd = html.indexOf('data-row-kind="internal"', html.indexOf('rowBottom'));
     const firstRowBottom = html.slice(html.indexOf('rowBottom'), firstRowBottomEnd);
     expect(firstRowBottom).toContain('LAST CLASS');
     expect(firstRowBottom).toContain('Join Class');

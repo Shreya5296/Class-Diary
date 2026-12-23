@@ -41,7 +41,7 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({ studentId, initial
   const isFilterLocked = isPending || renderedStudentId !== studentId;
   useEffect(() => { startTransition(() => { setRenderedStudentId(studentId); }); }, [studentId]);
   const {
-    sessions, packages, loading, refetch, patchSessionNotes, patchSessionsById, applyCancelUpdate, getStudentConsumedClasses, getStudentBookingSummary, getStudentMeetingLink,
+    sessions, packages, loading, refetch, patchSessionNotes, patchSessionsById, applyCancelUpdate, applyAttendanceUpdate, applyBatchSessionsUpdate, getStudentConsumedClasses, getStudentBookingSummary, getStudentMeetingLink,
   } = useClassScheduleData(renderedStudentId, token, activeTab);
   const activeTz = 'Asia/Kolkata';
   const todayKey = toInputDateFormat(new Date(), activeTz);
@@ -56,14 +56,14 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({ studentId, initial
   const pagedPast = useMemo(() => filteredPast.slice(0, pastPage * 50), [filteredPast, pastPage]);
   const displayedSessions = activeTab === 'upcoming' ? upcoming : pagedPast;
   const getProgress = (s: ClassSession) => progressMap.get(s.session_id) || progressMap.get(`${s.student_id}__${s.schedule_date}__${s.schedule_time}`);
-  const batch = usePastClassBatchSelection({ displayedPastSessions: pagedPast, nowMs, activeTz, token, patchSessionsById, refetch });
+  const batch = usePastClassBatchSelection({ displayedPastSessions: pagedPast, nowMs, activeTz, token, patchSessionsById, applyBatchSessionsUpdate, refetch });
 
   const makeup = useMakeupReschedule(token, refetch);
   const handleUpdateStatus = async (sessionId: string, outcome: string, cancellationReason?: string, notes?: string) => {
     if (isFilterLocked) return;
     setCancelWarning(null); setCancelNotice(null);
     const targetSession = sessions.find((s) => s.session_id === sessionId || s.class_session_id === sessionId);
-    const res = await executeClassStatusUpdate({ sessionId, outcome, cancellationReason, notes, token, patchSessionsById, applyCancelUpdate, refetch });
+    const res = await executeClassStatusUpdate({ sessionId, outcome, cancellationReason, notes, token, patchSessionsById, applyCancelUpdate, applyAttendanceUpdate, refetch });
     const rep = res?.replacementSession ? resolveReplacementSession({ replacement_session: res.replacementSession }, targetSession) : null;
     if (rep) makeup.showMakeupConfirmation(rep);
     else if (outcome === 'CANCELLED') setCancelNotice('Class marked Not Attended. No credit cut.');

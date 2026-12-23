@@ -83,11 +83,12 @@ export async function fetchExternalCalendarEvents(
 }
 
 export async function syncExternalCalendars(
-  token?: string | null
+  token?: string | null,
+  force = false
 ): Promise<ExternalCalendarSyncResult> {
   const res = await sendApiRequest<ExternalCalendarSyncResult>(
     'externalCalendar.sync',
-    {},
+    force ? { force: true } : {},
     { token, skipCache: true }
   );
   const d = res.data;

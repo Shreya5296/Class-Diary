@@ -5,7 +5,8 @@ import { Button } from '../../components/buttons/Button';
 import { recordAttendance, cancelClass, scheduleClass } from '../classes/classApi';
 import { ClassSession } from '../classes/classTypes';
 import { resolveReplacementSession } from '../classes/makeupConfirmation';
-import { invalidateAppData } from '../../context/AppDataContext';
+import { invalidateAppData, useOptionalAppData } from '../../context/AppDataContext';
+import { applyAttendancePatchToDashboard, applyCancelPatchToDashboard, buildAttendancePatchFromResponse, CancelClassResponse, upsertSessionInList } from '../classes/classCachePatch';
 import { TimePicker12 } from '../../components/forms/TimePicker12';
 import { DateField } from '../../components/forms/DateField';
 import { getAttendanceDisplayLabel } from '../classes/attendanceStatus';
@@ -19,6 +20,7 @@ interface InlineAttendanceAlertRowProps {
 export const InlineAttendanceAlertRow: React.FC<InlineAttendanceAlertRowProps> = ({
   alert, isExpanded, onToggle, token, onRefresh, onMakeupCreated,
 }) => {
+  const appData = useOptionalAppData();
   const [isRescheduling, setIsRescheduling] = useState(false);
   const [rescheduleDate, setRescheduleDate] = useState(() => new Date(Date.now() + 86400000).toISOString().slice(0, 10));
   const [rescheduleTime, setRescheduleTime] = useState(() => alert.session?.schedule_time || alert.session?.start_time?.slice(11, 16) || '10:00');
@@ -46,9 +48,14 @@ export const InlineAttendanceAlertRow: React.FC<InlineAttendanceAlertRowProps> =
       const res = await recordAttendance(sessionId, outcome, token, undefined, vNotes);
       const rep = resolveReplacementSession(res as any, { student_id: alert.studentId, student_name: alert.studentName });
       if (rep && onMakeupCreated) onMakeupCreated(rep);
-      invalidateAppData('dashboard');
+      if (appData?.dashboardData) {
+        const attPatch = buildAttendancePatchFromResponse(outcome, res, vNotes);
+        appData.updateDashboardCache((prev) => applyAttendancePatchToDashboard(prev, sessionId, attPatch, res as CancelClassResponse));
+      } else {
+        invalidateAppData('dashboard');
+        if (onRefresh) await onRefresh();
+      }
       setSuccessMsg(`✓ Marked ${label}`);
-      if (onRefresh) await onRefresh();
     } catch (err: unknown) {
       setErrorMsg((err as Error).message || `Failed to mark ${label}`);
     } finally { setLoading(false); }
@@ -64,17 +71,22 @@ export const InlineAttendanceAlertRow: React.FC<InlineAttendanceAlertRowProps> =
       const [y, m, d] = rescheduleDate.split('-').map(Number), [sh, sm] = rescheduleTime.split(':').map(Number);
       const startDt = new Date(Date.UTC(y, m - 1, d, sh, sm, 0)), dur = Number(alert.session?.duration_minutes) || 60;
       const endDt = new Date(startDt.getTime() + dur * 60000);
-      await cancelClass(sessionId, `${vNotes} (Rescheduled to ${formatDateDdMmYyyy(rescheduleDate)} at ${rescheduleTime})`, token);
-      await scheduleClass({
+      const cancelReason = `${vNotes} (Rescheduled to ${formatDateDdMmYyyy(rescheduleDate)} at ${rescheduleTime})`;
+      const cancelRes = await cancelClass(sessionId, cancelReason, token);
+      const created = await scheduleClass({
         student_id: alert.studentId, student_name: alert.studentName, schedule_date: rescheduleDate,
         schedule_time: rescheduleTime, start_time: startDt.toISOString(), scheduled_start: startDt.toISOString(),
         scheduled_end: endDt.toISOString(), duration_minutes: dur, topic: `${alert.studentName} - Make-up Class`,
         class_title: `${alert.studentName} - Make-up Class`, deduct_class: false,
         session_notes: `${vNotes} (Moved from ${alert.formattedClassDate || (alert.classDate ? formatDateDdMmYyyy(alert.classDate) : 'previous session')})`,
       }, token);
-      invalidateAppData('dashboard');
+      if (appData?.dashboardData) {
+        appData.updateDashboardCache((prev) => {
+          const afterCancel = applyCancelPatchToDashboard(prev, sessionId, cancelRes as CancelClassResponse, cancelReason);
+          return afterCancel ? { ...afterCancel, classes: upsertSessionInList(afterCancel.classes || [], created) } : afterCancel;
+        });
+      } else { invalidateAppData('dashboard'); if (onRefresh) await onRefresh(); }
       setSuccessMsg(`✓ Moved to ${formatDateDdMmYyyy(rescheduleDate)}`);
-      if (onRefresh) await onRefresh();
     } catch (err: unknown) {
       setErrorMsg((err as Error).message || 'Failed to reschedule class');
     } finally { setLoading(false); }

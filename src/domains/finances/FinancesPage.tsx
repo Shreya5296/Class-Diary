@@ -40,11 +40,11 @@ export const FinancesPage: React.FC = () => {
     return subscribePendingPayments(updateCounts);
   }, [adminId]);
 
-  const handlePaymentSuccess = async (msg: string) => {
+  const handlePaymentSuccess = async (msg: string, patchedCache?: boolean) => {
     setIsAddPaymentOpen(false);
     setSuccessBanner(msg);
     setTimeout(() => setSuccessBanner(null), 5000);
-    await refresh();
+    if (!patchedCache) await refresh();
   };
 
   const isInitialLoading = loading && !summary && filteredPayments.length === 0;

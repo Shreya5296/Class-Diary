@@ -11,16 +11,10 @@ import { splitAndSortSessions } from './classSorting';
 import { getStudentClassBalance } from '../packages/studentClassBalance';
 import { getCreditBookingSummary, CreditBookingSummary } from '../packages/creditBookingSummary';
 import { useOptionalAppData } from '../../context/AppDataContext';
-import { applyCancelPatchToDashboard, applyCancelPatchToLists, CancelClassResponse } from './classCachePatch';
+import { applyAttendancePatchToDashboard, applyCancelPatchToDashboard, applyCancelPatchToLists, applySessionsPatchToDashboard, CancelClassResponse } from './classCachePatch';
 
-interface LocalScheduleData {
-  classes: ClassSession[];
-  packages: Package[];
-  students: Student[];
-}
-
-const sessionKey = (s: ClassSession) =>
-  s.session_id || s.class_session_id || `${s.student_id}__${s.schedule_date}__${s.schedule_time}`;
+interface LocalScheduleData { classes: ClassSession[]; packages: Package[]; students: Student[]; }
+const sessionKey = (s: ClassSession) => s.session_id || s.class_session_id || `${s.student_id}__${s.schedule_date}__${s.schedule_time}`;
 
 /** Decides what the Class Schedule page can take from the shared cache
  *  and whether it must fetch its own data. Shared cache present -> no
@@ -59,22 +53,16 @@ export function useClassScheduleData(studentId?: string, token?: string | null, 
     const run = (async () => {
       try {
         const [cls, pkgs, stuList] = await Promise.all([
-          fetchClasses(studentId, token).catch(() => []),
-          fetchPackages(studentId, token).catch(() => []),
+          fetchClasses(studentId, token).catch(() => []), fetchPackages(studentId, token).catch(() => []),
           studentId ? fetchStudents({ query: studentId }, token).catch(() => []) : fetchStudents({}, token).catch(() => []),
         ]);
         setLocal({ classes: cls, packages: pkgs, students: stuList });
-      } finally {
-        loadInFlightRef.current = null;
-      }
+      } finally { loadInFlightRef.current = null; }
     })();
     loadInFlightRef.current = run;
     return run;
   }, [studentId, token]);
-
-  useEffect(() => {
-    if (shared.needsFetch) loadBaseData();
-  }, [shared.needsFetch, loadBaseData]);
+  useEffect(() => { if (shared.needsFetch) loadBaseData(); }, [shared.needsFetch, loadBaseData]);
 
   const fallback = local ?? lastSharedRef.current;
   const baseClasses = useMemo<ClassSession[]>(() => {
@@ -116,6 +104,20 @@ export function useClassScheduleData(studentId?: string, token?: string | null, 
     if (local) { setLocal((prev) => (prev ? applyCancelPatchToLists(prev, sessionId, cancelRes, reason) : prev)); return true; }
     return false;
   }, [shared.needsFetch, ctx?.dashboardData, ctx?.updateDashboardCache, local]);
+  const applyAttendanceUpdate = useCallback((sessionId: string, updates: Partial<ClassSession>, res?: CancelClassResponse | null): boolean => {
+    if (!shared.needsFetch && ctx?.dashboardData) {
+      ctx.updateDashboardCache((prev) => applyAttendancePatchToDashboard(prev, sessionId, updates, res));
+      return true;
+    }
+    return Boolean(local);
+  }, [shared.needsFetch, ctx?.dashboardData, ctx?.updateDashboardCache, local]);
+  const applyBatchSessionsUpdate = useCallback((ids: string[], updates: Partial<ClassSession>): boolean => {
+    if (!shared.needsFetch && ctx?.dashboardData) {
+      ctx.updateDashboardCache((prev) => applySessionsPatchToDashboard(prev, ids, updates));
+      return true;
+    }
+    return Boolean(local);
+  }, [shared.needsFetch, ctx?.dashboardData, ctx?.updateDashboardCache, local]);
   const refetch = useCallback(async () => { await loadBaseData(); }, [loadBaseData]);
 
   const getStudentConsumedClasses = useCallback((sid: string) => {
@@ -141,6 +143,6 @@ export function useClassScheduleData(studentId?: string, token?: string | null, 
     sessions, upcomingSessions: upcoming, pastSessions: past,
     pastLoaded: classes.length > 0, pastLoading: false, pastCount: past.length,
     packages, students, loading,
-    refetch, patchSessionNotes, patchSessionsById, applyCancelUpdate, getStudentConsumedClasses, getStudentBookingSummary, getStudentSchedule, getStudentMeetingLink,
+    refetch, patchSessionNotes, patchSessionsById, applyCancelUpdate, applyAttendanceUpdate, applyBatchSessionsUpdate, getStudentConsumedClasses, getStudentBookingSummary, getStudentSchedule, getStudentMeetingLink,
   };
 }

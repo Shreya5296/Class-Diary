@@ -4,7 +4,8 @@ import { AttendanceNotesModal } from '../classes/AttendanceNotesModal';
 import { isFutureSession } from '../classes/sessionFutureValidator';
 import { recordAttendance, scheduleClass } from '../classes/classApi';
 import { resolveReplacementSession } from '../classes/makeupConfirmation';
-import { invalidateAppData } from '../../context/AppDataContext';
+import { invalidateAppData, useOptionalAppData } from '../../context/AppDataContext';
+import { applyAttendancePatchToDashboard, buildAttendancePatchFromResponse, CancelClassResponse } from '../classes/classCachePatch';
 import { getSessionStartTime } from '../classes/sessionTimeNormalizer';
 import { getAttendanceDisplayState, getAttendanceDisplayLabel } from '../classes/attendanceStatus';
 import { getJoinClassState } from '../classes/joinClassState';
@@ -25,6 +26,7 @@ interface TodayClassActionsProps {
 export const TodayClassActions: React.FC<TodayClassActionsProps> = ({
   session, packageDuration, joinUrl, canJoin, activeTz = 'Asia/Kolkata', token, onRefresh, onMakeupCreated,
 }) => {
+  const appData = useOptionalAppData();
   const [notesTarget, setNotesTarget] = useState<AttendanceStatus | null>(null);
   const [localOutcome, setLocalOutcome] = useState<AttendanceStatus | null>(null);
   const [loading, setLoading] = useState(false);
@@ -63,23 +65,29 @@ export const TodayClassActions: React.FC<TodayClassActionsProps> = ({
     setLoading(true);
     try {
       let sid = session.session_id || session.class_session_id || '';
+      let createdSession: ClassSession | null = null;
       if (session.is_recurring || sid.startsWith('rec_')) {
         const dateKey = session.schedule_date || session.class_date || '';
         const t = getSessionStartTime(session, activeTz) || '17:00';
-        const created = await scheduleClass({
+        createdSession = await scheduleClass({
           student_id: session.student_id, student_name: session.student_name || '',
           schedule_date: dateKey, schedule_time: t, start_time: session.scheduled_start || `${dateKey}T${t}:00+05:30`,
           scheduled_start: session.scheduled_start, scheduled_end: session.scheduled_end,
           duration_minutes: packageDuration || Number(session.duration_minutes) || 60, topic: session.topic || 'Class Session',
         }, token);
-        sid = created.session_id || created.class_session_id || sid;
+        sid = createdSession.session_id || createdSession.class_session_id || sid;
       }
       const res = await recordAttendance(sid, outcome, token, undefined, notes);
       const rep = resolveReplacementSession(res as any, session);
       if (rep && onMakeupCreated) onMakeupCreated(rep);
       setLocalOutcome(outcome);
-      invalidateAppData('dashboard');
-      if (onRefresh) await onRefresh();
+      if (appData?.dashboardData) {
+        const attPatch = buildAttendancePatchFromResponse(outcome, res, notes);
+        appData.updateDashboardCache((prev) => applyAttendancePatchToDashboard(prev, sid, attPatch, res as CancelClassResponse, createdSession));
+      } else {
+        invalidateAppData('dashboard');
+        if (onRefresh) await onRefresh();
+      }
       setNotesTarget(null);
     } catch (err: unknown) {
       setErrorMsg((err as Error)?.message || 'Failed to mark attendance');

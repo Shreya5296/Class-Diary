@@ -64,9 +64,10 @@ export async function executeClassStatusUpdate(params: {
   token?: string | null;
   patchSessionsById?: (ids: string[], updates: Partial<ClassSession>) => void;
   applyCancelUpdate?: (sessionId: string, cancelRes: CancelClassResponse | null | undefined, cancellationReason: string) => boolean;
+  applyAttendanceUpdate?: (sessionId: string, updates: Partial<ClassSession>, res?: CancelClassResponse | null) => boolean;
   refetch: (silent?: boolean) => Promise<void>;
 }): Promise<{ warning?: string; replacementSession?: ClassSession | null }> {
-  const { sessionId, outcome, cancellationReason, notes, token, patchSessionsById, applyCancelUpdate, refetch } = params;
+  const { sessionId, outcome, cancellationReason, notes, token, patchSessionsById, applyCancelUpdate, applyAttendanceUpdate, refetch } = params;
   let warning: string | undefined;
   let replacementSession: ClassSession | null = null;
   if (outcome === 'CANCELLED' && cancellationReason) {
@@ -81,7 +82,11 @@ export async function executeClassStatusUpdate(params: {
     const updated = await recordAttendance(sessionId, outcome as AttendanceStatus, token, cancellationReason, notes);
     warning = updated?.warning;
     replacementSession = resolveReplacementSession(updated as CancelClassResponse, { session_id: sessionId });
-    patchSessionsById?.([sessionId], buildAttendancePatch(outcome, updated, notes));
+    const attPatch = buildAttendancePatch(outcome, updated, notes);
+    patchSessionsById?.([sessionId], attPatch);
+    if (applyAttendanceUpdate?.(sessionId, attPatch, updated as CancelClassResponse)) {
+      return { warning, replacementSession };
+    }
   }
   invalidateAppData('all');
   void refetch(true);

@@ -141,11 +141,12 @@ describe('Dashboard Merged Schedule', () => {
 
     expect(html).toContain('data-row-kind="external"');
     expect(html).not.toContain('tone_plum');
+    expect(html).not.toContain('timeGutter');
+    expect(html).not.toContain('scheduleRow');
     expect(html).toContain('Zaeemah');
     expect(html).toContain('Bambinos');
     expect(html).toContain('45 min');
-    expect(html).toContain('3:00 PM');
-    expect(html).toContain('3:45 PM');
+    expect(html).toContain('3:00 PM – 3:45 PM');
     expect(html).toContain('role="button"');
     expect(html).not.toContain('<button');
     expect(html).not.toContain('Attended');

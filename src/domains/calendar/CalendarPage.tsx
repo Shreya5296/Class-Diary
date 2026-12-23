@@ -1,14 +1,7 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useAuth } from '../../auth/AuthProvider';
 import { usePageTitle } from '../../hooks/usePageTitle';
 import { useOptionalAppData } from '../../context/AppDataContext';
-import { fetchClasses } from '../classes/classApi';
-import { fetchSchedules, WeeklyScheduleEntry } from '../classes/scheduleApi';
-import { fetchStudents } from '../students/studentApi';
-import { fetchPackages } from '../packages/packageApi';
-import { ClassSession } from '../classes/classTypes';
-import { Student } from '../students/studentTypes';
-import { Package } from '../packages/packageTypes';
 import { getSavedTimezone } from '../../lib/userPreferences';
 import { toInputDateFormat } from '../../lib/dateFormat';
 import { getMondayForDateStr, shiftMondayStr, getWeekDates, generateCalendarEvents } from '../dashboard/calendarEventGenerator';
@@ -26,68 +19,46 @@ import { ErrorState } from '../../components/feedback/ErrorState';
 import { useCalendarExternalView } from './useCalendarExternalView';
 import { ExternalCalendarPanel } from './ExternalCalendarPanel';
 import { CalendarExternalOverlays } from './CalendarExternalOverlays';
+import { useCalendarData } from './useCalendarData';
 import viewStyles from './calendarViews.module.css';
 
 export const CalendarPage: React.FC = () => {
   const { token } = useAuth();
   const appData = useOptionalAppData();
-  const cachedDash = appData?.dashboardData;
   const activeTz = getSavedTimezone() || 'Asia/Kolkata';
 
   const [viewMode, setViewMode] = useState<CalendarViewMode>('month');
   const [mondayStr, setMondayStr] = useState<string>(() => getMondayForDateStr(toInputDateFormat(new Date(), activeTz)));
   const [selectedDateStr, setSelectedDateStr] = useState<string>(() => toInputDateFormat(new Date(), activeTz));
   const [yearMonthStr, setYearMonthStr] = useState<string>(() => toInputDateFormat(new Date(), activeTz).slice(0, 7));
-
-  const [classes, setClasses] = useState<ClassSession[]>(() => cachedDash?.classes || []);
-  const [schedules, setSchedules] = useState<WeeklyScheduleEntry[]>(() => cachedDash?.schedules || []);
-  const [students, setStudents] = useState<Student[]>(() => cachedDash?.students || []);
-  const [packages, setPackages] = useState<Package[]>(() => cachedDash?.packages || []);
-  const [loading, setLoading] = useState(() => !cachedDash?.classes?.length);
-  const [error, setError] = useState<string | null>(null);
   const [isExtraModalOpen, setIsExtraModalOpen] = useState(false);
 
-  const loadCalendarData = useCallback(async () => {
-    if (!classes.length) setLoading(true);
-    setError(null);
-    try {
-      const [cls, scheds, stuList, pkgs] = await Promise.all([
-        fetchClasses(undefined, token).catch(() => []), fetchSchedules(undefined, token).catch(() => []),
-        fetchStudents({}, token).catch(() => []), fetchPackages(undefined, token).catch(() => []),
-      ]);
-      setClasses(cls); setSchedules(scheds); setStudents(stuList); setPackages(pkgs);
-      if (appData?.updateDashboardCache) appData.updateDashboardCache((prev) => prev ? { ...prev, classes: cls, schedules: scheds, students: stuList, packages: pkgs } : prev);
-    } catch (err: unknown) { setError((err as Error).message || 'Failed to load calendar data'); } finally { setLoading(false); }
-  }, [token, classes.length, appData]);
-
-  useEffect(() => { loadCalendarData(); }, [token]);
+  const { classes, schedules, students, packages, loading, error, loadCalendarData } = useCalendarData(token, appData);
 
   const weekDates = useMemo(() => getWeekDates(mondayStr), [mondayStr]);
   const sundayStr = weekDates[6];
-
-  const dayColumns = useMemo(() => {
-    return buildDayColumns({ datedSessions: classes, recurringSchedules: schedules, students, weekDates, activeTz, packages });
-  }, [classes, schedules, students, weekDates, activeTz, packages]);
-
-  const dayCol = useMemo(() => {
-    if (viewMode !== 'day') return null;
-    return buildDayColumns({ datedSessions: classes, recurringSchedules: schedules, students, weekDates: [selectedDateStr], activeTz, packages })[0];
-  }, [viewMode, classes, schedules, students, selectedDateStr, activeTz, packages]);
-
-  const monthGridDates = useMemo(() => {
-    if (viewMode !== 'month') return [];
-    return getMonthGridDates(parseInt(yearMonthStr.slice(0, 4), 10), parseInt(yearMonthStr.slice(5, 7), 10));
-  }, [viewMode, yearMonthStr]);
+  const dayColumns = useMemo(
+    () => buildDayColumns({ datedSessions: classes, recurringSchedules: schedules, students, weekDates, activeTz, packages }),
+    [classes, schedules, students, weekDates, activeTz, packages]
+  );
+  const dayCol = useMemo(
+    () => (viewMode === 'day' ? buildDayColumns({ datedSessions: classes, recurringSchedules: schedules, students, weekDates: [selectedDateStr], activeTz, packages })[0] : null),
+    [viewMode, classes, schedules, students, selectedDateStr, activeTz, packages]
+  );
+  const monthGridDates = useMemo(
+    () => (viewMode === 'month' ? getMonthGridDates(parseInt(yearMonthStr.slice(0, 4), 10), parseInt(yearMonthStr.slice(5, 7), 10)) : []),
+    [viewMode, yearMonthStr]
+  );
 
   const ext = useCalendarExternalView({
     viewMode, selectedDateStr, weekStartStr: weekDates[0], weekEndStr: sundayStr,
     yearMonthStr, monthGridDates, dayColumns, dayCol, token,
   });
 
-  const monthSessions = useMemo(() => {
-    if (viewMode !== 'month') return [];
-    return generateCalendarEvents({ datedSessions: classes, recurringSchedules: schedules, students, weekDates: monthGridDates, activeTz, packages });
-  }, [viewMode, classes, schedules, students, monthGridDates, activeTz, packages]);
+  const monthSessions = useMemo(
+    () => (viewMode === 'month' ? generateCalendarEvents({ datedSessions: classes, recurringSchedules: schedules, students, weekDates: monthGridDates, activeTz, packages }) : []),
+    [viewMode, classes, schedules, students, monthGridDates, activeTz, packages]
+  );
 
   const handlePrev = () => {
     if (viewMode === 'day') setSelectedDateStr((d) => shiftDateStr(d, -1));
@@ -121,10 +92,11 @@ export const CalendarPage: React.FC = () => {
           onLinkExternalCalendar={ext.openAdd}
         />
         <ExternalCalendarPanel calendars={ext.calendars} stale={ext.stale} syncing={ext.syncing || ext.loading} hasLoaded={ext.hasLoaded} lastSyncedAt={ext.lastSyncedAt}
+          onSyncNow={ext.syncNow}
           onToggleEnabled={(id, en) => ext.updateCalendar({ calendar_id: id, enabled: en }).then(() => undefined)}
           onEdit={ext.openEdit} onRemove={(id) => ext.removeCalendar(id).then(() => undefined)} />
         {loading && classes.length === 0 && schedules.length === 0 && <CalendarSkeleton />}
-        {error && !loading && classes.length === 0 && <ErrorState message={error} onRetry={loadCalendarData} />}
+        {error && !loading && classes.length === 0 && <ErrorState message={error} onRetry={() => loadCalendarData(true)} />}
         {(!loading || classes.length > 0 || schedules.length > 0) && (
           <CalendarViewContent
             viewMode={viewMode} selectedDateStr={selectedDateStr} yearMonthStr={yearMonthStr}
@@ -135,7 +107,7 @@ export const CalendarPage: React.FC = () => {
           />
         )}
         <ScheduleExtraClassModal
-          isOpen={isExtraModalOpen} onClose={() => setIsExtraModalOpen(false)} onScheduled={loadCalendarData}
+          isOpen={isExtraModalOpen} onClose={() => setIsExtraModalOpen(false)} onScheduled={() => loadCalendarData(true)}
           students={students} packages={packages} classes={classes} initialDate={selectedDateStr} token={token} activeTz={activeTz}
         />
         <CalendarExternalOverlays

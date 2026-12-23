@@ -1,7 +1,8 @@
-import { DashboardCombinedData } from '../../api/combinedApi';
+import { DashboardCombinedData, FinancesCombinedData } from '../../api/combinedApi';
 import { Student } from './studentTypes';
 import { Package } from '../packages/packageTypes';
 import { ClassSession } from '../classes/classTypes';
+import { Payment } from '../payments/paymentTypes';
 
 interface RegisteredBundle {
   student: Student;
@@ -15,6 +16,30 @@ export function upsertStudentList(list: Student[], created: Student): Student[] 
     return list.map((s, i) => (i === idx ? created : s));
   }
   return [...list, created];
+}
+
+export function upsertPaymentList(list: Payment[], payment: Payment): Payment[] {
+  if (payment.payment_id) {
+    const idx = list.findIndex((p) => p.payment_id === payment.payment_id);
+    if (idx >= 0) return list.map((p, i) => (i === idx ? { ...p, ...payment } : p));
+  }
+  return [payment, ...list];
+}
+
+export function applyPaymentPatchToDashboard(
+  prev: DashboardCombinedData | null,
+  payment: Payment
+): DashboardCombinedData | null {
+  if (!prev) return null;
+  return { ...prev, payments: upsertPaymentList(prev.payments || [], payment) };
+}
+
+export function applyPaymentPatchToFinances(
+  prev: FinancesCombinedData | null,
+  payment: Payment
+): FinancesCombinedData | null {
+  if (!prev) return null;
+  return { ...prev, payments: upsertPaymentList(prev.payments || [], payment) };
 }
 
 export function applyRegistrationBundleToDashboard(

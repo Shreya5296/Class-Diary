@@ -66,6 +66,9 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const updateDashboardCache = useCallback(
     (updater: (prev: DashboardCombinedData | null) => DashboardCombinedData | null) => controller.updateDashboardCache(updater),
     [controller]);
+  const updateFinancesCache = useCallback(
+    (updater: (prev: FinancesCombinedData | null) => FinancesCombinedData | null) => controller.updateFinancesCache(updater),
+    [controller]);
   const bootstrapDashboard = useCallback((data: DashboardCombinedData) => controller.bootstrapDashboard(data), [controller]);
 
   useEffect(() => registerAppDataHandlers(resetAllData, invalidate), [resetAllData, invalidate]);
@@ -75,8 +78,8 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
     dashboardLoading: state.dashboardLoading, financesLoading: state.financesLoading,
     dashboardError: state.dashboardError, financesError: state.financesError,
     dashboardFresh: state.dashboardFresh, financesFresh: state.financesFresh,
-    getDashboard, getFinances, invalidate, updateDashboardCache, bootstrapDashboard,
-  }), [state, getDashboard, getFinances, invalidate, updateDashboardCache, bootstrapDashboard]);
+    getDashboard, getFinances, invalidate, updateDashboardCache, updateFinancesCache, bootstrapDashboard,
+  }), [state, getDashboard, getFinances, invalidate, updateDashboardCache, updateFinancesCache, bootstrapDashboard]);
 
   return <AppDataContext.Provider value={contextValue}>{children}</AppDataContext.Provider>;
 };

@@ -18,9 +18,8 @@ import { getPackagePlanDetails } from './packagePlanCalculations';
 import formCss from '../students/studentForms.module.css';
 
 interface PackageListProps {
-  studentId: string;
-  studentStatus?: string;
-  onRenew?: () => void;
+  studentId: string; studentStatus?: string; onRenew?: () => void;
+  sharedData?: { packages: Package[]; classes: ClassSession[]; loading: boolean; onRefresh?: () => Promise<void> };
 }
 
 export function resolvePackageDisplayStatus(
@@ -34,39 +33,38 @@ export function resolvePackageDisplayStatus(
   return String(pkg.status || pkg.package_status || 'ACTIVE').trim().toUpperCase();
 }
 
-export const PackageList: React.FC<PackageListProps> = ({ studentId, studentStatus, onRenew }) => {
+export const PackageList: React.FC<PackageListProps> = ({ studentId, studentStatus, onRenew, sharedData }) => {
   const { token } = useAuth();
-  const [packages, setPackages] = useState<Package[]>([]);
+  const [localPackages, setLocalPackages] = useState<Package[]>([]);
   const [balance, setBalance] = useState<PackageBalanceData | null>(null);
-  const [sessions, setSessions] = useState<ClassSession[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [localSessions, setLocalSessions] = useState<ClassSession[]>([]);
+  const [localLoading, setLocalLoading] = useState(true);
   const [isAdding, setIsAdding] = useState(false);
   const [formLoading, setFormLoading] = useState(false);
 
+  const packages = sharedData ? sharedData.packages : localPackages;
+  const sessions = sharedData ? sharedData.classes : localSessions;
+  const loading = sharedData ? sharedData.loading : localLoading;
+
   const loadData = async () => {
-    setLoading(true);
+    if (sharedData) { setBalance(await fetchPackageBalance(studentId, token).catch(() => null)); return; }
+    setLocalLoading(true);
     try {
       const [pkgs, bal, cls] = await Promise.all([
-        fetchPackages(studentId, token),
-        fetchPackageBalance(studentId, token),
-        fetchClasses(studentId, token).catch(() => []),
+        fetchPackages(studentId, token), fetchPackageBalance(studentId, token), fetchClasses(studentId, token).catch(() => []),
       ]);
-      setPackages(pkgs);
-      setBalance(bal);
-      setSessions(cls);
-    } finally {
-      setLoading(false);
-    }
+      setLocalPackages(pkgs); setBalance(bal); setLocalSessions(cls);
+    } finally { setLocalLoading(false); }
   };
 
-  useEffect(() => { loadData(); }, [studentId, token]);
+  useEffect(() => { loadData(); }, [studentId, token, Boolean(sharedData)]);
 
   const handleCreate = async (input: PackageInput) => {
     setFormLoading(true);
     try {
       await createPackage(input, token);
       setIsAdding(false);
-      await loadData();
+      await (sharedData?.onRefresh ? Promise.all([sharedData.onRefresh(), loadData()]) : loadData());
     } finally {
       setFormLoading(false);
     }

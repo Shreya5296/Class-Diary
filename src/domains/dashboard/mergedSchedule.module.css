@@ -5,39 +5,6 @@
   container-type: inline-size;
 }
 
-.scheduleRow {
-  display: grid;
-  grid-template-columns: 76px minmax(0, 1fr);
-  gap: var(--space-3);
-  align-items: stretch;
-}
-
-.timeGutter {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: flex-end;
-  gap: 2px;
-  text-align: right;
-  padding-right: 2px;
-}
-
-.startTime {
-  font-size: var(--font-size-xs);
-  font-weight: 700;
-  color: var(--color-text-main);
-  line-height: 1.25;
-  white-space: nowrap;
-}
-
-.endTime {
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--color-text-subtle);
-  line-height: 1.2;
-  white-space: nowrap;
-}
-
 .nowDivider {
   display: flex;
   align-items: center;
@@ -100,11 +67,4 @@
 .externalSyncTime {
   font-weight: 500;
   opacity: 0.9;
-}
-
-@media (max-width: 520px) {
-  .scheduleRow {
-    grid-template-columns: 64px minmax(0, 1fr);
-    gap: var(--space-2);
-  }
 }

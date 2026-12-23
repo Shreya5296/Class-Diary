@@ -57,7 +57,8 @@ function registerExternalCalendarOperations(router) {
 
   reg('externalCalendar.sync', function(ctx) {
     var fn = typeof ExtCalSvc_sync === 'function' ? ExtCalSvc_sync : (_ecSvc && _ecSvc.sync);
-    return fn(ctx.spreadsheet);
+    var force = Boolean(ctx.payload && ctx.payload.force);
+    return fn(ctx.spreadsheet, force);
   });
 }
 
