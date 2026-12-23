@@ -8,7 +8,8 @@ var _ecSvc = typeof ExtCalSvc_list === 'function'
       add: ExtCalSvc_add,
       update: ExtCalSvc_update,
       remove: ExtCalSvc_remove,
-      listEvents: ExtCalSvc_listEvents
+      listEvents: ExtCalSvc_listEvents,
+      sync: ExtCalSvc_sync
     }
   : (typeof require !== 'undefined' ? (function() {
       var s = require('./ExternalCalendarService.gs');
@@ -17,7 +18,8 @@ var _ecSvc = typeof ExtCalSvc_list === 'function'
         add: s.ExtCalSvc_add,
         update: s.ExtCalSvc_update,
         remove: s.ExtCalSvc_remove,
-        listEvents: s.ExtCalSvc_listEvents
+        listEvents: s.ExtCalSvc_listEvents,
+        sync: s.ExtCalSvc_sync
       };
     })() : null);
 
@@ -51,6 +53,11 @@ function registerExternalCalendarOperations(router) {
   reg('externalCalendar.events.list', function(ctx) {
     var fn = typeof ExtCalSvc_listEvents === 'function' ? ExtCalSvc_listEvents : (_ecSvc && _ecSvc.listEvents);
     return fn(ctx.spreadsheet, ctx.payload);
+  });
+
+  reg('externalCalendar.sync', function(ctx) {
+    var fn = typeof ExtCalSvc_sync === 'function' ? ExtCalSvc_sync : (_ecSvc && _ecSvc.sync);
+    return fn(ctx.spreadsheet);
   });
 }
 

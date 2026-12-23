@@ -8,6 +8,7 @@ import { toInputDateFormat } from '../../lib/dateFormat';
 import { isEventPast } from './calendarClassification';
 import { getAttendanceDisplayState, getAttendanceDisplayLabel } from '../classes/attendanceStatus';
 import { ExternalCalendarEvent } from '../externalCalendar/externalCalendarTypes';
+import { normalizeExternalColourKey } from '../externalCalendar/externalCalendarPalette';
 import { buildMonthChipsByDate } from './externalEventAdapter';
 import { PageCard } from '../../components/layout/PageCard';
 import styles from './calendarViews.module.css';
@@ -82,7 +83,7 @@ const MonthCalendarViewComponent: React.FC<MonthCalendarViewProps> = ({
                         const ev = entry.external;
                         const time12 = ev.all_day ? 'All day' : formatTimeTo12Hour(ev.start_time);
                         const label = `${time12} ${ev.summary}`;
-                        const toneCls = extStyles[`tone_${ev.colour_key}`] || extStyles.tone_indigo;
+                        const toneCls = extStyles[`tone_${normalizeExternalColourKey(ev.colour_key)}`];
                         return (
                           <div
                             key={`ext_${ev.calendar_id}_${ev.uid}`}

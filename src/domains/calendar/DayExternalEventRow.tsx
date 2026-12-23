@@ -1,6 +1,7 @@
 import React from 'react';
 import { CalendarEventItem } from './calendarTypes';
 import { ExternalCalendarEvent } from '../externalCalendar/externalCalendarTypes';
+import { normalizeExternalColourKey } from '../externalCalendar/externalCalendarPalette';
 import { formatDayTimeRange } from './dayCalendarFormat';
 import viewStyles from './calendarViews.module.css';
 import extStyles from './externalCalendar.module.css';
@@ -14,7 +15,7 @@ export const DayExternalEventRow: React.FC<DayExternalEventRowProps> = ({
   event,
   onSelectExternalEvent,
 }) => {
-  const toneClass = extStyles[`tone_${event.colourKey || 'indigo'}`] || extStyles.tone_indigo;
+  const toneClass = extStyles[`tone_${normalizeExternalColourKey(event.colourKey)}`];
   const timeText = event.allDay ? 'All day' : formatDayTimeRange(event.startTime12, event.endTime12);
   const handleClick = () => {
     if (event.externalEvent && onSelectExternalEvent) onSelectExternalEvent(event.externalEvent);

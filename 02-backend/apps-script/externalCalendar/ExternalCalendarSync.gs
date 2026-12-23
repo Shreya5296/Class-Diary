@@ -4,10 +4,10 @@
  */
 
 var _ecSyncConst = typeof EXT_CAL_SHEETS !== 'undefined'
-  ? { SHEETS: EXT_CAL_SHEETS, EVT_HEADERS: EXT_EVENT_HEADERS, TTL_MS: EXT_SYNC_TTL_MS }
+  ? { SHEETS: EXT_CAL_SHEETS, EVT_HEADERS: EXT_EVENT_HEADERS, TTL_MS: EXT_SYNC_TTL_MS, normColour: normalizeExtColourKey }
   : (function() {
       var c = require('./ExternalCalendarConstants.gs');
-      return { SHEETS: c.EXT_CAL_SHEETS, EVT_HEADERS: c.EXT_EVENT_HEADERS, TTL_MS: c.EXT_SYNC_TTL_MS };
+      return { SHEETS: c.EXT_CAL_SHEETS, EVT_HEADERS: c.EXT_EVENT_HEADERS, TTL_MS: c.EXT_SYNC_TTL_MS, normColour: c.normalizeExtColourKey };
     })();
 
 var _ecSyncSec = typeof extValidateFeedUrl === 'function'
@@ -85,7 +85,7 @@ function ExtCalSync_listEventsForCalendars(ss, calendars, from, to) {
     if (fromKey && dKey < fromKey) continue;
     if (toKey && dKey > toKey) continue;
     events.push({
-      calendar_id: cid, calendar_name: cal.name, colour_key: cal.colour_key,
+      calendar_id: cid, calendar_name: cal.name, colour_key: _ecSyncConst.normColour(cal.colour_key),
       uid: _ecSyncUtil.normCell(rows[r].uid), summary: _ecSyncUtil.normCell(rows[r].summary),
       description: _ecSyncUtil.normCell(rows[r].description), date_key: dKey,
       start_time: _ecSyncUtil.normCell(rows[r].start_time), end_time: _ecSyncUtil.normCell(rows[r].end_time),
@@ -103,11 +103,29 @@ function ExtCalSync_listEventsForCalendars(ss, calendars, from, to) {
   return events;
 }
 
+function ExtCalSync_syncEnabled(ss, enabled) {
+  var syncedCount = 0, skippedCount = 0, failedCount = 0, stale = false, syncError = '', lastSyncedAt = '';
+  for (var i = 0; i < enabled.length; i++) {
+    var cal = enabled[i];
+    var sRes = ExtCalSync_syncOne(ss, cal, false);
+    if (!sRes.synced) skippedCount++;
+    else if (sRes.ok) syncedCount++;
+    else { failedCount++; stale = true; if (!syncError) syncError = sRes.error || 'Sync failed'; }
+    var ts = sRes.last_synced_at || cal.last_synced_at || '';
+    if (ts && (!lastSyncedAt || ts > lastSyncedAt)) lastSyncedAt = ts;
+  }
+  return {
+    synced_count: syncedCount, skipped_count: skippedCount, failed_count: failedCount,
+    stale: stale, last_synced_at: lastSyncedAt || null, sync_error: syncError || null
+  };
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     ExtCalSync_fetchAndParse: ExtCalSync_fetchAndParse,
     ExtCalSync_isFresh: ExtCalSync_isFresh,
     ExtCalSync_syncOne: ExtCalSync_syncOne,
+    ExtCalSync_syncEnabled: ExtCalSync_syncEnabled,
     ExtCalSync_listEventsForCalendars: ExtCalSync_listEventsForCalendars
   };
 }

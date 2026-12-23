@@ -36,7 +36,8 @@ var EXT_EVENT_HEADERS = [
   'synced_at'
 ];
 
-var EXT_CALENDAR_COLOUR_KEYS = ['indigo', 'teal', 'cyan', 'violet', 'pink', 'slate'];
+var EXT_CALENDAR_COLOUR_KEYS = ['purple', 'magenta', 'brown', 'charcoal'];
+var EXT_DEFAULT_COLOUR_KEY = 'purple';
 var EXT_CALENDAR_ID_PREFIX = 'extcal_';
 var EXT_FEED_ALLOWED_HOSTS_PROP = 'EXTERNAL_FEED_ALLOWED_HOSTS';
 var EXT_CALENDAR_TIMEZONE = 'Asia/Kolkata';
@@ -49,12 +50,18 @@ function isValidExtColourKey(key) {
   return EXT_CALENDAR_COLOUR_KEYS.indexOf(String(key || '').trim().toLowerCase()) !== -1;
 }
 
+function normalizeExtColourKey(key) {
+  var k = String(key || '').trim().toLowerCase();
+  return EXT_CALENDAR_COLOUR_KEYS.indexOf(k) !== -1 ? k : EXT_DEFAULT_COLOUR_KEY;
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     EXT_CAL_SHEETS: EXT_CAL_SHEETS,
     EXT_CALENDAR_HEADERS: EXT_CALENDAR_HEADERS,
     EXT_EVENT_HEADERS: EXT_EVENT_HEADERS,
     EXT_CALENDAR_COLOUR_KEYS: EXT_CALENDAR_COLOUR_KEYS,
+    EXT_DEFAULT_COLOUR_KEY: EXT_DEFAULT_COLOUR_KEY,
     EXT_CALENDAR_ID_PREFIX: EXT_CALENDAR_ID_PREFIX,
     EXT_FEED_ALLOWED_HOSTS_PROP: EXT_FEED_ALLOWED_HOSTS_PROP,
     EXT_CALENDAR_TIMEZONE: EXT_CALENDAR_TIMEZONE,
@@ -62,6 +69,7 @@ if (typeof module !== 'undefined' && module.exports) {
     EXT_MAX_VEVENTS: EXT_MAX_VEVENTS,
     EXT_SYNC_TTL_MS: EXT_SYNC_TTL_MS,
     EXT_DEFAULT_DURATION_MINUTES: EXT_DEFAULT_DURATION_MINUTES,
-    isValidExtColourKey: isValidExtColourKey
+    isValidExtColourKey: isValidExtColourKey,
+    normalizeExtColourKey: normalizeExtColourKey
   };
 }

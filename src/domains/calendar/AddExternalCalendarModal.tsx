@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Button } from '../../components/buttons/Button';
-import { EXTERNAL_CALENDAR_PALETTE } from '../externalCalendar/externalCalendarPalette';
+import { DEFAULT_EXTERNAL_COLOUR_KEY, EXTERNAL_CALENDAR_PALETTE } from '../externalCalendar/externalCalendarPalette';
 import { AddExternalCalendarInput, ExternalColourKey } from '../externalCalendar/externalCalendarTypes';
 import formStyles from '../../components/forms/forms.module.css';
 import styles from './externalCalendar.module.css';
@@ -18,7 +18,7 @@ export const AddExternalCalendarModal: React.FC<AddExternalCalendarModalProps> =
 }) => {
   const [name, setName] = useState('');
   const [feedUrl, setFeedUrl] = useState('');
-  const [colourKey, setColourKey] = useState<ExternalColourKey>('indigo');
+  const [colourKey, setColourKey] = useState<ExternalColourKey>(DEFAULT_EXTERNAL_COLOUR_KEY);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -26,7 +26,7 @@ export const AddExternalCalendarModal: React.FC<AddExternalCalendarModalProps> =
     if (!isOpen) return;
     setName('');
     setFeedUrl('');
-    setColourKey('indigo');
+    setColourKey(DEFAULT_EXTERNAL_COLOUR_KEY);
     setError(null);
   }, [isOpen]);
 

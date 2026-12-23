@@ -1,10 +1,8 @@
 /* Colour modifiers shared by Month, Week, Day, strip, and popup */
-.tone_indigo { --extcal-bg: var(--extcal-indigo-bg); --extcal-border: var(--extcal-indigo-border); --extcal-text: var(--extcal-indigo-text); }
-.tone_teal { --extcal-bg: var(--extcal-teal-bg); --extcal-border: var(--extcal-teal-border); --extcal-text: var(--extcal-teal-text); }
-.tone_cyan { --extcal-bg: var(--extcal-cyan-bg); --extcal-border: var(--extcal-cyan-border); --extcal-text: var(--extcal-cyan-text); }
-.tone_violet { --extcal-bg: var(--extcal-violet-bg); --extcal-border: var(--extcal-violet-border); --extcal-text: var(--extcal-violet-text); }
-.tone_pink { --extcal-bg: var(--extcal-pink-bg); --extcal-border: var(--extcal-pink-border); --extcal-text: var(--extcal-pink-text); }
-.tone_slate { --extcal-bg: var(--extcal-slate-bg); --extcal-border: var(--extcal-slate-border); --extcal-text: var(--extcal-slate-text); }
+.tone_purple { --extcal-bg: var(--extcal-purple-bg); --extcal-border: var(--extcal-purple-border); --extcal-text: var(--extcal-purple-text); }
+.tone_magenta { --extcal-bg: var(--extcal-magenta-bg); --extcal-border: var(--extcal-magenta-border); --extcal-text: var(--extcal-magenta-text); }
+.tone_brown { --extcal-bg: var(--extcal-brown-bg); --extcal-border: var(--extcal-brown-border); --extcal-text: var(--extcal-brown-text); }
+.tone_charcoal { --extcal-bg: var(--extcal-charcoal-bg); --extcal-border: var(--extcal-charcoal-border); --extcal-text: var(--extcal-charcoal-text); }
 
 /* Month chip / Week card / Day card external colour modifiers */
 .monthPillExt {
@@ -82,6 +80,7 @@
   font-size: var(--font-size-xs); font-weight: 600; cursor: pointer;
 }
 .swatchBtnSelected { box-shadow: 0 0 0 2px var(--extcal-border); }
+.swatchBtn .colourDot { background: var(--extcal-text); opacity: 0.9; }
 .errorText { font-size: var(--font-size-xs); color: var(--color-danger-text); margin: 0; }
 .actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-1); }
 

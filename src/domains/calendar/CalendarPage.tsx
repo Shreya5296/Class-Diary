@@ -120,7 +120,7 @@ export const CalendarPage: React.FC = () => {
           onScheduleExtraClass={() => setIsExtraModalOpen(true)}
           onLinkExternalCalendar={ext.openAdd}
         />
-        <ExternalCalendarPanel calendars={ext.calendars} stale={ext.stale} lastSyncedAt={ext.lastSyncedAt}
+        <ExternalCalendarPanel calendars={ext.calendars} stale={ext.stale} syncing={ext.syncing || ext.loading} lastSyncedAt={ext.lastSyncedAt}
           onToggleEnabled={(id, en) => ext.updateCalendar({ calendar_id: id, enabled: en }).then(() => undefined)}
           onRemove={(id) => ext.removeCalendar(id).then(() => undefined)} />
         {loading && classes.length === 0 && schedules.length === 0 && <CalendarSkeleton />}

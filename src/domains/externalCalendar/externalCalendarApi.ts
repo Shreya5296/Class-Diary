@@ -4,6 +4,7 @@ import {
   AddExternalCalendarResult,
   ExternalCalendar,
   ExternalCalendarEventsResult,
+  ExternalCalendarSyncResult,
   UpdateExternalCalendarInput,
 } from './externalCalendarTypes';
 
@@ -77,5 +78,24 @@ export async function fetchExternalCalendarEvents(
     stale: Boolean(data?.stale),
     last_synced_at: data?.last_synced_at || null,
     sync_error: data?.sync_error || null,
+  };
+}
+
+export async function syncExternalCalendars(
+  token?: string | null
+): Promise<ExternalCalendarSyncResult> {
+  const res = await sendApiRequest<ExternalCalendarSyncResult>(
+    'externalCalendar.sync',
+    {},
+    { token, skipCache: true }
+  );
+  const d = res.data;
+  return {
+    synced_count: Number(d?.synced_count) || 0,
+    skipped_count: Number(d?.skipped_count) || 0,
+    failed_count: Number(d?.failed_count) || 0,
+    stale: Boolean(d?.stale),
+    last_synced_at: d?.last_synced_at || null,
+    sync_error: d?.sync_error || null,
   };
 }

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ExternalCalendarEvent } from '../externalCalendar/externalCalendarTypes';
-import { formatLastSyncedLabel } from '../externalCalendar/externalCalendarPalette';
+import { formatLastSyncedLabel, normalizeExternalColourKey } from '../externalCalendar/externalCalendarPalette';
 import { formatTimeRange12Hour } from '../../lib/time12Format';
 import { ExternalEventPopup } from '../calendar/ExternalEventPopup';
 import styles from './todayClassesSection.module.css';
@@ -43,7 +43,7 @@ export const ExternalClassesColumn: React.FC<ExternalClassesColumnProps> = ({
       ) : (
         <div className={colStyles.externalList}>
           {events.map((ev) => {
-            const toneClass = extStyles[`tone_${ev.colour_key}`] || extStyles.tone_indigo;
+            const toneClass = extStyles[`tone_${normalizeExternalColourKey(ev.colour_key)}`];
             const timeLabel = ev.all_day ? 'All day' : formatTimeRange12Hour(ev.start_time, ev.end_time);
             return (
               <div

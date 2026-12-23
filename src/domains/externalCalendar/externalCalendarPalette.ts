@@ -12,73 +12,62 @@ export interface ExternalPaletteEntry {
   textVar: string;
 }
 
+export const DEFAULT_EXTERNAL_COLOUR_KEY: ExternalColourKey = 'purple';
+
 export const EXTERNAL_CALENDAR_PALETTE: readonly ExternalPaletteEntry[] = [
   {
-    key: 'indigo',
-    label: 'Indigo',
-    bg: '#eef2ff',
-    border: '#6366f1',
-    text: '#3730a3',
-    bgVar: 'var(--extcal-indigo-bg)',
-    borderVar: 'var(--extcal-indigo-border)',
-    textVar: 'var(--extcal-indigo-text)',
+    key: 'purple',
+    label: 'Purple',
+    bg: '#6d28d9',
+    border: '#6d28d9',
+    text: '#ffffff',
+    bgVar: 'var(--extcal-purple-bg)',
+    borderVar: 'var(--extcal-purple-border)',
+    textVar: 'var(--extcal-purple-text)',
   },
   {
-    key: 'teal',
-    label: 'Teal',
-    bg: '#f0fdfa',
-    border: '#0f766e',
-    text: '#115e59',
-    bgVar: 'var(--extcal-teal-bg)',
-    borderVar: 'var(--extcal-teal-border)',
-    textVar: 'var(--extcal-teal-text)',
+    key: 'magenta',
+    label: 'Magenta',
+    bg: '#be185d',
+    border: '#be185d',
+    text: '#ffffff',
+    bgVar: 'var(--extcal-magenta-bg)',
+    borderVar: 'var(--extcal-magenta-border)',
+    textVar: 'var(--extcal-magenta-text)',
   },
   {
-    key: 'cyan',
-    label: 'Cyan',
-    bg: '#ecfeff',
-    border: '#0891b2',
-    text: '#155e75',
-    bgVar: 'var(--extcal-cyan-bg)',
-    borderVar: 'var(--extcal-cyan-border)',
-    textVar: 'var(--extcal-cyan-text)',
+    key: 'brown',
+    label: 'Brown',
+    bg: '#78350f',
+    border: '#78350f',
+    text: '#ffffff',
+    bgVar: 'var(--extcal-brown-bg)',
+    borderVar: 'var(--extcal-brown-border)',
+    textVar: 'var(--extcal-brown-text)',
   },
   {
-    key: 'violet',
-    label: 'Violet',
-    bg: '#f5f3ff',
-    border: '#7c3aed',
-    text: '#5b21b6',
-    bgVar: 'var(--extcal-violet-bg)',
-    borderVar: 'var(--extcal-violet-border)',
-    textVar: 'var(--extcal-violet-text)',
-  },
-  {
-    key: 'pink',
-    label: 'Pink',
-    bg: '#fdf2f8',
-    border: '#db2777',
-    text: '#9d174d',
-    bgVar: 'var(--extcal-pink-bg)',
-    borderVar: 'var(--extcal-pink-border)',
-    textVar: 'var(--extcal-pink-text)',
-  },
-  {
-    key: 'slate',
-    label: 'Slate',
-    bg: '#f1f5f9',
-    border: '#64748b',
-    text: '#334155',
-    bgVar: 'var(--extcal-slate-bg)',
-    borderVar: 'var(--extcal-slate-border)',
-    textVar: 'var(--extcal-slate-text)',
+    key: 'charcoal',
+    label: 'Charcoal',
+    bg: '#334155',
+    border: '#334155',
+    text: '#ffffff',
+    bgVar: 'var(--extcal-charcoal-bg)',
+    borderVar: 'var(--extcal-charcoal-border)',
+    textVar: 'var(--extcal-charcoal-text)',
   },
 ];
 
 export const EXTERNAL_COLOUR_KEYS: readonly ExternalColourKey[] = EXTERNAL_CALENDAR_PALETTE.map((p) => p.key);
 
-export function getExternalPaletteEntry(key?: string | null): ExternalPaletteEntry {
+export function normalizeExternalColourKey(key?: string | null): ExternalColourKey {
   const norm = String(key || '').trim().toLowerCase();
+  return EXTERNAL_COLOUR_KEYS.includes(norm as ExternalColourKey)
+    ? (norm as ExternalColourKey)
+    : DEFAULT_EXTERNAL_COLOUR_KEY;
+}
+
+export function getExternalPaletteEntry(key?: string | null): ExternalPaletteEntry {
+  const norm = normalizeExternalColourKey(key);
   return EXTERNAL_CALENDAR_PALETTE.find((p) => p.key === norm) || EXTERNAL_CALENDAR_PALETTE[0];
 }
 

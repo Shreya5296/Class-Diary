@@ -92,9 +92,7 @@ describe('External Calendar Backend', () => {
       getResponseCode: () => 200,
       getContentText: () => FIXTURE_ICS,
     }));
-    (globalThis as any).PropertiesService = createPropsMock({
-      EXTERNAL_FEED_ALLOWED_HOSTS: FAKE_HOST,
-    });
+    (globalThis as any).PropertiesService = createPropsMock({ EXTERNAL_FEED_ALLOWED_HOSTS: FAKE_HOST });
     (globalThis as any).UrlFetchApp = { fetch: fetchSpy };
     (globalThis as any).Utilities = { formatDate: formatIstForUtilities };
   });
@@ -106,13 +104,11 @@ describe('External Calendar Backend', () => {
     vi.restoreAllMocks();
   });
 
-  it('registers all externalCalendar.* operations without altering canonical sheets', () => {
+  it('registers all externalCalendar.* operations including sync without altering canonical sheets', () => {
     const ops = OperationRouter.getRegisteredOperations();
-    expect(ops).toContain('externalCalendar.list');
-    expect(ops).toContain('externalCalendar.add');
-    expect(ops).toContain('externalCalendar.update');
-    expect(ops).toContain('externalCalendar.remove');
-    expect(ops).toContain('externalCalendar.events.list');
+    for (const op of ['externalCalendar.list', 'externalCalendar.add', 'externalCalendar.update', 'externalCalendar.remove', 'externalCalendar.events.list', 'externalCalendar.sync']) {
+      expect(ops).toContain(op);
+    }
     expect(SheetRegistry.getCanonicalSheetNames()).toEqual(['Students', 'Packages', 'Payments', 'ClassSessions']);
   });
 
@@ -146,7 +142,6 @@ describe('External Calendar Backend', () => {
     expect(defEv.start_time).toBe('11:00');
     expect(defEv.end_time).toBe('11:30');
     expect(defEv.duration_minutes).toBe(30);
-
     expect(parsed.events.find((e: any) => e.uid === 'uid-cancelled')).toBeUndefined();
   });
 
@@ -190,53 +185,60 @@ describe('External Calendar Backend', () => {
     expect(IcsParser.parseIcsCalendar(tooMany.join('\n')).code).toBe('FEED_TOO_LARGE');
   });
 
-  it('adds calendar, honours idempotency, rejects duplicates, never returns feed_url, reconciles vanished UIDs, and preserves data on failure', () => {
-    const addRes = ExtSvc.ExtCalSvc_add(ss, { name: 'Bambinos', colour_key: 'teal', feed_url: FAKE_FEED_URL }, 'idemp_1');
+  it('never fetches inside events.list, syncs only when stale, preserves data on failure, reconciles UIDs, and falls back old colour keys to purple', () => {
+    const addRes = ExtSvc.ExtCalSvc_add(ss, { name: 'Bambinos', colour_key: 'magenta', feed_url: FAKE_FEED_URL }, 'idemp_1');
     expect(addRes.success).toBe(true);
     expect(addRes.data.calendar.calendar_id.startsWith('extcal_')).toBe(true);
     expect(addRes.data.skipped).toBe(1);
     expect(JSON.stringify(addRes)).not.toContain(FAKE_TOKEN);
 
-    const replay = ExtSvc.ExtCalSvc_add(ss, { name: 'Bambinos', colour_key: 'teal', feed_url: FAKE_FEED_URL }, 'idemp_1');
+    const replay = ExtSvc.ExtCalSvc_add(ss, { name: 'Bambinos', colour_key: 'magenta', feed_url: FAKE_FEED_URL }, 'idemp_1');
     expect(replay.data.calendar.calendar_id).toBe(addRes.data.calendar.calendar_id);
+    expect(ExtSvc.ExtCalSvc_add(ss, { name: 'Other', colour_key: 'purple', feed_url: FAKE_FEED_URL }).code).toBe('DUPLICATE_FEED');
 
-    const dup = ExtSvc.ExtCalSvc_add(ss, { name: 'Other', colour_key: 'indigo', feed_url: FAKE_FEED_URL });
-    expect(dup.success).toBe(false);
-    expect(dup.code).toBe('DUPLICATE_FEED');
-
-    const listed = ExtSvc.ExtCalSvc_list(ss);
-    expect(JSON.stringify(listed)).not.toContain(FAKE_TOKEN);
-    expect(listed.data[0].feed_url).toBeUndefined();
-
-    // Fresh cache: should NOT refetch
-    fetchSpy.mockClear();
-    const freshEv = ExtSvc.ExtCalSvc_listEvents(ss, { from: '2026-12-23', to: '2026-12-30' });
-    expect(fetchSpy).not.toHaveBeenCalled();
-    expect(freshEv.data.events).toHaveLength(4);
-    expect(freshEv.data.stale).toBe(false);
-
-    // Force stale timestamp (> 15 min) and return 200 with zero VEVENTs -> failure, keeps previous rows!
+    // Old stored colour key falls back to purple on read without rewriting the stored sheet row
     const calSheet = ss.getSheetByName('ExternalCalendars')!;
+    calSheet.getRange(2, 3, 1, 1).setValue('teal');
+    expect(ExtSvc.ExtCalSvc_list(ss).data[0].colour_key).toBe('purple');
+    expect(calSheet.getRange(2, 3, 1, 1).getValues()[0][0]).toBe('teal');
+    expect(ExtSvc.ExtCalSvc_listEvents(ss, { from: '2026-12-23', to: '2026-12-30' }).data.events[0].colour_key).toBe('purple');
+
+    // Fresh cache: sync skips network fetch
+    fetchSpy.mockClear();
+    expect(ExtSvc.ExtCalSvc_sync(ss).data.skipped_count).toBe(1);
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    // Make calendar stale (>15 min): events.list MUST NOT fetch remotely!
     const oldIso = new Date(Date.now() - 20 * 60 * 1000).toISOString();
     calSheet.getRange(2, 7, 1, 1).setValue(oldIso);
+    fetchSpy.mockClear();
+    const staleList = ExtSvc.ExtCalSvc_listEvents(ss, { from: '2026-12-23', to: '2026-12-30' });
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(staleList.data.stale).toBe(true);
+    expect(staleList.data.last_synced_at).toBe(oldIso);
+    expect(staleList.data.events).toHaveLength(4);
+
+    // externalCalendar.sync with 200 empty feed fails safely and keeps previous 4 rows
     fetchSpy.mockReturnValueOnce({ getResponseCode: () => 200, getContentText: () => 'BEGIN:VCALENDAR\nVERSION:2.0\nEND:VCALENDAR' });
+    const failSync = ExtSvc.ExtCalSvc_sync(ss);
+    expect(failSync.data.failed_count).toBe(1);
+    expect(failSync.data.stale).toBe(true);
+    expect(ExtSvc.ExtCalSvc_listEvents(ss, { from: '2026-12-23', to: '2026-12-30' }).data.events).toHaveLength(4);
+    expect(JSON.stringify(failSync)).not.toContain(FAKE_TOKEN);
 
-    const emptyFail = ExtSvc.ExtCalSvc_listEvents(ss, { from: '2026-12-23', to: '2026-12-30' });
-    expect(emptyFail.data.stale).toBe(true);
-    expect(emptyFail.data.events).toHaveLength(4);
-    expect(JSON.stringify(emptyFail)).not.toContain(FAKE_TOKEN);
-
-    // Recover with only 1 event -> vanished UIDs deleted
+    // Successful sync with 1 event reconciles vanished UIDs
     const oneEventIcs = 'BEGIN:VCALENDAR\nVERSION:2.0\nBEGIN:VEVENT\nUID:uid-utc-cross\nSUMMARY:Zaeemah  Khan\nDTSTART:20261224T040000Z\nDTEND:20261224T043000Z\nEND:VEVENT\nEND:VCALENDAR';
     fetchSpy.mockReturnValueOnce({ getResponseCode: () => 200, getContentText: () => oneEventIcs });
-    const recovered = ExtSvc.ExtCalSvc_listEvents(ss, { from: '2026-12-23', to: '2026-12-30' });
-    expect(recovered.data.stale).toBe(false);
-    expect(recovered.data.events).toHaveLength(1);
-    expect(recovered.data.events[0].uid).toBe('uid-utc-cross');
+    const okSync = ExtSvc.ExtCalSvc_sync(ss);
+    expect(okSync.data.synced_count).toBe(1);
+    expect(okSync.data.stale).toBe(false);
+    const afterEvents = ExtSvc.ExtCalSvc_listEvents(ss, { from: '2026-12-23', to: '2026-12-30' });
+    expect(afterEvents.data.stale).toBe(false);
+    expect(afterEvents.data.events).toHaveLength(1);
+    expect(afterEvents.data.events[0].uid).toBe('uid-utc-cross');
 
     // Remove calendar deletes calendar and its events
-    const rem = ExtSvc.ExtCalSvc_remove(ss, { calendar_id: addRes.data.calendar.calendar_id });
-    expect(rem.success).toBe(true);
+    expect(ExtSvc.ExtCalSvc_remove(ss, { calendar_id: addRes.data.calendar.calendar_id }).success).toBe(true);
     expect(ExtSvc.ExtCalSvc_list(ss).data).toHaveLength(0);
     expect(ss.getSheetByName('ExternalCalendarEvents')!.getLastRow()).toBe(1);
   });

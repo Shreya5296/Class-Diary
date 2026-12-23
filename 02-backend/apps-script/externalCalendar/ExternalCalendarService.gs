@@ -4,39 +4,28 @@
  */
 
 var _ecSvcConst = typeof isValidExtColourKey === 'function'
-  ? { isValidColour: isValidExtColourKey, ID_PREFIX: EXT_CALENDAR_ID_PREFIX }
+  ? { isValidColour: isValidExtColourKey, normColour: normalizeExtColourKey, ID_PREFIX: EXT_CALENDAR_ID_PREFIX }
   : (function() {
       var c = require('./ExternalCalendarConstants.gs');
-      return { isValidColour: c.isValidExtColourKey, ID_PREFIX: c.EXT_CALENDAR_ID_PREFIX };
+      return { isValidColour: c.isValidExtColourKey, normColour: c.normalizeExtColourKey, ID_PREFIX: c.EXT_CALENDAR_ID_PREFIX };
     })();
 
 var _ecSvcId = typeof generateId === 'function' ? { generateId: generateId } : require('../shared/IdGenerator.gs');
 
 var _ecSvcRepo = typeof ExtCalRepo_listCalendars === 'function'
-  ? {
-      listCalendars: ExtCalRepo_listCalendars, addCalendar: ExtCalRepo_addCalendar,
-      updateCalendar: ExtCalRepo_updateCalendar, removeCalendar: ExtCalRepo_removeCalendar,
-      replaceEventsBatch: ExtCalRepo_replaceEventsBatch
-    }
-  : (function() {
-      var r = require('./ExternalCalendarRepository.gs');
-      return {
-        listCalendars: r.ExtCalRepo_listCalendars, addCalendar: r.ExtCalRepo_addCalendar,
-        updateCalendar: r.ExtCalRepo_updateCalendar, removeCalendar: r.ExtCalRepo_removeCalendar,
-        replaceEventsBatch: r.ExtCalRepo_replaceEventsBatch
-      };
-    })();
+  ? { listCalendars: ExtCalRepo_listCalendars, addCalendar: ExtCalRepo_addCalendar, updateCalendar: ExtCalRepo_updateCalendar, removeCalendar: ExtCalRepo_removeCalendar, replaceEventsBatch: ExtCalRepo_replaceEventsBatch }
+  : (function() { var r = require('./ExternalCalendarRepository.gs'); return { listCalendars: r.ExtCalRepo_listCalendars, addCalendar: r.ExtCalRepo_addCalendar, updateCalendar: r.ExtCalRepo_updateCalendar, removeCalendar: r.ExtCalRepo_removeCalendar, replaceEventsBatch: r.ExtCalRepo_replaceEventsBatch }; })();
 
 var _ecSvcSync = typeof ExtCalSync_fetchAndParse === 'function'
-  ? { fetchAndParse: ExtCalSync_fetchAndParse, syncOne: ExtCalSync_syncOne, listEventsForCalendars: ExtCalSync_listEventsForCalendars }
+  ? { fetchAndParse: ExtCalSync_fetchAndParse, isFresh: ExtCalSync_isFresh, syncEnabled: ExtCalSync_syncEnabled, listEventsForCalendars: ExtCalSync_listEventsForCalendars }
   : (function() {
       var s = require('./ExternalCalendarSync.gs');
-      return { fetchAndParse: s.ExtCalSync_fetchAndParse, syncOne: s.ExtCalSync_syncOne, listEventsForCalendars: s.ExtCalSync_listEventsForCalendars };
+      return { fetchAndParse: s.ExtCalSync_fetchAndParse, isFresh: s.ExtCalSync_isFresh, syncEnabled: s.ExtCalSync_syncEnabled, listEventsForCalendars: s.ExtCalSync_listEventsForCalendars };
     })();
 
 function _extPublicCalendar(cal) {
   return {
-    calendar_id: cal.calendar_id, name: cal.name, colour_key: cal.colour_key,
+    calendar_id: cal.calendar_id, name: cal.name, colour_key: _ecSvcConst.normColour(cal.colour_key),
     enabled: Boolean(cal.enabled), last_synced_at: cal.last_synced_at || '',
     last_sync_status: cal.last_sync_status || '', event_count: Number(cal.event_count) || 0
   };
@@ -65,7 +54,7 @@ function ExtCalSvc_add(ss, payload, idempotencyKey) {
   var colourKey = String(p.colour_key || '').trim().toLowerCase();
   var feedUrl = String(p.feed_url || '').trim();
   if (!name) return { success: false, code: 'VALIDATION_ERROR', message: 'Calendar name is required.', retryable: false };
-  if (!_ecSvcConst.isValidColour(colourKey)) return { success: false, code: 'VALIDATION_ERROR', message: 'Choose one of the six supported colours.', retryable: false };
+  if (!_ecSvcConst.isValidColour(colourKey)) return { success: false, code: 'VALIDATION_ERROR', message: 'Choose one of the four supported colours.', retryable: false };
   if (!feedUrl) return { success: false, code: 'VALIDATION_ERROR', message: 'A valid .ics feed link is required.', retryable: false };
 
   var existing = _ecSvcRepo.listCalendars(ss);
@@ -123,23 +112,29 @@ function ExtCalSvc_remove(ss, payload) {
 function ExtCalSvc_listEvents(ss, payload) {
   var p = payload || {};
   var enabled = _ecSvcRepo.listCalendars(ss).filter(function(c) { return c.enabled; });
-  var stale = false, syncError = '', lastSyncedAt = '';
+  var nowMs = Date.now(), stale = false, syncError = '', lastSyncedAt = '';
   for (var i = 0; i < enabled.length; i++) {
     var cal = enabled[i];
-    var sRes = _ecSvcSync.syncOne(ss, cal, false);
-    var isStale = sRes.stale || (!sRes.synced && cal.last_sync_status === 'FAILED');
-    if (isStale) { stale = true; if (!syncError) syncError = sRes.error || cal.last_sync_error || 'Sync failed'; }
-    var ts = sRes.last_synced_at || cal.last_synced_at || '';
+    if (!_ecSvcSync.isFresh(cal, nowMs)) {
+      stale = true;
+      if (!syncError && cal.last_sync_status === 'FAILED') syncError = cal.last_sync_error || 'Sync failed';
+    }
+    var ts = cal.last_synced_at || '';
     if (ts && (!lastSyncedAt || ts > lastSyncedAt)) lastSyncedAt = ts;
   }
   var events = _ecSvcSync.listEventsForCalendars(ss, enabled, p.from, p.to);
   return { success: true, data: { events: events, stale: stale, last_synced_at: lastSyncedAt || null, sync_error: syncError || null } };
 }
 
+function ExtCalSvc_sync(ss) {
+  var enabled = _ecSvcRepo.listCalendars(ss).filter(function(c) { return c.enabled; });
+  return { success: true, data: _ecSvcSync.syncEnabled(ss, enabled) };
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     ExtCalSvc_list: ExtCalSvc_list, ExtCalSvc_add: ExtCalSvc_add,
     ExtCalSvc_update: ExtCalSvc_update, ExtCalSvc_remove: ExtCalSvc_remove,
-    ExtCalSvc_listEvents: ExtCalSvc_listEvents
+    ExtCalSvc_listEvents: ExtCalSvc_listEvents, ExtCalSvc_sync: ExtCalSvc_sync
   };
 }

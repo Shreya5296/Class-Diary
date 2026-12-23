@@ -3,6 +3,7 @@ import { Button } from '../../components/buttons/Button';
 import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 import { formatTimeRange12Hour } from '../../lib/time12Format';
 import { ExternalCalendarEvent } from '../externalCalendar/externalCalendarTypes';
+import { normalizeExternalColourKey } from '../externalCalendar/externalCalendarPalette';
 import styles from './externalCalendar.module.css';
 
 interface ExternalEventPopupProps {
@@ -27,7 +28,7 @@ export const ExternalEventPopup: React.FC<ExternalEventPopupProps> = ({ event, o
 
   if (!event) return null;
 
-  const toneClass = styles[`tone_${event.colour_key}`] || styles.tone_indigo;
+  const toneClass = styles[`tone_${normalizeExternalColourKey(event.colour_key)}`];
   const timeRange = event.all_day
     ? 'All day'
     : formatTimeRange12Hour(event.start_time, event.end_time);

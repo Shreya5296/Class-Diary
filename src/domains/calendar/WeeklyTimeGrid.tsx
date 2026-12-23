@@ -2,6 +2,7 @@ import React from 'react';
 import styles from './weeklyTimeGrid.module.css';
 import extStyles from './externalCalendar.module.css';
 import { DayColumnData, CalendarEventItem } from './calendarTypes';
+import { normalizeExternalColourKey } from '../externalCalendar/externalCalendarPalette';
 import { formatTimeTo12Hour } from '../../lib/time12Format';
 import { UntimedClassesStrip } from './UntimedClassesStrip';
 import { getAttendanceDisplayTone } from '../classes/attendanceStatus';
@@ -42,7 +43,7 @@ export function getCalendarHours(startHour = DEFAULT_START_HOUR): string[] {
 }
 
 function getEventCardClass(evt: CalendarEventItem): string {
-  if (evt.isExternal) return `${extStyles.weekCardExt} ${extStyles[`tone_${evt.colourKey || 'indigo'}`] || extStyles.tone_indigo}`.trim();
+  if (evt.isExternal) return `${extStyles.weekCardExt} ${extStyles[`tone_${normalizeExternalColourKey(evt.colourKey)}`]}`.trim();
   const effectiveStatus = evt.isCancelled || evt.category === 'CANCELLED' ? 'CANCELLED' : evt.category === 'PAST_COMPLETED' ? 'COMPLETED' : evt.category === 'PAST_NO_SHOW' || evt.category === 'PAST_ABSENT' ? 'NO_SHOW' : evt.status;
   const tone = getAttendanceDisplayTone(effectiveStatus, evt.attendanceStatus);
   if (tone === 'red') return styles.cardCancelled;

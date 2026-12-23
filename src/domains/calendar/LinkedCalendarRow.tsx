@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ExternalCalendar } from '../externalCalendar/externalCalendarTypes';
+import { normalizeExternalColourKey } from '../externalCalendar/externalCalendarPalette';
 import { ConfirmDialog } from '../../components/overlays/ConfirmDialog';
 import styles from './externalCalendar.module.css';
 
@@ -16,7 +17,7 @@ export const LinkedCalendarRow: React.FC<LinkedCalendarRowProps> = ({
 }) => {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const toneClass = styles[`tone_${calendar.colour_key}`] || styles.tone_indigo;
+  const toneClass = styles[`tone_${normalizeExternalColourKey(calendar.colour_key)}`];
 
   const handleToggle = async (e: React.ChangeEvent<HTMLInputElement>) => {
     setBusy(true);
