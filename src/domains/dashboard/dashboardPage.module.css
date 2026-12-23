@@ -15,40 +15,35 @@
 
 .mainGrid {
   display: grid;
-  grid-template-columns: 2.1fr 1fr;
-  grid-template-areas:
-    "schedule calendar"
-    "attention calendar";
+  grid-template-columns: minmax(0, 1.9fr) minmax(300px, 1fr);
   gap: var(--space-6);
-  align-items: start;
+  align-items: stretch;
   position: relative;
   z-index: 1;
+  flex: 1;
 }
 
 .scheduleArea {
-  grid-area: schedule;
   min-width: 0;
-}
-
-.attentionArea {
-  grid-area: attention;
-  min-width: 0;
-}
-
-.calendarArea {
-  grid-area: calendar;
-  min-width: 0;
-  height: fit-content;
+  display: flex;
+  flex-direction: column;
   align-self: start;
+}
+
+.rightColumn {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  height: 100%;
 }
 
 @media (max-width: 1024px) {
   .mainGrid {
     grid-template-columns: 1fr;
-    grid-template-areas:
-      "schedule"
-      "calendar"
-      "attention";
+    gap: var(--space-5);
+  }
+  .rightColumn {
     gap: var(--space-5);
   }
 }
@@ -59,17 +54,9 @@
     gap: var(--space-4);
   }
   .mainGrid {
-    display: flex;
-    flex-direction: column;
     gap: var(--space-4);
   }
-  .scheduleArea {
-    order: 1;
-  }
-  .calendarArea {
-    order: 2;
-  }
-  .attentionArea {
-    order: 3;
+  .rightColumn {
+    gap: var(--space-4);
   }
 }

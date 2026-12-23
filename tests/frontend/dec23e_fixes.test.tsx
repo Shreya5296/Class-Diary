@@ -21,7 +21,6 @@ import { checkFeeAlert } from '../../src/domains/dashboard/attentionAlertsHelper
 describe('Dec 23e Fix Round (Items 1–8)', () => {
   it('Item 1: dashboard class rows use a compact two-row structure with bounded note block and bottom-right actions', () => {
     const css = fs.readFileSync(path.join(process.cwd(), 'src/domains/dashboard/todayClassesSection.module.css'), 'utf8');
-    expect(css).toMatch(/\.imminentBanner\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*column;/);
     expect(css).toMatch(/\.otherClassRow\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*column;/);
     expect(css).toMatch(/\.rowTop\s*\{[^}]*display:\s*flex;[^}]*justify-content:\s*space-between;/);
     expect(css).toMatch(/\.rowBottom\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+auto;[^}]*align-items:\s*flex-end;/);

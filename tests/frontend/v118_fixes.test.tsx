@@ -125,11 +125,8 @@ describe('v118 Fix Round', () => {
     const rowCss = fs.readFileSync(path.join(process.cwd(), 'src/domains/dashboard/todayClassesSection.module.css'), 'utf8');
     const actCss = fs.readFileSync(path.join(process.cwd(), 'src/domains/dashboard/todayClassActions.module.css'), 'utf8');
 
-    expect(rowCss).toMatch(/\.imminentBanner\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*column;/);
     expect(rowCss).toMatch(/\.otherClassRow\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*column;/);
     expect(rowCss).toMatch(/\.rowTop\s*\{[^}]*display:\s*flex;[^}]*justify-content:\s*space-between;/);
-    expect(rowCss).toMatch(/\.imminentMeta\s*\{[^}]*white-space:\s*nowrap;[^}]*margin-left:\s*auto;/);
-    expect(rowCss).toMatch(/\.otherClassMeta\s*\{[^}]*white-space:\s*nowrap;[^}]*margin-left:\s*auto;/);
     expect(rowCss).toMatch(/\.rowBottom\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+auto;[^}]*align-items:\s*flex-end;/);
     expect(rowCss).toMatch(/\.lastClassBlock\s*\{[^}]*margin-top:\s*0;/);
     expect(rowCss).toMatch(/@container\s*\(max-width:\s*559px\)\s*\{[^}]*\.rowTop\s*\{[^}]*flex-wrap:\s*wrap;/);
@@ -148,15 +145,17 @@ describe('v118 Fix Round', () => {
         selectedDateKey={todayKey} activeTz="Asia/Kolkata"
       />
     );
+    expect(html.match(/timeGutter/g) || []).toHaveLength(3);
     expect(html.match(/rowTop/g) || []).toHaveLength(3);
     expect(html.match(/rowBottom/g) || []).toHaveLength(3);
     expect(html).not.toContain('rowText');
-    // Name and time share rowTop; LAST CLASS strip and Join button share rowBottom
+    // Time gutter holds start/end time; rowTop holds name; rowBottom holds LAST CLASS strip and Join button
+    const firstGutter = html.slice(html.indexOf('timeGutter'), html.indexOf('rowTop'));
+    expect(firstGutter).toContain('11:00 PM');
     const firstRowTop = html.slice(html.indexOf('rowTop'), html.indexOf('rowBottom'));
     expect(firstRowTop).toContain('Sidhant');
-    expect(firstRowTop).toContain('11:00 PM');
     expect(firstRowTop).not.toContain('LAST CLASS');
-    const firstRowBottomEnd = html.indexOf('rowTop', html.indexOf('rowBottom'));
+    const firstRowBottomEnd = html.indexOf('timeGutter', html.indexOf('rowBottom'));
     const firstRowBottom = html.slice(html.indexOf('rowBottom'), firstRowBottomEnd);
     expect(firstRowBottom).toContain('LAST CLASS');
     expect(firstRowBottom).toContain('Join Class');

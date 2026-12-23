@@ -46,7 +46,9 @@ describe('Dec 23d Frontend Fixes (Items 1-5, 7)', () => {
     const todayHtml = renderToStaticMarkup(
       <TodayClassesSection classes={[mkDone(todayKey)]} selectedDateKey={todayKey} activeTz="Asia/Kolkata" />
     );
-    expect(todayHtml).toContain('No more classes today');
+    expect(todayHtml).toContain('Maya');
+    expect(todayHtml).toContain('Attended');
+    expect(todayHtml).not.toContain('No more classes today');
   });
 
   it('Item 3: constrains DayCalendarView wrapper to max-width 1024px centered', () => {

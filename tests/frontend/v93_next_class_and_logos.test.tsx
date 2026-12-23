@@ -42,9 +42,12 @@ describe('v93 Item 1: Next Scheduled Class skips cancelled & finished classes', 
     const html = renderToString(
       <TodayClassesSection classes={[first, second, third]} selectedDateKey={todayKey} activeTz="Asia/Kolkata" />
     );
-    expect(html).toContain('imminentBanner');
     expect(html).not.toContain('Next Scheduled Class');
+    expect(html).toContain('Cancelled Kid');
     expect(html).toContain('Upcoming Kid');
+    expect(html).toContain('Later Kid');
+    expect(html.indexOf('Cancelled Kid')).toBeLessThan(html.indexOf('Upcoming Kid'));
+    expect(html.indexOf('Upcoming Kid')).toBeLessThan(html.indexOf('Later Kid'));
     expect(html).toContain('otherClassRowMuted');
     expect(html).toContain('Cancelled');
   });
@@ -77,7 +80,8 @@ describe('v93 Item 1: Next Scheduled Class skips cancelled & finished classes', 
       <TodayClassesSection classes={[c1, c2]} selectedDateKey={todayKey} activeTz="Asia/Kolkata" />
     );
     expect(todayHtml).not.toContain('Next Scheduled Class');
-    expect(todayHtml).toContain('No more classes today');
+    expect(todayHtml).toContain('Done One');
+    expect(todayHtml).toContain('Absent Two');
     expect(todayHtml).toContain('otherClassRowMuted');
 
     const otherDayKey = toInputDateFormat(new Date(Date.now() + 10 * 86400000), 'Asia/Kolkata');
@@ -114,10 +118,9 @@ describe('v93 Item 1: Next Scheduled Class skips cancelled & finished classes', 
     const html = renderToStaticMarkup(
       <TodayClassesSection classes={rows} selectedDateKey={todayKey} activeTz="Asia/Kolkata" />
     );
-    expect(html).toContain('• Cancelled');
-    expect(html).toContain('• Attended');
-    expect(html).toContain('• Attended');
-    expect(html).toContain('• Not Attended');
+    expect(html).toContain('>Cancelled</span>');
+    expect(html).toContain('>Attended</span>');
+    expect(html).toContain('>Not Attended</span>');
     expect(html.match(/otherClassRowMuted/g)?.length).toBe(5);
   });
 

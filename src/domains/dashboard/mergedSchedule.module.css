@@ -1,0 +1,110 @@
+.mergedList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  container-type: inline-size;
+}
+
+.scheduleRow {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: stretch;
+}
+
+.timeGutter {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 2px;
+  text-align: right;
+  padding-right: 2px;
+}
+
+.startTime {
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  color: var(--color-text-main);
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.endTime {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--color-text-subtle);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.nowDivider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 2px 0;
+}
+
+.nowDot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-danger);
+  flex-shrink: 0;
+}
+
+.nowLabel {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--color-danger);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.nowLine {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--color-danger) 0%, transparent 100%);
+}
+
+.externalStatusBanner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 0.55rem 0.85rem;
+  border-radius: var(--radius-md);
+  background: var(--glass-bg-subtle);
+  border: 1px solid var(--color-border-subtle);
+  color: var(--brand-slate);
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  margin-top: var(--space-2);
+}
+
+.externalErrorBanner {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0.6rem 0.85rem;
+  border-radius: var(--radius-md);
+  background: var(--color-warning-bg);
+  border: 1px solid var(--color-warning-border);
+  color: var(--color-warning-text);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  margin-bottom: var(--space-2);
+}
+
+.externalSyncTime {
+  font-weight: 500;
+  opacity: 0.9;
+}
+
+@media (max-width: 520px) {
+  .scheduleRow {
+    grid-template-columns: 64px minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+}

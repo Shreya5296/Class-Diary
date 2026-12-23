@@ -83,10 +83,9 @@ describe('Global Google Sheets Data Consistency — Schedule Consistency Across 
       })
     );
 
-    // Must show 10:00 AM – 10:30 AM, never 3:30 PM
-    expect(html).toContain('10:00 AM – 10:30 AM');
-    expect(html).toContain('30');
-    expect(html).toContain('min');
+    // Must show 10:00 AM start and 10:30 AM end in time gutter, never 3:30 PM
+    expect(html).toContain('10:00 AM');
+    expect(html).toContain('10:30 AM');
     expect(html).not.toContain('3:30 PM');
     expect(html).not.toContain('03:30 PM');
   });
