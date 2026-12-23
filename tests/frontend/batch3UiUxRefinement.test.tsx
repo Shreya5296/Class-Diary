@@ -72,7 +72,8 @@ describe('Batch 3 UI/UX Refinement Suite', () => {
 
     expect(html).toContain('Welcome back,');
     expect(html).toContain('Shreya Agarwal!');
-    expect(html).toContain('happening today.');
+    expect(html).not.toContain('happening today.');
+    expect(html).toContain('Teach More. Worry Less.');
     // No live clock or date pill inside Welcome Back panel
     expect(html).not.toContain('IST (GMT+5:30)');
   });

@@ -68,7 +68,6 @@ export const DashboardWelcomePanel: React.FC = () => {
             <h2 className={styles.greetingTitle}>
               Welcome back, <span className={styles.userName}>{`${displayName}!`}</span>
             </h2>
-            <p className={styles.supportingText}>Here&apos;s what&apos;s happening today.</p>
             <p className={styles.tagline}>Teach More. Worry Less.</p>
           </div>
         </div>

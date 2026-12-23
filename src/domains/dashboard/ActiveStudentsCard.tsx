@@ -37,9 +37,7 @@ export const ActiveStudentsCard: React.FC<ActiveStudentsCardProps> = ({
     ? 'No students yet'
     : holdStudents > 0 && denominator === 0
     ? 'All students are on hold'
-    : holdStudents > 0
-    ? `${pct}% students are active`
-    : `${pct}% of registered students are active`;
+    : null;
 
   return (
     <div className={styles.featuredCard} data-glass-card="true" data-card-tint="gold">
@@ -63,7 +61,7 @@ export const ActiveStudentsCard: React.FC<ActiveStudentsCardProps> = ({
               )}
             </div>
           )}
-          <p className={styles.featuredSubtext}>{subtextMsg}</p>
+          {subtextMsg && <p className={styles.featuredSubtext}>{subtextMsg}</p>}
         </div>
 
         <div className={styles.ringWrapper} aria-hidden="true">

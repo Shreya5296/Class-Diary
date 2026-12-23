@@ -58,8 +58,7 @@
 .greetingGroup { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }
 .greetingTitle { margin: 0; font-family: var(--font-sans); font-size: clamp(22px, 2.2vw, 26px); font-weight: 650; color: var(--brand-navy); letter-spacing: 0; line-height: 1.2; }
 .userName { font-weight: 650; color: var(--brand-navy); }
-.supportingText { margin: 0; font-size: 15px; color: var(--color-text-slate-navy); font-weight: 500; line-height: 1.4; }
-.tagline { margin: 0.25rem 0 0; font-size: 13px; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--brand-gold-text); line-height: 1.25; }
+.tagline { margin: 0; font-size: 15px; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--brand-gold-text); line-height: 1.4; }
 
 @media (max-width: 900px) {
   .avatarContainer, .avatarCircle { width: 100px; height: 100px; }
