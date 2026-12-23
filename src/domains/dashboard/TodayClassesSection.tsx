@@ -35,8 +35,6 @@ interface TodayClassesSectionProps {
   onRefresh?: () => Promise<void>;
   onMakeupCreated?: (session: ClassSession) => void;
   externalEvents?: ExternalCalendarEvent[];
-  externalLoading?: boolean;
-  externalHasLoaded?: boolean;
   externalStale?: boolean;
   externalLastSyncedAt?: string | null;
   externalError?: string | null;
@@ -45,7 +43,7 @@ interface TodayClassesSectionProps {
 export const TodayClassesSection: React.FC<TodayClassesSectionProps> = ({
   classes, allClasses, lastAttendedNotes, students = [], packages = [], meetingLinks = [], activeTz = 'Asia/Kolkata',
   selectedDateKey: propDateKey, onSelectDateKey, token, onRefresh, onMakeupCreated,
-  externalEvents = [], externalLoading = false, externalHasLoaded = true, externalStale = false, externalLastSyncedAt = null, externalError = null,
+  externalEvents = [], externalStale = false, externalLastSyncedAt = null, externalError = null,
 }) => {
   const todayKey = toInputDateFormat(new Date(), activeTz);
   const [localDateKey, setLocalDateKey] = useState<string>(todayKey);
@@ -67,9 +65,7 @@ export const TodayClassesSection: React.FC<TodayClassesSectionProps> = ({
   );
   const nowInfo = useMemo(() => getNowInfoInTz(nowMs, activeTz), [nowMs, activeTz]);
   const nowDividerIndex = isToday ? findNowDividerIndex(mergedItems, nowInfo.minutes) : null;
-  const dayExternalCount = mergedItems.filter((item) => item.kind === 'external').length;
-  const stillLoadingExt = !externalHasLoaded || (externalLoading && dayExternalCount === 0);
-  const failedExt = !stillLoadingExt && !externalLoading && (Boolean(externalError) || externalStale);
+  const failedExt = Boolean(externalError) || externalStale;
 
   const getMeetingUrl = (id?: string, url?: string) => {
     if (url) return url;
@@ -124,7 +120,7 @@ export const TodayClassesSection: React.FC<TodayClassesSectionProps> = ({
             </React.Fragment>
           ))}
         </div>
-      ) : (!stillLoadingExt && !failedExt) ? (
+      ) : !failedExt ? (
         <div className={styles.emptyState}>
           <div className={styles.emptyIconCircle}><CalendarIcon size={18} /></div>
           <span className={styles.emptyText}>
@@ -133,7 +129,6 @@ export const TodayClassesSection: React.FC<TodayClassesSectionProps> = ({
         </div>
       ) : null}
 
-      {stillLoadingExt && <div className={mergedStyles.externalStatusBanner} role="status">Loading external classes...</div>}
       <ExternalEventPopup event={selectedExternal} onClose={() => setSelectedExternal(null)} />
     </div>
   );

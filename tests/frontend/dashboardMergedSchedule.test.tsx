@@ -239,19 +239,18 @@ describe('Dashboard Merged Schedule', () => {
     expect(earlyHtml).not.toContain('data-testid="now-divider"');
   });
 
-  it('does not block internal rows while external events are still loading', () => {
+  it('renders internal and external rows together with no separate external loading banner', () => {
     const html = renderToStaticMarkup(
       <TodayClassesSection
         classes={[makeSession({ session_id: 's1', student_name: 'Riya', start_time: '16:00', schedule_time: '16:00' })]}
-        externalEvents={[]}
-        externalLoading
-        externalHasLoaded={false}
+        externalEvents={[makeExtEvent({ uid: 'e1', summary: 'Zaeemah', start_time: '11:00', end_time: '11:45' })]}
         selectedDateKey={TODAY_KEY}
         activeTz="Asia/Kolkata"
       />
     );
     expect(html).toContain('Riya');
-    expect(html).toContain('Loading external classes...');
+    expect(html).toContain('Zaeemah');
+    expect(html).not.toContain('Loading external classes...');
     expect(html).not.toContain('No classes scheduled for today.');
   });
 

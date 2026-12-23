@@ -248,4 +248,26 @@ describe('Part B: Loading speed & cache patching', () => {
       delete (globalThis as any).ScriptApp;
     }
   });
+
+  it('dashboard.combined includes today externalCalendar payload without fetching feeds', () => {
+    const repMod = require('../../02-backend/apps-script/reports/ReportService.gs');
+    const extSvc = require('../../02-backend/apps-script/externalCalendar/ExternalCalendarService.gs');
+    const todayIst = new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
+    const listSpy = vi.spyOn(extSvc, 'ExtCalSvc_listEvents').mockReturnValueOnce({
+      success: true,
+      data: {
+        events: [{ calendar_id: 'c1', calendar_name: 'Bambinos', colour_key: 'purple', uid: 'u1', summary: 'Zaeemah', date_key: todayIst, start_time: '18:00', end_time: '18:45', duration_minutes: 45, all_day: 0 }],
+        stale: false,
+        last_synced_at: '2026-12-23T14:00:00.000Z',
+        sync_error: null,
+      },
+    } as any);
+    const mockSs: any = { getSheetByName: () => null };
+    const combined = repMod.Reports_getDashboardCombined(mockSs, {});
+    expect(listSpy).toHaveBeenCalledWith(mockSs, { from: todayIst, to: todayIst });
+    expect(combined.success).toBe(true);
+    expect(combined.data.externalCalendar.events).toHaveLength(1);
+    expect(combined.data.externalCalendar.events[0].summary).toBe('Zaeemah');
+    expect(combined.data.externalCalendar.last_synced_at).toBe('2026-12-23T14:00:00.000Z');
+  });
 });

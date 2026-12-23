@@ -263,36 +263,32 @@ describe('External Calendar Frontend', () => {
     expect((addModalHtml.match(/role="radio"/g) || []).length).toBe(2);
   });
 
-  it('renders Dashboard loading before first read, empty only after empty response, and dims past external classes', () => {
+  it('renders Dashboard empty after empty response, failure warning when stale, no separate loading banner, and dims past external classes', () => {
     const css = fs.readFileSync(path.resolve('src/domains/dashboard/dashboardPage.module.css'), 'utf8');
     expect(css).toContain('@media (max-width: 1024px)');
     expect(css).toContain('grid-template-columns: 1fr');
 
-    const loadingHtml = renderToStaticMarkup(
-      React.createElement(TodayClassesSection, {
-        classes: [], selectedDateKey: '2026-12-23', activeTz: 'Asia/Kolkata',
-        externalEvents: [], externalLoading: true, externalHasLoaded: false, externalStale: true,
-      })
-    );
-    expect(loadingHtml).toContain('Loading external classes...');
-    expect(loadingHtml).not.toContain('No classes scheduled for today.');
-    expect(loadingHtml).not.toContain('Could not load external classes');
+    const useDashSrc = fs.readFileSync(path.resolve('src/domains/dashboard/useDashboardData.ts'), 'utf8');
+    expect(useDashSrc).not.toContain('useExternalCalendar');
+    const useCalSrc = fs.readFileSync(path.resolve('src/domains/calendar/useCalendarExternalView.ts'), 'utf8');
+    expect(useCalSrc).toContain('useExternalCalendar');
 
     const emptyHtml = renderToStaticMarkup(
       React.createElement(TodayClassesSection, {
         classes: [], selectedDateKey: '2026-12-23', activeTz: 'Asia/Kolkata',
-        externalEvents: [], externalLoading: false, externalHasLoaded: true,
+        externalEvents: [],
       })
     );
     expect(emptyHtml).toContain('Today&#x27;s Schedule');
     expect(emptyHtml).not.toContain('My Classes');
     expect(emptyHtml).not.toContain('External Classes');
+    expect(emptyHtml).not.toContain('Loading external classes...');
     expect(emptyHtml).toContain('No classes scheduled for today.');
 
     const failHtml = renderToStaticMarkup(
       React.createElement(TodayClassesSection, {
         classes: [], selectedDateKey: '2026-12-23', activeTz: 'Asia/Kolkata',
-        externalEvents: [], externalLoading: false, externalHasLoaded: true,
+        externalEvents: [],
         externalError: 'Network down', externalLastSyncedAt: '2026-12-23T08:00:00.000Z',
       })
     );
@@ -310,7 +306,7 @@ describe('External Calendar Frontend', () => {
       const rowHtml = renderToStaticMarkup(
         React.createElement(TodayClassesSection, {
           classes: [], selectedDateKey: '2026-12-23', activeTz: 'Asia/Kolkata',
-          externalEvents: [sampleExtEvent, upcomingExtEvent], externalHasLoaded: true,
+          externalEvents: [sampleExtEvent, upcomingExtEvent],
         })
       );
       expect(rowHtml).toContain('Zaeemah');

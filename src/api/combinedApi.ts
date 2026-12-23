@@ -14,6 +14,7 @@ import { fetchStudents } from '../domains/students/studentApi';
 import { fetchPackages } from '../domains/packages/packageApi';
 import { fetchFinancialSummary } from '../domains/reports/reportApi';
 import { fetchPayments } from '../domains/payments/paymentApi';
+import { ExternalCalendarEventsResult } from '../domains/externalCalendar/externalCalendarTypes';
 
 export interface DashboardCombinedData {
   overview: DashboardOverviewData;
@@ -24,6 +25,7 @@ export interface DashboardCombinedData {
   payments?: Payment[];
   fees: any[];
   lastAttendedNotes?: Record<string, string>;
+  externalCalendar?: ExternalCalendarEventsResult;
 }
 
 export interface FinancesCombinedData {

@@ -415,6 +415,19 @@ function Reports_getDashboardCombined(spreadsheet, payload) {
     }
   }
 
+  var externalToday = { events: [], stale: false, last_synced_at: null, sync_error: null };
+  try {
+    var extListFn = typeof ExtCalSvc_listEvents === 'function'
+      ? ExtCalSvc_listEvents
+      : (typeof require !== 'undefined' ? require('../externalCalendar/ExternalCalendarService.gs').ExtCalSvc_listEvents : null);
+    if (extListFn) {
+      var extRes = extListFn(spreadsheet, { from: todayIst, to: todayIst });
+      if (extRes && extRes.success && extRes.data) externalToday = extRes.data;
+    }
+  } catch (extErr) {
+    externalToday = { events: [], stale: true, last_synced_at: null, sync_error: (extErr && extErr.message) || 'Could not load external classes' };
+  }
+
   return {
     success: true,
     data: {
@@ -425,7 +438,8 @@ function Reports_getDashboardCombined(spreadsheet, payload) {
       packages: packages,
       payments: payments,
       fees: fees,
-      lastAttendedNotes: lastAttendedNotes
+      lastAttendedNotes: lastAttendedNotes,
+      externalCalendar: externalToday
     }
   };
 }
