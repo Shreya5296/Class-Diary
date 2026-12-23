@@ -46,8 +46,11 @@
   display: flex; flex-direction: column; gap: 2px; cursor: pointer;
   transition: all var(--transition-fast); box-sizing: border-box;
 }
-.eventCardCompact { padding: 2px 4px; }
-.compactRow { display: flex; align-items: center; justify-content: space-between; gap: 4px; overflow: hidden; white-space: nowrap; }
+.eventCardCompact { padding: 2px 4px; justify-content: center; }
+.compactRow { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-width: 0; height: 100%; overflow: hidden; white-space: nowrap; }
+.compactInfo { display: flex; align-items: center; gap: 4px; min-width: 0; flex: 1 1 0; overflow: hidden; }
+.compactInfo .eventStudent { min-width: 0; flex: 1 1 auto; }
+.compactInfo .eventTime { min-width: 0; flex: 0 1 auto; }
 .eventCard:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
 .eventCard:active { transform: scale(0.99); }
 .sessionCard {
@@ -90,9 +93,11 @@
 .eventSubject { font-size: 10px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .eventTime { font-weight: 600; font-size: 9.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .joinBtn {
-  margin-top: 3px; display: inline-block; padding: 2px 6px;
-  background: var(--btn-primary-bg); color: var(--card-bg-solid); border-radius: var(--radius-sm);
-  font-size: 9.5px; font-weight: 600; text-decoration: none; text-align: center;
-  box-shadow: var(--shadow-xs); transition: all var(--transition-fast);
+  margin-top: 3px; display: inline-flex; align-items: center; justify-content: center; padding: 2px 6px;
+  background: var(--btn-primary-bg); color: var(--card-bg-solid); border: none; border-radius: var(--radius-sm);
+  font-family: inherit; font-size: 9.5px; font-weight: 600; line-height: 1.2; text-decoration: none; text-align: center;
+  box-shadow: var(--shadow-xs); transition: all var(--transition-fast); white-space: nowrap; flex-shrink: 0;
 }
-.joinBtn:hover { opacity: 0.95; color: var(--card-bg-solid); }
+.joinBtn:hover:not(:disabled) { opacity: 0.95; color: var(--card-bg-solid); }
+.joinBtnCompact { margin-top: 0; padding: 1px 5px; font-size: 9px; line-height: 1.2; flex-shrink: 0; }
+.joinBtnDisabled { background: var(--btn-disabled-bg); color: var(--btn-disabled-text); box-shadow: none; cursor: not-allowed; }
