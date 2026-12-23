@@ -1,5 +1,5 @@
 import { AuthUser } from './authState';
-import { storeToken } from './identityToken';
+import { getStoredUserJson, storeToken } from './identityToken';
 import { resolveDisplayName } from './userProfileStorage';
 
 export function parseJwtPayload(token: string): Record<string, unknown> | null {
@@ -22,18 +22,16 @@ export function parseJwtPayload(token: string): Record<string, unknown> | null {
 
 export function buildUserFromToken(token: string): AuthUser {
   try {
-    if (typeof sessionStorage !== 'undefined') {
-      const stored = sessionStorage.getItem('smd_auth_user');
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (parsed && parsed.email) {
-          return {
-            email: parsed.email,
-            name: resolveDisplayName(parsed.name, parsed.email),
-            picture: parsed.picture,
-            isAdmin: true,
-          };
-        }
+    const stored = getStoredUserJson();
+    if (stored) {
+      const parsed = JSON.parse(stored);
+      if (parsed && parsed.email) {
+        return {
+          email: parsed.email,
+          name: resolveDisplayName(parsed.name, parsed.email),
+          picture: parsed.picture,
+          isAdmin: true,
+        };
       }
     }
   } catch {

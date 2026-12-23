@@ -129,7 +129,8 @@ describe('Batch 2 UI/UX Enhancements Suite', () => {
 
     const html = renderToString(<StudentBalanceTable records={records} />);
     expect(html).toContain('Per Class Rate');
-    expect(html).toContain('₹1,000.00 / class');
-    expect(html).toContain('£10.00 / class');
+    expect(html).toContain('₹1,000.00');
+    expect(html).toContain('£10.00');
+    expect(html).not.toContain(' / class');
   });
 });

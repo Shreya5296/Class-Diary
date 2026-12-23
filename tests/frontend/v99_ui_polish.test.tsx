@@ -232,7 +232,9 @@ describe('v99: UI polish fixes (all 8 items)', () => {
         } as any]}
       />
     );
-    expect(html).toContain('Lifetime Package Value');
+    expect(html).toContain('Package Value');
+    expect(html).toContain('Payments Received');
+    expect(html).not.toContain('Lifetime');
   });
 
   it('Fix 4: Students table has no min-width: 1000px, columns sum to 100%, and balance has no leading zero', () => {

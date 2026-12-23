@@ -17,7 +17,7 @@ import { srOnlyStyle } from './requireAdminStyles';
 type LoginPayload = { token?: string; sessionToken?: string; user: AuthUser; dashboard?: DashboardCombinedData };
 
 export const RequireAdmin: React.FC<{ children: React.ReactNode; doodleRandom?: () => number }> = ({ children, doodleRandom }) => {
-  const { status, user, signInWithToken } = useAuth();
+  const { status, user, errorMessage, signInWithToken, setError } = useAuth();
   const appData = useOptionalAppData();
   const config = getRuntimeConfig();
   const [accessKey, setAccessKey] = useState('');
@@ -55,6 +55,7 @@ export const RequireAdmin: React.FC<{ children: React.ReactNode; doodleRandom?: 
       }
       setIsSubmitting(true);
       setLoginError(null);
+      if (errorMessage) setError('');
       try {
         if (config.useMockData || (!config.appsScriptUrl && config.enableMockAuth)) {
           const email = 'ashreya0502@gmail.com';
@@ -85,6 +86,7 @@ export const RequireAdmin: React.FC<{ children: React.ReactNode; doodleRandom?: 
       }
     };
 
+    const visibleError = loginError || errorMessage;
     const isBtnDisabled = isSubmitting;
     const cardMotionClass =
       errorShakeKey === 0
@@ -109,8 +111,8 @@ export const RequireAdmin: React.FC<{ children: React.ReactNode; doodleRandom?: 
           <div className={`${authStyles.card} ${cardMotionClass}`}>
             <p className={authStyles.cardTagline}>Teach More. Worry Less.</p>
             <form noValidate onSubmit={handleLogin} className={authStyles.cardForm}>
-              <PasswordField ref={passwordInputRef} value={accessKey} onChange={(v) => { setAccessKey(v); if (loginError) setLoginError(null); }} disabled={isSubmitting} invalid={Boolean(loginError)} describedBy={loginError ? 'admin-login-error' : undefined} />
-              {loginError && <div id="admin-login-error" role="alert" className={authStyles.errorBox}>{loginError}</div>}
+              <PasswordField ref={passwordInputRef} value={accessKey} onChange={(v) => { setAccessKey(v); if (loginError) setLoginError(null); if (errorMessage) setError(''); }} disabled={isSubmitting} invalid={Boolean(visibleError)} describedBy={visibleError ? 'admin-login-error' : undefined} />
+              {visibleError && <div id="admin-login-error" role="alert" className={authStyles.errorBox}>{visibleError}</div>}
               <Button
                 type="submit"
                 variant="primary"

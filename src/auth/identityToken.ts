@@ -1,45 +1,92 @@
 /**
- * identityToken: Secure in-session token storage.
- * Stores tokens ONLY in browser sessionStorage (and memory).
- * Never persists tokens to localStorage or logs tokens to console.
+ * identityToken: Persistent token & user-snapshot storage backed by localStorage.
+ * Migrates any existing sessionStorage token/user into localStorage on first read.
+ * Never embeds default credentials or logs tokens to the console.
  */
 
-const TOKEN_KEY = 'smd_auth_token';
-const USER_KEY = 'smd_auth_user';
+export const TOKEN_KEY = 'smd_auth_token';
+export const USER_KEY = 'smd_auth_user';
 
 let inMemoryToken: string | null = null;
 
-export function getStoredToken(): string | null {
+function readStorageItem(storage: Storage | undefined, key: string): string | null {
   try {
-    if (typeof sessionStorage !== 'undefined') {
-      const token = sessionStorage.getItem(TOKEN_KEY);
-      if (token) return token;
-    }
+    return storage ? storage.getItem(key) : null;
   } catch {
-    // Ignore storage read restriction
+    return null;
+  }
+}
+
+function writeStorageItem(storage: Storage | undefined, key: string, value: string): void {
+  try {
+    if (storage) storage.setItem(key, value);
+  } catch {
+    // Ignore storage write restriction
+  }
+}
+
+function removeStorageItem(storage: Storage | undefined, key: string): void {
+  try {
+    if (storage) storage.removeItem(key);
+  } catch {
+    // Ignore storage remove restriction
+  }
+}
+
+function getLocal(): Storage | undefined {
+  return typeof localStorage !== 'undefined' ? localStorage : undefined;
+}
+
+function getSession(): Storage | undefined {
+  return typeof sessionStorage !== 'undefined' ? sessionStorage : undefined;
+}
+
+function migrateLegacyKey(key: string): string | null {
+  const local = getLocal();
+  const session = getSession();
+  const existing = readStorageItem(local, key);
+  if (existing) return existing;
+
+  const legacy = readStorageItem(session, key);
+  if (legacy) {
+    writeStorageItem(local, key, legacy);
+    removeStorageItem(session, key);
+    return legacy;
+  }
+  return null;
+}
+
+export function getStoredToken(): string | null {
+  const migrated = migrateLegacyKey(TOKEN_KEY);
+  if (migrated) {
+    inMemoryToken = migrated;
+    migrateLegacyKey(USER_KEY);
+    return migrated;
   }
   return inMemoryToken;
 }
 
 export function storeToken(token: string): void {
   inMemoryToken = token;
-  try {
-    if (typeof sessionStorage !== 'undefined') {
-      sessionStorage.setItem(TOKEN_KEY, token);
-    }
-  } catch {
-    // Ignore storage write restriction
-  }
+  writeStorageItem(getLocal(), TOKEN_KEY, token);
+  removeStorageItem(getSession(), TOKEN_KEY);
+}
+
+export function getStoredUserJson(): string | null {
+  return migrateLegacyKey(USER_KEY);
+}
+
+export function storeUserJson(userJson: string): void {
+  writeStorageItem(getLocal(), USER_KEY, userJson);
+  removeStorageItem(getSession(), USER_KEY);
 }
 
 export function clearStoredToken(): void {
   inMemoryToken = null;
-  try {
-    if (typeof sessionStorage !== 'undefined') {
-      sessionStorage.removeItem(TOKEN_KEY);
-      sessionStorage.removeItem(USER_KEY);
-    }
-  } catch {
-    // Ignore storage clear restriction
-  }
+  const local = getLocal();
+  const session = getSession();
+  removeStorageItem(local, TOKEN_KEY);
+  removeStorageItem(local, USER_KEY);
+  removeStorageItem(session, TOKEN_KEY);
+  removeStorageItem(session, USER_KEY);
 }

@@ -3,6 +3,7 @@ import { ApiResponse } from './apiResponse';
 import { ApiClientError, ApiNetworkError } from './apiErrors';
 import { getRuntimeConfig } from '../config/runtimeConfig';
 import { handleMockApiRequest } from './mockDataStore';
+import { notifyAuthFailure, shouldTriggerAuthFailure } from './authFailure';
 
 interface RequestOptions {
   token?: string | null;
@@ -61,6 +62,7 @@ export async function sendApiRequest<T = unknown>(
 
   if (config.useMockData) {
     const res = await handleMockApiRequest<T>(operation, payload, requestId);
+    if (!res?.ok && res?.error && shouldTriggerAuthFailure(operation, res.error.code, res.error.message)) notifyAuthFailure(res.error.message);
     if (res?.ok && typeof res.meta?.capabilitiesVersion === 'string') {
       capListener?.(res.meta.capabilitiesVersion);
     }
@@ -111,7 +113,10 @@ export async function sendApiRequest<T = unknown>(
           try { json = await response.json(); } catch {
             throw new ApiNetworkError('Backend returned invalid response (HTML or non-JSON)');
           }
-          if (!json.ok && json.error) throw new ApiClientError(json.error, json.meta?.requestId || requestId);
+          if (!json.ok && json.error) {
+            if (shouldTriggerAuthFailure(operation, json.error.code, json.error.message)) notifyAuthFailure(json.error.message);
+            throw new ApiClientError(json.error, json.meta?.requestId || requestId);
+          }
           if (json.ok && typeof json.meta?.capabilitiesVersion === 'string') capListener?.(json.meta.capabilitiesVersion);
           if (isReadOnly && json.ok) apiCache.set(cacheKey, { data: json, timestamp: Date.now() });
           return json;

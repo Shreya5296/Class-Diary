@@ -1,59 +1,45 @@
 import React, { createContext, useContext, useEffect, useState, useMemo } from 'react';
 import { AuthState, AuthUser, AuthContextValue } from './authState';
-import { getStoredToken } from './identityToken';
+import { getStoredToken, storeUserJson } from './identityToken';
 import { handleSuccessfulSignIn } from './signIn';
 import { handleSignOut } from './signOut';
 import { saveDisplayName } from './userProfileStorage';
+import { onAuthFailure } from '../api/authFailure';
 
+export const INVALID_STORED_KEY_MESSAGE = 'Your access key is no longer valid. Please sign in again.';
 export const AuthContext = createContext<AuthContextValue | null>(null);
 
+function buildInitialAuthState(): AuthState {
+  const existingToken = getStoredToken();
+  if (!existingToken) {
+    return { status: 'unauthenticated', user: null, token: null, errorMessage: null };
+  }
+  try {
+    const user = handleSuccessfulSignIn(existingToken);
+    return { status: 'authenticated', user, token: existingToken, errorMessage: null };
+  } catch {
+    handleSignOut();
+    return { status: 'unauthenticated', user: null, token: null, errorMessage: null };
+  }
+}
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [state, setState] = useState<AuthState>({
-    status: 'loading',
-    user: null,
-    token: null,
-    errorMessage: null,
-  });
+  const [state, setState] = useState<AuthState>(buildInitialAuthState);
 
   useEffect(() => {
-    const existingToken = getStoredToken();
-    if (existingToken) {
-      try {
-        const user = handleSuccessfulSignIn(existingToken);
-        setState({
-          status: 'authenticated',
-          user,
-          token: existingToken,
-          errorMessage: null,
-        });
-      } catch {
-        handleSignOut();
-        setState({
-          status: 'unauthenticated',
-          user: null,
-          token: null,
-          errorMessage: null,
-        });
-      }
-    } else {
-      setState({
-        status: 'unauthenticated',
-        user: null,
-        token: null,
-        errorMessage: null,
-      });
-    }
+    return onAuthFailure(() => {
+      handleSignOut();
+      setState((prev) =>
+        prev.status === 'unauthenticated' && prev.errorMessage === INVALID_STORED_KEY_MESSAGE
+          ? prev
+          : { status: 'unauthenticated', user: null, token: null, errorMessage: INVALID_STORED_KEY_MESSAGE }
+      );
+    });
   }, []);
 
   const signInWithToken = (token: string, user: AuthUser) => {
     handleSuccessfulSignIn(token);
-    try {
-      if (typeof sessionStorage !== 'undefined') {
-        sessionStorage.setItem('smd_auth_user', JSON.stringify(user));
-      }
-    } catch {
-      // Ignore storage write restrictions
-    }
+    storeUserJson(JSON.stringify(user));
     setState({
       status: 'authenticated',
       user,

@@ -10,6 +10,8 @@ interface StudentBalanceTableProps {
   records: StudentFinancialRecord[];
 }
 
+const stripPerClassSuffix = (val: string): string => val.replace(/\s*\/\s*class$/i, '');
+
 export const StudentBalanceTable: React.FC<StudentBalanceTableProps> = ({ records }) => {
   if (records.length === 0) {
     return (
@@ -41,15 +43,15 @@ export const StudentBalanceTable: React.FC<StudentBalanceTableProps> = ({ record
         if (!rate || !rate.hasRate) return <span className={styles.cellMuted}>—</span>;
         return (
           <div className={styles.cellStack}>
-            <span className={styles.cellNum}>{rate.inrDisplay || '—'}</span>
-            {rate.localDisplay && <span className={styles.cellSub}>{rate.localDisplay}</span>}
+            <span className={styles.cellNum}>{rate.inrDisplay ? stripPerClassSuffix(rate.inrDisplay) : '—'}</span>
+            {rate.localDisplay && <span className={styles.cellSub}>{stripPerClassSuffix(rate.localDisplay)}</span>}
           </div>
         );
       },
     },
     {
       key: 'packageTotalsByCurrency',
-      header: 'Lifetime Package Value',
+      header: 'Package Value',
       width: '16%',
       render: (r) => {
         const entries = Object.entries(r.packageTotalsByCurrency);
@@ -65,7 +67,7 @@ export const StudentBalanceTable: React.FC<StudentBalanceTableProps> = ({ record
     },
     {
       key: 'paymentTotalsByCurrency',
-      header: 'Lifetime Payments Received',
+      header: 'Payments Received',
       width: '16%',
       render: (r) => {
         const entries = Object.entries(r.paymentTotalsByCurrency);
@@ -90,8 +92,8 @@ export const StudentBalanceTable: React.FC<StudentBalanceTableProps> = ({ record
           <div className={styles.cellStack}>
             {allCurrencies.map((cur) => {
               const diff = (r.packageTotalsByCurrency[cur] || 0) - (r.paymentTotalsByCurrency[cur] || 0);
-              if (diff > 0) return <span key={cur} className={styles.cellDanger}>{formatCurrency(diff, true, cur)} due</span>;
-              if (diff === 0) return <span key={cur} className={styles.cellSettled}>✓ Settled</span>;
+              if (diff > 0) return <span key={cur} className={styles.cellDanger}>{formatCurrency(diff, true, cur)}</span>;
+              if (diff === 0) return <span key={cur} className={styles.cellSettled}>NIL</span>;
               return <span key={cur} className={styles.cellCredit}>{formatCurrency(Math.abs(diff), true, cur)} credit</span>;
             })}
           </div>
@@ -105,7 +107,7 @@ export const StudentBalanceTable: React.FC<StudentBalanceTableProps> = ({ record
       render: (r) => (
         <div>
           <span className={`${styles.cellId} ${styles.cellBlock}`}>
-            {r.paymentCount} payment(s) {r.lastPaymentDate ? `• last: ${formatDate(r.lastPaymentDate)}` : ''}
+            {r.paymentCount} {r.paymentCount === 1 ? 'payment' : 'payments'}{r.lastPaymentDate ? ` • last: ${formatDate(r.lastPaymentDate)}` : ''}
           </span>
           {r.recordedInrEquivalent ? (
             <span className={styles.cellSub}>Total INR: {formatCurrency(r.recordedInrEquivalent, true, 'INR')}</span>
