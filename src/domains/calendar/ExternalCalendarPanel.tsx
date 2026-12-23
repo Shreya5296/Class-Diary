@@ -8,8 +8,10 @@ interface ExternalCalendarPanelProps {
   calendars: ExternalCalendar[];
   stale: boolean;
   syncing?: boolean;
+  hasLoaded?: boolean;
   lastSyncedAt: string | null;
   onToggleEnabled: (calendarId: string, enabled: boolean) => Promise<void>;
+  onEdit?: (calendar: ExternalCalendar) => void;
   onRemove: (calendarId: string) => Promise<void>;
 }
 
@@ -17,13 +19,16 @@ export const ExternalCalendarPanel: React.FC<ExternalCalendarPanelProps> = ({
   calendars,
   stale,
   syncing = false,
+  hasLoaded = true,
   lastSyncedAt,
   onToggleEnabled,
+  onEdit,
   onRemove,
 }) => {
-  if (calendars.length === 0) return null;
+  const isBusy = syncing || !hasLoaded;
+  if (calendars.length === 0 && !isBusy && !stale) return null;
 
-  const syncText = syncing
+  const syncText = isBusy
     ? 'Syncing...'
     : stale
       ? 'Sync failed - showing last synced data'
@@ -31,19 +36,22 @@ export const ExternalCalendarPanel: React.FC<ExternalCalendarPanelProps> = ({
 
   return (
     <div className={styles.panel} data-testid="external-calendar-panel">
-      <div className={`${styles.syncLine} ${!syncing && stale ? styles.syncLineWarn : ''}`.trim()}>
+      <div className={`${styles.syncLine} ${!isBusy && stale ? styles.syncLineWarn : ''}`.trim()}>
         {syncText}
       </div>
-      <div className={styles.rowsWrap}>
-        {calendars.map((cal) => (
-          <LinkedCalendarRow
-            key={cal.calendar_id}
-            calendar={cal}
-            onToggleEnabled={onToggleEnabled}
-            onRemove={onRemove}
-          />
-        ))}
-      </div>
+      {calendars.length > 0 && (
+        <div className={styles.rowsWrap}>
+          {calendars.map((cal) => (
+            <LinkedCalendarRow
+              key={cal.calendar_id}
+              calendar={cal}
+              onToggleEnabled={onToggleEnabled}
+              onEdit={onEdit}
+              onRemove={onRemove}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 };

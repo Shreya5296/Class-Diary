@@ -17,6 +17,7 @@
   border: 1px solid var(--extcal-border);
   border-left: 3px solid var(--extcal-border);
   color: var(--extcal-text);
+  box-shadow: var(--shadow-xs);
 }
 .dayCardExt {
   background: var(--card-bg);
@@ -51,6 +52,13 @@
 .calName { font-weight: 600; color: var(--brand-navy); }
 .toggleLabel { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; color: var(--brand-slate); font-weight: 500; }
 .toggleInput { margin: 0; cursor: pointer; }
+.editBtn {
+  display: inline-flex; align-items: center; justify-content: center;
+  border: none; background: transparent; color: var(--color-text-subtle);
+  cursor: pointer; line-height: 1; padding: 3px 4px;
+  border-radius: var(--radius-sm);
+}
+.editBtn:hover { color: var(--brand-navy); background: var(--brand-ice); }
 .deleteBtn {
   border: none; background: transparent; color: var(--color-text-subtle);
   cursor: pointer; font-size: 13px; line-height: 1; padding: 2px 4px;
@@ -80,7 +88,7 @@
   font-size: var(--font-size-xs); font-weight: 600; cursor: pointer;
 }
 .swatchBtnSelected { box-shadow: 0 0 0 2px var(--extcal-border); }
-.swatchBtn .colourDot { background: var(--extcal-text); opacity: 0.9; }
+.swatchBtn .colourDot { background: var(--extcal-border); }
 .errorText { font-size: var(--font-size-xs); color: var(--color-danger-text); margin: 0; }
 .actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-1); }
 

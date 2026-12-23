@@ -2,9 +2,18 @@ import React, { useEffect } from 'react';
 import { Button } from '../../components/buttons/Button';
 import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 import { formatTimeRange12Hour } from '../../lib/time12Format';
+import { isValidHttpsUrl } from '../../lib/urlSafety';
 import { ExternalCalendarEvent } from '../externalCalendar/externalCalendarTypes';
 import { normalizeExternalColourKey } from '../externalCalendar/externalCalendarPalette';
 import styles from './externalCalendar.module.css';
+
+export const BAMBINOS_PORTAL_URL = 'https://faculty.bambinos.live';
+
+/** Uses a future feed's safe per-event join URL when present; otherwise falls back to the portal. */
+function resolveExternalOpenUrl(event: ExternalCalendarEvent): string {
+  const candidate = event.join_url?.trim();
+  return candidate && isValidHttpsUrl(candidate) ? candidate : BAMBINOS_PORTAL_URL;
+}
 
 interface ExternalEventPopupProps {
   event: ExternalCalendarEvent | null;
@@ -66,6 +75,14 @@ export const ExternalEventPopup: React.FC<ExternalEventPopupProps> = ({ event, o
         </div>
         <p className={styles.readOnlyNote}>Read-only, from {event.calendar_name}</p>
         <div className={styles.actions}>
+          <Button
+            variant="secondary"
+            href={resolveExternalOpenUrl(event)}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Open in Bambinos
+          </Button>
           <Button type="button" variant="secondary" onClick={onClose}>Close</Button>
         </div>
       </div>

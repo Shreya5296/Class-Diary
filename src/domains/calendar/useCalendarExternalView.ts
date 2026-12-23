@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { useExternalCalendar } from '../externalCalendar/useExternalCalendar';
-import { ExternalCalendarEvent } from '../externalCalendar/externalCalendarTypes';
+import { ExternalCalendar, ExternalCalendarEvent } from '../externalCalendar/externalCalendarTypes';
 import { CalendarViewMode, DayColumnData } from './calendarTypes';
 import { mergeExternalIntoDayColumns } from './externalEventAdapter';
 
@@ -28,6 +28,7 @@ export function useCalendarExternalView({
   token,
 }: UseCalendarExternalViewParams) {
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [editingCalendar, setEditingCalendar] = useState<ExternalCalendar | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<ExternalCalendarEvent | null>(null);
 
   const from = viewMode === 'day'
@@ -57,8 +58,10 @@ export function useCalendarExternalView({
   return {
     ...extCal,
     isAddOpen,
-    openAdd: () => setIsAddOpen(true),
-    closeAdd: () => setIsAddOpen(false),
+    editingCalendar,
+    openAdd: () => { setEditingCalendar(null); setIsAddOpen(true); },
+    openEdit: (cal: ExternalCalendar) => { setEditingCalendar(cal); setIsAddOpen(true); },
+    closeAdd: () => { setIsAddOpen(false); setEditingCalendar(null); },
     selectedEvent,
     selectEvent: setSelectedEvent,
     closeEvent: () => setSelectedEvent(null),

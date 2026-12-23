@@ -120,9 +120,9 @@ export const CalendarPage: React.FC = () => {
           onScheduleExtraClass={() => setIsExtraModalOpen(true)}
           onLinkExternalCalendar={ext.openAdd}
         />
-        <ExternalCalendarPanel calendars={ext.calendars} stale={ext.stale} syncing={ext.syncing || ext.loading} lastSyncedAt={ext.lastSyncedAt}
+        <ExternalCalendarPanel calendars={ext.calendars} stale={ext.stale} syncing={ext.syncing || ext.loading} hasLoaded={ext.hasLoaded} lastSyncedAt={ext.lastSyncedAt}
           onToggleEnabled={(id, en) => ext.updateCalendar({ calendar_id: id, enabled: en }).then(() => undefined)}
-          onRemove={(id) => ext.removeCalendar(id).then(() => undefined)} />
+          onEdit={ext.openEdit} onRemove={(id) => ext.removeCalendar(id).then(() => undefined)} />
         {loading && classes.length === 0 && schedules.length === 0 && <CalendarSkeleton />}
         {error && !loading && classes.length === 0 && <ErrorState message={error} onRetry={loadCalendarData} />}
         {(!loading || classes.length > 0 || schedules.length > 0) && (
@@ -139,8 +139,8 @@ export const CalendarPage: React.FC = () => {
           students={students} packages={packages} classes={classes} initialDate={selectedDateStr} token={token} activeTz={activeTz}
         />
         <CalendarExternalOverlays
-          isAddOpen={ext.isAddOpen} onCloseAdd={ext.closeAdd} onAddCalendar={ext.addCalendar}
-          selectedEvent={ext.selectedEvent} onCloseEvent={ext.closeEvent}
+          isAddOpen={ext.isAddOpen} editingCalendar={ext.editingCalendar} onCloseAdd={ext.closeAdd} onAddCalendar={ext.addCalendar}
+          onUpdateCalendar={ext.updateCalendar} selectedEvent={ext.selectedEvent} onCloseEvent={ext.closeEvent}
         />
       </div>
     </div>

@@ -24,6 +24,8 @@ export interface ExternalCalendarEvent {
   end_utc: string;
   duration_minutes: number;
   all_day: 0 | 1;
+  /** Optional per-event join URL for future feeds that provide one. */
+  join_url?: string;
 }
 
 export interface ExternalCalendarEventsResult {

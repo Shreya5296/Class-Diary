@@ -29,6 +29,8 @@ interface TodayClassesSectionProps {
   onRefresh?: () => Promise<void>;
   onMakeupCreated?: (session: ClassSession) => void;
   externalEvents?: ExternalCalendarEvent[];
+  externalLoading?: boolean;
+  externalHasLoaded?: boolean;
   externalStale?: boolean;
   externalLastSyncedAt?: string | null;
   externalError?: string | null;
@@ -37,7 +39,7 @@ interface TodayClassesSectionProps {
 export const TodayClassesSection: React.FC<TodayClassesSectionProps> = ({
   classes, allClasses, lastAttendedNotes, students = [], packages = [], meetingLinks = [], activeTz = 'Asia/Kolkata',
   selectedDateKey: propDateKey, onSelectDateKey, token, onRefresh, onMakeupCreated,
-  externalEvents = [], externalStale = false, externalLastSyncedAt = null, externalError = null,
+  externalEvents = [], externalLoading = false, externalHasLoaded = true, externalStale = false, externalLastSyncedAt = null, externalError = null,
 }) => {
   const todayKey = toInputDateFormat(new Date(), activeTz);
   const [localDateKey, setLocalDateKey] = useState<string>(todayKey);
@@ -136,10 +138,8 @@ export const TodayClassesSection: React.FC<TodayClassesSectionProps> = ({
       )}
         </div>
         <ExternalClassesColumn
-          events={externalEvents}
-          stale={externalStale}
-          lastSyncedAt={externalLastSyncedAt}
-          error={externalError}
+          events={externalEvents} loading={externalLoading} hasLoaded={externalHasLoaded}
+          stale={externalStale} lastSyncedAt={externalLastSyncedAt} error={externalError} activeTz={activeTz}
         />
       </div>
     </div>

@@ -1,21 +1,35 @@
 import React, { useState, useEffect } from 'react';
 import { Button } from '../../components/buttons/Button';
-import { DEFAULT_EXTERNAL_COLOUR_KEY, EXTERNAL_CALENDAR_PALETTE } from '../externalCalendar/externalCalendarPalette';
-import { AddExternalCalendarInput, ExternalColourKey } from '../externalCalendar/externalCalendarTypes';
+import {
+  DEFAULT_EXTERNAL_COLOUR_KEY,
+  EXTERNAL_CALENDAR_PALETTE,
+  normalizeExternalColourKey,
+} from '../externalCalendar/externalCalendarPalette';
+import {
+  AddExternalCalendarInput,
+  ExternalCalendar,
+  ExternalColourKey,
+  UpdateExternalCalendarInput,
+} from '../externalCalendar/externalCalendarTypes';
 import formStyles from '../../components/forms/forms.module.css';
 import styles from './externalCalendar.module.css';
 
 interface AddExternalCalendarModalProps {
   isOpen: boolean;
+  editingCalendar?: ExternalCalendar | null;
   onClose: () => void;
   onSave: (input: AddExternalCalendarInput) => Promise<unknown>;
+  onUpdate?: (input: UpdateExternalCalendarInput) => Promise<unknown>;
 }
 
 export const AddExternalCalendarModal: React.FC<AddExternalCalendarModalProps> = ({
   isOpen,
+  editingCalendar = null,
   onClose,
   onSave,
+  onUpdate,
 }) => {
+  const isEdit = Boolean(editingCalendar);
   const [name, setName] = useState('');
   const [feedUrl, setFeedUrl] = useState('');
   const [colourKey, setColourKey] = useState<ExternalColourKey>(DEFAULT_EXTERNAL_COLOUR_KEY);
@@ -24,11 +38,11 @@ export const AddExternalCalendarModal: React.FC<AddExternalCalendarModalProps> =
 
   useEffect(() => {
     if (!isOpen) return;
-    setName('');
+    setName(editingCalendar ? editingCalendar.name : '');
     setFeedUrl('');
-    setColourKey(DEFAULT_EXTERNAL_COLOUR_KEY);
+    setColourKey(editingCalendar ? normalizeExternalColourKey(editingCalendar.colour_key) : DEFAULT_EXTERNAL_COLOUR_KEY);
     setError(null);
-  }, [isOpen]);
+  }, [isOpen, editingCalendar]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -42,16 +56,19 @@ export const AddExternalCalendarModal: React.FC<AddExternalCalendarModalProps> =
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmedName = name.trim();
-    const trimmedUrl = feedUrl.trim();
     if (!trimmedName) { setError('Please enter a calendar name.'); return; }
-    if (!trimmedUrl) { setError('Please paste an .ics link.'); return; }
+    if (!isEdit && !feedUrl.trim()) { setError('Please paste an .ics link.'); return; }
     setSaving(true);
     setError(null);
     try {
-      await onSave({ name: trimmedName, colour_key: colourKey, feed_url: trimmedUrl });
+      if (isEdit && editingCalendar && onUpdate) {
+        await onUpdate({ calendar_id: editingCalendar.calendar_id, name: trimmedName, colour_key: colourKey });
+      } else {
+        await onSave({ name: trimmedName, colour_key: colourKey, feed_url: feedUrl.trim() });
+      }
       onClose();
     } catch (err: unknown) {
-      setError((err as Error)?.message || 'Could not link external calendar.');
+      setError((err as Error)?.message || (isEdit ? 'Could not update external calendar.' : 'Could not link external calendar.'));
     } finally {
       setSaving(false);
     }
@@ -66,7 +83,7 @@ export const AddExternalCalendarModal: React.FC<AddExternalCalendarModalProps> =
       onClick={(e) => { if (e.target === e.currentTarget && !saving) onClose(); }}
     >
       <div className={styles.dialog}>
-        <h2 id="extcal-add-title" className={styles.dialogTitle}>Link External Calendar</h2>
+        <h2 id="extcal-add-title" className={styles.dialogTitle}>{isEdit ? 'Edit External Calendar' : 'Link External Calendar'}</h2>
         <form className={styles.form} onSubmit={handleSubmit}>
           <div>
             <label htmlFor="extcal-name" className={formStyles.label}>Name</label>
@@ -80,19 +97,21 @@ export const AddExternalCalendarModal: React.FC<AddExternalCalendarModalProps> =
               disabled={saving}
             />
           </div>
-          <div>
-            <label htmlFor="extcal-url" className={formStyles.label}>.ics link</label>
-            <input
-              id="extcal-url"
-              type="url"
-              className={formStyles.input}
-              value={feedUrl}
-              onChange={(e) => setFeedUrl(e.target.value)}
-              placeholder="https://example.com/calendar.ics"
-              autoComplete="off"
-              disabled={saving}
-            />
-          </div>
+          {!isEdit && (
+            <div>
+              <label htmlFor="extcal-url" className={formStyles.label}>.ics link</label>
+              <input
+                id="extcal-url"
+                type="url"
+                className={formStyles.input}
+                value={feedUrl}
+                onChange={(e) => setFeedUrl(e.target.value)}
+                placeholder="https://example.com/calendar.ics"
+                autoComplete="off"
+                disabled={saving}
+              />
+            </div>
+          )}
           <div>
             <span className={formStyles.label}>Colour</span>
             <div className={styles.swatchRow} role="radiogroup" aria-label="Calendar colour">
@@ -118,7 +137,7 @@ export const AddExternalCalendarModal: React.FC<AddExternalCalendarModalProps> =
           {error && <p className={styles.errorText} role="alert">{error}</p>}
           <div className={styles.actions}>
             <Button type="button" variant="secondary" onClick={onClose} disabled={saving}>Cancel</Button>
-            <Button type="submit" variant="primary" isLoading={saving} loadingText="Linking…">Save</Button>
+            <Button type="submit" variant="primary" isLoading={saving} loadingText={isEdit ? 'Saving…' : 'Linking…'}>Save</Button>
           </div>
         </form>
       </div>

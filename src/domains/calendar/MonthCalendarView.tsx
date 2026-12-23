@@ -84,11 +84,12 @@ const MonthCalendarViewComponent: React.FC<MonthCalendarViewProps> = ({
                         const time12 = ev.all_day ? 'All day' : formatTimeTo12Hour(ev.start_time);
                         const label = `${time12} ${ev.summary}`;
                         const toneCls = extStyles[`tone_${normalizeExternalColourKey(ev.colour_key)}`];
+                        const isExtPast = isEventPast(dateStr, ev.all_day ? null : (ev.end_utc || ev.end_time), activeTz);
                         return (
                           <div
                             key={`ext_${ev.calendar_id}_${ev.uid}`}
                             title={`${label} (${ev.calendar_name})`}
-                            className={`${styles.monthPill} ${extStyles.monthPillExt} ${toneCls}`.trim()}
+                            className={`${styles.monthPill} ${extStyles.monthPillExt} ${toneCls} ${isExtPast ? styles.pillPast : ''}`.trim()}
                             data-external-chip="true"
                             onClick={(e) => { e.stopPropagation(); onSelectExternalEvent?.(ev); }}
                             onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.stopPropagation(); e.preventDefault(); onSelectExternalEvent?.(ev); } }}

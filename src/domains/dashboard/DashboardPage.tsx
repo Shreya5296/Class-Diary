@@ -106,6 +106,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
             onRefresh={refreshData}
             onMakeupCreated={makeup.showMakeupConfirmation}
             externalEvents={externalCalendar.events}
+            externalLoading={externalCalendar.loading || externalCalendar.syncing}
+            externalHasLoaded={externalCalendar.hasLoaded}
             externalStale={externalCalendar.stale}
             externalLastSyncedAt={externalCalendar.lastSyncedAt}
             externalError={externalCalendar.loadError || externalCalendar.syncError}

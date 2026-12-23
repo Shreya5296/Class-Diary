@@ -33,7 +33,8 @@ export function useExternalCalendar({
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(() => Boolean(from && to));
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const syncRanRef = useRef(false);
   const mountedRef = useRef(true);
@@ -70,7 +71,7 @@ export function useExternalCalendar({
         setStale(true);
       }
     } finally {
-      if (mountedRef.current) setLoading(false);
+      if (mountedRef.current) { setHasLoaded(true); setLoading(false); }
     }
   }, [from, to, readStored]);
 
@@ -81,20 +82,21 @@ export function useExternalCalendar({
       if (cancelled) return;
       setLoading(true);
       let loaded: Awaited<ReturnType<typeof readStored>> = null;
+      let willSync = false;
       try {
         loaded = await readStored();
+        const hasEnabled = loaded?.calList ? loaded.calList.some((c) => c.enabled) : true;
+        willSync = !cancelled && mountedRef.current && !syncRanRef.current && Boolean(loaded?.evRes.stale) && hasEnabled;
+        if (willSync) { syncRanRef.current = true; setSyncing(true); }
       } catch (err: unknown) {
         if (!cancelled && mountedRef.current) {
           setLoadError((err as Error)?.message || 'Could not load external classes');
           setStale(true);
         }
       } finally {
-        if (!cancelled && mountedRef.current) setLoading(false);
+        if (!cancelled && mountedRef.current) { setHasLoaded(true); setLoading(false); }
       }
-      const hasEnabled = loaded?.calList ? loaded.calList.some((c) => c.enabled) : true;
-      if (cancelled || !mountedRef.current || syncRanRef.current || !loaded?.evRes.stale || !hasEnabled) return;
-      syncRanRef.current = true;
-      setSyncing(true);
+      if (!willSync) return;
       try {
         const sRes = await syncExternalCalendars(token);
         if (cancelled || !mountedRef.current) return;
@@ -135,7 +137,7 @@ export function useExternalCalendar({
   }, [token, reload]);
 
   return {
-    calendars, events, stale, lastSyncedAt, syncError, loadError, loading, syncing,
+    calendars, events, stale, lastSyncedAt, syncError, loadError, loading, hasLoaded, syncing,
     reload, addCalendar, updateCalendar, removeCalendar,
   };
 }

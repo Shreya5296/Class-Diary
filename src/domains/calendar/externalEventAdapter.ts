@@ -2,9 +2,10 @@ import { ClassSession } from '../classes/classTypes';
 import { cleanTime } from '../classes/scheduleApi';
 import { formatTimeRange12Hour, formatTimeTo12Hour } from '../../lib/time12Format';
 import { ExternalCalendarEvent } from '../externalCalendar/externalCalendarTypes';
+import { isEventPast } from './calendarClassification';
 import { CalendarEventItem, DayColumnData } from './calendarTypes';
 
-export function toCalendarEventItem(ev: ExternalCalendarEvent): CalendarEventItem {
+export function toCalendarEventItem(ev: ExternalCalendarEvent, activeTz = 'Asia/Kolkata'): CalendarEventItem {
   const isAllDay = Boolean(ev.all_day);
   const startClean = isAllDay ? '' : cleanTime(ev.start_time);
   const endClean = isAllDay ? '' : cleanTime(ev.end_time);
@@ -32,6 +33,7 @@ export function toCalendarEventItem(ev: ExternalCalendarEvent): CalendarEventIte
     dateKey: ev.date_key,
     isRecurring: false,
     missingTime: isAllDay,
+    isPast: isEventPast(ev.date_key, isAllDay ? null : (ev.end_utc || ev.end_time), activeTz),
     status: 'EXTERNAL',
     isExternal: true,
     externalEvent: ev,
