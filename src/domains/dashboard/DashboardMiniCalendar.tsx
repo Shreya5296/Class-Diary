@@ -90,6 +90,7 @@ export const DashboardMiniCalendar: React.FC<DashboardMiniCalendarProps> = ({
   const days: Array<number | null> = [];
   for (let i = 0; i < startDay; i++) days.push(null);
   for (let d = 1; d <= daysInMonth; d++) days.push(d);
+  const weekRows = Math.ceil(days.length / 7);
 
   return (
     <div className={styles.calendarCard} aria-label="Monthly Class Schedule Calendar" data-glass-card="true" data-card-tint="blue">
@@ -108,7 +109,7 @@ export const DashboardMiniCalendar: React.FC<DashboardMiniCalendarProps> = ({
         ))}
       </div>
 
-      <div className={styles.daysGrid}>
+      <div className={styles.daysGrid} style={{ gridTemplateRows: `repeat(${weekRows}, minmax(42px, 1fr))` }}>
         {days.map((day, idx) => {
           if (day === null) return <div key={`empty_${idx}`} className={styles.emptyCell} />;
           const dateKey = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;

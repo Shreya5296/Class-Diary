@@ -114,7 +114,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
           />
         </div>
 
-        <div className={styles.attentionArea}>
+        <div className={styles.rightColumn}>
           <ThingsThatNeedAttention
             alerts={attentionAlerts}
             onNavigate={onNavigate}
@@ -123,9 +123,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
             onRefresh={refreshData}
             onMakeupCreated={makeup.showMakeupConfirmation}
           />
-        </div>
-
-        <div className={styles.calendarArea}>
           <DashboardMiniCalendar
             classes={classes}
             schedules={schedules}

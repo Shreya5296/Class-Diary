@@ -4,52 +4,75 @@
   border: var(--card-border);
   border-radius: var(--card-radius);
   box-shadow: var(--card-shadow);
-  padding: 1.25rem 1.25rem; display: flex; flex-direction: column;
-  height: fit-content; box-sizing: border-box;
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 360px;
+  box-sizing: border-box;
 }
+
 .header {
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
-  margin-bottom: 0.65rem; padding-bottom: 0.5rem; border-bottom: 1px solid rgba(220, 227, 240, 0.6);
+  margin-bottom: 0.75rem; padding-bottom: 0.55rem; border-bottom: 1px solid var(--color-border-subtle);
 }
-.title { margin: 0; font-size: var(--font-size-sm); font-weight: 700; color: var(--color-text-main); }
+.title { margin: 0; font-size: var(--font-size-base); font-weight: 700; color: var(--color-text-main); }
 .navControls { display: flex; align-items: center; gap: 4px; }
 .navBtn {
-  width: 26px; height: 26px; border-radius: var(--radius-md); border: 1px solid rgba(220, 227, 240, 0.85);
-  background: rgba(255, 255, 255, 0.8); color: var(--color-text-main); font-size: 14px;
+  width: 28px; height: 28px; border-radius: var(--radius-md); border: 1px solid var(--color-border-input);
+  background: var(--card-bg-solid); color: var(--color-text-main); font-size: 15px;
   display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all var(--transition-fast);
 }
-.navBtn:hover { background: rgba(238, 242, 255, 0.95); color: var(--color-primary); }
+.navBtn:hover { background: var(--brand-ice); color: var(--color-primary); }
 .todayBtn {
-  font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: var(--radius-md);
-  border: 1px solid rgba(220, 227, 240, 0.85); background: rgba(255, 255, 255, 0.8);
-  color: #475569; cursor: pointer; transition: all var(--transition-fast);
+  font-size: var(--font-size-xs); font-weight: 600; padding: 4px 10px; border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-input); background: var(--card-bg-solid);
+  color: var(--color-text-muted); cursor: pointer; transition: all var(--transition-fast);
 }
-.todayBtn:hover { background: rgba(238, 242, 255, 0.95); color: var(--color-primary); }
+.todayBtn:hover { background: var(--brand-ice); color: var(--color-primary); }
+
 .weekdaysGrid {
-  display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; margin-bottom: 4px;
+  display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; margin-bottom: 6px;
 }
 .weekday {
-  font-size: 10px; font-weight: 700; color: #475569; text-transform: uppercase; padding: 2px 0;
+  font-size: 11px; font-weight: 700; color: var(--color-text-muted); text-transform: uppercase; padding: 4px 0;
 }
-.daysGrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
-.emptyCell { aspect-ratio: 1; }
+
+.daysGrid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  grid-auto-rows: minmax(42px, 1fr);
+  gap: 6px;
+  flex: 1;
+}
+.emptyCell { min-height: 42px; }
 .dayCell {
-  aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  width: 100%; height: 100%; min-height: 42px;
   position: relative; border-radius: var(--radius-md); border: 1px solid transparent;
-  background: transparent; cursor: pointer; padding: 2px; color: var(--color-text-main);
-  font-size: 12px; font-weight: 500; transition: all var(--transition-fast);
+  background: transparent; cursor: pointer; padding: 4px; color: var(--color-text-main);
+  font-size: var(--font-size-sm); font-weight: 500; transition: all var(--transition-fast);
+  box-sizing: border-box;
 }
-.dayCell:hover { background: rgba(238, 242, 255, 0.9); border-color: rgba(199, 210, 254, 0.9); }
-.dayCell:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 1px; }
-.todayCell { border: 1px dashed var(--color-primary); font-weight: 700; }
+.dayCell:hover { background: var(--brand-ice); border-color: var(--color-info-border); }
+.dayCell:focus-visible { outline: var(--focus-ring-outline); outline-offset: 1px; }
+.todayCell {
+  background: var(--calendar-today-bg);
+  border: 1px dashed var(--color-primary);
+  color: var(--color-primary);
+  font-weight: 700;
+}
 .hasClassesCell { font-weight: 600; }
 .selectedCell {
-  background: var(--color-primary) !important; color: #ffffff !important;
-  border-color: var(--color-primary) !important; box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35); font-weight: 700;
+  background: var(--color-primary) !important;
+  color: var(--card-bg-solid) !important;
+  border-color: var(--color-primary) !important;
+  box-shadow: var(--shadow-sm);
+  font-weight: 700;
 }
-.selectedCell .classDot { background: #ffffff; box-shadow: 0 0 4px rgba(255, 255, 255, 0.8); }
+.selectedCell .classDot { background: var(--card-bg-solid); }
 .dayNum { line-height: 1; }
 .classDot {
-  width: 4px; height: 4px; border-radius: var(--radius-full); background: var(--color-primary);
-  position: absolute; bottom: 3px; box-shadow: 0 0 3px rgba(37, 99, 235, 0.6);
+  width: 5px; height: 5px; border-radius: var(--radius-full);
+  background: var(--color-primary); flex-shrink: 0;
 }

@@ -288,7 +288,9 @@ describe('v86 Item 2: Dashboard & Calendar use package class_duration (numeric o
         activeTz: 'Asia/Kolkata',
       })
     );
-    expect(dashHtml).toContain('4:30 PM – 5:00 PM');
+    expect(dashHtml).toContain('4:30 PM');
+    expect(dashHtml).toContain('5:00 PM');
+    expect(dashHtml).not.toContain('5:30 PM');
     expect(dashHtml).not.toContain('(30 min)');
     expect(dashHtml).not.toContain('(60 min)');
 
@@ -316,7 +318,9 @@ describe('v86 Item 2: Dashboard & Calendar use package class_duration (numeric o
         activeTz: 'Asia/Kolkata',
       })
     );
-    expect(multiDashHtml).toContain('4:30 PM – 5:00 PM');
+    expect(multiDashHtml).toContain('4:30 PM');
+    expect(multiDashHtml).toContain('5:00 PM');
+    expect(multiDashHtml).not.toContain('5:30 PM');
     expect(multiDashHtml).not.toContain('(30 min)');
   });
 

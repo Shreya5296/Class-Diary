@@ -46,10 +46,10 @@ describe('Dec 23b Fix Round', () => {
     const html = renderToStaticMarkup(
       <TodayClassesSection classes={[next, later, cancelled, attended, noShow]} selectedDateKey={todayKey} activeTz="Asia/Kolkata" />
     );
-    expect(html).not.toMatch(/•\s*Scheduled/i);
-    expect(html).toContain('• Cancelled');
-    expect(html).toContain('• Attended');
-    expect(html).toContain('• Not Attended');
+    expect(html).not.toMatch(/Scheduled</i);
+    expect(html).toContain('>Cancelled</span>');
+    expect(html).toContain('>Attended</span>');
+    expect(html).toContain('>Not Attended</span>');
   });
 
   it('Item 2: DayCalendarView renders class times as plain ranges with shared meridiem omitted on start', () => {

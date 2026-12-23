@@ -264,8 +264,8 @@ describe('External Calendar Frontend', () => {
   });
 
   it('renders Dashboard loading before first read, empty only after empty response, and dims past external classes', () => {
-    const css = fs.readFileSync(path.resolve('src/domains/dashboard/todayClassesSection.module.css'), 'utf8');
-    expect(css).toContain('@media (max-width: 899px)');
+    const css = fs.readFileSync(path.resolve('src/domains/dashboard/dashboardPage.module.css'), 'utf8');
+    expect(css).toContain('@media (max-width: 1024px)');
     expect(css).toContain('grid-template-columns: 1fr');
 
     const loadingHtml = renderToStaticMarkup(
@@ -275,7 +275,7 @@ describe('External Calendar Frontend', () => {
       })
     );
     expect(loadingHtml).toContain('Loading external classes...');
-    expect(loadingHtml).not.toContain('No external classes today.');
+    expect(loadingHtml).not.toContain('No classes scheduled for today.');
     expect(loadingHtml).not.toContain('Could not load external classes');
 
     const emptyHtml = renderToStaticMarkup(
@@ -284,9 +284,10 @@ describe('External Calendar Frontend', () => {
         externalEvents: [], externalLoading: false, externalHasLoaded: true,
       })
     );
-    expect(emptyHtml).toContain('My Classes');
-    expect(emptyHtml).toContain('External Classes');
-    expect(emptyHtml).toContain('No external classes today.');
+    expect(emptyHtml).toContain('Today&#x27;s Schedule');
+    expect(emptyHtml).not.toContain('My Classes');
+    expect(emptyHtml).not.toContain('External Classes');
+    expect(emptyHtml).toContain('No classes scheduled for today.');
 
     const failHtml = renderToStaticMarkup(
       React.createElement(TodayClassesSection, {
@@ -312,13 +313,12 @@ describe('External Calendar Frontend', () => {
           externalEvents: [sampleExtEvent, upcomingExtEvent], externalHasLoaded: true,
         })
       );
-      const extSlice = rowHtml.slice(rowHtml.indexOf('external-classes-column'));
-      expect(extSlice).toContain('Zaeemah');
-      expect(extSlice).toContain('Aarav');
-      expect(extSlice).toContain('Bambinos');
-      expect(extSlice).not.toContain('<button');
-      expect(extSlice.match(/data-past="true"/g)?.length).toBe(1);
-      expect(extSlice).toContain('externalRowMuted');
+      expect(rowHtml).toContain('Zaeemah');
+      expect(rowHtml).toContain('Aarav');
+      expect(rowHtml).toContain('Bambinos');
+      expect(rowHtml).not.toContain('<button');
+      expect(rowHtml.match(/data-past="true"/g)?.length).toBe(1);
+      expect(rowHtml).toContain('externalMuted');
 
       const monthHtml = renderToStaticMarkup(
         React.createElement(MonthCalendarView, {

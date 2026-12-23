@@ -1,19 +1,25 @@
 import React, { useMemo, useState } from 'react';
 import styles from './todayClassesSection.module.css';
+import mergedStyles from './mergedSchedule.module.css';
 import { ClassSession } from '../classes/classTypes';
 import { Student } from '../students/studentTypes';
 import { Package } from '../packages/packageTypes';
 import { MeetingLink } from '../meeting-links/meetingLinkTypes';
 import { toInputDateFormat } from '../../lib/dateFormat';
-import { getSessionStartTime, getSessionDuration, formatSessionTimeRange, isSessionOnDate, resolveStudentPackage } from '../classes/sessionTimeNormalizer';
+import { getSessionDuration } from '../classes/sessionTimeNormalizer';
 import { formatSelectedDateDisplay, formatEmptyStateDate } from './scheduleDateNavigation';
 import { CalendarIcon } from '../../components/icons/NavIcons';
 import { TodayClassRow } from './TodayClassRow';
-import { getClassStatusTag, isUpcomingClass, splitDayClasses } from './upcomingClassSplit';
+import { ExternalScheduleRow } from './ExternalScheduleRow';
+import { NowDivider } from './NowDivider';
+import { getClassStatusTag, isUpcomingClass } from './upcomingClassSplit';
 import { getJoinClassState } from '../classes/joinClassState';
 import { deriveLastAttendedNotes } from './lastAttendedNotes';
 import { ExternalCalendarEvent } from '../externalCalendar/externalCalendarTypes';
-import { ExternalClassesColumn } from './ExternalClassesColumn';
+import { formatLastSyncedLabel } from '../externalCalendar/externalCalendarPalette';
+import { ExternalEventPopup } from '../calendar/ExternalEventPopup';
+import { useNowTick } from '../../hooks/useNowTick';
+import { buildMergedScheduleItems, findNowDividerIndex, formatScheduleCountLabel, getNowInfoInTz } from './mergedSchedule';
 
 interface TodayClassesSectionProps {
   classes: ClassSession[];
@@ -43,12 +49,11 @@ export const TodayClassesSection: React.FC<TodayClassesSectionProps> = ({
 }) => {
   const todayKey = toInputDateFormat(new Date(), activeTz);
   const [localDateKey, setLocalDateKey] = useState<string>(todayKey);
+  const [selectedExternal, setSelectedExternal] = useState<ExternalCalendarEvent | null>(null);
   const currentDateKey = propDateKey || localDateKey;
-  const changeDate = (updater: string | ((p: string) => string)) => {
-    const nextKey = typeof updater === 'function' ? updater(currentDateKey) : updater;
-    if (onSelectDateKey) onSelectDateKey(nextKey);
-    else setLocalDateKey(nextKey);
-  };
+  const isToday = currentDateKey === todayKey;
+  const nowMs = useNowTick(isToday, 60000);
+  const changeDate = (nextKey: string) => (onSelectDateKey ? onSelectDateKey(nextKey) : setLocalDateKey(nextKey));
 
   const resolvedNotes = useMemo(() => {
     if (allClasses && allClasses.length > 0) return deriveLastAttendedNotes(allClasses, todayKey, activeTz);
@@ -56,92 +61,80 @@ export const TodayClassesSection: React.FC<TodayClassesSectionProps> = ({
     return deriveLastAttendedNotes(classes, todayKey, activeTz);
   }, [lastAttendedNotes, allClasses, classes, todayKey, activeTz]);
 
-  const getPkg = (id?: string, pkgId?: string) => resolveStudentPackage(packages, id, pkgId);
-  const daySessions = classes
-    .filter((c) => isSessionOnDate(c, currentDateKey, activeTz))
-    .sort((a, b) => getSessionStartTime(a, activeTz).localeCompare(getSessionStartTime(b, activeTz)));
+  const mergedItems = useMemo(
+    () => buildMergedScheduleItems({ sessions: classes, externalEvents, packages, currentDateKey, activeTz }),
+    [classes, externalEvents, packages, currentDateKey, activeTz]
+  );
+  const nowInfo = useMemo(() => getNowInfoInTz(nowMs, activeTz), [nowMs, activeTz]);
+  const nowDividerIndex = isToday ? findNowDividerIndex(mergedItems, nowInfo.minutes) : null;
+  const dayExternalCount = mergedItems.filter((item) => item.kind === 'external').length;
+  const stillLoadingExt = !externalHasLoaded || (externalLoading && dayExternalCount === 0);
+  const failedExt = !stillLoadingExt && !externalLoading && (Boolean(externalError) || externalStale);
 
   const getMeetingUrl = (id?: string, url?: string) => {
     if (url) return url;
     const l = meetingLinks.find((link) => link.student_id === id);
     return l?.meeting_link_1 || l?.meeting_link_2 || '';
   };
-
   const getSubject = (c: ClassSession) => students.find((s) => s.student_id === c.student_id)?.subject || c.topic || c.class_title || 'General';
-  const isEligible = (c?: ClassSession) => getJoinClassState({ session: c, joinUrl: getMeetingUrl(c?.student_id, c?.meeting_url), timeZone: activeTz }).canJoin;
+  const isEligible = (c: ClassSession) => getJoinClassState({ session: c, joinUrl: getMeetingUrl(c.student_id, c.meeting_url), timeZone: activeTz }).canJoin;
   const getLastNote = (sid?: string) => (sid ? (resolvedNotes[sid] || '') : '');
-
-  const { nextClass: imminent, otherClasses: others } = splitDayClasses(daySessions);
-  const imminentPkg = imminent ? getPkg(imminent.student_id, imminent.package_id) : undefined;
-  const imminentNote = imminent ? getLastNote(imminent.student_id) : '';
+  const headerMeta = `${formatSelectedDateDisplay(currentDateKey)} · ${formatScheduleCountLabel(mergedItems.length)}`;
 
   return (
     <div className={styles.sectionCard} data-glass-card="true" data-card-tint="sky">
       <div className={styles.sectionHeader}>
-        <h3 className={styles.title}>Class Schedule</h3>
+        <h3 className={styles.title}>Today&apos;s Schedule</h3>
         <div className={styles.navControls}>
-          <span className={styles.selectedDateBadge}>{formatSelectedDateDisplay(currentDateKey)}</span>
-          {currentDateKey !== todayKey && (
+          <span className={styles.selectedDateBadge}>{headerMeta}</span>
+          {!isToday && (
             <button type="button" className={styles.goToTodayBtn} onClick={() => changeDate(todayKey)}>Go to Today</button>
           )}
         </div>
       </div>
 
-      <div className={styles.twoColumnGrid}>
-        <div className={styles.scheduleColumn} data-testid="my-classes-column">
-          <h4 className={styles.columnHeading}>My Classes</h4>
-      {daySessions.length === 0 ? (
+      {failedExt && (
+        <div className={mergedStyles.externalErrorBanner} role="status">
+          <span>Could not load external classes</span>
+          {externalLastSyncedAt && <span className={mergedStyles.externalSyncTime}>{formatLastSyncedLabel(externalLastSyncedAt)}</span>}
+        </div>
+      )}
+
+      {mergedItems.length > 0 ? (
+        <div className={mergedStyles.mergedList} data-testid="merged-schedule-list">
+          {mergedItems.map((item, idx) => (
+            <React.Fragment key={item.key}>
+              {item.kind === 'internal' ? (
+                <TodayClassRow
+                  session={item.session} startLabel={item.startLabel} endLabel={item.endLabel}
+                  muted={!isUpcomingClass(item.session)} subject={getSubject(item.session)}
+                  statusTag={getClassStatusTag(item.session)} lastNote={getLastNote(item.session.student_id)}
+                  packageDuration={getSessionDuration(item.session, item.pkg)}
+                  joinUrl={getMeetingUrl(item.session.student_id, item.session.meeting_url)}
+                  canJoin={isEligible(item.session)} activeTz={activeTz}
+                  token={token} onRefresh={onRefresh} onMakeupCreated={onMakeupCreated}
+                />
+              ) : (
+                <ExternalScheduleRow
+                  event={item.event} startLabel={item.startLabel} endLabel={item.endLabel}
+                  durationLabel={item.durationLabel} isPast={item.isPast} onSelect={setSelectedExternal}
+                />
+              )}
+              {nowDividerIndex === idx && <NowDivider timeLabel={nowInfo.label12} />}
+            </React.Fragment>
+          ))}
+        </div>
+      ) : (!stillLoadingExt && !failedExt) ? (
         <div className={styles.emptyState}>
           <div className={styles.emptyIconCircle}><CalendarIcon size={18} /></div>
           <span className={styles.emptyText}>
-            {currentDateKey === todayKey ? 'No classes scheduled for today.' : `No classes scheduled for ${formatEmptyStateDate(currentDateKey)}.`}
+            {isToday ? 'No classes scheduled for today.' : `No classes scheduled for ${formatEmptyStateDate(currentDateKey)}.`}
           </span>
         </div>
-      ) : (
-        <div className={styles.classesList}>
-          {imminent ? (
-            <TodayClassRow
-              session={imminent} variant="imminent" subject={getSubject(imminent)}
-              timeText={formatSessionTimeRange(imminent, imminentPkg, activeTz)}
-              lastNote={imminentNote} packageDuration={getSessionDuration(imminent, imminentPkg)}
-              joinUrl={getMeetingUrl(imminent.student_id, imminent.meeting_url)}
-              canJoin={isEligible(imminent)} activeTz={activeTz}
-              token={token} onRefresh={onRefresh} onMakeupCreated={onMakeupCreated}
-            />
-          ) : currentDateKey === todayKey ? (
-            <div className={styles.noMoreCard}>
-              <div className={styles.emptyIconCircle}><CalendarIcon size={16} /></div>
-              <span>No more classes today</span>
-            </div>
-          ) : null}
+      ) : null}
 
-          {others.length > 0 && (
-            <div className={styles.otherClassesWrapper}>
-              {others.map((c, idx) => {
-                const pkg = getPkg(c.student_id, c.package_id);
-                return (
-                  <TodayClassRow
-                    key={`${c.session_id || idx}_${c.student_id}`}
-                    session={c} variant="other" muted={!isUpcomingClass(c)}
-                    subject={getSubject(c)} timeText={formatSessionTimeRange(c, pkg, activeTz)}
-                    statusTag={getClassStatusTag(c)} lastNote={getLastNote(c.student_id)}
-                    packageDuration={getSessionDuration(c, pkg)}
-                    joinUrl={getMeetingUrl(c.student_id, c.meeting_url)}
-                    canJoin={isEligible(c)} activeTz={activeTz}
-                    token={token} onRefresh={onRefresh} onMakeupCreated={onMakeupCreated}
-                  />
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
-        </div>
-        <ExternalClassesColumn
-          events={externalEvents} loading={externalLoading} hasLoaded={externalHasLoaded}
-          stale={externalStale} lastSyncedAt={externalLastSyncedAt} error={externalError} activeTz={activeTz}
-        />
-      </div>
+      {stillLoadingExt && <div className={mergedStyles.externalStatusBanner} role="status">Loading external classes...</div>}
+      <ExternalEventPopup event={selectedExternal} onClose={() => setSelectedExternal(null)} />
     </div>
   );
 };
