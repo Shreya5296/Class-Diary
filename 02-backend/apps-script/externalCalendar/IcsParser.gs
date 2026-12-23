@@ -39,6 +39,18 @@ function unfoldIcsLines(rawText) {
   return out;
 }
 
+function unescapeIcsText(rawValue, newlineReplacement) {
+  var s = String(rawValue || ''), placeholder = '\u0000';
+  while (s.indexOf(placeholder) !== -1) placeholder += '\u0000';
+  return s
+    .replace(/\\\\/g, placeholder)
+    .replace(/\\,/g, ',')
+    .replace(/\\;/g, ';')
+    .replace(/\\[nN]/g, newlineReplacement)
+    .replace(/\\(.)/g, '$1')
+    .split(placeholder).join('\\');
+}
+
 function _parseVeventBlock(props) {
   if (!props.UID || !props.UID.value.trim() || !props.DTSTART) return { skip: true };
   if (props.STATUS && props.STATUS.value.trim().toUpperCase() === 'CANCELLED') return { cancelled: true };
@@ -60,20 +72,20 @@ function _parseVeventBlock(props) {
 
   var startParts = _icsDate.formatIstParts(start.dateObj);
   var endParts = _icsDate.formatIstParts(endObj);
-  return {
-    event: {
-      uid: props.UID.value.trim(),
-      summary: props.SUMMARY ? props.SUMMARY.value : '',
-      description: props.DESCRIPTION ? props.DESCRIPTION.value : '',
-      start_utc: start.dateObj.toISOString(),
-      end_utc: endObj.toISOString(),
-      all_day: start.allDay ? 1 : 0,
-      date_key: start.allDay ? start.dateKey : startParts.dateKey,
-      start_time: start.allDay ? '' : startParts.timeHHmm,
-      end_time: start.allDay ? '' : endParts.timeHHmm,
-      duration_minutes: diffMins
-    }
+  var event = {
+    uid: props.UID.value.trim(),
+    summary: props.SUMMARY ? unescapeIcsText(props.SUMMARY.value, ' ') : '',
+    description: props.DESCRIPTION ? unescapeIcsText(props.DESCRIPTION.value, '\n') : '',
+    start_utc: start.dateObj.toISOString(),
+    end_utc: endObj.toISOString(),
+    all_day: start.allDay ? 1 : 0,
+    date_key: start.allDay ? start.dateKey : startParts.dateKey,
+    start_time: start.allDay ? '' : startParts.timeHHmm,
+    end_time: start.allDay ? '' : endParts.timeHHmm,
+    duration_minutes: diffMins
   };
+  if (props.LOCATION) event.location = unescapeIcsText(props.LOCATION.value, ' ');
+  return { event: event };
 }
 
 function parseIcsCalendar(rawText) {
@@ -116,7 +128,7 @@ function parseIcsCalendar(rawText) {
     var semiIdx = left.indexOf(';');
     var name = (semiIdx === -1 ? left : left.slice(0, semiIdx)).trim().toUpperCase();
     var params = semiIdx === -1 ? '' : left.slice(semiIdx + 1);
-    if (name === 'UID' || name === 'SUMMARY' || name === 'DESCRIPTION' || name === 'DTSTART' || name === 'DTEND' || name === 'DURATION' || name === 'STATUS') {
+    if (name === 'UID' || name === 'SUMMARY' || name === 'DESCRIPTION' || name === 'LOCATION' || name === 'DTSTART' || name === 'DTEND' || name === 'DURATION' || name === 'STATUS') {
       current[name] = { params: params, value: value };
     }
   }
@@ -127,6 +139,7 @@ function parseIcsCalendar(rawText) {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     unfoldIcsLines: unfoldIcsLines,
+    unescapeIcsText: unescapeIcsText,
     parseIcsDurationMinutes: _icsDate.parseDurationMinutes,
     parseIcsCalendar: parseIcsCalendar
   };

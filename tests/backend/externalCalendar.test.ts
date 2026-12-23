@@ -286,4 +286,47 @@ describe('External Calendar Backend', () => {
     expect(ExtSvc.ExtCalSvc_list(ss).data).toHaveLength(0);
     expect(ss.getSheetByName('ExternalCalendarEvents')!.getLastRow()).toBe(1);
   });
+
+  it('unescapes RFC 5545 text escapes in SUMMARY, LOCATION, and DESCRIPTION in order', () => {
+    const ics = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'BEGIN:VEVENT',
+      'UID:uid-comma',
+      'SUMMARY:Demo · Utkarsh\\, Siddhi mandhan\\,',
+      'DTSTART:20261224T040000Z',
+      'DTEND:20261224T043000Z',
+      'END:VEVENT',
+      'BEGIN:VEVENT',
+      'UID:uid-semi',
+      'SUMMARY:Math\\; Science\\; Lab',
+      'DTSTART:20261224T050000Z',
+      'DTEND:20261224T053000Z',
+      'END:VEVENT',
+      'BEGIN:VEVENT',
+      'UID:uid-backslash',
+      'SUMMARY:Path C:\\\\new\\\\,end\\:ok\\nnext\\Nline',
+      'LOCATION:Room A\\, Floor 2\\; Wing B\\nNorth',
+      'DESCRIPTION:Line 1\\nLine 2\\NLine 3\\\\nLiteral\\, here\\; done\\x',
+      'DTSTART:20261224T060000Z',
+      'DTEND:20261224T063000Z',
+      'END:VEVENT',
+      'END:VCALENDAR',
+    ].join('\r\n');
+
+    const parsed = IcsParser.parseIcsCalendar(ics);
+    expect(parsed.ok).toBe(true);
+    expect(parsed.events).toHaveLength(3);
+
+    const commaEv = parsed.events.find((e: any) => e.uid === 'uid-comma');
+    expect(commaEv.summary).toBe('Demo · Utkarsh, Siddhi mandhan,');
+
+    const semiEv = parsed.events.find((e: any) => e.uid === 'uid-semi');
+    expect(semiEv.summary).toBe('Math; Science; Lab');
+
+    const bsEv = parsed.events.find((e: any) => e.uid === 'uid-backslash');
+    expect(bsEv.summary).toBe('Path C:\\new\\,end:ok next line');
+    expect(bsEv.location).toBe('Room A, Floor 2; Wing B North');
+    expect(bsEv.description).toBe('Line 1\nLine 2\nLine 3\\nLiteral, here; donex');
+  });
 });
