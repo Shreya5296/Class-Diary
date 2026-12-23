@@ -34,12 +34,9 @@ export const TodayClassRow: React.FC<TodayClassRowProps> = ({
   return (
     <div className={rowClass}>
       <div className={styles.rowTop}>
-        <div className={styles.rowHeading}>
-          {isImminent && <span className={styles.imminentBadge}>Next Scheduled Class</span>}
-          <span className={isImminent ? styles.imminentTitle : styles.otherClassName} title={titleText}>
-            {titleText}
-          </span>
-        </div>
+        <span className={isImminent ? styles.imminentTitle : styles.otherClassName} title={titleText}>
+          {titleText}
+        </span>
         <span className={isImminent ? styles.imminentMeta : styles.otherClassMeta}>{metaText}</span>
       </div>
       <div className={styles.rowBottom}>

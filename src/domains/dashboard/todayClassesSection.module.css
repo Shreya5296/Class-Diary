@@ -62,7 +62,6 @@
 
 .classesList { display: flex; flex-direction: column; gap: var(--space-3); container-type: inline-size; }
 .rowTop { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); min-width: 0; width: 100%; }
-.rowHeading { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; flex: 1 1 auto; overflow: hidden; }
 .rowBottom { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: flex-end; gap: var(--space-3); width: 100%; min-width: 0; }
 .rowNoteSlot { min-width: 0; width: 100%; overflow: hidden; }
 .imminentBanner {
@@ -70,10 +69,6 @@
   border: 1px solid #bfdbfe; border-left: 4px solid var(--color-primary);
   border-radius: var(--radius-lg); display: flex; flex-direction: column; gap: 6px;
   box-shadow: 2px 2px 8px rgba(37, 99, 235, 0.06);
-}
-.imminentBadge {
-  font-size: 11px; font-weight: 700; color: var(--color-primary);
-  text-transform: uppercase; letter-spacing: 0.05em; white-space: nowrap; flex-shrink: 0;
 }
 .imminentTitle { font-weight: 700; font-size: var(--font-size-base); color: var(--color-text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .imminentMeta { font-size: var(--font-size-xs); color: #475569; font-weight: 500; white-space: nowrap; flex-shrink: 0; margin-left: auto; text-align: right; }

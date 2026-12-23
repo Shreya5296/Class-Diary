@@ -42,7 +42,8 @@ describe('v93 Item 1: Next Scheduled Class skips cancelled & finished classes', 
     const html = renderToString(
       <TodayClassesSection classes={[first, second, third]} selectedDateKey={todayKey} activeTz="Asia/Kolkata" />
     );
-    expect(html).toContain('Next Scheduled Class');
+    expect(html).toContain('imminentBanner');
+    expect(html).not.toContain('Next Scheduled Class');
     expect(html).toContain('Upcoming Kid');
     expect(html).toContain('otherClassRowMuted');
     expect(html).toContain('Cancelled');
