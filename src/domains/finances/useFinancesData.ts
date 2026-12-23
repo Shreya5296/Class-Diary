@@ -68,6 +68,7 @@ export function useFinancesData(token?: string | null) {
   const summary = data?.summary || null;
   const payments: Payment[] = data?.payments || [];
   const packages: Package[] = data?.packages || ctx?.dashboardData?.packages || [];
+  const sessions = ctx?.dashboardData?.classes;
 
   const currencyTotals = useMemo(() => {
     const packagesByCurrency: CurrencyTotals = {};
@@ -112,8 +113,8 @@ export function useFinancesData(token?: string | null) {
   }, [payments, filter, activeTz]);
 
   const studentBalances = useMemo(() => {
-    return buildStudentFinancialRecords(packages, payments, filter.search);
-  }, [packages, payments, filter.search]);
+    return buildStudentFinancialRecords(packages, payments, filter.search, sessions);
+  }, [packages, payments, filter.search, sessions]);
 
   return {
     summary,

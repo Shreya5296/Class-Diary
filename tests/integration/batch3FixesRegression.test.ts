@@ -181,12 +181,12 @@ describe('Fix Batch 3 — Attendance, Rescheduling, Student Details & Global Tab
     const totalWidth = widths.reduce((sum, w) => sum + w, 0);
     expect(totalWidth).toBe(100);
     expect(cols).toHaveLength(6);
-    expect(cols.find((c) => c.key === 'student')?.width).toBe('18%');
-    expect(cols.find((c) => c.key === 'date')?.width).toBe('12%');
-    expect(cols.find((c) => c.key === 'classesConsumed')?.width).toBe('10%');
-    expect(cols.find((c) => c.key === 'classesRemaining')?.width).toBe('15%');
-    expect(cols.find((c) => c.key === 'notes')?.width).toBe('23%');
-    expect(cols.find((c) => c.key === 'attendance')?.width).toBe('22%');
+    expect(cols.find((c) => c.key === 'student')?.width).toBe('17%');
+    expect(cols.find((c) => c.key === 'date')?.width).toBe('11%');
+    expect(cols.find((c) => c.key === 'classesConsumed')?.width).toBe('15%');
+    expect(cols.find((c) => c.key === 'classesRemaining')?.width).toBe('16%');
+    expect(cols.find((c) => c.key === 'notes')?.width).toBe('20%');
+    expect(cols.find((c) => c.key === 'attendance')?.width).toBe('21%');
     expect(cols.find((c) => c.key === 'start_time')).toBeUndefined();
     expect(cols.find((c) => c.key === 'join')).toBeUndefined();
   });

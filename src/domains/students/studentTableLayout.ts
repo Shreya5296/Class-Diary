@@ -1,10 +1,10 @@
 export const STUDENT_TABLE_COLUMNS = {
-  student: { width: '19%' },
-  subject: { width: '15%' },
-  schedule: { width: '18%' },
-  classesConsumed: { width: '11%' },
-  classesRemaining: { width: '15%' },
-  meetingLink: { width: '22%' },
+  student: { header: 'Student Name', width: '19%' },
+  subject: { header: 'Subjects', width: '13%' },
+  schedule: { header: 'Class Schedule', width: '17%' },
+  classesConsumed: { header: 'Classes Consumed', width: '15%' },
+  classesRemaining: { header: 'Classes Remaining', width: '16%' },
+  meetingLink: { header: 'Meeting Link', width: '20%' },
 } as const;
 
 export const STUDENT_TABLE_GRID_TEMPLATE = [

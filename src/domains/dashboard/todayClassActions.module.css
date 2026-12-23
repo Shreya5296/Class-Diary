@@ -1,6 +1,6 @@
 .actionsRow {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: 8px;
   flex-wrap: nowrap;
 }
@@ -46,19 +46,21 @@
   flex-direction: column;
   align-items: flex-end;
   justify-self: end;
-  align-self: center;
+  align-self: flex-end;
   gap: 4px;
 }
 
 @container (max-width: 559px) {
   .wrapper {
-    justify-self: start;
-    align-items: flex-start;
+    justify-self: end;
+    align-items: flex-end;
+    align-self: flex-end;
   }
   .actionsRow {
+    justify-content: flex-end;
     flex-wrap: wrap;
   }
   .errorMsg {
-    text-align: left;
+    text-align: right;
   }
 }

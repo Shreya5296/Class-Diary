@@ -5,7 +5,7 @@ import { useStudentAggregates } from './useStudentAggregates';
 import { StudentRow } from './StudentRow';
 import { StudentStatusTab, filterStudentsByTab, isStudentActive, isStudentOnHold } from './studentStatusClassifier';
 import { EmptyState } from '../../components/feedback/EmptyState';
-import { STUDENT_TABLE_GRID_TEMPLATE } from './studentTableLayout';
+import { STUDENT_TABLE_COLUMNS, STUDENT_TABLE_GRID_TEMPLATE } from './studentTableLayout';
 import styles from '../../components/tables/tables.module.css';
 import pageStyles from './studentsPage.module.css';
 
@@ -84,12 +84,12 @@ export const StudentList: React.FC<StudentListProps> = ({
       <table className={`${styles.table} ${pageStyles.tableBlock}`}>
         <thead className={pageStyles.tableHead}>
           <tr className={pageStyles.headerRow} style={{ gridTemplateColumns: STUDENT_TABLE_GRID_TEMPLATE }}>
-            <th className={pageStyles.headerCell}>Student Name</th>
-            <th className={pageStyles.headerCell}>Subjects</th>
-            <th className={pageStyles.headerCell}>Class Schedule</th>
-            <th className={pageStyles.headerCell}>Classes Consumed</th>
-            <th className={pageStyles.headerCell}>Classes Remaining</th>
-            <th className={pageStyles.headerCell}>Meeting Link</th>
+            <th className={pageStyles.headerCell}>{STUDENT_TABLE_COLUMNS.student.header}</th>
+            <th className={pageStyles.headerCell}>{STUDENT_TABLE_COLUMNS.subject.header}</th>
+            <th className={pageStyles.headerCell}>{STUDENT_TABLE_COLUMNS.schedule.header}</th>
+            <th className={pageStyles.headerCell}>{STUDENT_TABLE_COLUMNS.classesConsumed.header}</th>
+            <th className={pageStyles.headerCell}>{STUDENT_TABLE_COLUMNS.classesRemaining.header}</th>
+            <th className={pageStyles.headerCell}>{STUDENT_TABLE_COLUMNS.meetingLink.header}</th>
           </tr>
         </thead>
         <tbody className={pageStyles.tableBody}>

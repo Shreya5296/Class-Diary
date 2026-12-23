@@ -4,10 +4,12 @@ import { DayColumnData, CalendarEventItem } from './calendarTypes';
 import { formatTimeTo12Hour } from '../../lib/time12Format';
 import { UntimedClassesStrip } from './UntimedClassesStrip';
 import { getAttendanceDisplayTone } from '../classes/attendanceStatus';
+import { WeekEventJoinButton } from './WeekEventJoinButton';
 
 interface WeeklyTimeGridProps {
   dayColumns: DayColumnData[];
   startHour?: number;
+  todayKey?: string;
   onSelectEvent?: (evt: CalendarEventItem) => void;
 }
 
@@ -48,7 +50,7 @@ function getEventCardClass(evt: CalendarEventItem): string {
   return evt.isRecurring ? styles.recurringCard : styles.sessionCard;
 }
 
-const WeeklyTimeGridComponent: React.FC<WeeklyTimeGridProps> = ({ dayColumns, startHour: propStartHour, onSelectEvent }) => {
+const WeeklyTimeGridComponent: React.FC<WeeklyTimeGridProps> = ({ dayColumns, startHour: propStartHour, todayKey, onSelectEvent }) => {
   const computedStart = computeEffectiveStartHour(dayColumns, DEFAULT_START_HOUR);
   const effectiveStartHour = propStartHour !== undefined ? propStartHour : computedStart;
   const hours = getCalendarHours(effectiveStartHour);
@@ -106,8 +108,11 @@ const WeeklyTimeGridComponent: React.FC<WeeklyTimeGridProps> = ({ dayColumns, st
                       >
                         {isCompact ? (
                           <div className={styles.compactRow}>
-                            <span className={styles.eventStudent}>{evt.studentName}{evt.isMakeup ? ' (Make-up)' : ''}</span>
-                            <span className={styles.eventTime}>{evt.startTime12 || evt.timeRange12}</span>
+                            <div className={styles.compactInfo}>
+                              <span className={styles.eventStudent}>{evt.studentName}{evt.isMakeup ? ' (Make-up)' : ''}</span>
+                              <span className={styles.eventTime}>{evt.startTime12 || evt.timeRange12}</span>
+                            </div>
+                            <WeekEventJoinButton event={evt} dateKey={col.dateKey} todayKey={todayKey} compact />
                           </div>
                         ) : (
                           <>
@@ -116,11 +121,7 @@ const WeeklyTimeGridComponent: React.FC<WeeklyTimeGridProps> = ({ dayColumns, st
                             </div>
                             <span className={styles.eventSubject}>{evt.subject}</span>
                             <span className={styles.eventTime}>{evt.timeRange12}</span>
-                            {evt.canJoin && evt.meetingUrl && (
-                              <a href={evt.meetingUrl} target="_blank" rel="noopener noreferrer" className={styles.joinBtn} onClick={(e) => e.stopPropagation()}>
-                                Join Class ↗
-                              </a>
-                            )}
+                            <WeekEventJoinButton event={evt} dateKey={col.dateKey} todayKey={todayKey} />
                           </>
                         )}
                       </div>

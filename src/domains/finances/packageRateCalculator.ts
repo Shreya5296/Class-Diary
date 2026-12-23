@@ -1,6 +1,7 @@
 import { Package } from '../packages/packageTypes';
 import { Payment } from '../payments/paymentTypes';
-import { getPackageTotalClasses } from '../packages/packagePlanCalculations';
+import { ClassSession } from '../classes/classTypes';
+import { getPackagePerClassRate } from '../packages/packagePlanCalculations';
 import { formatRateAmount } from '../../lib/currencyFormat';
 
 export interface StudentPerClassRateResult {
@@ -19,7 +20,8 @@ export function formatRateWithCurrency(amount: number, currency: string): string
 export function calculateStudentPerClassRate(
   studentId: string,
   packages: Package[],
-  payments: Payment[] = []
+  payments: Payment[] = [],
+  sessions?: ClassSession[] | null
 ): StudentPerClassRateResult {
   if (!studentId) return { hasRate: false, inrDisplay: null, localDisplay: null };
 
@@ -34,15 +36,12 @@ export function calculateStudentPerClassRate(
 
   if (!pkg) return { hasRate: false, inrDisplay: null, localDisplay: null };
 
-  const rawPrice = pkg.package_price !== undefined && pkg.package_price !== null ? pkg.package_price : pkg.price;
-  const price = Number(rawPrice);
-  const count = getPackageTotalClasses(pkg);
+  const passedSessions = sessions && sessions.length > 0 ? sessions : undefined;
+  const baseRate = getPackagePerClassRate(pkg, undefined, passedSessions);
 
-  if (isNaN(price) || isNaN(count) || price <= 0 || count <= 0) {
+  if (baseRate <= 0) {
     return { hasRate: false, inrDisplay: null, localDisplay: null };
   }
-
-  const baseRate = Math.round((price / count) * 10000) / 10000;
   const pkgCurrency = (pkg.currency || 'INR').trim().toUpperCase();
 
   const studentPayments = payments.filter((p) => p.student_id === studentId && p.status !== 'VOID' && p.status !== 'VOIDED');

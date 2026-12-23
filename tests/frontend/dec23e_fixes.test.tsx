@@ -19,10 +19,10 @@ import { buildDayColumns } from '../../src/domains/calendar/calendarGridBuilder'
 import { checkFeeAlert } from '../../src/domains/dashboard/attentionAlertsHelpers';
 
 describe('Dec 23e Fix Round (Items 1–8)', () => {
-  it('Item 1: dashboard class rows use a consistent 2-column grid with vertical centering and bounded note block', () => {
+  it('Item 1: dashboard class rows use a consistent 2-column grid with bottom alignment and bounded note block', () => {
     const css = fs.readFileSync(path.join(process.cwd(), 'src/domains/dashboard/todayClassesSection.module.css'), 'utf8');
-    expect(css).toMatch(/\.imminentBanner\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+auto;[^}]*align-items:\s*center;/);
-    expect(css).toMatch(/\.otherClassRow\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+auto;[^}]*align-items:\s*center;/);
+    expect(css).toMatch(/\.imminentBanner\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+auto;[^}]*align-items:\s*flex-end;/);
+    expect(css).toMatch(/\.otherClassRow\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+auto;[^}]*align-items:\s*flex-end;/);
     expect(css).toMatch(/\.rowText\s*\{[^}]*min-width:\s*0;[^}]*overflow:\s*hidden;/);
     expect(css).toMatch(/\.lastClassBlock\s*\{[^}]*width:\s*100%;[^}]*max-width:\s*100%;[^}]*min-width:\s*0;/);
   });
@@ -100,7 +100,7 @@ describe('Dec 23e Fix Round (Items 1–8)', () => {
     expect(Object.keys(STUDENT_TABLE_COLUMNS)).toEqual([
       'student', 'subject', 'schedule', 'classesConsumed', 'classesRemaining', 'meetingLink',
     ]);
-    expect(STUDENT_TABLE_GRID_TEMPLATE).toBe('19% 15% 18% 11% 15% 22%');
+    expect(STUDENT_TABLE_GRID_TEMPLATE).toBe('19% 13% 17% 15% 16% 20%');
 
     const stu = { student_id: 'S1', student_name: 'Riya', subject: 'Math', status: 'ACTIVE', primary_meeting_link: 'https://meet.google.com/abc-defg-hij' };
     const summary4 = getCreditBookingSummary([], 'S1', 3, Date.now(), 4);
@@ -122,7 +122,7 @@ describe('Dec 23e Fix Round (Items 1–8)', () => {
     const headers = Array.from(listHtml.matchAll(/<th[^>]*>([^<]+)<\/th>/g)).map((m) => m[1]);
     expect(headers).toEqual(['Student Name', 'Subjects', 'Class Schedule', 'Classes Consumed', 'Classes Remaining', 'Meeting Link']);
     expect(listHtml).toContain('27/30');
-    expect(listHtml.indexOf('4 make-up classes pending')).toBeGreaterThan(listHtml.indexOf('>3<'));
+    expect(listHtml.indexOf('4 make-up classes pending to be scheduled')).toBeGreaterThan(listHtml.indexOf('3/30'));
 
     const noMakeupHtml = renderToStaticMarkup(
       <table><tbody>
@@ -155,8 +155,8 @@ describe('Dec 23e Fix Round (Items 1–8)', () => {
     });
     expect(renderToStaticMarkup(<>{cols[2].render?.(sess)}</>)).toContain('27/30');
     const remHtml = renderToStaticMarkup(<>{cols[3].render?.(sess)}</>);
-    expect(remHtml).toContain('>3<');
-    expect(remHtml).toContain('2 make-up classes pending');
+    expect(remHtml).toContain('3/30');
+    expect(remHtml).toContain('0 classes scheduled');
 
     const mobileHtml = renderToStaticMarkup(
       <ClassScheduleMobileList
@@ -169,7 +169,8 @@ describe('Dec 23e Fix Round (Items 1–8)', () => {
     expect(mobileHtml).toContain('Classes Consumed');
     expect(mobileHtml).toContain('Classes Remaining');
     expect(mobileHtml).toContain('27/30');
-    expect(mobileHtml).toContain('2 make-up classes pending');
+    expect(mobileHtml).toContain('3/30');
+    expect(mobileHtml).toContain('0 classes scheduled');
 
     const css = fs.readFileSync(path.join(process.cwd(), 'src/domains/classes/classSchedule.module.css'), 'utf8');
     expect(css).toMatch(/\.colNotesRow\s*\{[^}]*align-items:\s*center;[^}]*padding-right:\s*var\(--space-2\);/);

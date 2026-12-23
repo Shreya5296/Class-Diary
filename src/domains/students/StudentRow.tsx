@@ -93,9 +93,9 @@ export const StudentRow: React.FC<StudentRowProps> = ({
           <div className={pageStyles.scheduleStack}>
             <span
               className={remainingCount > 0 ? pageStyles.remainingOk : pageStyles.remainingZero}
-              title={`${remainingCount} classes remaining`}
+              title={`${remainingCount} of ${balance.totalPurchased} classes remaining`}
             >
-              {remainingCount}
+              {formatClassBalance(remainingCount, balance.totalPurchased)}
             </span>
             {makeupNeededLabel && (
               <span className={pageStyles.remainingNote} title={makeupNeededLabel}>{makeupNeededLabel}</span>

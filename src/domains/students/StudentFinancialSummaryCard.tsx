@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { fetchPackages } from '../packages/packageApi';
 import { fetchPayments } from '../payments/paymentApi';
+import { fetchClasses } from '../classes/classApi';
 import { calculateStudentFinancialBalances, CurrencyFinancialBalance } from '../finances/studentFinancialAccounting';
 import { calculateStudentPerClassRate, StudentPerClassRateResult } from '../finances/packageRateCalculator';
 import { StudentFinancialCardView } from './StudentFinancialCardView';
@@ -24,10 +25,11 @@ export const StudentFinancialSummaryCard: React.FC<StudentFinancialSummaryCardPr
     Promise.all([
       fetchPackages(studentId, token).catch(() => []),
       fetchPayments(studentId, undefined, token).catch(() => []),
-    ]).then(([pkgs, pays]) => {
+      fetchClasses(studentId, token).catch(() => []),
+    ]).then(([pkgs, pays, cls]) => {
       if (!active) return;
       const calculated = calculateStudentFinancialBalances(pkgs, pays, studentId);
-      const rate = calculateStudentPerClassRate(studentId, pkgs, pays);
+      const rate = calculateStudentPerClassRate(studentId, pkgs, pays, cls);
       setBalances(calculated);
       setRateResult(rate);
       setLoading(false);

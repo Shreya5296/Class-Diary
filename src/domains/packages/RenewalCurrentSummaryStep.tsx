@@ -12,9 +12,10 @@ interface RenewalCurrentSummaryStepProps {
 }
 
 export const RenewalCurrentSummaryStep: React.FC<RenewalCurrentSummaryStepProps> = ({ summary }) => {
-  const { package: pkg, cumulativePurchased, cumulativeConsumed, availableBalance, payments, schedules } = summary;
+  const { package: pkg, cumulativePurchased, cumulativeConsumed, availableBalance, payments, schedules, sessions } = summary;
   const curr = pkg?.currency || 'INR';
-  const perClassRate = pkg ? (getPackagePerClassRate(pkg, schedules) || Number(pkg.per_class || 0)) : 0;
+  const passedSessions = sessions && sessions.length > 0 ? sessions : undefined;
+  const perClassRate = pkg ? (getPackagePerClassRate(pkg, undefined, passedSessions) || Number(pkg.per_class || 0)) : 0;
 
   return (
     <div className={styles.stepWrap}>
