@@ -93,7 +93,7 @@ describe('Dec 23f Fix Round (Items 1–6)', () => {
     const stu = { student_id: 'S1', student_name: 'AaravLongName Student', subject: 'Math, Physics', status: 'ACTIVE', primary_meeting_link: 'https://meet.google.com/abc-defg-hij' };
     for (const tab of ['ACTIVE', 'INACTIVE', 'ALL'] as const) {
       const targetStu = tab === 'INACTIVE' ? { ...stu, status: 'INACTIVE' } : stu;
-      const summary = getCreditBookingSummary([], 'S1', tab === 'INACTIVE' ? 0 : 3, Date.now(), 4);
+      const summary = getCreditBookingSummary([], 'S1', tab === 'INACTIVE' ? 0 : 41, Date.now(), 4);
       const html = renderToStaticMarkup(
         <AuthProvider>
           <StudentList
@@ -112,7 +112,11 @@ describe('Dec 23f Fix Round (Items 1–6)', () => {
       expect(html).toContain('Classes Consumed');
       expect(html).toContain('Classes Remaining');
       expect(html).toContain(tab === 'INACTIVE' ? '0/188' : '41/188');
-      expect(html).toContain('4 make-up classes pending to be scheduled');
+      if (tab === 'INACTIVE') {
+        expect(html).not.toContain('make-up');
+      } else {
+        expect(html).toContain('4 make-up classes pending to be scheduled');
+      }
     }
   });
 

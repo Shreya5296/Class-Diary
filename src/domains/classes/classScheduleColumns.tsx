@@ -46,11 +46,10 @@ export function buildClassScheduleColumns(params: {
     },
     {
       key: 'date', header: CLASS_TABLE_COLUMNS.date.header, headerClassName: styles.headerNoWrap, width: getClassColumnWidth('date', withSelect),
-      render: (c) => (
-        <span className={styles.colPrimary}>
-          {formatClassDate(c.schedule_date || c.class_date || c.scheduled_start)}
-        </span>
-      ),
+      render: (c) => {
+        const formatted = formatClassDate(c.schedule_date || c.class_date || c.scheduled_start);
+        return <span className={styles.colPrimary} title={formatted}>{formatted}</span>;
+      },
     },
     {
       key: 'classesConsumed', header: CLASS_TABLE_COLUMNS.classesConsumed.header, headerClassName: styles.headerNoWrap, width: getClassColumnWidth('classesConsumed', withSelect),

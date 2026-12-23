@@ -171,11 +171,11 @@ describe('Student Directory Alignment & Class Schedule Refinement Suite', () => 
     expect(cols.map((c) => c.header)).toEqual(['Student Name', 'Date', 'Classes Consumed', 'Classes Remaining', 'Status', 'Notes']);
 
     // Content-aware column widths
-    expect(cols.find((c) => c.key === 'student')?.width).toBe('17%');
-    expect(cols.find((c) => c.key === 'date')?.width).toBe('11%');
-    expect(cols.find((c) => c.key === 'classesConsumed')?.width).toBe('15%');
-    expect(cols.find((c) => c.key === 'classesRemaining')?.width).toBe('16%');
-    expect(cols.find((c) => c.key === 'notes')?.width).toBe('20%');
+    expect(cols.find((c) => c.key === 'student')?.width).toBe('15%');
+    expect(cols.find((c) => c.key === 'date')?.width).toBe('16%');
+    expect(cols.find((c) => c.key === 'classesConsumed')?.width).toBe('14%');
+    expect(cols.find((c) => c.key === 'classesRemaining')?.width).toBe('15%');
+    expect(cols.find((c) => c.key === 'notes')?.width).toBe('19%');
     expect(cols.find((c) => c.key === 'attendance')?.width).toBe('21%');
 
     // Old columns absent

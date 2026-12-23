@@ -1,19 +1,14 @@
 import React from 'react';
 import { CalendarEventItem } from './calendarTypes';
-import { getJoinClassState } from '../classes/joinClassState';
+import { getJoinClassState, JoinClassState } from '../classes/joinClassState';
 import styles from './weeklyTimeGrid.module.css';
 
-interface WeekEventJoinButtonProps {
-  event: CalendarEventItem;
-  dateKey: string;
-  compact?: boolean;
-  todayKey?: string;
-}
-
-export const WeekEventJoinButton: React.FC<WeekEventJoinButtonProps> = ({
-  event, dateKey, compact = false, todayKey,
-}) => {
-  const joinState = getJoinClassState({
+export function getWeekEventJoinState(
+  event: CalendarEventItem,
+  dateKey: string,
+  todayKey?: string
+): JoinClassState {
+  return getJoinClassState({
     session: {
       status: event.status,
       session_status: event.status,
@@ -26,7 +21,19 @@ export const WeekEventJoinButton: React.FC<WeekEventJoinButtonProps> = ({
     canJoinOverride: event.canJoin,
     todayKey,
   });
+}
 
+interface WeekEventJoinButtonProps {
+  event: CalendarEventItem;
+  dateKey: string;
+  compact?: boolean;
+  todayKey?: string;
+}
+
+export const WeekEventJoinButton: React.FC<WeekEventJoinButtonProps> = ({
+  event, dateKey, compact = false, todayKey,
+}) => {
+  const joinState = getWeekEventJoinState(event, dateKey, todayKey);
   if (joinState.mode === 'hidden') return null;
 
   const baseCls = `${styles.joinBtn} ${compact ? styles.joinBtnCompact : ''}`.trim();

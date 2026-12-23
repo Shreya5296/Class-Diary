@@ -90,7 +90,11 @@ export function getCreditBookingSummary(
       ? Math.min(noShowCount, safeRem - regularBookedCount)
       : 0;
   const safePending = Math.max(0, Math.round(pendingMakeupCount || 0));
-  const unbookedNoShowCredits = Math.max(0, owedMakeupCount - bookedMakeupCount) + safePending;
+  const unbookedFromNoShows = Math.max(0, owedMakeupCount - bookedMakeupCount);
+  const unplacedCredits = Math.max(0, safeRem - bookedCount);
+  const unbookedNoShowCredits = safePending > 0
+    ? Math.max(unbookedFromNoShows, Math.min(safePending, unplacedCredits))
+    : unbookedFromNoShows;
   const nextMakeupLabel = bookedMakeupCount > 0
     ? formatMakeupSlotLabel(upcomingMakeups[0].session, 'Asia/Kolkata')
     : null;
@@ -111,10 +115,10 @@ export function getCreditBookingSummary(
       noShowNote = `${prefix}, ${bookedMakeupCount} make-ups booked (next ${nextMakeupLabel})`;
     }
   }
-  if (safePending > 0) {
-    const pendingText = safePending === 1
+  if (safePending > 0 && unbookedNoShowCredits > 0) {
+    const pendingText = unbookedNoShowCredits === 1
       ? '1 make-up class pending to be scheduled'
-      : `${safePending} make-up classes pending to be scheduled`;
+      : `${unbookedNoShowCredits} make-up classes pending to be scheduled`;
     noShowNote = noShowNote ? `${noShowNote}; ${pendingText}` : pendingText;
   }
 

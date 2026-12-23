@@ -119,7 +119,7 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({ studentId, initial
       {displayedSessions.length > 0 && (
         <div className={isFilterLocked ? styles.listLocked : undefined} aria-busy={isFilterLocked || undefined}>
           {isMobile ? <ClassScheduleMobileList sessions={displayedSessions} {...colArgs} /> : (
-            <DataTable fixedLayout minWidth="960px" columns={columns} data={displayedSessions} keyExtractor={(c, idx) => getSessionSelectionKey(c) || `${c.student_id}_${c.schedule_date}_${idx}`} rowStyle={rowStyle} rowClassName={rowClassName} />
+            <div className={styles.scheduleTable}><DataTable fixedLayout minWidth="960px" columns={columns} data={displayedSessions} keyExtractor={(c, idx) => getSessionSelectionKey(c) || `${c.student_id}_${c.schedule_date}_${idx}`} rowStyle={rowStyle} rowClassName={rowClassName} /></div>
           )}
           {activeTab === 'past' && pagedPast.length < filteredPast.length && (
             <div className={styles.loadMoreWrap}>

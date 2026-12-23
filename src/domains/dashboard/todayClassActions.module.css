@@ -1,8 +1,9 @@
 .actionsRow {
   display: flex;
   align-items: flex-end;
+  justify-content: flex-end;
   gap: 8px;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
 }
 
 .btnPresent {

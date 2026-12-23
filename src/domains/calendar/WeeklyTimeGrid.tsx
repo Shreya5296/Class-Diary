@@ -4,7 +4,7 @@ import { DayColumnData, CalendarEventItem } from './calendarTypes';
 import { formatTimeTo12Hour } from '../../lib/time12Format';
 import { UntimedClassesStrip } from './UntimedClassesStrip';
 import { getAttendanceDisplayTone } from '../classes/attendanceStatus';
-import { WeekEventJoinButton } from './WeekEventJoinButton';
+import { WeekEventJoinButton, getWeekEventJoinState } from './WeekEventJoinButton';
 
 interface WeeklyTimeGridProps {
   dayColumns: DayColumnData[];
@@ -89,6 +89,7 @@ const WeeklyTimeGridComponent: React.FC<WeeklyTimeGridProps> = ({ dayColumns, st
                     const isCompact = duration <= 30;
                     const slotHeight = Math.round((duration / 60) * HOUR_ROW_HEIGHT);
                     const heightPx = Math.max(isCompact ? 24 : 52, slotHeight - 2);
+                    const hasJoin = isCompact && getWeekEventJoinState(evt, col.dateKey, todayKey).mode !== 'hidden';
 
                     return (
                       <div
@@ -108,7 +109,7 @@ const WeeklyTimeGridComponent: React.FC<WeeklyTimeGridProps> = ({ dayColumns, st
                       >
                         {isCompact ? (
                           <div className={styles.compactRow}>
-                            <div className={styles.compactInfo}>
+                            <div className={`${styles.compactInfo} ${hasJoin ? styles.compactInfoStacked : ''}`.trim()}>
                               <span className={styles.eventStudent}>{evt.studentName}{evt.isMakeup ? ' (Make-up)' : ''}</span>
                               <span className={styles.eventTime}>{evt.startTime12 || evt.timeRange12}</span>
                             </div>

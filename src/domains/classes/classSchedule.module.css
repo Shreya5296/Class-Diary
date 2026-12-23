@@ -56,7 +56,8 @@
 .listLocked { pointer-events: none; opacity: 0.55; transition: opacity 120ms ease; }
 .colSub { font-size: var(--font-size-xs); color: var(--brand-slate); display: block; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .colBalance { font-weight: 600; font-size: var(--font-size-sm); color: var(--brand-navy); }
-table th.headerNoWrap { white-space: nowrap; font-size: 11px; letter-spacing: 0.02em; padding: 0.75rem 0.75rem; }
+table th.headerNoWrap { white-space: nowrap; font-size: 11px; letter-spacing: 0.02em; padding: 0.75rem 0.625rem; }
+.scheduleTable table td { padding: 0.8125rem 0.625rem; }
 .colRem { display: block; font-size: var(--font-size-sm); color: var(--color-text-main); }
 .colRemUpcoming { display: block; font-size: var(--font-size-sm); font-weight: 600; color: var(--brand-navy); }
 .colRemStack { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
