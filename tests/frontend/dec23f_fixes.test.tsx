@@ -26,9 +26,9 @@ describe('Dec 23f Fix Round (Items 1–6)', () => {
     const rowCss = fs.readFileSync(path.join(process.cwd(), 'src/domains/dashboard/todayClassesSection.module.css'), 'utf8');
     const actCss = fs.readFileSync(path.join(process.cwd(), 'src/domains/dashboard/todayClassActions.module.css'), 'utf8');
 
-    expect(rowCss).toMatch(/\.imminentBanner\s*\{[^}]*align-items:\s*flex-end;/);
-    expect(rowCss).toMatch(/\.otherClassRow\s*\{[^}]*align-items:\s*flex-end;/);
-    expect(rowCss).toMatch(/@container\s*\(max-width:\s*559px\)\s*\{[^}]*\.imminentBanner,\s*\.otherClassRow\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+auto;[^}]*align-items:\s*flex-end;/);
+    expect(rowCss).toMatch(/\.rowTop\s*\{[^}]*display:\s*flex;[^}]*justify-content:\s*space-between;/);
+    expect(rowCss).toMatch(/\.rowBottom\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+auto;[^}]*align-items:\s*flex-end;/);
+    expect(rowCss).toMatch(/@container\s*\(max-width:\s*559px\)\s*\{[^}]*\.rowTop\s*\{[^}]*flex-wrap:\s*wrap;/);
 
     expect(actCss).toMatch(/\.actionsRow\s*\{[^}]*align-items:\s*flex-end;/);
     expect(actCss).toMatch(/\.wrapper\s*\{[^}]*align-items:\s*flex-end;[^}]*justify-self:\s*end;[^}]*align-self:\s*flex-end;/);

@@ -10,6 +10,8 @@ import { buildClassScheduleColumns } from '../../src/domains/classes/classSchedu
 import { WeeklyTimeGrid } from '../../src/domains/calendar/WeeklyTimeGrid';
 import { DayColumnData, CalendarEventItem } from '../../src/domains/calendar/calendarTypes';
 import { ClassSession } from '../../src/domains/classes/classTypes';
+import { toInputDateFormat } from '../../src/lib/dateFormat';
+import { TodayClassesSection } from '../../src/domains/dashboard/TodayClassesSection';
 
 describe('v118 Fix Round', () => {
   it('Item 1: never double-counts not-attended classes against pending_makeups_count; matches Rehaan=3, Viwaan=4, Krishnavi=none', () => {
@@ -119,15 +121,44 @@ describe('v118 Fix Round', () => {
     expect(css).toMatch(/\.joinBtnCompact\s*\{[^}]*padding:\s*1px 5px;[^}]*font-size:\s*9px;/);
   });
 
-  it('Item 4 (v119): Dashboard imminent banner and normal rows keep Join button on the same row as LAST CLASS strip, right-aligned', () => {
+  it('Item 4 (v120): Dashboard rows render compactly in two rows — name+time on row 1, LAST CLASS strip+Join on row 2', () => {
     const rowCss = fs.readFileSync(path.join(process.cwd(), 'src/domains/dashboard/todayClassesSection.module.css'), 'utf8');
     const actCss = fs.readFileSync(path.join(process.cwd(), 'src/domains/dashboard/todayClassActions.module.css'), 'utf8');
 
-    expect(rowCss).toMatch(/\.imminentBanner\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+auto;[^}]*align-items:\s*flex-end;/);
-    expect(rowCss).toMatch(/\.otherClassRow\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+auto;[^}]*align-items:\s*flex-end;/);
-    expect(rowCss).toMatch(/@container\s*\(max-width:\s*559px\)\s*\{[^}]*\.imminentBanner,\s*\.otherClassRow\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+auto;[^}]*align-items:\s*flex-end;/);
-    expect(actCss).toMatch(/\.wrapper\s*\{[^}]*align-items:\s*flex-end;[^}]*justify-self:\s*end;[^}]*align-self:\s*flex-end;/);
-    expect(actCss).toMatch(/\.actionsRow\s*\{[^}]*align-items:\s*flex-end;[^}]*justify-content:\s*flex-end;[^}]*flex-wrap:\s*nowrap;/);
+    expect(rowCss).toMatch(/\.imminentBanner\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*column;/);
+    expect(rowCss).toMatch(/\.otherClassRow\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*column;/);
+    expect(rowCss).toMatch(/\.rowTop\s*\{[^}]*display:\s*flex;[^}]*justify-content:\s*space-between;/);
+    expect(rowCss).toMatch(/\.imminentMeta\s*\{[^}]*white-space:\s*nowrap;[^}]*margin-left:\s*auto;/);
+    expect(rowCss).toMatch(/\.otherClassMeta\s*\{[^}]*white-space:\s*nowrap;[^}]*margin-left:\s*auto;/);
+    expect(rowCss).toMatch(/\.rowBottom\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+auto;[^}]*align-items:\s*flex-end;/);
+    expect(rowCss).toMatch(/\.lastClassBlock\s*\{[^}]*margin-top:\s*0;/);
+    expect(rowCss).toMatch(/@container\s*\(max-width:\s*559px\)\s*\{[^}]*\.rowTop\s*\{[^}]*flex-wrap:\s*wrap;/);
     expect(actCss).toMatch(/\.btnJoinPrimary\s*\{[^}]*min-width:\s*112px;/);
+
+    const todayKey = toInputDateFormat(new Date(), 'Asia/Kolkata');
+    const mk = (id: string, name: string, time: string): ClassSession => ({
+      session_id: id, student_id: id, student_name: name, schedule_date: todayKey,
+      schedule_time: time, start_time: time, duration_minutes: 60, status: 'SCHEDULED',
+      session_status: 'SCHEDULED', meeting_url: 'https://meet.google.com/abc-defg-hij',
+    });
+    const html = renderToStaticMarkup(
+      <TodayClassesSection
+        classes={[mk('S1', 'Sidhant', '23:00'), mk('S2', 'Rehaan', '23:30'), mk('S3', 'Viwaan', '23:45')]}
+        lastAttendedNotes={{ S1: 'Note 1', S2: 'Note 2', S3: 'Note 3' }}
+        selectedDateKey={todayKey} activeTz="Asia/Kolkata"
+      />
+    );
+    expect(html.match(/rowTop/g) || []).toHaveLength(3);
+    expect(html.match(/rowBottom/g) || []).toHaveLength(3);
+    expect(html).not.toContain('rowText');
+    // Name and time share rowTop; LAST CLASS strip and Join button share rowBottom
+    const firstRowTop = html.slice(html.indexOf('rowTop'), html.indexOf('rowBottom'));
+    expect(firstRowTop).toContain('Sidhant');
+    expect(firstRowTop).toContain('11:00 PM');
+    expect(firstRowTop).not.toContain('LAST CLASS');
+    const firstRowBottomEnd = html.indexOf('rowTop', html.indexOf('rowBottom'));
+    const firstRowBottom = html.slice(html.indexOf('rowBottom'), firstRowBottomEnd);
+    expect(firstRowBottom).toContain('LAST CLASS');
+    expect(firstRowBottom).toContain('Join Class');
   });
 });
