@@ -22,12 +22,12 @@
 .toolbarInput { width: 100%; height: var(--control-height); padding: 0 0.75rem; font-size: var(--font-size-sm); box-sizing: border-box; text-align: left; }
 .toolbarSelect { width: auto; min-width: 135px; height: var(--control-height); padding: 0 2rem 0 0.75rem; font-size: var(--font-size-sm); box-sizing: border-box; flex-shrink: 0; }
 
-.tableBlock { display: block; width: 100%; }
+.tableBlock { display: block; width: 100%; min-width: 920px; }
 .tableHead { display: block; width: 100%; }
 .tableBody { display: block; width: 100%; }
 .headerRow { display: grid; width: 100%; border-bottom: 1px solid var(--color-border); align-items: stretch; }
 .headerCell { border-bottom: none; display: flex; align-items: flex-start; justify-content: flex-start; text-align: left; min-width: 0; width: 100%; box-sizing: border-box; }
-.tableHead .headerCell { align-items: center; padding: 0.75rem 1rem; }
+.tableHead .headerCell { align-items: center; padding: 0.75rem 0.75rem; white-space: nowrap; font-size: 11px; letter-spacing: 0.02em; }
 .expandedTr { display: block; width: 100%; border-bottom: 1px solid var(--color-border-subtle); }
 .expandedTd { display: block; width: 100%; padding: 0; border-bottom: none; }
 

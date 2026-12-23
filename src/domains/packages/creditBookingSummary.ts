@@ -112,7 +112,9 @@ export function getCreditBookingSummary(
     }
   }
   if (safePending > 0) {
-    const pendingText = safePending === 1 ? '1 make-up class pending' : `${safePending} make-up classes pending`;
+    const pendingText = safePending === 1
+      ? '1 make-up class pending to be scheduled'
+      : `${safePending} make-up classes pending to be scheduled`;
     noShowNote = noShowNote ? `${noShowNote}; ${pendingText}` : pendingText;
   }
 
