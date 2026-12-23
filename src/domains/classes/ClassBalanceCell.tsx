@@ -2,6 +2,7 @@ import React from 'react';
 import { SessionProgress } from './sessionProgressCalculator';
 import { CreditBookingSummary } from '../packages/creditBookingSummary';
 import { formatClassBalance } from '../students/classBalanceFormatter';
+import { formatClassCount } from '../../lib/textFormat';
 import styles from './classSchedule.module.css';
 
 interface ClassBalanceCellProps {
@@ -24,7 +25,7 @@ export const ClassBalanceCell: React.FC<ClassBalanceCellProps> = ({
   const safeConsumed = Math.max(0, Math.round(consumed || 0));
   const safePurchased = Math.max(0, Math.round(purchased || 0));
   const remaining = Math.max(0, safePurchased - safeConsumed);
-  const note = bookingSummary?.noShowNote || null;
+  const scheduledNote = bookingSummary ? `${formatClassCount(bookingSummary.bookedCount)} scheduled` : null;
 
   if (part === 'consumed') {
     return <span className={styles.colBalance}>{formatClassBalance(safeConsumed, safePurchased)}</span>;
@@ -32,9 +33,11 @@ export const ClassBalanceCell: React.FC<ClassBalanceCellProps> = ({
   if (part === 'remaining') {
     return (
       <div className={styles.colRemStack}>
-        <span className={variant === 'upcoming' ? styles.colRemUpcoming : styles.colBalance}>{remaining}</span>
-        {variant === 'upcoming' && note && (
-          <span className={styles.colRemNote}>{note}</span>
+        <span className={variant === 'upcoming' ? styles.colRemUpcoming : styles.colBalance}>
+          {formatClassBalance(remaining, safePurchased)}
+        </span>
+        {scheduledNote && (
+          <span className={styles.colRemNote}>{scheduledNote}</span>
         )}
       </div>
     );
@@ -42,9 +45,11 @@ export const ClassBalanceCell: React.FC<ClassBalanceCellProps> = ({
   return (
     <div className={styles.colRemStack}>
       <span className={styles.colBalance}>{formatClassBalance(safeConsumed, safePurchased)}</span>
-      <span className={variant === 'upcoming' ? styles.colRemUpcoming : styles.colRem}>{remaining}</span>
-      {variant === 'upcoming' && note && (
-        <span className={styles.colRemNote}>{note}</span>
+      <span className={variant === 'upcoming' ? styles.colRemUpcoming : styles.colRem}>
+        {formatClassBalance(remaining, safePurchased)}
+      </span>
+      {scheduledNote && (
+        <span className={styles.colRemNote}>{scheduledNote}</span>
       )}
     </div>
   );
