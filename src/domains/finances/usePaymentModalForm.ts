@@ -1,86 +1,138 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Package } from '../packages/packageTypes';
-import { toInputDateFormat } from '../../lib/dateFormat';
 import { PaymentFormValues, resolveStudentPackageCurrency } from './paymentFormValidation';
 import {
-  generatePaymentIdempotencyKey,
   getPendingPayment,
   getPendingPaymentForStudent,
   subscribePendingPayments,
   PendingPayment,
 } from './paymentIdempotency';
+import {
+  IdempotencyEntry,
+  buildPaymentPayloadSignature,
+  createDefaultPaymentFormValues,
+  createIdempotencyEntry,
+  pendingToFormValues,
+  resolveIdempotencyEntry,
+} from './paymentIdempotencyState';
 
 export function usePaymentModalForm(isOpen: boolean, packages: Package[], adminId?: string) {
-  const [values, setValues] = useState<PaymentFormValues>({
-    student_id: '', payment_date: toInputDateFormat(), amount: '', currency: 'INR', in_inr: '',
-  });
-  const [idempKey, setIdempKey] = useState<string>(() => generatePaymentIdempotencyKey());
-  const [currentPending, setCurrentPending] = useState<PendingPayment | null>(null);
+  const [values, setValuesState] = useState<PaymentFormValues>(() => createDefaultPaymentFormValues());
+  const [idempEntry, setIdempEntry] = useState<IdempotencyEntry>(() => createIdempotencyEntry(values));
+  const [currentPending, setCurrentPendingState] = useState<PendingPayment | null>(null);
 
-  const syncStateFromStorage = () => {
-    if (!isOpen) return;
-    if (values.student_id) {
-      const pendingForStudent = getPendingPaymentForStudent(values.student_id, adminId);
+  const valuesRef = useRef<PaymentFormValues>(values);
+  const pendingRef = useRef<PendingPayment | null>(currentPending);
+  valuesRef.current = values;
+  pendingRef.current = currentPending;
+
+  const setCurrentPending = useCallback((next: PendingPayment | null) => {
+    pendingRef.current = next;
+    setCurrentPendingState(next);
+  }, []);
+
+  const hydratePending = useCallback((pending: PendingPayment) => {
+    const nextValues = pendingToFormValues(pending);
+    valuesRef.current = nextValues;
+    pendingRef.current = pending;
+    setValuesState(nextValues);
+    setIdempEntry({
+      key: pending.idempotency_key,
+      signature: buildPaymentPayloadSignature(nextValues),
+    });
+    setCurrentPendingState(pending);
+  }, []);
+
+  const resetToFreshDefaults = useCallback(() => {
+    const defaults = createDefaultPaymentFormValues();
+    valuesRef.current = defaults;
+    pendingRef.current = null;
+    setValuesState(defaults);
+    setCurrentPendingState(null);
+    setIdempEntry(createIdempotencyEntry(defaults));
+  }, []);
+
+  const setValues = useCallback((updater: PaymentFormValues | ((prev: PaymentFormValues) => PaymentFormValues)) => {
+    const next = typeof updater === 'function' ? updater(valuesRef.current) : updater;
+    valuesRef.current = next;
+    setValuesState(next);
+    if (!pendingRef.current) {
+      setIdempEntry((prev) => resolveIdempotencyEntry(prev, next, false));
+    }
+  }, []);
+
+  const rotateIdempotencyKey = useCallback(() => {
+    setIdempEntry(createIdempotencyEntry(valuesRef.current));
+  }, []);
+
+  const syncFromStorage = useCallback((resetIfEmpty: boolean) => {
+    if (resetIfEmpty) {
+      const anyPending = getPendingPayment(adminId);
+      if (anyPending) hydratePending(anyPending);
+      else resetToFreshDefaults();
+      return;
+    }
+
+    const activeStudentId = valuesRef.current.student_id;
+    if (activeStudentId) {
+      const pendingForStudent = getPendingPaymentForStudent(activeStudentId, adminId);
       if (pendingForStudent) {
-        setValues({
-          student_id: pendingForStudent.student_id, payment_date: pendingForStudent.payment_date,
-          amount: String(pendingForStudent.amount), currency: pendingForStudent.currency,
-          in_inr: pendingForStudent.in_inr ? String(pendingForStudent.in_inr) : '',
-        });
-        setIdempKey(pendingForStudent.idempotency_key);
-        setCurrentPending(pendingForStudent);
+        hydratePending(pendingForStudent);
         return;
       }
     }
+
     const anyPending = getPendingPayment(adminId);
-    if (anyPending && !values.student_id) {
-      setValues({
-        student_id: anyPending.student_id, payment_date: anyPending.payment_date,
-        amount: String(anyPending.amount), currency: anyPending.currency,
-        in_inr: anyPending.in_inr ? String(anyPending.in_inr) : '',
-      });
-      setIdempKey(anyPending.idempotency_key);
-      setCurrentPending(anyPending);
-    } else if (!anyPending && currentPending) {
-      setCurrentPending(null);
-      setIdempKey(generatePaymentIdempotencyKey());
+    if (anyPending && !activeStudentId) {
+      hydratePending(anyPending);
+    } else if (!anyPending && pendingRef.current) {
+      pendingRef.current = null;
+      setCurrentPendingState(null);
+      setIdempEntry(createIdempotencyEntry(valuesRef.current));
     }
-  };
+  }, [adminId, hydratePending, resetToFreshDefaults]);
 
   useEffect(() => {
     if (!isOpen) return;
-    syncStateFromStorage();
-    return subscribePendingPayments(() => syncStateFromStorage());
-  }, [isOpen, adminId]);
+    syncFromStorage(true);
+    return subscribePendingPayments(() => syncFromStorage(false));
+  }, [isOpen, syncFromStorage]);
 
-  const handleStudentChange = (stuId: string) => {
+  const handleStudentChange = useCallback((stuId: string) => {
     const studentPending = getPendingPaymentForStudent(stuId, adminId);
     if (studentPending) {
-      setValues({
-        student_id: studentPending.student_id, payment_date: studentPending.payment_date,
-        amount: String(studentPending.amount), currency: studentPending.currency,
-        in_inr: studentPending.in_inr ? String(studentPending.in_inr) : '',
-      });
-      setIdempKey(studentPending.idempotency_key);
-      setCurrentPending(studentPending);
-    } else {
-      const cur = resolveStudentPackageCurrency(stuId, packages);
-      setValues((prev) => ({ ...prev, student_id: stuId, currency: cur, in_inr: cur === 'INR' ? '' : prev.in_inr }));
-      if (currentPending) {
-        setIdempKey(generatePaymentIdempotencyKey());
-        setCurrentPending(null);
-      }
+      hydratePending(studentPending);
+      return;
     }
-  };
-
-  const handleDismissPending = () => {
-    setCurrentPending(null);
-    setIdempKey(generatePaymentIdempotencyKey());
-    setValues({ student_id: '', payment_date: toInputDateFormat(), amount: '', currency: 'INR', in_inr: '' });
-  };
+    const cur = resolveStudentPackageCurrency(stuId, packages);
+    const nextValues: PaymentFormValues = {
+      ...valuesRef.current,
+      student_id: stuId,
+      currency: cur,
+      in_inr: cur === 'INR' ? '' : valuesRef.current.in_inr,
+    };
+    const hadPending = Boolean(pendingRef.current);
+    valuesRef.current = nextValues;
+    setValuesState(nextValues);
+    if (hadPending) {
+      pendingRef.current = null;
+      setCurrentPendingState(null);
+      setIdempEntry(createIdempotencyEntry(nextValues));
+    } else {
+      setIdempEntry((prev) => resolveIdempotencyEntry(prev, nextValues, false));
+    }
+  }, [adminId, hydratePending, packages]);
 
   return {
-    values, setValues, idempKey, currentPending, setCurrentPending,
-    handleStudentChange, handleDismissPending,
+    values,
+    setValues,
+    idempKey: idempEntry.key,
+    idempEntry,
+    currentPending,
+    setCurrentPending,
+    handleStudentChange,
+    handleDismissPending: resetToFreshDefaults,
+    handlePaymentSaved: resetToFreshDefaults,
+    rotateIdempotencyKey,
   };
 }

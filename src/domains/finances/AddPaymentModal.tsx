@@ -15,6 +15,7 @@ import { useAuth } from '../../auth/AuthProvider';
 import { invalidateAppData, useOptionalAppData } from '../../context/AppDataContext';
 import { UnverifiedPaymentNotice } from './UnverifiedPaymentNotice';
 import { usePaymentModalForm } from './usePaymentModalForm';
+import { isIdempotencyConflictError } from './paymentIdempotencyState';
 import { backdropStyle, dialogStyle, headerStyle, closeButtonStyle, serverErrorStyle, actionRowStyle } from './paymentModalStyles';
 import styles from './financesPage.module.css';
 
@@ -39,7 +40,7 @@ export const AddPaymentModal: React.FC<AddPaymentModalProps> = ({
   const [overpaymentWarning, setOverpaymentWarning] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const { values, setValues, idempKey, currentPending, setCurrentPending, handleStudentChange, handleDismissPending } = usePaymentModalForm(isOpen, packages, adminId);
+  const { values, setValues, idempKey, currentPending, setCurrentPending, handleStudentChange, handleDismissPending, handlePaymentSaved, rotateIdempotencyKey } = usePaymentModalForm(isOpen, packages, adminId);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -76,10 +77,11 @@ export const AddPaymentModal: React.FC<AddPaymentModalProps> = ({
       }, token);
       invalidateAppData('all');
       removePendingPayment(idempKey, adminId);
-      setCurrentPending(null);
+      handlePaymentSaved();
       const formattedAmt = formatCurrency(numAmount, true, values.currency.toUpperCase());
       await onSuccess(`Payment of ${formattedAmt} for ${studentName} recorded successfully.`);
     } catch (err: unknown) {
+      if (isIdempotencyConflictError(err)) rotateIdempotencyKey();
       const pClass = classifyPaymentError(err);
       if (pClass !== 'DEFINITELY_NOT_PERSISTED') {
         const pendingObj: PendingPayment = {
