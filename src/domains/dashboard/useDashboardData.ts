@@ -3,6 +3,8 @@ import { useAppData } from '../../context/AppDataContext';
 import { parseCanonicalScheduleString } from '../students/scheduleFormatter';
 import { WeeklyScheduleEntry } from '../classes/scheduleApi';
 import { fetchDashboardCombined, DashboardCombinedData } from '../../api/combinedApi';
+import { useExternalCalendar } from '../externalCalendar/useExternalCalendar';
+import { toInputDateFormat } from '../../lib/dateFormat';
 
 /** The attention card is ready only when dashboard data exists AND the
  *  payments are known from a real fetch. A copy seeded from sessionStorage
@@ -108,6 +110,9 @@ export function useDashboardData(token?: string | null) {
     }));
   }, [data?.students]);
 
+  const todayKey = toInputDateFormat(new Date(), 'Asia/Kolkata');
+  const externalCalendar = useExternalCalendar({ from: todayKey, to: todayKey, token, includeCalendars: false });
+
   return {
     overview: data?.overview || null,
     classes: data?.classes || [],
@@ -118,6 +123,7 @@ export function useDashboardData(token?: string | null) {
     meetingLinks,
     fees: data?.fees || [],
     lastAttendedNotes: data?.lastAttendedNotes || {},
+    externalCalendar,
     loading,
     attentionReady,
     error,

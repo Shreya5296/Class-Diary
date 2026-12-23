@@ -1,6 +1,8 @@
 import React from 'react';
 import styles from './weeklyTimeGrid.module.css';
+import extStyles from './externalCalendar.module.css';
 import { DayColumnData, CalendarEventItem } from './calendarTypes';
+import { normalizeExternalColourKey } from '../externalCalendar/externalCalendarPalette';
 import { formatTimeTo12Hour } from '../../lib/time12Format';
 import { UntimedClassesStrip } from './UntimedClassesStrip';
 import { getAttendanceDisplayTone } from '../classes/attendanceStatus';
@@ -41,6 +43,7 @@ export function getCalendarHours(startHour = DEFAULT_START_HOUR): string[] {
 }
 
 function getEventCardClass(evt: CalendarEventItem): string {
+  if (evt.isExternal) return `${extStyles.weekCardExt} ${extStyles[`tone_${normalizeExternalColourKey(evt.colourKey)}`]}`.trim();
   const effectiveStatus = evt.isCancelled || evt.category === 'CANCELLED' ? 'CANCELLED' : evt.category === 'PAST_COMPLETED' ? 'COMPLETED' : evt.category === 'PAST_NO_SHOW' || evt.category === 'PAST_ABSENT' ? 'NO_SHOW' : evt.status;
   const tone = getAttendanceDisplayTone(effectiveStatus, evt.attendanceStatus);
   if (tone === 'red') return styles.cardCancelled;
@@ -55,7 +58,7 @@ const WeeklyTimeGridComponent: React.FC<WeeklyTimeGridProps> = ({ dayColumns, st
   const effectiveStartHour = propStartHour !== undefined ? propStartHour : computedStart;
   const hours = getCalendarHours(effectiveStartHour);
   const baseMin = effectiveStartHour * 60;
-  const untimedEvents = dayColumns.flatMap((c) => c.events.filter((e) => e.missingTime || e.startHour < 0));
+  const untimedEvents = dayColumns.flatMap((c) => c.events.filter((e) => !e.isExternal && (e.missingTime || e.startHour < 0)));
 
   return (
     <div className={styles.calendarOuter} data-doodle-avoid="true">
@@ -89,7 +92,7 @@ const WeeklyTimeGridComponent: React.FC<WeeklyTimeGridProps> = ({ dayColumns, st
                     const isCompact = duration <= 30;
                     const slotHeight = Math.round((duration / 60) * HOUR_ROW_HEIGHT);
                     const heightPx = Math.max(isCompact ? 24 : 52, slotHeight - 2);
-                    const hasJoin = isCompact && getWeekEventJoinState(evt, col.dateKey, todayKey).mode !== 'hidden';
+                    const hasJoin = !evt.isExternal && isCompact && getWeekEventJoinState(evt, col.dateKey, todayKey).mode !== 'hidden';
 
                     return (
                       <div

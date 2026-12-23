@@ -13,6 +13,7 @@ interface CalendarControlsBarProps {
   onNext: () => void;
   onToday: () => void;
   onScheduleExtraClass?: () => void;
+  onLinkExternalCalendar?: () => void;
   onRefresh?: () => void;
 }
 
@@ -26,6 +27,7 @@ export const CalendarControlsBar: React.FC<CalendarControlsBarProps> = ({
   onNext,
   onToday,
   onScheduleExtraClass,
+  onLinkExternalCalendar,
 }) => {
   const prevLabel = viewMode === 'day' ? '‹ Prev Day' : viewMode === 'week' ? '‹ Prev Week' : '‹ Prev Month';
   const nextLabel = viewMode === 'day' ? 'Next Day ›' : viewMode === 'week' ? 'Next Week ›' : 'Next Month ›';
@@ -57,6 +59,15 @@ export const CalendarControlsBar: React.FC<CalendarControlsBarProps> = ({
               aria-label="Schedule Extra Class"
             >
               + Schedule Extra Class
+            </Button>
+          )}
+          {onLinkExternalCalendar && (
+            <Button
+              variant="secondary"
+              onClick={onLinkExternalCalendar}
+              aria-label="Link External Calendar"
+            >
+              Link External Calendar
             </Button>
           )}
           <div className={styles.navButtonGroup} role="group" aria-label="Date navigation controls">

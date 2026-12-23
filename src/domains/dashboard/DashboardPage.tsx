@@ -27,7 +27,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
   const { token } = useAuth();
   const {
     overview, classes, schedules, students, packages, payments, meetingLinks, fees,
-    lastAttendedNotes, loading, attentionReady, error, refreshData,
+    lastAttendedNotes, externalCalendar, loading, attentionReady, error, refreshData,
   } = useDashboardData(token);
   const makeup = useMakeupReschedule(token, refreshData);
 
@@ -105,6 +105,12 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
             token={token}
             onRefresh={refreshData}
             onMakeupCreated={makeup.showMakeupConfirmation}
+            externalEvents={externalCalendar.events}
+            externalLoading={externalCalendar.loading || externalCalendar.syncing}
+            externalHasLoaded={externalCalendar.hasLoaded}
+            externalStale={externalCalendar.stale}
+            externalLastSyncedAt={externalCalendar.lastSyncedAt}
+            externalError={externalCalendar.loadError || externalCalendar.syncError}
           />
         </div>
 

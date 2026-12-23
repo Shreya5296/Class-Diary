@@ -7,8 +7,12 @@ import { cleanTime } from '../classes/scheduleApi';
 import { toInputDateFormat } from '../../lib/dateFormat';
 import { isEventPast } from './calendarClassification';
 import { getAttendanceDisplayState, getAttendanceDisplayLabel } from '../classes/attendanceStatus';
+import { ExternalCalendarEvent } from '../externalCalendar/externalCalendarTypes';
+import { normalizeExternalColourKey } from '../externalCalendar/externalCalendarPalette';
+import { buildMonthChipsByDate } from './externalEventAdapter';
 import { PageCard } from '../../components/layout/PageCard';
 import styles from './calendarViews.module.css';
+import extStyles from './externalCalendar.module.css';
 
 interface MonthCalendarViewProps {
   yearMonthStr: string;
@@ -16,37 +20,22 @@ interface MonthCalendarViewProps {
   students: Student[];
   onSelectDate: (dateStr: string) => void;
   activeTz?: string;
+  externalEvents?: ExternalCalendarEvent[];
+  onSelectExternalEvent?: (evt: ExternalCalendarEvent) => void;
 }
 
 const WEEKDAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 const MonthCalendarViewComponent: React.FC<MonthCalendarViewProps> = ({
   yearMonthStr, sessions, students, onSelectDate, activeTz = 'Asia/Kolkata',
+  externalEvents = [], onSelectExternalEvent,
 }) => {
   const { year, month } = useMemo(() => parseYearMonth(yearMonthStr), [yearMonthStr]);
   const gridDates = useMemo(() => getMonthGridDates(year, month), [year, month]);
   const todayStr = toInputDateFormat(new Date(), activeTz);
   const currentMonthPrefix = `${year}-${String(month).padStart(2, '0')}`;
-
-  const studentMap = useMemo(() => {
-    return new Map(students.map((s) => [s.student_id, s.student_name || s.full_name || s.student_id]));
-  }, [students]);
-
-  const sessionsByDate = useMemo(() => {
-    const map = new Map<string, ClassSession[]>();
-    for (const s of sessions) {
-      const dKey = s.schedule_date || s.class_date || (s.scheduled_start ? s.scheduled_start.slice(0, 10) : '');
-      if (dKey) {
-        const arr = map.get(dKey) || [];
-        arr.push(s);
-        map.set(dKey, arr);
-      }
-    }
-    for (const [, list] of map.entries()) {
-      list.sort((a, b) => (cleanTime(a.schedule_time || a.start_time) || '99:99').localeCompare(cleanTime(b.schedule_time || b.start_time) || '99:99'));
-    }
-    return map;
-  }, [sessions]);
+  const studentMap = useMemo(() => new Map(students.map((s) => [s.student_id, s.student_name || s.full_name || s.student_id])), [students]);
+  const chipsByDate = useMemo(() => buildMonthChipsByDate(sessions, externalEvents), [sessions, externalEvents]);
 
   return (
     <PageCard padding="none" className={styles.monthCard}>
@@ -62,7 +51,9 @@ const MonthCalendarViewComponent: React.FC<MonthCalendarViewProps> = ({
               const isCurrentMonth = dateStr.startsWith(currentMonthPrefix);
               const isToday = dateStr === todayStr;
               const dayNum = parseInt(dateStr.slice(8), 10);
-              const daySessions = sessionsByDate.get(dateStr) || [];
+              const bucket = chipsByDate.get(dateStr);
+              const ownCount = bucket?.ownCount || 0;
+              const chips = bucket?.chips || [];
               const cellCls = `${styles.dayCell} ${isToday ? styles.dayCellToday : !isCurrentMonth ? styles.dayCellOther : ''}`.trim();
 
               return (
@@ -79,15 +70,37 @@ const MonthCalendarViewComponent: React.FC<MonthCalendarViewProps> = ({
                     <span className={`${styles.dayNum} ${isToday ? styles.dayNumToday : ''}`.trim()}>
                       {dayNum}
                     </span>
-                    {daySessions.length > 0 && (
+                    {ownCount > 0 && (
                       <span className={styles.dayCount}>
-                        {daySessions.length} {daySessions.length === 1 ? 'class' : 'classes'}
+                        {ownCount} {ownCount === 1 ? 'class' : 'classes'}
                       </span>
                     )}
                   </div>
 
                   <div className={styles.dayPills}>
-                    {daySessions.map((sess, idx) => {
+                    {chips.map((entry, idx) => {
+                      if (entry.kind === 'external' && entry.external) {
+                        const ev = entry.external;
+                        const time12 = ev.all_day ? 'All day' : formatTimeTo12Hour(ev.start_time);
+                        const label = `${time12} ${ev.summary}`;
+                        const toneCls = extStyles[`tone_${normalizeExternalColourKey(ev.colour_key)}`];
+                        const isExtPast = isEventPast(dateStr, ev.all_day ? null : (ev.end_utc || ev.end_time), activeTz);
+                        return (
+                          <div
+                            key={`ext_${ev.calendar_id}_${ev.uid}`}
+                            title={`${label} (${ev.calendar_name})`}
+                            className={`${styles.monthPill} ${extStyles.monthPillExt} ${toneCls} ${isExtPast ? styles.pillPast : ''}`.trim()}
+                            data-external-chip="true"
+                            onClick={(e) => { e.stopPropagation(); onSelectExternalEvent?.(ev); }}
+                            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.stopPropagation(); e.preventDefault(); onSelectExternalEvent?.(ev); } }}
+                            role="button"
+                            tabIndex={0}
+                          >
+                            {label}
+                          </div>
+                        );
+                      }
+                      const sess = entry.session!;
                       const studentName = studentMap.get(sess.student_id) || sess.student_id;
                       const sTime = sess.missing_time ? '' : cleanTime(sess.schedule_time || sess.start_time);
                       const time12 = sTime ? formatTimeTo12Hour(sTime) : (!sess.missing_time && sess.scheduled_start ? formatIsoTo12Hour(sess.scheduled_start, activeTz) : 'No time set');

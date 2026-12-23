@@ -8,6 +8,9 @@ export function getWeekEventJoinState(
   dateKey: string,
   todayKey?: string
 ): JoinClassState {
+  if (event.isExternal) {
+    return { mode: 'hidden', canJoin: false, label: '', title: '' };
+  }
   return getJoinClassState({
     session: {
       status: event.status,
@@ -33,6 +36,7 @@ interface WeekEventJoinButtonProps {
 export const WeekEventJoinButton: React.FC<WeekEventJoinButtonProps> = ({
   event, dateKey, compact = false, todayKey,
 }) => {
+  if (event.isExternal) return null;
   const joinState = getWeekEventJoinState(event, dateKey, todayKey);
   if (joinState.mode === 'hidden') return null;
 

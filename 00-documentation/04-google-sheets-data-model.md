@@ -145,3 +145,41 @@
    - On read, `HeaderMapper.gs` normalizes date strings formatted as `dd/mm/yyyy` (or Google Sheets Date objects) into ISO `yyyy-mm-dd`.
    - On write, `DateFormatService.gs` applies standard `dd/MM/yyyy` spreadsheet number formatting.
    - For `ClassSessions`, column 3 (`schedule_date`) and column 4 (`schedule_time`) use plain text format `@` to avoid timezone offset shifts during Google Sheets date parsing.
+
+---
+
+## 5. Non-Canonical Read-Only Tabs (External Calendar Integration)
+
+The following two tabs are **non-canonical and read-only** with respect to all core business tables (`Students`, `Packages`, `Payments`, `ClassSessions`). They are **not** registered in `SHEET_SCHEMAS` or `getCanonicalSheetNames()` in `sheets/SheetRegistry.gs`, so `SpreadsheetBootstrap` and `SchemaValidator` ignore them. They are created lazily by `externalCalendar/ExternalCalendarRepository.gs` when first accessed.
+
+### 5.1 `ExternalCalendars` (non-canonical, read-only source config)
+
+| # | Column Name | Type | Description |
+|---:|---|---|---|
+| 1 | `calendar_id` | String ID | Generated once with `extcal_` prefix. |
+| 2 | `name` | Text | Display name of the linked calendar. |
+| 3 | `colour_key` | Enum | One of `purple`, `deep_teal`, `brown`, `charcoal` (legacy keys, including `magenta`, fall back to `purple` on read without rewriting stored rows). |
+| 4 | `feed_url` | Secret URL | Private `.ics` URL (server-side only; never returned by any API op or logged). |
+| 5 | `enabled` | Boolean | Whether events from this calendar are included in views. |
+| 6 | `created_at` | ISO String | Creation timestamp. |
+| 7 | `last_synced_at` | ISO String | Last successful sync timestamp (15-minute cache TTL). |
+| 8 | `last_sync_status` | Text | `OK` or `FAILED`. |
+| 9 | `last_sync_error` | Text | Short host-only error reason on failure (never contains the URL or token). |
+| 10 | `event_count` | Integer | Event count from the last successful sync. |
+
+### 5.2 `ExternalCalendarEvents` (non-canonical, read-only cache)
+
+| # | Column Name | Type | Description |
+|---:|---|---|---|
+| 1 | `calendar_id` | String ID | Foreign key to `ExternalCalendars.calendar_id`. |
+| 2 | `uid` | Text | Event `UID` from the `.ics` feed. |
+| 3 | `summary` | Text | Student name kept verbatim from `SUMMARY`. |
+| 4 | `description` | Text | Stored as-is from `DESCRIPTION`. |
+| 5 | `start_utc` | ISO String | Event start in UTC. |
+| 6 | `end_utc` | ISO String | Event end in UTC. |
+| 7 | `all_day` | Integer | `1` for `VALUE=DATE` all-day events, `0` otherwise. |
+| 8 | `date_key` | Text (`@`) | Date in `Asia/Kolkata` (`yyyy-MM-dd`). |
+| 9 | `start_time` | Text (`@`) | Start time in `Asia/Kolkata` (`HH:mm`), empty for all-day. |
+| 10 | `end_time` | Text (`@`) | End time in `Asia/Kolkata` (`HH:mm`), empty for all-day. |
+| 11 | `duration_minutes` | Integer | Duration in minutes (`DTEND`, `DURATION`, or 30-minute default). |
+| 12 | `synced_at` | ISO String | Sync timestamp for this cached row. |

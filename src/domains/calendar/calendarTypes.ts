@@ -1,3 +1,5 @@
+import type { ExternalCalendarEvent, ExternalColourKey } from '../externalCalendar/externalCalendarTypes';
+
 export type CalendarViewMode = 'day' | 'week' | 'month';
 export type CalendarDisplayCategory = 'PAST_COMPLETED' | 'CANCELLED' | 'PAST_NO_SHOW' | 'PAST_ABSENT' | 'UPCOMING' | 'PAST_UNATTENDED';
 
@@ -27,6 +29,11 @@ export interface CalendarEventItem {
   canJoin?: boolean;
   meetingUrl?: string;
   sessionNotes?: string;
+  isExternal?: boolean;
+  externalEvent?: ExternalCalendarEvent;
+  calendarName?: string;
+  colourKey?: ExternalColourKey;
+  allDay?: boolean;
 }
 
 export interface DayColumnData {

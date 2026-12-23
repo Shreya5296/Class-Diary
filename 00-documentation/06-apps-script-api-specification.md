@@ -252,3 +252,40 @@
 - **Description:** Returns financial breakdown grouped strictly by currency (total payable, total paid, net outstanding, available credit).
 - **Payload:** `{ currency?: string }`.
 - **Returns:** Currency financial metrics object.
+
+---
+
+### 4.8 External Calendar Domain (Read-Only, Non-Canonical)
+
+These operations manage linked `.ics` feeds stored in the non-canonical `ExternalCalendars` and `ExternalCalendarEvents` tabs. They never write to `Students`, `Packages`, `Payments`, or `ClassSessions`, and **never** return `feed_url` in any response. Allowed feed hosts are governed by the `EXTERNAL_FEED_ALLOWED_HOSTS` Script Property (comma-separated).
+
+#### `externalCalendar.list`
+- **Description:** Lists linked external calendars without `feed_url`.
+- **Payload:** `{}`.
+- **Returns:** Array of `{ calendar_id, name, colour_key, enabled, last_synced_at, last_sync_status, event_count }`.
+
+#### `externalCalendar.add`
+- **Description:** Validates URL security & host allowlist, fetches and parses the `.ics` feed once, rejects duplicates and invalid/empty feeds without storing anything, and honours `idempotency_key`.
+- **Payload:** `{ name: string, colour_key: 'purple' | 'deep_teal' | 'brown' | 'charcoal', feed_url: string, idempotency_key?: string }`.
+- **Returns:** `{ calendar, event_count, skipped }`.
+- **Errors:** `FEED_HOST_NOT_ALLOWED`, `INVALID_FEED_URL`, `DUPLICATE_FEED`, `REDIRECT_REJECTED`, `FETCH_HTTP_ERROR`, `FEED_TOO_LARGE`, `INVALID_ICS`, `EMPTY_FEED`.
+
+#### `externalCalendar.update`
+- **Description:** Updates linked calendar metadata or toggles `enabled`.
+- **Payload:** `{ calendar_id: string, name?: string, colour_key?: string, enabled?: boolean }`.
+- **Returns:** Updated public calendar object (without `feed_url`).
+
+#### `externalCalendar.remove`
+- **Description:** Deletes the linked calendar row and all its cached rows in `ExternalCalendarEvents`.
+- **Payload:** `{ calendar_id: string }`.
+- **Returns:** `{ calendar_id: string, removed: true }`.
+
+#### `externalCalendar.events.list`
+- **Description:** Fast sheet-only read of cached events in `[from, to]` for enabled calendars only. **Never fetches the remote feed.** Returns `stale: true` if any enabled calendar is missing `last_synced_at`, failed its last sync, or is older than 15 minutes.
+- **Payload:** `{ from?: string, to?: string }`.
+- **Returns:** `{ events, stale: boolean, last_synced_at: string | null, sync_error: string | null }`. Each event includes `{ calendar_id, calendar_name, colour_key, uid, summary, description, date_key, start_time, end_time, start_utc, end_utc, duration_minutes, all_day }`.
+
+#### `externalCalendar.sync`
+- **Description:** Refetches enabled calendars whose `last_synced_at` is older than 15 minutes (or previously failed) and replaces their rows in `ExternalCalendarEvents`. On failure (including a 200 response with zero VEVENTs), preserves existing rows and returns `stale: true` without throwing.
+- **Payload:** `{}`.
+- **Returns:** `{ synced_count: number, skipped_count: number, failed_count: number, stale: boolean, last_synced_at: string | null, sync_error: string | null }`.
