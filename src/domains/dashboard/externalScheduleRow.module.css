@@ -5,8 +5,8 @@
   gap: var(--space-3);
   padding: 0.7rem 1rem;
   border-radius: var(--radius-md);
-  background: var(--extcal-bg);
-  border: 1px solid var(--extcal-border);
+  background: var(--extcal-purple-bg);
+  border: 1px solid color-mix(in srgb, var(--extcal-purple-border) 28%, var(--extcal-purple-bg));
   cursor: pointer;
   min-width: 0;
   transition: box-shadow var(--transition-fast), opacity var(--transition-fast);
@@ -36,7 +36,7 @@
 .externalTitle {
   font-size: var(--font-size-sm);
   font-weight: 600;
-  color: var(--extcal-text);
+  color: var(--extcal-purple-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -48,8 +48,8 @@
   padding: 1px 6px;
   border-radius: var(--radius-pill);
   background: var(--card-bg-solid);
-  border: 1px solid var(--extcal-border);
-  color: var(--extcal-text);
+  border: 1px solid color-mix(in srgb, var(--extcal-purple-border) 45%, transparent);
+  color: var(--extcal-purple-text);
   font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -61,9 +61,9 @@
 .durationChip {
   font-size: var(--font-size-xs);
   font-weight: 600;
-  color: var(--extcal-text);
-  background: var(--card-bg-solid);
-  border: 1px solid var(--extcal-border);
+  color: var(--extcal-purple-text);
+  background: color-mix(in srgb, var(--extcal-purple-text) 10%, var(--extcal-purple-bg));
+  border: none;
   border-radius: var(--radius-pill);
   padding: 2px 8px;
   white-space: nowrap;

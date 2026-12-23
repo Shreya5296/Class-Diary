@@ -5,7 +5,7 @@
   border-radius: var(--card-radius);
   padding: 1.25rem 1.35rem;
   box-shadow: var(--card-shadow);
-  height: 100%;
+  height: fit-content;
   box-sizing: border-box;
 }
 
@@ -81,7 +81,6 @@
   color: var(--color-text-muted);
 }
 .otherClassName { font-weight: 600; font-size: var(--font-size-sm); color: var(--color-text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.otherClassMeta { font-size: var(--font-size-xs); color: var(--color-text-muted); font-weight: 600; white-space: nowrap; flex-shrink: 0; margin-left: auto; text-align: right; }
 
 .lastClassBlock {
   display: flex; flex-direction: column; gap: 2px; margin-top: 0; padding: 4px 8px;

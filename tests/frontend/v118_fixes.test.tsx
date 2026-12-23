@@ -127,7 +127,6 @@ describe('v118 Fix Round', () => {
 
     expect(rowCss).toMatch(/\.otherClassRow\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*column;/);
     expect(rowCss).toMatch(/\.rowTop\s*\{[^}]*display:\s*flex;[^}]*justify-content:\s*space-between;/);
-    expect(rowCss).toMatch(/\.otherClassMeta\s*\{[^}]*white-space:\s*nowrap;[^}]*margin-left:\s*auto;/);
     expect(rowCss).toMatch(/\.rowBottom\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+auto;[^}]*align-items:\s*flex-end;/);
     expect(rowCss).toMatch(/\.lastClassBlock\s*\{[^}]*margin-top:\s*0;/);
     expect(rowCss).toMatch(/@container\s*\(max-width:\s*559px\)\s*\{[^}]*\.rowTop\s*\{[^}]*flex-wrap:\s*wrap;/);

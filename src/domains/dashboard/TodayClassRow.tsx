@@ -11,7 +11,6 @@ interface TodayClassRowProps {
   endLabel?: string;
   muted?: boolean;
   subject: string;
-  statusTag?: string | null;
   lastNote?: string;
   packageDuration?: number;
   joinUrl?: string;
@@ -23,7 +22,7 @@ interface TodayClassRowProps {
 }
 
 export const TodayClassRow: React.FC<TodayClassRowProps> = ({
-  session, startLabel, endLabel, muted = false, subject, statusTag, lastNote,
+  session, startLabel, endLabel, muted = false, subject, lastNote,
   packageDuration, joinUrl, canJoin, activeTz, token, onRefresh, onMakeupCreated,
 }) => {
   const rowClass = muted ? `${styles.otherClassRow} ${styles.otherClassRowMuted}` : styles.otherClassRow;
@@ -37,7 +36,6 @@ export const TodayClassRow: React.FC<TodayClassRowProps> = ({
           <span className={styles.otherClassName} title={titleText}>
             {titleText}
           </span>
-          {statusTag && <span className={styles.otherClassMeta}>{statusTag}</span>}
         </div>
         <div className={styles.rowBottom}>
           <div className={styles.rowNoteSlot}>

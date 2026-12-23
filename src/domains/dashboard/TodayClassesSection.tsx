@@ -12,7 +12,7 @@ import { CalendarIcon } from '../../components/icons/NavIcons';
 import { TodayClassRow } from './TodayClassRow';
 import { ExternalScheduleRow } from './ExternalScheduleRow';
 import { NowDivider } from './NowDivider';
-import { getClassStatusTag, isUpcomingClass } from './upcomingClassSplit';
+import { isUpcomingClass } from './upcomingClassSplit';
 import { getJoinClassState } from '../classes/joinClassState';
 import { deriveLastAttendedNotes } from './lastAttendedNotes';
 import { ExternalCalendarEvent } from '../externalCalendar/externalCalendarTypes';
@@ -108,7 +108,7 @@ export const TodayClassesSection: React.FC<TodayClassesSectionProps> = ({
                 <TodayClassRow
                   session={item.session} startLabel={item.startLabel} endLabel={item.endLabel}
                   muted={!isUpcomingClass(item.session)} subject={getSubject(item.session)}
-                  statusTag={getClassStatusTag(item.session)} lastNote={getLastNote(item.session.student_id)}
+                  lastNote={getLastNote(item.session.student_id)}
                   packageDuration={getSessionDuration(item.session, item.pkg)}
                   joinUrl={getMeetingUrl(item.session.student_id, item.session.meeting_url)}
                   canJoin={isEligible(item.session)} activeTz={activeTz}

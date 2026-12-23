@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { TodayClassesSection } from '../../src/domains/dashboard/TodayClassesSection';
+import { ExternalEventPopup } from '../../src/domains/calendar/ExternalEventPopup';
 import {
   buildMergedScheduleItems,
   findNowDividerIndex,
@@ -116,22 +117,30 @@ describe('Dashboard Merged Schedule', () => {
     expect(html).toContain('WEDNESDAY, 23 DECEMBER 2026 · 3 CLASSES');
   });
 
-  it('renders external rows with pale purple styling, uppercase tag, duration chip, and zero action buttons', () => {
+  it('renders external rows with Bambinos purple tokens (never pink plum), outlined tag, soft filled duration chip, and zero action buttons', () => {
     expect(formatExternalDuration(45)).toBe('45 min');
     expect(formatExternalDuration(60)).toBe('1 hr');
     expect(formatExternalDuration(90)).toBe('1 hr 30 min');
 
+    const rowCss = fs.readFileSync(path.resolve('src/domains/dashboard/externalScheduleRow.module.css'), 'utf8');
+    expect(rowCss).toMatch(/\.externalCard\s*\{[^}]*background:\s*var\(--extcal-purple-bg\);/);
+    expect(rowCss).toMatch(/\.externalCard\s*\{[^}]*border:\s*1px solid color-mix\(in srgb, var\(--extcal-purple-border\)/);
+    expect(rowCss).toMatch(/\.externalTitle\s*\{[^}]*color:\s*var\(--extcal-purple-text\);/);
+    expect(rowCss).toMatch(/\.externalTag\s*\{[^}]*border:\s*1px solid color-mix\(in srgb, var\(--extcal-purple-border\)/);
+    expect(rowCss).toMatch(/\.durationChip\s*\{[^}]*border:\s*none;/);
+    expect(rowCss).not.toContain('--extcal-plum');
+
     const html = renderToStaticMarkup(
       <TodayClassesSection
         classes={[]}
-        externalEvents={[makeExtEvent({ summary: 'Zaeemah', start_time: '15:00', end_time: '15:45', duration_minutes: 45 })]}
+        externalEvents={[makeExtEvent({ colour_key: 'plum', summary: 'Zaeemah', start_time: '15:00', end_time: '15:45', duration_minutes: 45 })]}
         selectedDateKey={TODAY_KEY}
         activeTz="Asia/Kolkata"
       />
     );
 
     expect(html).toContain('data-row-kind="external"');
-    expect(html).toContain('tone_purple');
+    expect(html).not.toContain('tone_plum');
     expect(html).toContain('Zaeemah');
     expect(html).toContain('Bambinos');
     expect(html).toContain('45 min');
@@ -142,6 +151,40 @@ describe('Dashboard Merged Schedule', () => {
     expect(html).not.toContain('Attended');
     expect(html).not.toContain('Not Attended');
     expect(html).not.toContain('Join Class');
+
+    const popupHtml = renderToStaticMarkup(
+      <ExternalEventPopup
+        event={makeExtEvent({ summary: 'Zaeemah', start_time: '15:00', end_time: '15:45', duration_minutes: 45 })}
+        onClose={() => {}}
+      />
+    );
+    expect(popupHtml).toContain('Zaeemah');
+    expect(popupHtml).toContain('23/12/2026');
+    expect(popupHtml).toContain('3:00 PM – 3:45 PM');
+    expect(popupHtml).toContain('45 min');
+    expect(popupHtml).toContain('Bambinos');
+    expect(popupHtml).toContain('Open in Bambinos');
+    expect(popupHtml).toContain('Close');
+  });
+
+  it('renders attendance status only once (the badge) on completed internal rows and sizes schedule card to content', () => {
+    const html = renderToStaticMarkup(
+      <TodayClassesSection
+        classes={[
+          makeSession({ session_id: 's_att', student_name: 'Diya', start_time: '09:00', schedule_time: '09:00', status: 'COMPLETED', session_status: 'COMPLETED', attendance_status: 'PRESENT' }),
+          makeSession({ session_id: 's_miss', student_name: 'Kabir', start_time: '11:00', schedule_time: '11:00', status: 'COMPLETED', session_status: 'COMPLETED', attendance_status: 'NO_SHOW' }),
+        ]}
+        selectedDateKey={TODAY_KEY}
+        activeTz="Asia/Kolkata"
+      />
+    );
+    expect(html.match(/>Attended</g)?.length).toBe(1);
+    expect(html.match(/>Not Attended</g)?.length).toBe(1);
+
+    const sectionCss = fs.readFileSync(path.resolve('src/domains/dashboard/todayClassesSection.module.css'), 'utf8');
+    expect(sectionCss).toMatch(/\.sectionCard\s*\{[^}]*height:\s*fit-content;/);
+    const pageCss = fs.readFileSync(path.resolve('src/domains/dashboard/dashboardPage.module.css'), 'utf8');
+    expect(pageCss).toMatch(/\.scheduleArea\s*\{[^}]*align-self:\s*start;/);
   });
 
   it('places the NOW divider between the last started item and the next one, and omits it when nothing is on both sides', () => {
