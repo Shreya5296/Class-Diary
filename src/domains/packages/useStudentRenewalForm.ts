@@ -98,14 +98,14 @@ export function useStudentRenewalForm(initialStudent: Student | null | undefined
       const scheds = exPkg?.class_schedule
         ? parseCanonicalScheduleString(exPkg.class_schedule, Number(dur) || 60)
         : [];
-      const exactRate = exPkg ? (getPackagePerClassRate(exPkg, scheds, cls) || Number(exPkg.per_class || 0)) : 0;
+      const exactRate = exPkg ? (getPackagePerClassRate(exPkg, undefined, cls.length > 0 ? cls : undefined) || Number(exPkg.per_class || 0)) : 0;
       const rate = exactRate > 0 ? String(exactRate) : '';
       const planType = resolveRenewalPlanType(exPkg, 'Per Class');
 
       setSummary({
         student, package: exPkg, cumulativePurchased: purchased,
         cumulativeConsumed: consumed, availableBalance: balance.remaining,
-        payments: pays, schedules: scheds,
+        payments: pays, schedules: scheds, sessions: cls,
       });
 
       setFormData((prev) => ({

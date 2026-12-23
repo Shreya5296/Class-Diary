@@ -2,6 +2,7 @@ import { Student } from '../students/studentTypes';
 import { Package } from './packageTypes';
 import { Payment } from '../payments/paymentTypes';
 import { WeeklyScheduleEntry } from '../classes/scheduleApi';
+import { ClassSession } from '../classes/classTypes';
 
 export interface RenewalPaymentInput {
   record_payment: boolean;
@@ -36,6 +37,7 @@ export interface RenewalStudentSummary {
   availableBalance: number;
   payments: Payment[];
   schedules: WeeklyScheduleEntry[];
+  sessions?: ClassSession[];
 }
 
 export interface RenewalResult {

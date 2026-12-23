@@ -1,12 +1,14 @@
 import { Package } from '../packages/packageTypes';
 import { Payment } from '../payments/paymentTypes';
+import { ClassSession } from '../classes/classTypes';
 import { StudentFinancialRecord } from './financeTypes';
 import { calculateStudentPerClassRate } from './packageRateCalculator';
 
 export function buildStudentFinancialRecords(
   packages: Package[],
   payments: Payment[],
-  search?: string
+  search?: string,
+  sessions?: ClassSession[]
 ): StudentFinancialRecord[] {
   const map = new Map<string, StudentFinancialRecord>();
 
@@ -56,7 +58,7 @@ export function buildStudentFinancialRecords(
   }
 
   for (const [sid, record] of map.entries()) {
-    record.perClassRate = calculateStudentPerClassRate(sid, packages, payments);
+    record.perClassRate = calculateStudentPerClassRate(sid, packages, payments, sessions);
   }
 
   const q = (search || '').trim().toLowerCase();
