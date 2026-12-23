@@ -24,7 +24,7 @@ import { TodayClassesSection } from '../../src/domains/dashboard/TodayClassesSec
 const sampleExtEvent: ExternalCalendarEvent = {
   calendar_id: 'extcal_test1',
   calendar_name: 'Bambinos',
-  colour_key: 'magenta',
+  colour_key: 'deep_teal',
   uid: 'uid-1',
   summary: 'Zaeemah',
   description: '',
@@ -38,24 +38,26 @@ const sampleExtEvent: ExternalCalendarEvent = {
 };
 
 describe('External Calendar Frontend', () => {
-  it('defines 4 unique palette keys free of green/red/amber/blue and falls back legacy keys to purple', () => {
+  it('defines 4 unique dark solid palette keys free of green/red/amber/pale-red and falls back legacy keys including magenta to purple', () => {
     expect(DEFAULT_EXTERNAL_COLOUR_KEY).toBe('purple');
-    expect(EXTERNAL_COLOUR_KEYS).toEqual(['purple', 'magenta', 'brown', 'charcoal']);
+    expect(EXTERNAL_COLOUR_KEYS).toEqual(['purple', 'deep_teal', 'brown', 'charcoal']);
     expect(new Set(EXTERNAL_COLOUR_KEYS).size).toBe(4);
     expect(EXTERNAL_CALENDAR_PALETTE.map((p) => p.bg.toLowerCase())).toEqual([
-      '#6d28d9', '#be185d', '#78350f', '#334155',
+      '#5b21b6', '#115e59', '#78350f', '#334155',
     ]);
     const disallowed = new Set([
       '#059669', '#ecfdf5', '#a7f3d0', '#065f46', // green
-      '#dc2626', '#fef2f2', '#fecaca', '#991b1b', // red
+      '#dc2626', '#fef2f2', '#fecaca', '#991b1b', // red / pale red
+      '#be185d', '#fdf2f8', // removed magenta / pink
       '#d97706', '#fffbeb', '#fde68a', '#92400e', // amber
       '#2563eb', '#1e3a8a', '#eaf2ff', '#dbeafe', // blue
     ]);
     for (const p of EXTERNAL_CALENDAR_PALETTE) {
       expect(disallowed.has(p.bg.toLowerCase())).toBe(false);
       expect(disallowed.has(p.border.toLowerCase())).toBe(false);
+      expect(p.text.toLowerCase()).toBe('#ffffff');
     }
-    for (const oldKey of ['indigo', 'teal', 'cyan', 'violet', 'pink', 'slate', '', 'unknown']) {
+    for (const oldKey of ['indigo', 'teal', 'cyan', 'violet', 'pink', 'slate', 'magenta', '', 'unknown']) {
       expect(normalizeExternalColourKey(oldKey)).toBe('purple');
     }
   });
@@ -151,7 +153,7 @@ describe('External Calendar Frontend', () => {
   });
 
   it('renders ExternalCalendarPanel with Syncing... while syncing and stale warning on failure', () => {
-    const cals = [{ calendar_id: 'extcal_1', name: 'Bambinos', colour_key: 'magenta' as const, enabled: true, last_synced_at: '2026-12-23T08:00:00.000Z', last_sync_status: 'FAILED', event_count: 2 }];
+    const cals = [{ calendar_id: 'extcal_1', name: 'Bambinos', colour_key: 'deep_teal' as const, enabled: true, last_synced_at: '2026-12-23T08:00:00.000Z', last_sync_status: 'FAILED', event_count: 2 }];
     expect(renderToStaticMarkup(React.createElement(ExternalCalendarPanel, {
       calendars: [], stale: false, lastSyncedAt: null, onToggleEnabled: async () => {}, onRemove: async () => {},
     }))).toBe('');

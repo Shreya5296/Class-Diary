@@ -158,7 +158,7 @@ The following two tabs are **non-canonical and read-only** with respect to all c
 |---:|---|---|---|
 | 1 | `calendar_id` | String ID | Generated once with `extcal_` prefix. |
 | 2 | `name` | Text | Display name of the linked calendar. |
-| 3 | `colour_key` | Enum | One of `purple`, `magenta`, `brown`, `charcoal` (legacy keys fall back to `purple` on read without rewriting stored rows). |
+| 3 | `colour_key` | Enum | One of `purple`, `deep_teal`, `brown`, `charcoal` (legacy keys, including `magenta`, fall back to `purple` on read without rewriting stored rows). |
 | 4 | `feed_url` | Secret URL | Private `.ics` URL (server-side only; never returned by any API op or logged). |
 | 5 | `enabled` | Boolean | Whether events from this calendar are included in views. |
 | 6 | `created_at` | ISO String | Creation timestamp. |

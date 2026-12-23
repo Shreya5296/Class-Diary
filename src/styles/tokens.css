@@ -106,9 +106,9 @@
   --transition-fast: 120ms cubic-bezier(0.4, 0, 0.2, 1);
   --transition-normal: 200ms cubic-bezier(0.4, 0, 0.2, 1);
   --calendar-today-bg: rgba(37, 99, 235, 0.10);
-  /* External Calendar Palette (solid fills, distinct from semantic/default chips) */
-  --extcal-purple-bg: #6d28d9; --extcal-purple-border: #6d28d9; --extcal-purple-text: #ffffff;
-  --extcal-magenta-bg: #be185d; --extcal-magenta-border: #be185d; --extcal-magenta-text: #ffffff;
+  /* External Calendar Palette (dark solid fills with white text) */
+  --extcal-purple-bg: #5b21b6; --extcal-purple-border: #5b21b6; --extcal-purple-text: #ffffff;
+  --extcal-deep-teal-bg: #115e59; --extcal-deep-teal-border: #115e59; --extcal-deep-teal-text: #ffffff;
   --extcal-brown-bg: #78350f; --extcal-brown-border: #78350f; --extcal-brown-text: #ffffff;
   --extcal-charcoal-bg: #334155; --extcal-charcoal-border: #334155; --extcal-charcoal-text: #ffffff;
   /* Legacy Aliases (mapped to the unified palette) */

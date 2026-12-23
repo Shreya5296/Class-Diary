@@ -186,22 +186,24 @@ describe('External Calendar Backend', () => {
   });
 
   it('never fetches inside events.list, syncs only when stale, preserves data on failure, reconciles UIDs, and falls back old colour keys to purple', () => {
-    const addRes = ExtSvc.ExtCalSvc_add(ss, { name: 'Bambinos', colour_key: 'magenta', feed_url: FAKE_FEED_URL }, 'idemp_1');
+    const addRes = ExtSvc.ExtCalSvc_add(ss, { name: 'Bambinos', colour_key: 'deep_teal', feed_url: FAKE_FEED_URL }, 'idemp_1');
     expect(addRes.success).toBe(true);
     expect(addRes.data.calendar.calendar_id.startsWith('extcal_')).toBe(true);
     expect(addRes.data.skipped).toBe(1);
     expect(JSON.stringify(addRes)).not.toContain(FAKE_TOKEN);
 
-    const replay = ExtSvc.ExtCalSvc_add(ss, { name: 'Bambinos', colour_key: 'magenta', feed_url: FAKE_FEED_URL }, 'idemp_1');
+    const replay = ExtSvc.ExtCalSvc_add(ss, { name: 'Bambinos', colour_key: 'deep_teal', feed_url: FAKE_FEED_URL }, 'idemp_1');
     expect(replay.data.calendar.calendar_id).toBe(addRes.data.calendar.calendar_id);
     expect(ExtSvc.ExtCalSvc_add(ss, { name: 'Other', colour_key: 'purple', feed_url: FAKE_FEED_URL }).code).toBe('DUPLICATE_FEED');
 
-    // Old stored colour key falls back to purple on read without rewriting the stored sheet row
+    // Old stored colour keys (including magenta/teal) fall back to purple on read without rewriting the stored sheet row
     const calSheet = ss.getSheetByName('ExternalCalendars')!;
-    calSheet.getRange(2, 3, 1, 1).setValue('teal');
-    expect(ExtSvc.ExtCalSvc_list(ss).data[0].colour_key).toBe('purple');
-    expect(calSheet.getRange(2, 3, 1, 1).getValues()[0][0]).toBe('teal');
-    expect(ExtSvc.ExtCalSvc_listEvents(ss, { from: '2026-12-23', to: '2026-12-30' }).data.events[0].colour_key).toBe('purple');
+    for (const oldKey of ['indigo', 'teal', 'cyan', 'violet', 'pink', 'slate', 'magenta']) {
+      calSheet.getRange(2, 3, 1, 1).setValue(oldKey);
+      expect(ExtSvc.ExtCalSvc_list(ss).data[0].colour_key).toBe('purple');
+      expect(calSheet.getRange(2, 3, 1, 1).getValues()[0][0]).toBe(oldKey);
+      expect(ExtSvc.ExtCalSvc_listEvents(ss, { from: '2026-12-23', to: '2026-12-30' }).data.events[0].colour_key).toBe('purple');
+    }
 
     // Fresh cache: sync skips network fetch
     fetchSpy.mockClear();

@@ -266,7 +266,7 @@ These operations manage linked `.ics` feeds stored in the non-canonical `Externa
 
 #### `externalCalendar.add`
 - **Description:** Validates URL security & host allowlist, fetches and parses the `.ics` feed once, rejects duplicates and invalid/empty feeds without storing anything, and honours `idempotency_key`.
-- **Payload:** `{ name: string, colour_key: 'purple' | 'magenta' | 'brown' | 'charcoal', feed_url: string, idempotency_key?: string }`.
+- **Payload:** `{ name: string, colour_key: 'purple' | 'deep_teal' | 'brown' | 'charcoal', feed_url: string, idempotency_key?: string }`.
 - **Returns:** `{ calendar, event_count, skipped }`.
 - **Errors:** `FEED_HOST_NOT_ALLOWED`, `INVALID_FEED_URL`, `DUPLICATE_FEED`, `REDIRECT_REJECTED`, `FETCH_HTTP_ERROR`, `FEED_TOO_LARGE`, `INVALID_ICS`, `EMPTY_FEED`.
 

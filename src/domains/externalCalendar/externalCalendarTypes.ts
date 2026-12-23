@@ -1,4 +1,4 @@
-export type ExternalColourKey = 'purple' | 'magenta' | 'brown' | 'charcoal';
+export type ExternalColourKey = 'purple' | 'deep_teal' | 'brown' | 'charcoal';
 
 export interface ExternalCalendar {
   calendar_id: string;

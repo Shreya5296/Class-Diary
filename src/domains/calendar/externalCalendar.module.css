@@ -1,6 +1,6 @@
 /* Colour modifiers shared by Month, Week, Day, strip, and popup */
 .tone_purple { --extcal-bg: var(--extcal-purple-bg); --extcal-border: var(--extcal-purple-border); --extcal-text: var(--extcal-purple-text); }
-.tone_magenta { --extcal-bg: var(--extcal-magenta-bg); --extcal-border: var(--extcal-magenta-border); --extcal-text: var(--extcal-magenta-text); }
+.tone_deep_teal { --extcal-bg: var(--extcal-deep-teal-bg); --extcal-border: var(--extcal-deep-teal-border); --extcal-text: var(--extcal-deep-teal-text); }
 .tone_brown { --extcal-bg: var(--extcal-brown-bg); --extcal-border: var(--extcal-brown-border); --extcal-text: var(--extcal-brown-text); }
 .tone_charcoal { --extcal-bg: var(--extcal-charcoal-bg); --extcal-border: var(--extcal-charcoal-border); --extcal-text: var(--extcal-charcoal-text); }
 
