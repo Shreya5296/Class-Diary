@@ -119,13 +119,15 @@ describe('v118 Fix Round', () => {
     expect(css).toMatch(/\.joinBtnCompact\s*\{[^}]*padding:\s*1px 5px;[^}]*font-size:\s*9px;/);
   });
 
-  it('Item 4: Dashboard imminent banner and normal rows use identical single-column bottom-right action layout', () => {
+  it('Item 4 (v119): Dashboard imminent banner and normal rows keep Join button on the same row as LAST CLASS strip, right-aligned', () => {
     const rowCss = fs.readFileSync(path.join(process.cwd(), 'src/domains/dashboard/todayClassesSection.module.css'), 'utf8');
     const actCss = fs.readFileSync(path.join(process.cwd(), 'src/domains/dashboard/todayClassActions.module.css'), 'utf8');
 
-    expect(rowCss).toMatch(/\.imminentBanner\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);[^}]*align-items:\s*flex-end;/);
-    expect(rowCss).toMatch(/\.otherClassRow\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);[^}]*align-items:\s*flex-end;/);
+    expect(rowCss).toMatch(/\.imminentBanner\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+auto;[^}]*align-items:\s*flex-end;/);
+    expect(rowCss).toMatch(/\.otherClassRow\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+auto;[^}]*align-items:\s*flex-end;/);
+    expect(rowCss).toMatch(/@container\s*\(max-width:\s*559px\)\s*\{[^}]*\.imminentBanner,\s*\.otherClassRow\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+auto;[^}]*align-items:\s*flex-end;/);
     expect(actCss).toMatch(/\.wrapper\s*\{[^}]*align-items:\s*flex-end;[^}]*justify-self:\s*end;[^}]*align-self:\s*flex-end;/);
-    expect(actCss).toMatch(/\.actionsRow\s*\{[^}]*align-items:\s*flex-end;[^}]*justify-content:\s*flex-end;/);
+    expect(actCss).toMatch(/\.actionsRow\s*\{[^}]*align-items:\s*flex-end;[^}]*justify-content:\s*flex-end;[^}]*flex-wrap:\s*nowrap;/);
+    expect(actCss).toMatch(/\.btnJoinPrimary\s*\{[^}]*min-width:\s*112px;/);
   });
 });

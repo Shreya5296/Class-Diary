@@ -66,8 +66,8 @@
   padding: 0.75rem 1rem; background: rgba(239, 246, 255, 0.9);
   border: 1px solid #bfdbfe; border-left: 4px solid var(--color-primary);
   border-radius: var(--radius-lg); display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: flex-end; gap: var(--space-2);
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: flex-end; gap: var(--space-3);
   box-shadow: 2px 2px 8px rgba(37, 99, 235, 0.06);
 }
 .imminentBadge {
@@ -79,10 +79,10 @@
 
 .otherClassesWrapper { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-1); }
 .otherClassRow {
-  display: grid; grid-template-columns: minmax(0, 1fr); align-items: flex-end;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: flex-end;
   padding: 0.75rem 1rem; border-radius: var(--radius-md);
   background: rgba(37, 99, 235, 0.06); border: 1px solid rgba(37, 99, 235, 0.14);
-  box-shadow: 1px 1px 4px rgba(23, 37, 84, 0.03); gap: var(--space-2);
+  box-shadow: 1px 1px 4px rgba(23, 37, 84, 0.03); gap: var(--space-3);
 }
 .otherClassRowMuted {
   opacity: 0.72;
@@ -116,5 +116,5 @@
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.35; margin: 0; padding: 0;
 }
 @container (max-width: 559px) {
-  .imminentBanner, .otherClassRow { grid-template-columns: minmax(0, 1fr); align-items: flex-end; gap: var(--space-2); }
+  .imminentBanner, .otherClassRow { grid-template-columns: minmax(0, 1fr) auto; align-items: flex-end; gap: var(--space-2); }
 }

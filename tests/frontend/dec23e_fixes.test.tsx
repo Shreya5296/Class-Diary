@@ -19,10 +19,10 @@ import { buildDayColumns } from '../../src/domains/calendar/calendarGridBuilder'
 import { checkFeeAlert } from '../../src/domains/dashboard/attentionAlertsHelpers';
 
 describe('Dec 23e Fix Round (Items 1–8)', () => {
-  it('Item 1: dashboard class rows use a consistent 1-column grid with bottom-right actions below note block', () => {
+  it('Item 1: dashboard class rows use a consistent 2-column grid with bottom-right actions aligned to LAST CLASS strip', () => {
     const css = fs.readFileSync(path.join(process.cwd(), 'src/domains/dashboard/todayClassesSection.module.css'), 'utf8');
-    expect(css).toMatch(/\.imminentBanner\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);[^}]*align-items:\s*flex-end;/);
-    expect(css).toMatch(/\.otherClassRow\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);[^}]*align-items:\s*flex-end;/);
+    expect(css).toMatch(/\.imminentBanner\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+auto;[^}]*align-items:\s*flex-end;/);
+    expect(css).toMatch(/\.otherClassRow\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+auto;[^}]*align-items:\s*flex-end;/);
     expect(css).toMatch(/\.rowText\s*\{[^}]*min-width:\s*0;[^}]*overflow:\s*hidden;/);
     expect(css).toMatch(/\.lastClassBlock\s*\{[^}]*width:\s*100%;[^}]*max-width:\s*100%;[^}]*min-width:\s*0;/);
   });
