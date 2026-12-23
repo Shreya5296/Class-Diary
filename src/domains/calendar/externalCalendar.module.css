@@ -1,7 +1,6 @@
 /* Colour modifiers shared by Month, Week, Day, strip, and popup */
 .tone_purple { --extcal-bg: var(--extcal-purple-bg); --extcal-border: var(--extcal-purple-border); --extcal-text: var(--extcal-purple-text); }
 .tone_plum { --extcal-bg: var(--extcal-plum-bg); --extcal-border: var(--extcal-plum-border); --extcal-text: var(--extcal-plum-text); }
-.tone_indigo { --extcal-bg: var(--extcal-indigo-bg); --extcal-border: var(--extcal-indigo-border); --extcal-text: var(--extcal-indigo-text); }
 
 /* Month chip / Week card / Day card external colour modifiers */
 .monthPillExt {

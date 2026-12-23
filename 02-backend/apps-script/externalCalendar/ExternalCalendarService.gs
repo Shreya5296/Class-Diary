@@ -46,7 +46,7 @@ function ExtCalSvc_add(ss, payload, idempotencyKey) {
   var colourKey = String(p.colour_key || '').trim().toLowerCase();
   var feedUrl = String(p.feed_url || '').trim();
   if (!name) return { success: false, code: 'VALIDATION_ERROR', message: 'Calendar name is required.', retryable: false };
-  if (!_ecSvcConst.isValidColour(colourKey)) return { success: false, code: 'VALIDATION_ERROR', message: 'Choose one of the three supported colours.', retryable: false };
+  if (!_ecSvcConst.isValidColour(colourKey)) return { success: false, code: 'VALIDATION_ERROR', message: 'Choose one of the two supported colours.', retryable: false };
   if (!feedUrl) return { success: false, code: 'VALIDATION_ERROR', message: 'A valid .ics feed link is required.', retryable: false };
 
   var existing = _ecSvcRepo.listCalendars(ss);

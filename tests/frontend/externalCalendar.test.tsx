@@ -40,24 +40,25 @@ const sampleExtEvent: ExternalCalendarEvent = {
 };
 
 describe('External Calendar Frontend', () => {
-  it('defines exactly 3 pale tinted palette keys (purple, plum, indigo) free of green/red/amber/grey and falls back legacy keys to purple', () => {
+  it('defines exactly 2 pale tinted palette keys (purple, plum) free of green/red/amber/blue/grey and falls back legacy keys to purple', () => {
     expect(DEFAULT_EXTERNAL_COLOUR_KEY).toBe('purple');
-    expect(EXTERNAL_COLOUR_KEYS).toEqual(['purple', 'plum', 'indigo']);
-    expect(new Set(EXTERNAL_COLOUR_KEYS).size).toBe(3);
+    expect(EXTERNAL_COLOUR_KEYS).toEqual(['purple', 'plum']);
+    expect(new Set(EXTERNAL_COLOUR_KEYS).size).toBe(2);
     expect(EXTERNAL_CALENDAR_PALETTE.map((p) => p.bg.toLowerCase())).toEqual([
-      '#f5f3ff', '#fae8ff', '#e0e7ff',
+      '#f5f3ff', '#fae8ff',
     ]);
     expect(EXTERNAL_CALENDAR_PALETTE.map((p) => p.border.toLowerCase())).toEqual([
-      '#5b21b6', '#86198f', '#4338ca',
+      '#5b21b6', '#86198f',
     ]);
     expect(EXTERNAL_CALENDAR_PALETTE.map((p) => p.text.toLowerCase())).toEqual([
-      '#5b21b6', '#86198f', '#4338ca',
+      '#5b21b6', '#86198f',
     ]);
     const disallowed = new Set([
       '#059669', '#ecfdf5', '#a7f3d0', '#065f46', // green
       '#115e59', '#f0fdfa', // removed deep teal
       '#78350f', '#4a2311', '#efe5dd', // removed brown
       '#334155', '#475569', '#64748b', '#f1f5f9', // removed charcoal / grey
+      '#4338ca', '#e0e7ff', '#eef2ff', // removed indigo
       '#dc2626', '#fef2f2', '#fecaca', '#991b1b', // red / pale red
       '#be185d', '#fdf2f8', // removed magenta / pink
       '#d97706', '#fffbeb', '#fde68a', '#92400e', // amber
@@ -72,7 +73,7 @@ describe('External Calendar Frontend', () => {
       expect(tokensCss).toContain(p.bg.toLowerCase());
       expect(tokensCss).toContain(p.text.toLowerCase());
     }
-    for (const oldKey of ['deep_teal', 'brown', 'charcoal', 'teal', 'cyan', 'violet', 'pink', 'slate', 'magenta', '', 'unknown']) {
+    for (const oldKey of ['indigo', 'deep_teal', 'brown', 'charcoal', 'teal', 'cyan', 'violet', 'pink', 'slate', 'magenta', '', 'unknown']) {
       expect(normalizeExternalColourKey(oldKey)).toBe('purple');
     }
   });
@@ -100,8 +101,8 @@ describe('External Calendar Frontend', () => {
   it('omits blank feed_url on updateExternalCalendar and sends trimmed feed_url when provided', async () => {
     const spy = vi.spyOn(apiClient, 'sendApiRequest')
       .mockResolvedValue({ ok: true, data: {}, meta: { requestId: 'r3', timestamp: '2026-12-23T09:00:00.000Z' } });
-    await updateExternalCalendar({ calendar_id: 'extcal_1', name: 'A', colour_key: 'indigo', feed_url: '   ' }, 'tok');
-    expect(spy).toHaveBeenNthCalledWith(1, 'externalCalendar.update', { calendar_id: 'extcal_1', name: 'A', colour_key: 'indigo' }, { token: 'tok' });
+    await updateExternalCalendar({ calendar_id: 'extcal_1', name: 'A', colour_key: 'purple', feed_url: '   ' }, 'tok');
+    expect(spy).toHaveBeenNthCalledWith(1, 'externalCalendar.update', { calendar_id: 'extcal_1', name: 'A', colour_key: 'purple' }, { token: 'tok' });
     await updateExternalCalendar({ calendar_id: 'extcal_1', name: 'A', colour_key: 'plum', feed_url: '  https://cal.example.test/new.ics  ' }, 'tok');
     expect(spy).toHaveBeenNthCalledWith(2, 'externalCalendar.update', { calendar_id: 'extcal_1', name: 'A', colour_key: 'plum', feed_url: 'https://cal.example.test/new.ics' }, { token: 'tok' });
     spy.mockRestore();
@@ -216,7 +217,7 @@ describe('External Calendar Frontend', () => {
     }))).toContain('Sync failed - showing last synced data');
   });
 
-  it('shows edit pencil on LinkedCalendarRow and renders empty editable link field with exact labels, placeholders, and 3 swatches', () => {
+  it('shows edit pencil on LinkedCalendarRow and renders empty editable link field with exact labels, placeholders, and 2 swatches', () => {
     const cal = {
       calendar_id: 'extcal_1', name: 'Bambinos', colour_key: 'plum' as const,
       enabled: true, last_synced_at: '2026-12-23T08:00:00.000Z', last_sync_status: 'OK', event_count: 2,
@@ -240,10 +241,10 @@ describe('External Calendar Frontend', () => {
     expect(editModalHtml).toContain('placeholder="e.g. Bambinos"');
     expect(editModalHtml).toContain('Leave blank to keep the current link.');
     expect(editModalHtml).toMatch(/id="extcal-url"[^>]*value=""/);
-    expect((editModalHtml.match(/role="radio"/g) || []).length).toBe(3);
+    expect((editModalHtml.match(/role="radio"/g) || []).length).toBe(2);
     expect(editModalHtml).toContain('Purple');
     expect(editModalHtml).toContain('Plum');
-    expect(editModalHtml).toContain('Indigo');
+    expect(editModalHtml).not.toContain('Indigo');
     expect(editModalHtml).not.toContain('Deep Teal');
     expect(editModalHtml).not.toContain('Brown');
     expect(editModalHtml).not.toContain('Charcoal');
@@ -259,7 +260,7 @@ describe('External Calendar Frontend', () => {
     expect(addModalHtml).toContain('placeholder="https://.../calendar.ics"');
     expect(addModalHtml).toContain('placeholder="e.g. Bambinos"');
     expect(addModalHtml).toContain('Paste the calendar&#x27;s external feed link.');
-    expect((addModalHtml.match(/role="radio"/g) || []).length).toBe(3);
+    expect((addModalHtml.match(/role="radio"/g) || []).length).toBe(2);
   });
 
   it('renders Dashboard loading before first read, empty only after empty response, and dims past external classes', () => {

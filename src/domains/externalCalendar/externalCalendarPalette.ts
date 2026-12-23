@@ -35,16 +35,6 @@ export const EXTERNAL_CALENDAR_PALETTE: readonly ExternalPaletteEntry[] = [
     borderVar: 'var(--extcal-plum-border)',
     textVar: 'var(--extcal-plum-text)',
   },
-  {
-    key: 'indigo',
-    label: 'Indigo',
-    bg: '#e0e7ff',
-    border: '#4338ca',
-    text: '#4338ca',
-    bgVar: 'var(--extcal-indigo-bg)',
-    borderVar: 'var(--extcal-indigo-border)',
-    textVar: 'var(--extcal-indigo-text)',
-  },
 ];
 
 export const EXTERNAL_COLOUR_KEYS: readonly ExternalColourKey[] = EXTERNAL_CALENDAR_PALETTE.map((p) => p.key);

@@ -197,9 +197,9 @@ describe('External Calendar Backend', () => {
     expect(ExtSvc.ExtCalSvc_add(ss, { name: 'Other', colour_key: 'purple', feed_url: FAKE_FEED_URL }).code).toBe('DUPLICATE_FEED');
     expect(ExtSvc.ExtCalSvc_add(ss, { name: 'Bad', colour_key: 'deep_teal', feed_url: `https://${FAKE_HOST}/other.ics` }).code).toBe('VALIDATION_ERROR');
 
-    // Old stored colour keys (including deep_teal, brown, charcoal, magenta) fall back to purple on read without rewriting the stored sheet row
+    // Old stored colour keys (including indigo, deep_teal, brown, charcoal, magenta) fall back to purple on read without rewriting the stored sheet row
     const calSheet = ss.getSheetByName('ExternalCalendars')!;
-    for (const oldKey of ['deep_teal', 'brown', 'charcoal', 'teal', 'cyan', 'violet', 'pink', 'slate', 'magenta']) {
+    for (const oldKey of ['indigo', 'deep_teal', 'brown', 'charcoal', 'teal', 'cyan', 'violet', 'pink', 'slate', 'magenta']) {
       calSheet.getRange(2, 3, 1, 1).setValue(oldKey);
       expect(ExtSvc.ExtCalSvc_list(ss).data[0].colour_key).toBe('purple');
       expect(calSheet.getRange(2, 3, 1, 1).getValues()[0][0]).toBe(oldKey);
@@ -243,10 +243,11 @@ describe('External Calendar Backend', () => {
     // Update: blank feed_url keeps existing link without fetching
     const cid = addRes.data.calendar.calendar_id;
     fetchSpy.mockClear();
-    const keepRes = ExtSvc.ExtCalSvc_update(ss, { calendar_id: cid, name: 'Bambinos 2', colour_key: 'indigo', feed_url: '   ' });
+    const keepRes = ExtSvc.ExtCalSvc_update(ss, { calendar_id: cid, name: 'Bambinos 2', colour_key: 'purple', feed_url: '   ' });
     expect(keepRes.success).toBe(true);
     expect(keepRes.data.name).toBe('Bambinos 2');
-    expect(keepRes.data.colour_key).toBe('indigo');
+    expect(keepRes.data.colour_key).toBe('purple');
+    expect(ExtSvc.ExtCalSvc_update(ss, { calendar_id: cid, colour_key: 'indigo' }).code).toBe('VALIDATION_ERROR');
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(calSheet.getRange(2, 4, 1, 1).getValues()[0][0]).toBe(FAKE_FEED_URL);
 

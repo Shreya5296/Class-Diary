@@ -36,7 +36,7 @@ var EXT_EVENT_HEADERS = [
   'synced_at'
 ];
 
-var EXT_CALENDAR_COLOUR_KEYS = ['purple', 'plum', 'indigo'];
+var EXT_CALENDAR_COLOUR_KEYS = ['purple', 'plum'];
 var EXT_DEFAULT_COLOUR_KEY = 'purple';
 var EXT_CALENDAR_ID_PREFIX = 'extcal_';
 var EXT_FEED_ALLOWED_HOSTS_PROP = 'EXTERNAL_FEED_ALLOWED_HOSTS';
