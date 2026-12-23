@@ -10,7 +10,7 @@ import {
   normalizeExternalColourKey,
 } from '../../src/domains/externalCalendar/externalCalendarPalette';
 import { ExternalCalendarEvent } from '../../src/domains/externalCalendar/externalCalendarTypes';
-import { fetchExternalCalendarEvents, syncExternalCalendars } from '../../src/domains/externalCalendar/externalCalendarApi';
+import { fetchExternalCalendarEvents, syncExternalCalendars, updateExternalCalendar } from '../../src/domains/externalCalendar/externalCalendarApi';
 import * as apiClient from '../../src/api/apiClient';
 import { MonthCalendarView } from '../../src/domains/calendar/MonthCalendarView';
 import { WeeklyTimeGrid } from '../../src/domains/calendar/WeeklyTimeGrid';
@@ -26,7 +26,7 @@ import { TodayClassesSection } from '../../src/domains/dashboard/TodayClassesSec
 const sampleExtEvent: ExternalCalendarEvent = {
   calendar_id: 'extcal_test1',
   calendar_name: 'Bambinos',
-  colour_key: 'deep_teal',
+  colour_key: 'plum',
   uid: 'uid-1',
   summary: 'Zaeemah',
   description: '',
@@ -40,21 +40,24 @@ const sampleExtEvent: ExternalCalendarEvent = {
 };
 
 describe('External Calendar Frontend', () => {
-  it('uses pale tinted chip style matching app chips with darkened brown distinct from amber', () => {
+  it('defines exactly 3 pale tinted palette keys (purple, plum, indigo) free of green/red/amber/grey and falls back legacy keys to purple', () => {
     expect(DEFAULT_EXTERNAL_COLOUR_KEY).toBe('purple');
-    expect(EXTERNAL_COLOUR_KEYS).toEqual(['purple', 'deep_teal', 'brown', 'charcoal']);
-    expect(new Set(EXTERNAL_COLOUR_KEYS).size).toBe(4);
+    expect(EXTERNAL_COLOUR_KEYS).toEqual(['purple', 'plum', 'indigo']);
+    expect(new Set(EXTERNAL_COLOUR_KEYS).size).toBe(3);
     expect(EXTERNAL_CALENDAR_PALETTE.map((p) => p.bg.toLowerCase())).toEqual([
-      '#f5f3ff', '#f0fdfa', '#efe5dd', '#f1f5f9',
+      '#f5f3ff', '#fae8ff', '#e0e7ff',
     ]);
     expect(EXTERNAL_CALENDAR_PALETTE.map((p) => p.border.toLowerCase())).toEqual([
-      '#5b21b6', '#115e59', '#4a2311', '#334155',
+      '#5b21b6', '#86198f', '#4338ca',
     ]);
     expect(EXTERNAL_CALENDAR_PALETTE.map((p) => p.text.toLowerCase())).toEqual([
-      '#5b21b6', '#115e59', '#4a2311', '#334155',
+      '#5b21b6', '#86198f', '#4338ca',
     ]);
     const disallowed = new Set([
       '#059669', '#ecfdf5', '#a7f3d0', '#065f46', // green
+      '#115e59', '#f0fdfa', // removed deep teal
+      '#78350f', '#4a2311', '#efe5dd', // removed brown
+      '#334155', '#475569', '#64748b', '#f1f5f9', // removed charcoal / grey
       '#dc2626', '#fef2f2', '#fecaca', '#991b1b', // red / pale red
       '#be185d', '#fdf2f8', // removed magenta / pink
       '#d97706', '#fffbeb', '#fde68a', '#92400e', // amber
@@ -69,7 +72,7 @@ describe('External Calendar Frontend', () => {
       expect(tokensCss).toContain(p.bg.toLowerCase());
       expect(tokensCss).toContain(p.text.toLowerCase());
     }
-    for (const oldKey of ['indigo', 'teal', 'cyan', 'violet', 'pink', 'slate', 'magenta', '', 'unknown']) {
+    for (const oldKey of ['deep_teal', 'brown', 'charcoal', 'teal', 'cyan', 'violet', 'pink', 'slate', 'magenta', '', 'unknown']) {
       expect(normalizeExternalColourKey(oldKey)).toBe('purple');
     }
   });
@@ -91,6 +94,16 @@ describe('External Calendar Frontend', () => {
     const syncRes = await syncExternalCalendars('tok');
     expect(spy).toHaveBeenNthCalledWith(2, 'externalCalendar.sync', {}, { token: 'tok', skipCache: true });
     expect(syncRes.synced_count).toBe(1);
+    spy.mockRestore();
+  });
+
+  it('omits blank feed_url on updateExternalCalendar and sends trimmed feed_url when provided', async () => {
+    const spy = vi.spyOn(apiClient, 'sendApiRequest')
+      .mockResolvedValue({ ok: true, data: {}, meta: { requestId: 'r3', timestamp: '2026-12-23T09:00:00.000Z' } });
+    await updateExternalCalendar({ calendar_id: 'extcal_1', name: 'A', colour_key: 'indigo', feed_url: '   ' }, 'tok');
+    expect(spy).toHaveBeenNthCalledWith(1, 'externalCalendar.update', { calendar_id: 'extcal_1', name: 'A', colour_key: 'indigo' }, { token: 'tok' });
+    await updateExternalCalendar({ calendar_id: 'extcal_1', name: 'A', colour_key: 'plum', feed_url: '  https://cal.example.test/new.ics  ' }, 'tok');
+    expect(spy).toHaveBeenNthCalledWith(2, 'externalCalendar.update', { calendar_id: 'extcal_1', name: 'A', colour_key: 'plum', feed_url: 'https://cal.example.test/new.ics' }, { token: 'tok' });
     spy.mockRestore();
   });
 
@@ -186,7 +199,7 @@ describe('External Calendar Frontend', () => {
   });
 
   it('renders ExternalCalendarPanel with Syncing... before first load and stale warning only after failure', () => {
-    const cals = [{ calendar_id: 'extcal_1', name: 'Bambinos', colour_key: 'deep_teal' as const, enabled: true, last_synced_at: '2026-12-23T08:00:00.000Z', last_sync_status: 'FAILED', event_count: 2 }];
+    const cals = [{ calendar_id: 'extcal_1', name: 'Bambinos', colour_key: 'plum' as const, enabled: true, last_synced_at: '2026-12-23T08:00:00.000Z', last_sync_status: 'FAILED', event_count: 2 }];
     const initialHtml = renderToStaticMarkup(React.createElement(ExternalCalendarPanel, {
       calendars: [], stale: true, hasLoaded: false, lastSyncedAt: null, onToggleEnabled: async () => {}, onRemove: async () => {},
     }));
@@ -203,9 +216,9 @@ describe('External Calendar Frontend', () => {
     }))).toContain('Sync failed - showing last synced data');
   });
 
-  it('shows edit pencil on LinkedCalendarRow and never exposes feed URL in edit mode modal', () => {
+  it('shows edit pencil on LinkedCalendarRow and renders empty editable link field with exact labels, placeholders, and 3 swatches', () => {
     const cal = {
-      calendar_id: 'extcal_1', name: 'Bambinos', colour_key: 'deep_teal' as const,
+      calendar_id: 'extcal_1', name: 'Bambinos', colour_key: 'plum' as const,
       enabled: true, last_synced_at: '2026-12-23T08:00:00.000Z', last_sync_status: 'OK', event_count: 2,
     };
     const rowHtml = renderToStaticMarkup(
@@ -221,9 +234,19 @@ describe('External Calendar Frontend', () => {
       })
     );
     expect(editModalHtml).toContain('Edit External Calendar');
+    expect(editModalHtml).toContain('External calendar link');
     expect(editModalHtml).not.toContain('.ics link');
-    expect(editModalHtml).not.toContain('extcal-url');
-    expect(editModalHtml).not.toContain('type="url"');
+    expect(editModalHtml).toContain('placeholder="https://.../calendar.ics"');
+    expect(editModalHtml).toContain('placeholder="e.g. Bambinos"');
+    expect(editModalHtml).toContain('Leave blank to keep the current link.');
+    expect(editModalHtml).toMatch(/id="extcal-url"[^>]*value=""/);
+    expect((editModalHtml.match(/role="radio"/g) || []).length).toBe(3);
+    expect(editModalHtml).toContain('Purple');
+    expect(editModalHtml).toContain('Plum');
+    expect(editModalHtml).toContain('Indigo');
+    expect(editModalHtml).not.toContain('Deep Teal');
+    expect(editModalHtml).not.toContain('Brown');
+    expect(editModalHtml).not.toContain('Charcoal');
 
     const addModalHtml = renderToStaticMarkup(
       React.createElement(AddExternalCalendarModal, {
@@ -231,7 +254,12 @@ describe('External Calendar Frontend', () => {
       })
     );
     expect(addModalHtml).toContain('Link External Calendar');
-    expect(addModalHtml).toContain('extcal-url');
+    expect(addModalHtml).toContain('External calendar link');
+    expect(addModalHtml).not.toContain('.ics link');
+    expect(addModalHtml).toContain('placeholder="https://.../calendar.ics"');
+    expect(addModalHtml).toContain('placeholder="e.g. Bambinos"');
+    expect(addModalHtml).toContain('Paste the calendar&#x27;s external feed link.');
+    expect((addModalHtml.match(/role="radio"/g) || []).length).toBe(3);
   });
 
   it('renders Dashboard loading before first read, empty only after empty response, and dims past external classes', () => {

@@ -58,7 +58,7 @@ function ExtCalRepo_updateCalendar(ss, calendarId, patch) {
       calendar_id: cur.calendar_id,
       name: patch.name !== undefined ? String(patch.name).trim() : cur.name,
       colour_key: patch.colour_key !== undefined ? String(patch.colour_key).trim().toLowerCase() : cur.colour_key,
-      feed_url: cur.feed_url,
+      feed_url: patch.feed_url !== undefined ? String(patch.feed_url).trim() : cur.feed_url,
       enabled: patch.enabled !== undefined ? Boolean(patch.enabled) : cur.enabled,
       created_at: cur.created_at,
       last_synced_at: patch.last_synced_at !== undefined ? patch.last_synced_at : cur.last_synced_at,

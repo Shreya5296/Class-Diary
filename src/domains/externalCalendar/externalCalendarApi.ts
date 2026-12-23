@@ -42,6 +42,7 @@ export async function updateExternalCalendar(
   if (input.name !== undefined) payload.name = input.name;
   if (input.colour_key !== undefined) payload.colour_key = input.colour_key;
   if (input.enabled !== undefined) payload.enabled = input.enabled;
+  if (input.feed_url !== undefined && input.feed_url.trim() !== '') payload.feed_url = input.feed_url.trim();
   const res = await sendApiRequest<ExternalCalendar>(
     'externalCalendar.update',
     payload,

@@ -108,9 +108,8 @@
   --calendar-today-bg: rgba(37, 99, 235, 0.10);
   /* External Calendar Palette (pale tinted chips matching app style) */
   --extcal-purple-bg: #f5f3ff; --extcal-purple-border: #5b21b6; --extcal-purple-text: #5b21b6;
-  --extcal-deep-teal-bg: #f0fdfa; --extcal-deep-teal-border: #115e59; --extcal-deep-teal-text: #115e59;
-  --extcal-brown-bg: #efe5dd; --extcal-brown-border: #4a2311; --extcal-brown-text: #4a2311;
-  --extcal-charcoal-bg: #f1f5f9; --extcal-charcoal-border: #334155; --extcal-charcoal-text: #334155;
+  --extcal-plum-bg: #fae8ff; --extcal-plum-border: #86198f; --extcal-plum-text: #86198f;
+  --extcal-indigo-bg: #e0e7ff; --extcal-indigo-border: #4338ca; --extcal-indigo-text: #4338ca;
   /* Legacy Aliases (mapped to the unified palette) */
   --color-primary: var(--brand-blue);
   --color-primary-bg: var(--brand-ice);

@@ -5,23 +5,15 @@
 
 var _ecSvcConst = typeof isValidExtColourKey === 'function'
   ? { isValidColour: isValidExtColourKey, normColour: normalizeExtColourKey, ID_PREFIX: EXT_CALENDAR_ID_PREFIX }
-  : (function() {
-      var c = require('./ExternalCalendarConstants.gs');
-      return { isValidColour: c.isValidExtColourKey, normColour: c.normalizeExtColourKey, ID_PREFIX: c.EXT_CALENDAR_ID_PREFIX };
-    })();
+  : (function() { var c = require('./ExternalCalendarConstants.gs'); return { isValidColour: c.isValidExtColourKey, normColour: c.normalizeExtColourKey, ID_PREFIX: c.EXT_CALENDAR_ID_PREFIX }; })();
 
 var _ecSvcId = typeof generateId === 'function' ? { generateId: generateId } : require('../shared/IdGenerator.gs');
-
 var _ecSvcRepo = typeof ExtCalRepo_listCalendars === 'function'
   ? { listCalendars: ExtCalRepo_listCalendars, addCalendar: ExtCalRepo_addCalendar, updateCalendar: ExtCalRepo_updateCalendar, removeCalendar: ExtCalRepo_removeCalendar, replaceEventsBatch: ExtCalRepo_replaceEventsBatch }
   : (function() { var r = require('./ExternalCalendarRepository.gs'); return { listCalendars: r.ExtCalRepo_listCalendars, addCalendar: r.ExtCalRepo_addCalendar, updateCalendar: r.ExtCalRepo_updateCalendar, removeCalendar: r.ExtCalRepo_removeCalendar, replaceEventsBatch: r.ExtCalRepo_replaceEventsBatch }; })();
-
 var _ecSvcSync = typeof ExtCalSync_fetchAndParse === 'function'
   ? { fetchAndParse: ExtCalSync_fetchAndParse, isFresh: ExtCalSync_isFresh, syncEnabled: ExtCalSync_syncEnabled, listEventsForCalendars: ExtCalSync_listEventsForCalendars }
-  : (function() {
-      var s = require('./ExternalCalendarSync.gs');
-      return { fetchAndParse: s.ExtCalSync_fetchAndParse, isFresh: s.ExtCalSync_isFresh, syncEnabled: s.ExtCalSync_syncEnabled, listEventsForCalendars: s.ExtCalSync_listEventsForCalendars };
-    })();
+  : (function() { var s = require('./ExternalCalendarSync.gs'); return { fetchAndParse: s.ExtCalSync_fetchAndParse, isFresh: s.ExtCalSync_isFresh, syncEnabled: s.ExtCalSync_syncEnabled, listEventsForCalendars: s.ExtCalSync_listEventsForCalendars }; })();
 
 function _extPublicCalendar(cal) {
   return {
@@ -54,7 +46,7 @@ function ExtCalSvc_add(ss, payload, idempotencyKey) {
   var colourKey = String(p.colour_key || '').trim().toLowerCase();
   var feedUrl = String(p.feed_url || '').trim();
   if (!name) return { success: false, code: 'VALIDATION_ERROR', message: 'Calendar name is required.', retryable: false };
-  if (!_ecSvcConst.isValidColour(colourKey)) return { success: false, code: 'VALIDATION_ERROR', message: 'Choose one of the four supported colours.', retryable: false };
+  if (!_ecSvcConst.isValidColour(colourKey)) return { success: false, code: 'VALIDATION_ERROR', message: 'Choose one of the three supported colours.', retryable: false };
   if (!feedUrl) return { success: false, code: 'VALIDATION_ERROR', message: 'A valid .ics feed link is required.', retryable: false };
 
   var existing = _ecSvcRepo.listCalendars(ss);
@@ -95,8 +87,23 @@ function ExtCalSvc_update(ss, payload) {
     patch.colour_key = ck;
   }
   if (p.enabled !== undefined) patch.enabled = Boolean(p.enabled);
+  var newUrl = p.feed_url !== undefined ? String(p.feed_url).trim() : '', parsed = null;
+  if (newUrl) {
+    var all = _ecSvcRepo.listCalendars(ss), found = false;
+    for (var i = 0; i < all.length; i++) {
+      if (all[i].calendar_id === cid) found = true;
+      else if (all[i].feed_url.trim() === newUrl) return { success: false, code: 'DUPLICATE_FEED', message: 'This calendar feed is already linked.', retryable: false };
+    }
+    if (!found) return { success: false, code: 'NOT_FOUND', message: 'Linked calendar not found.', retryable: false };
+    parsed = _ecSvcSync.fetchAndParse(newUrl);
+    if (!parsed.ok) return { success: false, code: parsed.code || 'SYNC_FAILED', message: parsed.message, retryable: false };
+    var nowIso = new Date().toISOString();
+    patch.feed_url = newUrl; patch.last_synced_at = nowIso; patch.last_sync_status = 'OK';
+    patch.last_sync_error = ''; patch.event_count = parsed.events.length;
+  }
   var updated = _ecSvcRepo.updateCalendar(ss, cid, patch);
   if (!updated) return { success: false, code: 'NOT_FOUND', message: 'Linked calendar not found.', retryable: false };
+  if (parsed) _ecSvcRepo.replaceEventsBatch(ss, cid, parsed.events, patch.last_synced_at);
   return { success: true, data: _extPublicCalendar(updated) };
 }
 
