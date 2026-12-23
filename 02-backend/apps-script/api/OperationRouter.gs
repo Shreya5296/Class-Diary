@@ -37,6 +37,7 @@ function _bootstrapAppsScriptHandlers(regObj, errors) {
     { n: 'registerClassOperations', f: typeof registerClassOperations === 'function' ? registerClassOperations : null },
     { n: 'registerReportOperations', f: typeof registerReportOperations === 'function' ? registerReportOperations : null },
     { n: 'registerClassScheduleOperations', f: typeof registerClassScheduleOperations === 'function' ? registerClassScheduleOperations : null },
+    { n: 'registerExternalCalendarOperations', f: typeof registerExternalCalendarOperations === 'function' ? registerExternalCalendarOperations : null },
     { n: 'registerSystemOperations', f: typeof registerSystemOperations === 'function' ? registerSystemOperations : null }
   ];
   for (var i = 0; i < fns.length; i++) {
@@ -60,6 +61,7 @@ function _bootstrapNodeHandlers(regObj, errors) {
     ['registerClassOperations', '../classes/ClassHandlers.gs'],
     ['registerReportOperations', '../reports/ReportHandlers.gs'],
     ['registerClassScheduleOperations', '../classes/ClassScheduleHandlers.gs'],
+    ['registerExternalCalendarOperations', '../externalCalendar/ExternalCalendarHandlers.gs'],
     ['registerSystemOperations', '../setup/SystemHandlers.gs']
   ];
   for (var i = 0; i < mods.length; i++) {

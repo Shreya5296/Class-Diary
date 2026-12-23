@@ -115,3 +115,18 @@
   .rowTop { flex-wrap: wrap; gap: 2px var(--space-2); }
   .rowBottom { gap: var(--space-2); }
 }
+
+.twoColumnGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+.scheduleColumn { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.columnHeading {
+  margin: 0; font-size: var(--font-size-xs); font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.05em; color: var(--brand-slate);
+}
+@media (max-width: 899px) {
+  .twoColumnGrid { grid-template-columns: 1fr; }
+}

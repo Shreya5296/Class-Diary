@@ -1,0 +1,80 @@
+import React, { useState } from 'react';
+import { ExternalCalendar } from '../externalCalendar/externalCalendarTypes';
+import { ConfirmDialog } from '../../components/overlays/ConfirmDialog';
+import styles from './externalCalendar.module.css';
+
+interface LinkedCalendarRowProps {
+  calendar: ExternalCalendar;
+  onToggleEnabled: (calendarId: string, enabled: boolean) => Promise<void>;
+  onRemove: (calendarId: string) => Promise<void>;
+}
+
+export const LinkedCalendarRow: React.FC<LinkedCalendarRowProps> = ({
+  calendar,
+  onToggleEnabled,
+  onRemove,
+}) => {
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const toneClass = styles[`tone_${calendar.colour_key}`] || styles.tone_indigo;
+
+  const handleToggle = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    setBusy(true);
+    try {
+      await onToggleEnabled(calendar.calendar_id, e.target.checked);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    setBusy(true);
+    try {
+      await onRemove(calendar.calendar_id);
+      setConfirmOpen(false);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <div className={`${styles.calRow} ${toneClass}`.trim()}>
+        <span className={styles.colourDot} aria-hidden="true" />
+        <span className={styles.calName}>{calendar.name}</span>
+        <label className={styles.toggleLabel}>
+          <input
+            type="checkbox"
+            className={styles.toggleInput}
+            checked={calendar.enabled}
+            disabled={busy}
+            onChange={handleToggle}
+            aria-label={`Show ${calendar.name}`}
+          />
+          {calendar.enabled ? 'On' : 'Off'}
+        </label>
+        <button
+          type="button"
+          className={styles.deleteBtn}
+          disabled={busy}
+          onClick={() => setConfirmOpen(true)}
+          aria-label={`Remove ${calendar.name}`}
+          title={`Remove ${calendar.name}`}
+        >
+          ×
+        </button>
+      </div>
+
+      <ConfirmDialog
+        isOpen={confirmOpen}
+        title="Remove linked calendar?"
+        message={`This removes "${calendar.name}" and its synced read-only events from Class Diary.`}
+        confirmLabel="Remove"
+        isDestructive
+        isLoading={busy}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setConfirmOpen(false)}
+      />
+    </>
+  );
+};

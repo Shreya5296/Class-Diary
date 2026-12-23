@@ -15,9 +15,7 @@ import { getMondayForDateStr, shiftMondayStr, getWeekDates, generateCalendarEven
 import { CalendarViewMode } from './calendarTypes';
 import { shiftDateStr, shiftMonthStr, formatMonthTitle, formatDayTitle, formatWeekHeading, getMonthGridDates } from './calendarDateUtils';
 import { buildDayColumns } from './calendarGridBuilder';
-import { WeeklyTimeGrid } from './WeeklyTimeGrid';
-import { DayCalendarView } from './DayCalendarView';
-import { MonthCalendarView } from './MonthCalendarView';
+import { CalendarViewContent } from './CalendarViewContent';
 import { PageDoodles } from '../../components/decor/PageDoodles';
 import doodleStyles from '../../components/decor/pageDoodles.module.css';
 import { CalendarControlsBar } from './CalendarControlsBar';
@@ -25,6 +23,9 @@ import { ScheduleExtraClassModal } from './ScheduleExtraClassModal';
 import { PageHeader } from '../../layout/PageHeader';
 import { CalendarSkeleton } from '../../components/feedback/Skeleton';
 import { ErrorState } from '../../components/feedback/ErrorState';
+import { useCalendarExternalView } from './useCalendarExternalView';
+import { ExternalCalendarPanel } from './ExternalCalendarPanel';
+import { CalendarExternalOverlays } from './CalendarExternalOverlays';
 import viewStyles from './calendarViews.module.css';
 
 export const CalendarPage: React.FC = () => {
@@ -73,12 +74,15 @@ export const CalendarPage: React.FC = () => {
     return buildDayColumns({ datedSessions: classes, recurringSchedules: schedules, students, weekDates: [selectedDateStr], activeTz, packages })[0];
   }, [viewMode, classes, schedules, students, selectedDateStr, activeTz, packages]);
 
-  const dayEvents = dayCol ? dayCol.events : [];
-
   const monthGridDates = useMemo(() => {
     if (viewMode !== 'month') return [];
     return getMonthGridDates(parseInt(yearMonthStr.slice(0, 4), 10), parseInt(yearMonthStr.slice(5, 7), 10));
   }, [viewMode, yearMonthStr]);
+
+  const ext = useCalendarExternalView({
+    viewMode, selectedDateStr, weekStartStr: weekDates[0], weekEndStr: sundayStr,
+    yearMonthStr, monthGridDates, dayColumns, dayCol, token,
+  });
 
   const monthSessions = useMemo(() => {
     if (viewMode !== 'month') return [];
@@ -114,24 +118,29 @@ export const CalendarPage: React.FC = () => {
           viewMode={viewMode} onChangeViewMode={setViewMode} showTitle={false}
           onPrev={handlePrev} onNext={handleNext} onToday={handleToday}
           onScheduleExtraClass={() => setIsExtraModalOpen(true)}
+          onLinkExternalCalendar={ext.openAdd}
         />
+        <ExternalCalendarPanel calendars={ext.calendars} stale={ext.stale} lastSyncedAt={ext.lastSyncedAt}
+          onToggleEnabled={(id, en) => ext.updateCalendar({ calendar_id: id, enabled: en }).then(() => undefined)}
+          onRemove={(id) => ext.removeCalendar(id).then(() => undefined)} />
         {loading && classes.length === 0 && schedules.length === 0 && <CalendarSkeleton />}
         {error && !loading && classes.length === 0 && <ErrorState message={error} onRetry={loadCalendarData} />}
-        {(!loading || classes.length > 0 || schedules.length > 0) && viewMode === 'day' && (
-          <DayCalendarView selectedDateStr={selectedDateStr} events={dayEvents} />
-        )}
-        {(!loading || classes.length > 0 || schedules.length > 0) && viewMode === 'week' && (
-          <WeeklyTimeGrid dayColumns={dayColumns} />
-        )}
-        {(!loading || classes.length > 0 || schedules.length > 0) && viewMode === 'month' && (
-          <MonthCalendarView
-            yearMonthStr={yearMonthStr} sessions={monthSessions} students={students}
-            activeTz={activeTz} onSelectDate={(d) => { setSelectedDateStr(d); setViewMode('day'); }}
+        {(!loading || classes.length > 0 || schedules.length > 0) && (
+          <CalendarViewContent
+            viewMode={viewMode} selectedDateStr={selectedDateStr} yearMonthStr={yearMonthStr}
+            monthSessions={monthSessions} students={students} activeTz={activeTz}
+            dayEvents={ext.mergedDayEvents} weekColumns={ext.mergedWeekColumns}
+            externalEvents={ext.events} onSelectExternalEvent={ext.selectEvent}
+            onSelectDate={(d) => { setSelectedDateStr(d); setViewMode('day'); }}
           />
         )}
         <ScheduleExtraClassModal
           isOpen={isExtraModalOpen} onClose={() => setIsExtraModalOpen(false)} onScheduled={loadCalendarData}
           students={students} packages={packages} classes={classes} initialDate={selectedDateStr} token={token} activeTz={activeTz}
+        />
+        <CalendarExternalOverlays
+          isAddOpen={ext.isAddOpen} onCloseAdd={ext.closeAdd} onAddCalendar={ext.addCalendar}
+          selectedEvent={ext.selectedEvent} onCloseEvent={ext.closeEvent}
         />
       </div>
     </div>

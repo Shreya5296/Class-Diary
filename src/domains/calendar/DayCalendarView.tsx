@@ -7,6 +7,8 @@ import { Button } from '../../components/buttons/Button';
 import { getAttendanceDisplayState, getAttendanceDisplayLabel } from '../classes/attendanceStatus';
 import { getJoinClassState } from '../classes/joinClassState';
 import { formatDayTimeRange, resolveDayEffectiveStatus } from './dayCalendarFormat';
+import { ExternalCalendarEvent } from '../externalCalendar/externalCalendarTypes';
+import { DayExternalEventRow } from './DayExternalEventRow';
 import styles from './calendarViews.module.css';
 
 export { formatDayTimeRange };
@@ -14,6 +16,7 @@ export { formatDayTimeRange };
 interface DayCalendarViewProps {
   selectedDateStr: string;
   events: CalendarEventItem[];
+  onSelectExternalEvent?: (evt: ExternalCalendarEvent) => void;
 }
 
 function getDayCardConfig(evt: CalendarEventItem) {
@@ -38,6 +41,7 @@ function getDayCardConfig(evt: CalendarEventItem) {
 const DayCalendarViewComponent: React.FC<DayCalendarViewProps> = ({
   selectedDateStr,
   events,
+  onSelectExternalEvent,
 }) => {
   if (events.length === 0) {
     return (
@@ -50,8 +54,8 @@ const DayCalendarViewComponent: React.FC<DayCalendarViewProps> = ({
     );
   }
 
-  const untimedEvents = events.filter((e) => e.missingTime || e.startHour < 0);
-  const timedEvents = events.filter((e) => !e.missingTime && e.startHour >= 0);
+  const untimedEvents = events.filter((e) => !e.isExternal && (e.missingTime || e.startHour < 0));
+  const timedEvents = events.filter((e) => e.isExternal || (!e.missingTime && e.startHour >= 0));
 
   return (
     <div className={styles.dayViewWrap} data-doodle-avoid="true">
@@ -65,6 +69,9 @@ const DayCalendarViewComponent: React.FC<DayCalendarViewProps> = ({
             <span className={`${styles.dayHeaderCell} ${styles.dayHeaderCellRight}`}>Status</span>
           </div>
           {timedEvents.map((evt) => {
+            if (evt.isExternal) {
+              return <DayExternalEventRow key={evt.id} event={evt} onSelectExternalEvent={onSelectExternalEvent} />;
+            }
             const cfg = getDayCardConfig(evt);
             const effStatus = resolveDayEffectiveStatus(evt);
             const joinState = getJoinClassState({

@@ -1,0 +1,156 @@
+import { describe, it, expect, vi } from 'vitest';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import fs from 'node:fs';
+import path from 'node:path';
+import { EXTERNAL_CALENDAR_PALETTE, EXTERNAL_COLOUR_KEYS } from '../../src/domains/externalCalendar/externalCalendarPalette';
+import { ExternalCalendarEvent } from '../../src/domains/externalCalendar/externalCalendarTypes';
+import { fetchExternalCalendarEvents } from '../../src/domains/externalCalendar/externalCalendarApi';
+import * as apiClient from '../../src/api/apiClient';
+import { MonthCalendarView } from '../../src/domains/calendar/MonthCalendarView';
+import { WeeklyTimeGrid } from '../../src/domains/calendar/WeeklyTimeGrid';
+import { WeekEventJoinButton } from '../../src/domains/calendar/WeekEventJoinButton';
+import { DayCalendarView } from '../../src/domains/calendar/DayCalendarView';
+import { ExternalEventPopup } from '../../src/domains/calendar/ExternalEventPopup';
+import { ExternalCalendarPanel } from '../../src/domains/calendar/ExternalCalendarPanel';
+import { mergeExternalIntoDayColumns, toCalendarEventItem } from '../../src/domains/calendar/externalEventAdapter';
+import { TodayClassesSection } from '../../src/domains/dashboard/TodayClassesSection';
+
+const sampleExtEvent: ExternalCalendarEvent = {
+  calendar_id: 'extcal_test1',
+  calendar_name: 'Bambinos',
+  colour_key: 'teal',
+  uid: 'uid-1',
+  summary: 'Zaeemah',
+  description: '',
+  date_key: '2026-12-23',
+  start_time: '09:00',
+  end_time: '09:30',
+  start_utc: '2026-12-23T03:30:00.000Z',
+  end_utc: '2026-12-23T04:00:00.000Z',
+  duration_minutes: 30,
+  all_day: 0,
+};
+
+describe('External Calendar Frontend', () => {
+  it('defines 6 unique palette keys free of semantic green/red/amber colours', () => {
+    expect(EXTERNAL_COLOUR_KEYS).toEqual(['indigo', 'teal', 'cyan', 'violet', 'pink', 'slate']);
+    expect(new Set(EXTERNAL_COLOUR_KEYS).size).toBe(6);
+    const semanticHex = new Set(['#059669', '#ecfdf5', '#a7f3d0', '#065f46', '#dc2626', '#fef2f2', '#fecaca', '#991b1b', '#d97706', '#fffbeb', '#fde68a', '#92400e']);
+    for (const p of EXTERNAL_CALENDAR_PALETTE) {
+      expect(semanticHex.has(p.bg.toLowerCase())).toBe(false);
+      expect(semanticHex.has(p.border.toLowerCase())).toBe(false);
+      expect(semanticHex.has(p.text.toLowerCase())).toBe(false);
+    }
+  });
+
+  it('calls externalCalendar.events.list with skipCache: true', async () => {
+    const spy = vi.spyOn(apiClient, 'sendApiRequest').mockResolvedValue({
+      ok: true,
+      data: { events: [], stale: false, last_synced_at: null, sync_error: null },
+      meta: { requestId: 'r1', timestamp: '2026-12-23T00:00:00.000Z' },
+    });
+    await fetchExternalCalendarEvents('2026-12-01', '2026-12-31', 'tok');
+    expect(spy).toHaveBeenCalledWith('externalCalendar.events.list', { from: '2026-12-01', to: '2026-12-31' }, { token: 'tok', skipCache: true });
+    spy.mockRestore();
+  });
+
+  it('merges month chips in time order and counts owner classes only', () => {
+    const html = renderToStaticMarkup(
+      React.createElement(MonthCalendarView, {
+        yearMonthStr: '2026-12',
+        sessions: [{
+          session_id: 's1', student_id: 'STU_001', student_name: 'Riya',
+          schedule_date: '2026-12-23', schedule_time: '10:00', status: 'SCHEDULED', session_status: 'SCHEDULED',
+        } as any],
+        students: [{ student_id: 'STU_001', student_name: 'Riya' } as any],
+        externalEvents: [sampleExtEvent],
+        onSelectDate: () => {},
+        activeTz: 'Asia/Kolkata',
+      })
+    );
+    expect(html).toContain('1 class<');
+    expect(html).toContain('9:00 AM Zaeemah');
+    expect(html).toContain('10:00 AM Riya');
+    expect(html.indexOf('9:00 AM Zaeemah')).toBeLessThan(html.indexOf('10:00 AM Riya'));
+    expect(html).toContain('data-external-chip="true"');
+  });
+
+  it('renders no Join or attendance control on external events in Week and Day views', () => {
+    const extItem = toCalendarEventItem(sampleExtEvent);
+    expect(renderToStaticMarkup(React.createElement(WeekEventJoinButton, { event: extItem, dateKey: '2026-12-23' }))).toBe('');
+
+    const weekCols = mergeExternalIntoDayColumns(
+      [{ dateKey: '2026-12-23', dayName: 'Wed', dayNumber: '23', isToday: true, events: [] }],
+      [sampleExtEvent]
+    );
+    const weekHtml = renderToStaticMarkup(React.createElement(WeeklyTimeGrid, { dayColumns: weekCols }));
+    expect(weekHtml).toContain('Zaeemah');
+    expect(weekHtml).not.toContain('Join');
+    expect(weekHtml).not.toContain('No meeting link');
+
+    const dayHtml = renderToStaticMarkup(
+      React.createElement(DayCalendarView, { selectedDateStr: '2026-12-23', events: [extItem] })
+    );
+    expect(dayHtml).toContain('Zaeemah');
+    expect(dayHtml).toContain('Bambinos');
+    expect(dayHtml).toContain('—');
+    expect(dayHtml).not.toContain('Join');
+    expect(dayHtml).not.toContain('Attended');
+    expect(dayHtml).not.toContain('Unrecorded');
+  });
+
+  it('renders read-only ExternalEventPopup with Close as the only button', () => {
+    const html = renderToStaticMarkup(React.createElement(ExternalEventPopup, { event: sampleExtEvent, onClose: () => {} }));
+    expect(html).toContain('Zaeemah');
+    expect(html).toContain('Bambinos');
+    expect(html).toContain('Read-only, from Bambinos');
+    expect((html.match(/<button/g) || []).length).toBe(1);
+    expect(html).toContain('Close');
+  });
+
+  it('renders ExternalCalendarPanel only when calendars exist and shows stale warning', () => {
+    expect(renderToStaticMarkup(React.createElement(ExternalCalendarPanel, {
+      calendars: [], stale: false, lastSyncedAt: null, onToggleEnabled: async () => {}, onRemove: async () => {},
+    }))).toBe('');
+
+    const staleHtml = renderToStaticMarkup(React.createElement(ExternalCalendarPanel, {
+      calendars: [{ calendar_id: 'extcal_1', name: 'Bambinos', colour_key: 'teal', enabled: true, last_synced_at: '2026-12-23T08:00:00.000Z', last_sync_status: 'FAILED', event_count: 2 }],
+      stale: true, lastSyncedAt: '2026-12-23T08:00:00.000Z', onToggleEnabled: async () => {}, onRemove: async () => {},
+    }));
+    expect(staleHtml).toContain('Sync failed - showing last synced data');
+  });
+
+  it('renders Dashboard two columns with stacking CSS, empty state, and failed-fetch fallback', () => {
+    const css = fs.readFileSync(path.resolve('src/domains/dashboard/todayClassesSection.module.css'), 'utf8');
+    expect(css).toContain('@media (max-width: 899px)');
+    expect(css).toContain('grid-template-columns: 1fr');
+
+    const emptyHtml = renderToStaticMarkup(
+      React.createElement(TodayClassesSection, { classes: [], selectedDateKey: '2026-12-23', activeTz: 'Asia/Kolkata', externalEvents: [] })
+    );
+    expect(emptyHtml).toContain('My Classes');
+    expect(emptyHtml).toContain('External Classes');
+    expect(emptyHtml).toContain('No external classes today.');
+
+    const failHtml = renderToStaticMarkup(
+      React.createElement(TodayClassesSection, {
+        classes: [], selectedDateKey: '2026-12-23', activeTz: 'Asia/Kolkata',
+        externalEvents: [], externalError: 'Network down', externalLastSyncedAt: '2026-12-23T08:00:00.000Z',
+      })
+    );
+    expect(failHtml).toContain('Could not load external classes');
+    expect(failHtml).toContain('Last synced');
+
+    const rowHtml = renderToStaticMarkup(
+      React.createElement(TodayClassesSection, {
+        classes: [], selectedDateKey: '2026-12-23', activeTz: 'Asia/Kolkata', externalEvents: [sampleExtEvent],
+      })
+    );
+    const extIdx = rowHtml.indexOf('external-classes-column');
+    const extSlice = rowHtml.slice(extIdx);
+    expect(extSlice).toContain('Zaeemah');
+    expect(extSlice).toContain('Bambinos');
+    expect(extSlice).not.toContain('<button');
+  });
+});

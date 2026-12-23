@@ -12,6 +12,8 @@ import { TodayClassRow } from './TodayClassRow';
 import { getClassStatusTag, isUpcomingClass, splitDayClasses } from './upcomingClassSplit';
 import { getJoinClassState } from '../classes/joinClassState';
 import { deriveLastAttendedNotes } from './lastAttendedNotes';
+import { ExternalCalendarEvent } from '../externalCalendar/externalCalendarTypes';
+import { ExternalClassesColumn } from './ExternalClassesColumn';
 
 interface TodayClassesSectionProps {
   classes: ClassSession[];
@@ -26,11 +28,16 @@ interface TodayClassesSectionProps {
   token?: string | null;
   onRefresh?: () => Promise<void>;
   onMakeupCreated?: (session: ClassSession) => void;
+  externalEvents?: ExternalCalendarEvent[];
+  externalStale?: boolean;
+  externalLastSyncedAt?: string | null;
+  externalError?: string | null;
 }
 
 export const TodayClassesSection: React.FC<TodayClassesSectionProps> = ({
   classes, allClasses, lastAttendedNotes, students = [], packages = [], meetingLinks = [], activeTz = 'Asia/Kolkata',
   selectedDateKey: propDateKey, onSelectDateKey, token, onRefresh, onMakeupCreated,
+  externalEvents = [], externalStale = false, externalLastSyncedAt = null, externalError = null,
 }) => {
   const todayKey = toInputDateFormat(new Date(), activeTz);
   const [localDateKey, setLocalDateKey] = useState<string>(todayKey);
@@ -78,6 +85,9 @@ export const TodayClassesSection: React.FC<TodayClassesSectionProps> = ({
         </div>
       </div>
 
+      <div className={styles.twoColumnGrid}>
+        <div className={styles.scheduleColumn} data-testid="my-classes-column">
+          <h4 className={styles.columnHeading}>My Classes</h4>
       {daySessions.length === 0 ? (
         <div className={styles.emptyState}>
           <div className={styles.emptyIconCircle}><CalendarIcon size={18} /></div>
@@ -124,6 +134,14 @@ export const TodayClassesSection: React.FC<TodayClassesSectionProps> = ({
           )}
         </div>
       )}
+        </div>
+        <ExternalClassesColumn
+          events={externalEvents}
+          stale={externalStale}
+          lastSyncedAt={externalLastSyncedAt}
+          error={externalError}
+        />
+      </div>
     </div>
   );
 };
