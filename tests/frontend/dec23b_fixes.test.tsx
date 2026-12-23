@@ -190,13 +190,14 @@ describe('Dec 23b Fix Round', () => {
         />
       </tbody></table>
     );
-    expect(stuHtml).toContain('2 make-up classes pending');
-    expect(stuHtml).not.toContain('3 make-up classes pending');
+    expect(stuHtml).toContain('2 make-up classes pending to be scheduled');
+    expect(stuHtml).not.toContain('3 make-up classes pending to be scheduled');
 
     const schedHtml = renderToStaticMarkup(
       <ClassBalanceCell consumed={147} purchased={189} bookingSummary={summary} variant="upcoming" />
     );
-    expect(schedHtml).toContain('3 credits from Not Attended, make-up booked 24/12, 6:30 PM');
+    expect(schedHtml).toContain('42/189');
+    expect(schedHtml).toContain('1 class scheduled');
 
     // When all owed make-ups are booked, Students page line disappears
     const fullSummary = getCreditBookingSummary([makeNoShow('ns1'), bookedMakeup], 'STU_007', 3, nowMs);

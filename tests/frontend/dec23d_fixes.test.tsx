@@ -105,15 +105,15 @@ describe('Dec 23d Frontend Fixes (Items 1-5, 7)', () => {
     expect(html).toContain('Status');
   });
 
-  it('Item 7: renders pending make-up wording on Students row and Class Schedule cell', () => {
+  it('Item 7: renders pending make-up wording on Students row and scheduled count on Class Schedule cell', () => {
     expect(formatMakeupNeededLabel(0)).toBeNull();
-    expect(formatMakeupNeededLabel(1)).toBe('1 make-up class pending');
-    expect(formatMakeupNeededLabel(2)).toBe('2 make-up classes pending');
+    expect(formatMakeupNeededLabel(1)).toBe('1 make-up class pending to be scheduled');
+    expect(formatMakeupNeededLabel(2)).toBe('2 make-up classes pending to be scheduled');
 
     const summary = getCreditBookingSummary([], 'STU_REH', 10, Date.parse('2026-12-23T09:00:00+05:30'), 1);
     expect(summary.pendingMakeupCount).toBe(1);
     expect(summary.unbookedNoShowCredits).toBe(1);
-    expect(summary.noShowNote).toBe('1 make-up class pending');
+    expect(summary.noShowNote).toBe('1 make-up class pending to be scheduled');
 
     const stuHtml = renderToStaticMarkup(
       <table><tbody>
@@ -126,11 +126,12 @@ describe('Dec 23d Frontend Fixes (Items 1-5, 7)', () => {
         />
       </tbody></table>
     );
-    expect(stuHtml).toContain('1 make-up class pending');
+    expect(stuHtml).toContain('1 make-up class pending to be scheduled');
 
     const schedHtml = renderToStaticMarkup(
       <ClassBalanceCell consumed={80} purchased={100} bookingSummary={summary} variant="upcoming" />
     );
-    expect(schedHtml).toContain('1 make-up class pending');
+    expect(schedHtml).toContain('20/100');
+    expect(schedHtml).toContain('0 classes scheduled');
   });
 });

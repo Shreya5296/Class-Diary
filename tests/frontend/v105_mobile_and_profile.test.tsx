@@ -66,7 +66,7 @@ describe('ClassDiary v105: Mobile Class Schedule & Display Name Consistency', ()
         <ClassSchedule initialTab="upcoming" />
       </AuthContext.Provider>
     );
-    expect(desktopHtml).toContain('min-width:900px');
+    expect(desktopHtml).toContain('min-width:960px');
     expect(desktopHtml).not.toContain('class-schedule-mobile-list');
 
     // Mobile 390px renders stacked card list with no 900px table

@@ -161,10 +161,10 @@ describe('Dec 22 Follow-up Round (4 fixes)', () => {
     expect(cancelHtml).not.toMatch(/No-Show|Absent|Excused|Cancelled|Cancellation Reason|Rescheduled/i);
   });
 
-  it('Fix 4: Students Classes columns total 26% and do not truncate credit/booked text', () => {
-    expect(STUDENT_TABLE_COLUMNS.classesConsumed.width).toBe('11%');
-    expect(STUDENT_TABLE_COLUMNS.classesRemaining.width).toBe('15%');
-    expect(STUDENT_TABLE_GRID_TEMPLATE).toBe('19% 15% 18% 11% 15% 22%');
+  it('Fix 4: Students Classes columns total 31% and do not truncate credit/booked text', () => {
+    expect(STUDENT_TABLE_COLUMNS.classesConsumed.width).toBe('15%');
+    expect(STUDENT_TABLE_COLUMNS.classesRemaining.width).toBe('16%');
+    expect(STUDENT_TABLE_GRID_TEMPLATE).toBe('19% 13% 17% 15% 16% 20%');
     const css = fs.readFileSync(path.join(process.cwd(), 'src/domains/students/studentsPage.module.css'), 'utf8');
     expect(css).not.toMatch(/\.remainingOk\s*\{[^}]*text-overflow:\s*ellipsis/);
     expect(css).not.toMatch(/\.remainingZero\s*\{[^}]*text-overflow:\s*ellipsis/);

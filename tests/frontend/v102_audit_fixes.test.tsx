@@ -407,7 +407,7 @@ describe('v102 Fix 11: two-line balance cell in the Upcoming tab', () => {
       <ClassBalanceCell consumed={31} purchased={32} variant="upcoming" />
     ).replace(/<!-- -->/g, '');
     expect(html).toContain('31/32');
-    expect(html).toContain('>1<');
+    expect(html).toContain('1/32');
     expect(html).not.toContain('remaining —');
   });
 
