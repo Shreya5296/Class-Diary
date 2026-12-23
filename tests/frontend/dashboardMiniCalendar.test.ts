@@ -33,8 +33,9 @@ describe('DashboardMiniCalendar — Monthly Schedule Calendar', () => {
       })
     );
 
-    expect(html).toContain('Schedule Calendar');
-    expect(html).toContain('November 2026');
+    expect(html).not.toContain('>Schedule Calendar<');
+    expect(html).toContain('<h3 class="');
+    expect(html).toContain('>November 2026</h3>');
     expect(html).toContain('Su');
     expect(html).toContain('Mo');
     expect(html).toContain('Fr');

@@ -35,7 +35,8 @@ describe('Iteration 2 — Dashboard Class Schedule & Mini Calendar', () => {
     const html = renderToString(
       React.createElement(DashboardMiniCalendar, { classes: mockClasses, selectedDateKey: '2026-11-20', onSelectDateKey: vi.fn() })
     );
-    expect(html).toContain('Schedule Calendar');
+    expect(html).not.toContain('>Schedule Calendar<');
+    expect(html).toContain('>November 2026</h3>');
     expect(html).not.toContain('Scheduled class');
     expect(html).not.toContain('Schedule class with blue dot');
   });

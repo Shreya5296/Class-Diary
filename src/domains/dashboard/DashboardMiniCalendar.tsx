@@ -94,10 +94,7 @@ export const DashboardMiniCalendar: React.FC<DashboardMiniCalendarProps> = ({
   return (
     <div className={styles.calendarCard} aria-label="Monthly Class Schedule Calendar" data-glass-card="true" data-card-tint="blue">
       <div className={styles.header}>
-        <div className={styles.titleGroup}>
-          <h3 className={styles.title}>Schedule Calendar</h3>
-          <span className={styles.monthLabel}>{`${monthName} ${viewYear}`}</span>
-        </div>
+        <h3 className={styles.title}>{`${monthName} ${viewYear}`}</h3>
         <div className={styles.navControls}>
           <button type="button" className={styles.navBtn} onClick={handlePrevMonth} aria-label="Previous month">‹</button>
           <button type="button" className={styles.todayBtn} onClick={handleGoToday}>Today</button>

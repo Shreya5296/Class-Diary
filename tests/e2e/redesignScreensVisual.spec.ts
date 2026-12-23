@@ -38,7 +38,7 @@ test.describe('Frontend UI/UX Redesign — Screen & Viewport Coverage', () => {
     await expect(page.locator('text=Welcome back')).toBeVisible();
     await expect(page.locator('text=Active Students')).toBeVisible();
     await expect(page.locator('text=Things That Need Attention')).toBeVisible();
-    await expect(page.locator('h3:has-text("Schedule Calendar")')).toBeVisible();
+    await expect(page.locator('[aria-label="Monthly Class Schedule Calendar"] h3')).toBeVisible();
 
     // 2. Students Directory
     await navigate(page, 'Students');
@@ -100,7 +100,7 @@ test.describe('Frontend UI/UX Redesign — Screen & Viewport Coverage', () => {
   test('verifies Mini Calendar date sync and mobile section hierarchy', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await navigate(page, 'Dashboard');
-    await expect(page.locator('h3:has-text("Schedule Calendar")')).toBeVisible();
+    await expect(page.locator('[aria-label="Monthly Class Schedule Calendar"] h3')).toBeVisible();
 
     // Click a day on the calendar and verify Class Schedule reflects it
     const dayBtn = page.locator('button[aria-label*="November 15, 2026"]');
@@ -114,7 +114,7 @@ test.describe('Frontend UI/UX Redesign — Screen & Viewport Coverage', () => {
     await expect(page.locator('text=Welcome back')).toBeVisible();
     await expect(page.locator('text=Active Students')).toBeVisible();
     await expect(page.locator('h3:has-text("Class Schedule")')).toBeVisible();
-    await expect(page.locator('h3:has-text("Schedule Calendar")')).toBeVisible();
+    await expect(page.locator('[aria-label="Monthly Class Schedule Calendar"] h3')).toBeVisible();
     await expect(page.locator('h3:has-text("Things That Need Attention")')).toBeVisible();
   });
 });
