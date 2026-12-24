@@ -31,12 +31,29 @@ export function formatCurrency(
   return formatWholeAmount(amount, showSymbol, currencyOverride);
 }
 
+/**
+ * Formats a per-class rate exactly as stored — never rounded (e.g. 390.625 stays 390.625, 10.5 stays 10.5).
+ */
 export function formatRateAmount(
   amount: number | null | undefined,
   showSymbol = true,
   currencyOverride?: string
 ): string {
-  return formatWholeAmount(amount, showSymbol, currencyOverride);
+  const currencyCode = currencyOverride || getSavedCurrency();
+  const symbol = getCurrencySymbol(currencyCode);
+
+  if (amount === null || amount === undefined || isNaN(amount)) {
+    return showSymbol ? `${symbol}0` : '0';
+  }
+
+  const safeVal = Object.is(amount, -0) ? 0 : amount;
+  const locale = currencyCode === 'INR' ? 'en-IN' : 'en-US';
+  const formatted = new Intl.NumberFormat(locale, {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 10,
+  }).format(safeVal);
+
+  return showSymbol ? `${symbol}${formatted}` : formatted;
 }
 
 export function parseCurrencyInput(input: string): number {

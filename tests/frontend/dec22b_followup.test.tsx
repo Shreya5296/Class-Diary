@@ -140,9 +140,9 @@ describe('Dec 22 Follow-up Round (4 fixes)', () => {
     const s2 = renderToStaticMarkup(<RenewalCurrentSummaryStep summary={summary} />);
     const s3 = renderToStaticMarkup(<RenewalPackageDetailsStep data={formData} onChange={() => {}} />);
     const s6 = renderToStaticMarkup(<RenewalConfirmationStep summary={summary} data={formData} onConfirmChange={() => {}} />);
-    expect(s2).toContain('₹391');
-    expect(s3).toContain('₹391');
-    expect(s6).toContain('₹391');
+    expect(s2).toContain('₹390.625');
+    expect(s3).toContain('₹390.625');
+    expect(s6).toContain('₹390.625');
   });
 
   it('Fix 3: Not Attended dialogs contain only Not Attended wording', () => {

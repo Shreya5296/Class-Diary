@@ -65,6 +65,7 @@ export const RenewalConfirmationStep: React.FC<RenewalConfirmationStepProps> = (
           <div className={styles.infoBoxTitle}>New Weekly Schedule</div>
           <div>{formatWeeklySchedule(data.schedules)}</div>
           <div className={styles.hintText}>Effective from: {data.start_date ? formatDateDdMmYyyy(data.start_date) : 'immediate'}</div>
+          <div className={styles.hintText}>Package ends: {data.end_date ? formatDateDdMmYyyy(data.end_date) : '—'}</div>
         </div>
 
         <div className={styles.detailCard}>

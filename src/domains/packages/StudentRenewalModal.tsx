@@ -4,6 +4,7 @@ import { Student } from '../students/studentTypes';
 import { RenewalResult } from './packageRenewalTypes';
 import { renewStudentPackage } from './renewalApi';
 import { useStudentRenewalForm } from './useStudentRenewalForm';
+import { applyRenewalDerivedFields } from './renewalCalculations';
 import { RenewalStudentSelectStep } from './RenewalStudentSelectStep';
 import { RenewalCurrentSummaryStep } from './RenewalCurrentSummaryStep';
 import { RenewalPackageDetailsStep } from './RenewalPackageDetailsStep';
@@ -103,7 +104,15 @@ export const StudentRenewalModal: React.FC<StudentRenewalModalProps> = ({ initia
             <>
               {step === 2 && <RenewalCurrentSummaryStep summary={summary} />}
               {step === 3 && <RenewalPackageDetailsStep data={formData} onChange={(f, v) => setFormData((p) => ({ ...p, [f]: v }))} />}
-              {step === 4 && <RenewalScheduleStep schedules={formData.schedules} classDuration={formData.class_duration} startDate={formData.start_date} onChangeSchedules={(s) => setFormData((p) => ({ ...p, schedules: s }))} onStartDateChange={(d) => setFormData((p) => ({ ...p, start_date: d }))} />}
+              {step === 4 && (
+                <RenewalScheduleStep
+                  schedules={formData.schedules}
+                  classDuration={formData.class_duration}
+                  startDate={formData.start_date}
+                  onChangeSchedules={(s) => setFormData((p) => applyRenewalDerivedFields({ ...p, schedules: s }))}
+                  onStartDateChange={(d) => setFormData((p) => applyRenewalDerivedFields({ ...p, start_date: d }))}
+                />
+              )}
               {step === 5 && <RenewalPaymentStep payment={formData.payment} packagePrice={formData.package_price} currency={formData.currency} onChange={(pay) => setFormData((p) => ({ ...p, payment: pay }))} />}
               {step === 6 && <RenewalConfirmationStep summary={summary} data={formData} onConfirmChange={(c) => setFormData((p) => ({ ...p, confirmed: c }))} />}
             </>

@@ -138,7 +138,7 @@ describe('v88 Item 1: Yearly plan in Add Student', () => {
     expect(html).toContain('value="188 classes"');
     expect(html).toContain('readonly=""');
     expect(html).toContain('value="531.9149"');
-    expect(html).toContain('₹532 / class');
+    expect(html).toContain('₹531.9149 / class');
 
     const missingHtml = renderToStaticMarkup(
       React.createElement(PackageDetailsSection, {

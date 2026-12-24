@@ -4,6 +4,8 @@ import { calculatePerClassRate } from './packageCalculations';
 import { formatRateAmount } from '../../lib/currencyFormat';
 import { DateField } from '../../components/forms/DateField';
 import { CLASS_DURATION_OPTIONS } from './packageDurations';
+import { isYearlyPackage } from './yearlyPackageCalculations';
+import { applyRenewalDerivedFields, computeRenewalEndDate, computeTotalFromRate } from './renewalCalculations';
 import formStyles from '../../components/forms/forms.module.css';
 import styles from './renewalModal.module.css';
 
@@ -13,45 +15,69 @@ interface RenewalPackageDetailsStepProps {
   errors?: Record<string, string>;
 }
 
+/**
+ * Pure field-edit transition: direction is determined strictly by which field
+ * the user edited, never by whether `package_price` happens to be non-empty.
+ */
+export function applyPackageDetailsEdit(
+  data: RenewalFormData,
+  field: 'package_price' | 'new_classes_purchased' | 'per_class' | 'start_date' | 'end_date' | 'plan_type',
+  value: string
+): RenewalFormData {
+  if (field === 'package_price') {
+    const count = Number(data.new_classes_purchased);
+    const rate = count > 0 && Number(value) > 0 ? String(calculatePerClassRate(Number(value), count)) : '';
+    return { ...data, package_price: value, per_class: rate };
+  }
+  if (field === 'new_classes_purchased') {
+    const count = Number(value);
+    const rate = Number(data.per_class);
+    const nextPrice = count > 0 && rate > 0 ? computeTotalFromRate(count, rate) : '';
+    return applyRenewalDerivedFields({ ...data, new_classes_purchased: value, package_price: nextPrice });
+  }
+  if (field === 'per_class') {
+    const rate = Number(value);
+    const count = Number(data.new_classes_purchased);
+    const nextPrice = rate > 0 && count > 0 ? computeTotalFromRate(count, rate) : '';
+    return { ...data, per_class: value, package_price: nextPrice };
+  }
+  if (field === 'plan_type') {
+    const switchingToYearly = isYearlyPackage(value) && !isYearlyPackage(data.plan_type);
+    const base: RenewalFormData = { ...data, plan_type: value, ...(switchingToYearly ? { end_date: '', next_due_date: '' } : {}) };
+    return applyRenewalDerivedFields(base);
+  }
+  return applyRenewalDerivedFields({ ...data, [field]: value });
+}
+
 export const RenewalPackageDetailsStep: React.FC<RenewalPackageDetailsStepProps> = ({
   data, onChange, errors = {},
 }) => {
-  const handlePriceChange = (val: string) => {
-    onChange('package_price', val);
-    const count = Number(data.new_classes_purchased);
-    if (count > 0 && val) {
-      const perClass = calculatePerClassRate(Number(val), count);
-      onChange('per_class', perClass > 0 ? String(perClass) : '');
+  const yearly = isYearlyPackage(data.plan_type);
+  const emit = (next: RenewalFormData, fields: Array<keyof RenewalFormData>) => {
+    for (const f of fields) {
+      if (next[f] !== data[f]) onChange(f, next[f]);
     }
   };
 
-  const handleClassesChange = (val: string) => {
-    onChange('new_classes_purchased', val);
-    const count = Number(val);
-    const price = Number(data.package_price);
-    if (count > 0 && price > 0) {
-      const perClass = calculatePerClassRate(price, count);
-      onChange('per_class', perClass > 0 ? String(perClass) : '');
-    } else if (count > 0 && Number(data.per_class) > 0) {
-      onChange('package_price', String(Math.round(count * Number(data.per_class) * 100) / 100));
-    }
-  };
+  const handlePriceChange = (val: string) => emit(applyPackageDetailsEdit(data, 'package_price', val), ['package_price', 'per_class']);
+  const handleClassesChange = (val: string) => emit(applyPackageDetailsEdit(data, 'new_classes_purchased', val), ['new_classes_purchased', 'package_price', 'end_date', 'next_due_date']);
+  const handlePerClassChange = (val: string) => emit(applyPackageDetailsEdit(data, 'per_class', val), ['per_class', 'package_price']);
+  const handlePlanTypeChange = (val: string) => emit(applyPackageDetailsEdit(data, 'plan_type', val), ['plan_type', 'end_date', 'next_due_date', 'new_classes_purchased', 'package_price']);
+  const handleStartDateChange = (val: string) => emit(applyPackageDetailsEdit(data, 'start_date', val), ['start_date', 'end_date', 'next_due_date', 'new_classes_purchased', 'package_price']);
+  const handleEndDateChange = (val: string) => emit(applyPackageDetailsEdit(data, 'end_date', val), ['end_date', 'new_classes_purchased', 'package_price']);
 
-  const handlePerClassChange = (val: string) => {
-    onChange('per_class', val);
-    const rate = Number(val);
-    const count = Number(data.new_classes_purchased);
-    if (rate > 0 && count > 0) onChange('package_price', String(Math.round(count * rate * 100) / 100));
-  };
+  const displayedEndDate = yearly
+    ? data.end_date
+    : (computeRenewalEndDate(data.start_date, data.schedules, data.new_classes_purchased) || '');
+  const displayRate = calculatePerClassRate(Number(data.package_price), Number(data.new_classes_purchased)) || Number(data.per_class) || 0;
 
-  const derivedRate = calculatePerClassRate(Number(data.package_price), Number(data.new_classes_purchased)) || Number(data.per_class) || 0;
   return (
     <div className={styles.stepWrap}>
       <h4 className={styles.stepHeading}>Step 3: Configure New Package Commercial Terms</h4>
       <div className={styles.gridTwo}>
         <div>
           <label className={styles.fieldLabel}>Plan Type</label>
-          <select value={data.plan_type} onChange={(e) => onChange('plan_type', e.target.value)} className={formStyles.select}>
+          <select value={data.plan_type} onChange={(e) => handlePlanTypeChange(e.target.value)} className={formStyles.select}>
             <option value="Package">Package</option>
             <option value="Per Class">Per Class</option>
             <option value="Hourly">Hourly</option>
@@ -88,7 +114,7 @@ export const RenewalPackageDetailsStep: React.FC<RenewalPackageDetailsStepProps>
         <div>
           <label className={styles.fieldLabel}>Per-Class Fee ({data.currency})</label>
           <input type="number" step="any" value={data.per_class} onChange={(e) => handlePerClassChange(e.target.value)} placeholder="e.g. 10.50" className={formStyles.input} />
-          {derivedRate > 0 && <span className={styles.hintText}>Rate: {formatRateAmount(derivedRate, true, data.currency)} / class</span>}
+          {displayRate > 0 && <span className={styles.hintText}>Rate: {formatRateAmount(displayRate, true, data.currency)} / class</span>}
         </div>
         <div>
           <label className={styles.fieldLabel}>Total Package Price ({data.currency})</label>
@@ -96,11 +122,16 @@ export const RenewalPackageDetailsStep: React.FC<RenewalPackageDetailsStepProps>
         </div>
         <div>
           <label className={styles.fieldLabel}>Package Start Date</label>
-          <DateField value={data.start_date} onChange={(val) => onChange('start_date', val)} aria-label="Package Start Date" />
+          <DateField value={data.start_date} onChange={handleStartDateChange} aria-label="Package Start Date" />
         </div>
         <div>
           <label className={styles.fieldLabel}>Package End Date</label>
-          <DateField value={data.end_date} onChange={(val) => onChange('end_date', val)} aria-label="Package End Date" />
+          <DateField value={displayedEndDate} onChange={handleEndDateChange} disabled={!yearly} aria-label="Package End Date" />
+          <span className={styles.hintText}>
+            {yearly
+              ? (data.end_date ? 'Class count and total derive from your dates and schedule.' : 'Enter an end date to derive class count and total from the schedule.')
+              : (displayedEndDate ? 'Calculated from the schedule and class count.' : 'Add a start date, class count, and weekly schedule slot on Step 4 to calculate.')}
+          </span>
         </div>
       </div>
     </div>

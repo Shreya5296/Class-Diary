@@ -243,10 +243,13 @@ function Packages_renew(spreadsheet, data, actor) {
     var price = data.package_price !== undefined && data.package_price !== '' ? Number(data.package_price) : (exPkg ? Number(exPkg.package_price || 0) : 0);
     var perClass = data.per_class !== undefined && data.per_class !== '' ? Number(data.per_class) : (exPkg ? Number(exPkg.per_class || 0) : 0);
     var dur = data.class_duration !== undefined && data.class_duration !== '' ? Number(data.class_duration) : (exPkg && exPkg.class_duration !== undefined && exPkg.class_duration !== '' ? Number(exPkg.class_duration) : 0);
-    var pType = data.plan_type || (exPkg ? exPkg.plan_type : 'Per Class'), eDate = data.end_date || (exPkg ? exPkg.end_date : ''), nDueDate = data.next_due_date || (exPkg ? exPkg.next_due_date : '');
+    var pType = data.plan_type || (exPkg ? exPkg.plan_type : 'Per Class');
+    var eDate = data.end_date ? String(data.end_date).trim() : '';
+    var nDueDate = data.next_due_date ? String(data.next_due_date).trim() : '';
 
     var schedStr = data.class_schedule || ((data.schedules && data.schedules.length > 0) ? _renPkgSvc._formatScheduleString(data.schedules) : (exPkg ? exPkg.class_schedule || '' : ''));
-    if ((!eDate || !nDueDate) && sDate && data.schedules && data.schedules.length > 0) {
+    var isYearlyPlan = _renPkgSvc._isYearlyPlanType ? _renPkgSvc._isYearlyPlanType(pType) : /annual|yearly|early/i.test(String(pType || ''));
+    if (!isYearlyPlan && (!eDate || !nDueDate) && sDate && data.schedules && data.schedules.length > 0) {
       var calculated = _renPkgSvc._calcPkgDates(sDate, data.schedules.map(function(s) { return s.day_of_week; }), newPurchased);
       if (calculated) { if (!eDate) eDate = calculated.endDate; if (!nDueDate) nDueDate = calculated.nextDueDate; }
     }

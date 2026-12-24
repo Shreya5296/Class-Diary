@@ -9,6 +9,7 @@ import { fetchClasses } from '../classes/classApi';
 import { fetchPayments } from '../payments/paymentApi';
 import { parseCanonicalScheduleString } from '../students/scheduleFormatter';
 import { useOptionalAppData } from '../../context/AppDataContext';
+import { applyRenewalDerivedFields, computeTotalFromRate } from './renewalCalculations';
 
 export function resolveLatestActivePackage(packages: Package[]): Package | null {
   const activePkgs = packages.filter((p) => {
@@ -97,7 +98,18 @@ export function useStudentRenewalForm(initialStudent: Student | null | undefined
       const rate = exactRate > 0 ? String(exactRate) : '';
       const planType = resolveRenewalPlanType(exPkg, 'Per Class');
       setSummary({ student, package: exPkg, cumulativePurchased: purchased, cumulativeConsumed: consumed, availableBalance: balance.remaining, payments: pays, schedules: scheds, sessions: cls });
-      setFormData((prev) => ({ ...prev, student, currency: cur, class_duration: dur, per_class: rate, plan_type: planType, schedules: scheds.length > 0 ? scheds : prev.schedules, payment: { ...prev.payment, currency: cur } }));
+      setFormData((prev) => {
+        const nextScheds = scheds.length > 0 ? scheds : prev.schedules;
+        const nextCount = prev.new_classes_purchased || '12';
+        const nextPrice = rate ? computeTotalFromRate(nextCount, rate) : '';
+        const base: RenewalFormData = {
+          ...prev, student, currency: cur, class_duration: dur, per_class: rate,
+          package_price: nextPrice, plan_type: planType, schedules: nextScheds,
+          end_date: '', next_due_date: '',
+          payment: { ...prev.payment, currency: cur },
+        };
+        return applyRenewalDerivedFields(base);
+      });
       setLoadingSummary(false);
     };
     const dash = appData?.dashboardData;

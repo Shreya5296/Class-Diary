@@ -44,21 +44,21 @@ describe('v87 Item 1: Exact per-class rate (4 decimals stored, up to 3 decimals 
     expect(calculatePerClassRate(12500, 32)).toBe(390.625);
     expect(calculatePerClassRate(100, 3)).toBe(33.3333);
 
-    expect(formatRateAmount(390.625, true, 'INR')).toBe('₹391');
+    expect(formatRateAmount(390.625, true, 'INR')).toBe('₹390.625');
     expect(formatRateAmount(350, true, 'INR')).toBe('₹350');
-    expect(formatRateAmount(33.3333, true, 'INR')).toBe('₹33');
+    expect(formatRateAmount(33.3333, true, 'INR')).toBe('₹33.3333');
 
     const finRate = calculateStudentPerClassRate('STU_R1', [
       { student_id: 'STU_R1', package_price: 12500, classes_purchased: 32, currency: 'INR', status: 'ACTIVE' } as any,
     ]);
     expect(finRate.inrRate).toBe(390.625);
-    expect(finRate.inrDisplay).toBe('₹391 / class');
+    expect(finRate.inrDisplay).toBe('₹390.625 / class');
 
     const finRepeat = calculateStudentPerClassRate('STU_R2', [
       { student_id: 'STU_R2', package_price: 100, classes_purchased: 3, currency: 'INR', status: 'ACTIVE' } as any,
     ]);
     expect(finRepeat.inrRate).toBe(33.3333);
-    expect(finRepeat.inrDisplay).toBe('₹33 / class');
+    expect(finRepeat.inrDisplay).toBe('₹33.3333 / class');
 
     const formHtml = renderToStaticMarkup(
       React.createElement(PackageDetailsSection, {
@@ -74,7 +74,7 @@ describe('v87 Item 1: Exact per-class rate (4 decimals stored, up to 3 decimals 
       })
     );
     expect(formHtml).toContain('value="390.625"');
-    expect(formHtml).toContain('₹391 / class');
+    expect(formHtml).toContain('₹390.625 / class');
   });
 
   it('saves 390.625 and manual overrides exactly in packages.create and Packages sheet', async () => {
