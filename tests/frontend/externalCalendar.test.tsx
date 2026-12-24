@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import fs from 'node:fs';
@@ -40,6 +40,14 @@ const sampleExtEvent: ExternalCalendarEvent = {
 };
 
 describe('External Calendar Frontend', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-23T06:00:00.000Z')); // 11:30 AM IST
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
   it('defines exactly 2 pale tinted palette keys (purple, plum) free of green/red/amber/blue/grey and falls back legacy keys to purple', () => {
     expect(DEFAULT_EXTERNAL_COLOUR_KEY).toBe('purple');
     expect(EXTERNAL_COLOUR_KEYS).toEqual(['purple', 'plum']);
@@ -290,7 +298,7 @@ describe('External Calendar Frontend', () => {
     expect(emptyHtml).not.toContain('My Classes');
     expect(emptyHtml).not.toContain('External Classes');
     expect(emptyHtml).not.toContain('Loading external classes...');
-    expect(emptyHtml).toContain('No classes scheduled');
+    expect(emptyHtml).toContain('No classes scheduled for today.');
 
     const failHtml = renderToStaticMarkup(
       React.createElement(TodayClassesSection, {

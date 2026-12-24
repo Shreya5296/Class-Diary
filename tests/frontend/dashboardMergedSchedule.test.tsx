@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import React from 'react';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -51,6 +51,11 @@ function makeExtEvent(overrides: Partial<ExternalCalendarEvent>): ExternalCalend
     ...overrides,
   };
 }
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2026-12-23T06:00:00.000Z')); // 11:30 AM IST
+});
 
 afterEach(() => {
   vi.useRealTimers();
@@ -148,8 +153,7 @@ describe('Dashboard Merged Schedule', () => {
     expect(html).toContain('45 min');
     expect(html).toContain('3:00 PM – 3:45 PM');
     expect(html).toContain('role="button"');
-    const rowSlice = html.slice(html.indexOf('data-row-kind="external"'));
-    expect(rowSlice).not.toContain('<button');
+    expect(html).not.toContain('<button');
     expect(html).not.toContain('Attended');
     expect(html).not.toContain('Not Attended');
     expect(html).not.toContain('Join Class');
