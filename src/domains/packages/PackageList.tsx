@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../../auth/AuthProvider';
 import { Package, PackageInput } from './packageTypes';
 import { fetchPackages, createPackage } from './packageApi';
+import { useOptionalAppData } from '../../context/AppDataContext';
 import { fetchClasses } from '../classes/classApi';
 import { ClassSession } from '../classes/classTypes';
 import { getCreditBookingSummary } from './creditBookingSummary';
@@ -36,6 +37,7 @@ export function resolvePackageDisplayStatus(
 
 export const PackageList: React.FC<PackageListProps> = ({ studentId, studentStatus, onRenew, sharedData }) => {
   const { token } = useAuth();
+  const appData = useOptionalAppData();
   const [localPackages, setLocalPackages] = useState<Package[]>([]);
   const [localSessions, setLocalSessions] = useState<ClassSession[]>([]);
   const [localLoading, setLocalLoading] = useState(true);
@@ -55,26 +57,24 @@ export const PackageList: React.FC<PackageListProps> = ({ studentId, studentStat
     if (sharedData) return;
     setLocalLoading(true);
     try {
-      const [pkgs, cls] = await Promise.all([
-        fetchPackages(studentId, token),
-        fetchClasses(studentId, token).catch(() => []),
-      ]);
-      setLocalPackages(pkgs);
-      setLocalSessions(cls);
+      const [pkgs, cls] = await Promise.all([fetchPackages(studentId, token), fetchClasses(studentId, token).catch(() => [])]);
+      setLocalPackages(pkgs); setLocalSessions(cls);
     } finally { setLocalLoading(false); }
   };
-
   useEffect(() => { loadData(); }, [studentId, token, Boolean(sharedData)]);
-
   const handleCreate = async (input: PackageInput) => {
     setFormLoading(true);
     try {
-      await createPackage(input, token);
-      setIsAdding(false);
-      await (sharedData?.onRefresh ? sharedData.onRefresh() : loadData());
-    } finally {
-      setFormLoading(false);
-    }
+      const created = await createPackage(input, token); setIsAdding(false);
+      if (appData?.dashboardData && created?.package_id) {
+        appData.updateDashboardCache((prev) => {
+          if (!prev) return prev;
+          const prevPkgs = prev.packages || [];
+          const exists = prevPkgs.some((p) => p.package_id === created.package_id);
+          return { ...prev, packages: exists ? prevPkgs.map((p) => (p.package_id === created.package_id ? created : p)) : [...prevPkgs, created] };
+        });
+      } else await (sharedData?.onRefresh ? sharedData.onRefresh() : loadData());
+    } finally { setFormLoading(false); }
   };
 
   const columns: Column<Package>[] = [

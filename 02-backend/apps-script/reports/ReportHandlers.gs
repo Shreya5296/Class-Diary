@@ -6,6 +6,7 @@ var _repSvcH = typeof Reports_getDashboardOverview === 'function' ? {
   Reports_getDashboardOverview: Reports_getDashboardOverview,
   Reports_getFinancialSummary: Reports_getFinancialSummary,
   Reports_getDashboardCombined: Reports_getDashboardCombined,
+  Reports_getAppCombined: Reports_getAppCombined,
   Reports_getFinancesCombined: Reports_getFinancesCombined,
   Reports_getStudentProfileCombined: Reports_getStudentProfileCombined
 } : (typeof require !== 'undefined' ? require('./ReportService.gs') : null);
@@ -20,6 +21,10 @@ function registerReportOperations(router) {
 
   reg('dashboard.combined', function(ctx) {
     return _repSvcH.Reports_getDashboardCombined(ctx.spreadsheet, ctx.payload);
+  });
+
+  reg('app.combined', function(ctx) {
+    return _repSvcH.Reports_getAppCombined(ctx.spreadsheet, ctx.payload);
   });
 
   reg('reports.financialSummary', function(ctx) {

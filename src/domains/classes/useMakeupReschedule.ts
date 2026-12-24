@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react';
 import { ClassSession, ClassSessionInput } from './classTypes';
 import { updateClassSession } from './classApi';
-import { invalidateAppData } from '../../context/AppDataContext';
+import { upsertSessionInList } from './classCachePatch';
+import { invalidateAppData, useOptionalAppData } from '../../context/AppDataContext';
 
 export interface MakeupRescheduleState {
   makeupSession: ClassSession | null;
@@ -19,6 +20,7 @@ export function useMakeupReschedule(
   token?: string | null,
   onUpdated?: () => Promise<void> | void
 ): MakeupRescheduleState {
+  const appData = useOptionalAppData();
   const [makeupSession, setMakeupSession] = useState<ClassSession | null>(null);
   const [editingMakeup, setEditingMakeup] = useState<ClassSession | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -70,14 +72,18 @@ export function useMakeupReschedule(
       };
       setEditingMakeup(null);
       setMakeupSession(nextSession);
-      invalidateAppData('all');
-      if (onUpdated) await onUpdated();
+      if (appData?.dashboardData) {
+        appData.updateDashboardCache((prev) => (prev ? { ...prev, classes: upsertSessionInList(prev.classes || [], nextSession) } : prev));
+      } else {
+        invalidateAppData('all');
+        if (onUpdated) await onUpdated();
+      }
     } catch (err: unknown) {
       setEditError((err as Error)?.message || 'Failed to update make-up class');
     } finally {
       setIsSaving(false);
     }
-  }, [editingMakeup, token, onUpdated]);
+  }, [editingMakeup, token, onUpdated, appData]);
 
   return {
     makeupSession,

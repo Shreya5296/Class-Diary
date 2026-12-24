@@ -1,30 +1,50 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const fetchDash = vi.fn();
-const fetchFin = vi.fn();
+const fetchApp = vi.fn();
 const resetCaps = vi.fn();
 
+vi.mock('../../src/api/appCombinedApi', async () => {
+  const actual = await vi.importActual<typeof import('../../src/api/appCombinedApi')>('../../src/api/appCombinedApi');
+  return {
+    ...actual,
+    fetchAppCombined: (...args: any[]) => fetchApp(...args),
+  };
+});
+
 vi.mock('../../src/api/combinedApi', () => ({
-  fetchDashboardCombined: (...args: any[]) => fetchDash(...args),
-  fetchFinancesCombined: (...args: any[]) => fetchFin(...args),
   resetApiCapabilities: (...args: any[]) => resetCaps(...args),
 }));
 
-import { AppDataController, APP_DATA_MAX_AGE_MS } from '../../src/context/appDataFetchers';
+import { AppDataController, APP_DATA_VISIBILITY_STALE_MS } from '../../src/context/appDataFetchers';
 import { resolveSharedAggregates } from '../../src/domains/students/useStudentAggregates';
 import { resolveSharedSchedule } from '../../src/domains/classes/useClassScheduleData';
 import {
   savePersistedAppData,
   loadPersistedAppData,
-  clearPersistedAppData,
   appDataPersistKey,
 } from '../../src/context/appDataPersist';
+import { isAttentionReady } from '../../src/domains/dashboard/useDashboardData';
 
-const dashData: any = {
-  overview: {}, classes: [{ session_id: 'c1' }], schedules: [],
-  students: [{ student_id: 'S1' }], packages: [{ package_id: 'p1' }], payments: [], fees: [],
+const appPayload: any = {
+  overview: { activeStudentsCount: 1, classesUpcoming7Days: 1, outstandingFeesTotal: 500, currency: 'INR' },
+  summary: { totalInvoiced: 1000, totalCollected: 500, totalOutstanding: 500, currency: 'INR' },
+  classes: [{ session_id: 'c1' }],
+  schedules: [{ schedule_id: 'sc1' }],
+  students: [{ student_id: 'S1' }],
+  packages: [{ package_id: 'p1' }],
+  payments: [{ payment_id: 'y1' }],
+  fees: [],
+  lastAttendedNotes: { S1: 'Great' },
+  externalCalendars: [{ calendar_id: 'ext1', name: 'Bambinos', colour_key: 'purple', enabled: true, last_synced_at: '', last_sync_status: 'OK', event_count: 1 }],
+  externalCalendar: {
+    events: [{ calendar_id: 'ext1', uid: 'u1', date_key: '2026-12-24', summary: 'Zaeemah' }],
+    stale: false,
+    last_synced_at: '2026-12-24T05:00:00.000Z',
+    sync_error: null,
+    range_from: '2026-11-01',
+    range_to: '2027-03-31',
+  },
 };
-const finData: any = { summary: {}, payments: [{ payment_id: 'y1' }], packages: [] };
 
 function makeSessionStorage() {
   const store = new Map<string, string>();
@@ -49,196 +69,182 @@ function flushMicrotasks() {
   return new Promise((res) => setImmediate(res));
 }
 
-describe('v102 Fix 2b-2e: AppData controller (call counts, cache, persist)', () => {
+describe('Single-call AppData controller (app.combined)', () => {
   let sessionStorageMock: ReturnType<typeof makeSessionStorage>;
 
   beforeEach(() => {
-    fetchDash.mockReset();
-    fetchFin.mockReset();
+    fetchApp.mockReset();
     resetCaps.mockReset();
     sessionStorageMock = makeSessionStorage();
     (globalThis as any).sessionStorage = sessionStorageMock;
   });
 
-  it('(i) after sign-in: exactly one dashboard.combined call and zero finances.combined calls until Finances opens', async () => {
+  it('(i) after sign-in: exactly one app.combined call serves Dashboard, Finances, Students, Class Schedule, and Calendar', async () => {
     const d1 = deferred<any>();
-    const f1 = deferred<any>();
-    fetchDash.mockReturnValueOnce(d1.promise);
-    fetchFin.mockReturnValueOnce(f1.promise);
+    fetchApp.mockReturnValueOnce(d1.promise);
 
     const c = new AppDataController({ userKey: () => 'shreya@test.dev' });
     c.primeAfterSignIn('tk');
+    expect(fetchApp).toHaveBeenCalledTimes(1);
 
-    // Only dashboard.combined starts on sign-in; finances.combined waits until Finances opens
-    expect(fetchDash).toHaveBeenCalledTimes(1);
-    expect(fetchFin).toHaveBeenCalledTimes(0);
-
-    // Pages opening while in flight reuse the same dashboard call
-    const dAgain = c.getDashboard('tk');
+    // Concurrent reads deduplicate against the single in-flight call
+    const pDash = c.getDashboard('tk');
+    const pFin = c.getFinances('tk');
     await flushMicrotasks();
-    expect(fetchDash).toHaveBeenCalledTimes(1);
-    expect(fetchFin).toHaveBeenCalledTimes(0);
+    expect(fetchApp).toHaveBeenCalledTimes(1);
 
-    d1.resolve(dashData);
-    await dAgain;
-    expect(c.getSnapshot().dashboardData).toEqual(dashData);
-    expect(c.getSnapshot().financesData).toBeNull();
+    d1.resolve(appPayload);
+    await Promise.all([pDash, pFin]);
+    expect(c.getSnapshot().dashboardData).toEqual(appPayload);
+    expect(c.getSnapshot().financesData?.payments).toEqual(appPayload.payments);
+    expect(c.getSnapshot().financesData?.summary).toEqual(appPayload.summary);
+    expect(c.getSnapshot().externalRange).toEqual({ from: '2026-11-01', to: '2027-03-31' });
 
-    // Opening Finances triggers finances.combined once; re-opening reuses cached data
-    const fPromise = c.getFinances('tk');
-    expect(fetchFin).toHaveBeenCalledTimes(1);
-    f1.resolve(finData);
-    await fPromise;
-    expect(c.getSnapshot().financesData).toEqual(finData);
-
+    // Subsequent navigations cost ZERO calls
     await c.getDashboard('tk');
     await c.getFinances('tk');
-    expect(fetchDash).toHaveBeenCalledTimes(1);
-    expect(fetchFin).toHaveBeenCalledTimes(1);
+    await c.ensureExternalRange('2026-12-01', '2026-12-31', 'tk');
+    await c.ensureExternalRange('2026-11-01', '2027-03-31', 'tk');
+    expect(fetchApp).toHaveBeenCalledTimes(1);
   });
 
-  it('(ii) Students / Class Schedule pages take the shared cache and fetch nothing extra', () => {
-    const ctx = { dashboardData: dashData, financesData: finData };
+  it('(ii) Students / Class Schedule pages take the shared store and fetch nothing extra', () => {
+    const ctx = { dashboardData: appPayload, financesData: { summary: appPayload.summary, payments: appPayload.payments, packages: appPayload.packages } };
     const agg = resolveSharedAggregates(ctx as any);
     expect(agg.needsFetch).toBe(false);
-    expect(agg.packages).toEqual(dashData.packages);
-    expect(agg.classes).toEqual(dashData.classes);
-    expect(agg.payments).toEqual(finData.payments);
+    expect(agg.packages).toEqual(appPayload.packages);
+    expect(agg.classes).toEqual(appPayload.classes);
+    expect(agg.payments).toEqual(appPayload.payments);
 
     const sched = resolveSharedSchedule(ctx as any, undefined);
     expect(sched.needsFetch).toBe(false);
-    expect(sched.classes).toEqual(dashData.classes);
-    expect(sched.students).toEqual(dashData.students);
+    expect(sched.classes).toEqual(appPayload.classes);
+    expect(sched.students).toEqual(appPayload.students);
 
-    // No shared cache (direct page open) -> current fetch behaviour stays
     expect(resolveSharedAggregates(null).needsFetch).toBe(true);
     expect(resolveSharedSchedule(null, undefined).needsFetch).toBe(true);
-    expect(resolveSharedSchedule(ctx as any, 'STU_1').needsFetch).toBe(false); // filters shared cache in memory
+    expect(resolveSharedSchedule(ctx as any, 'S1').needsFetch).toBe(false);
   });
 
-  it('(iii) re-opening Finances within 30 seconds makes no call', async () => {
-    fetchFin.mockResolvedValueOnce(finData);
+  it('(iii) navigating outside the padded external range widens the range with one app.combined call', async () => {
+    fetchApp.mockResolvedValueOnce(appPayload);
     const c = new AppDataController({ userKey: () => 'shreya@test.dev' });
-    await c.getFinances('tk');
-    expect(fetchFin).toHaveBeenCalledTimes(1);
-    const snap1 = c.getSnapshot().financesData;
+    await c.getDashboard('tk');
+    expect(fetchApp).toHaveBeenCalledTimes(1);
 
-    await c.getFinances('tk');
-    expect(fetchFin).toHaveBeenCalledTimes(1); // data younger than 30s
-    expect(c.getSnapshot().financesData).toBe(snap1);
-    expect(APP_DATA_MAX_AGE_MS).toBe(30000);
+    // Inside range: zero calls
+    await c.ensureExternalRange('2027-01-01', '2027-01-31', 'tk');
+    expect(fetchApp).toHaveBeenCalledTimes(1);
+
+    // Outside range (future): one widened call
+    const widened = {
+      ...appPayload,
+      externalCalendar: { ...appPayload.externalCalendar, range_from: '2026-11-01', range_to: '2027-05-31' },
+    };
+    fetchApp.mockResolvedValueOnce(widened);
+    await c.ensureExternalRange('2027-05-01', '2027-05-31', 'tk');
+    expect(fetchApp).toHaveBeenCalledTimes(2);
+    expect(fetchApp).toHaveBeenLastCalledWith('tk', { from: '2026-11-01', to: '2027-05-31' });
+    expect(c.getSnapshot().externalRange).toEqual({ from: '2026-11-01', to: '2027-05-31' });
   });
 
-  it('(iv) a saved copy loads on a fresh provider and a refresh call still happens', async () => {
-    savePersistedAppData('shreya@test.dev', 'dashboard', dashData);
-    savePersistedAppData('shreya@test.dev', 'finances', finData);
-    expect(loadPersistedAppData('shreya@test.dev', 'finances')?.data).toEqual(finData);
+  it('(iv) a saved copy loads immediately on a fresh provider and refreshes once in the background', async () => {
+    savePersistedAppData('shreya@test.dev', 'app', appPayload);
+    expect(loadPersistedAppData('shreya@test.dev', 'app')?.data).toEqual(appPayload);
 
-    fetchDash.mockResolvedValueOnce({ ...dashData, payments: [{ payment_id: 'fresh' }] });
-    fetchFin.mockResolvedValueOnce(finData);
+    const freshPayload = { ...appPayload, payments: [{ payment_id: 'fresh' }] };
+    fetchApp.mockResolvedValueOnce(freshPayload);
     const c = new AppDataController({ userKey: () => 'shreya@test.dev' });
     expect(c.seedFromPersisted()).toBe(true);
-    expect(c.getSnapshot().dashboardData).toEqual(dashData); // instant
+    expect(c.getSnapshot().dashboardData).toEqual(appPayload);
+    expect(c.getSnapshot().dashboardFresh).toBe(false);
 
-    // The seeded data is old (fetchedAt = 0), so the first get() refreshes
     await c.getDashboard('tk');
-    expect(fetchDash).toHaveBeenCalledTimes(1);
-    await c.getFinances('tk');
-    expect(fetchFin).toHaveBeenCalledTimes(1);
-    expect(c.getSnapshot().dashboardData.payments).toEqual([{ payment_id: 'fresh' }]);
+    await flushMicrotasks();
+    expect(fetchApp).toHaveBeenCalledTimes(1);
+    expect(c.getSnapshot().dashboardData?.payments).toEqual([{ payment_id: 'fresh' }]);
+    expect(c.getSnapshot().dashboardFresh).toBe(true);
   });
 
   it('a saved copy older than 30 minutes is ignored', () => {
     sessionStorageMock.setItem(
-      appDataPersistKey('shreya@test.dev', 'dashboard'),
-      JSON.stringify({ savedAt: Date.now() - 31 * 60 * 1000, data: dashData })
+      appDataPersistKey('shreya@test.dev', 'app'),
+      JSON.stringify({ savedAt: Date.now() - 31 * 60 * 1000, data: appPayload })
     );
     const c = new AppDataController({ userKey: () => 'shreya@test.dev' });
     expect(c.seedFromPersisted()).toBe(false);
     expect(c.getSnapshot().dashboardData).toBeNull();
   });
 
-  it('(v) sign out (reset) clears the saved copy', async () => {
-    fetchDash.mockResolvedValueOnce(dashData);
-    fetchFin.mockResolvedValueOnce(finData);
+  it('(v) sign out (reset) clears the saved copy and capabilities', async () => {
+    fetchApp.mockResolvedValueOnce(appPayload);
     const c = new AppDataController({ userKey: () => 'shreya@test.dev', onReset: resetCaps });
     await c.getDashboard('tk');
-    await c.getFinances('tk');
-    expect(sessionStorageMock._store.has(appDataPersistKey('shreya@test.dev', 'dashboard'))).toBe(true);
+    expect(sessionStorageMock._store.has(appDataPersistKey('shreya@test.dev', 'app'))).toBe(true);
 
     c.reset();
-    expect(sessionStorageMock._store.has(appDataPersistKey('shreya@test.dev', 'dashboard'))).toBe(false);
-    expect(sessionStorageMock._store.has(appDataPersistKey('shreya@test.dev', 'finances'))).toBe(false);
+    expect(sessionStorageMock._store.has(appDataPersistKey('shreya@test.dev', 'app'))).toBe(false);
     expect(c.getSnapshot().dashboardData).toBeNull();
     expect(c.getSnapshot().financesData).toBeNull();
     expect(resetCaps).toHaveBeenCalled();
   });
 
-  it('(vi) a write invalidates the scope and the next call refetches', async () => {
-    fetchDash.mockResolvedValueOnce(dashData);
-    fetchFin.mockResolvedValueOnce(finData);
+  it('(vi) visibility refresh skips fresh data, respects modals, and refreshes stale data once', async () => {
+    fetchApp.mockResolvedValueOnce(appPayload);
     const c = new AppDataController({ userKey: () => 'shreya@test.dev' });
     await c.getDashboard('tk');
-    await c.getFinances('tk');
-    expect(fetchDash).toHaveBeenCalledTimes(1);
+    expect(fetchApp).toHaveBeenCalledTimes(1);
 
-    // A write (e.g. mark attendance) invalidates the dashboard scope
-    c.invalidate('dashboard');
-    expect(c.getSnapshot().dashboardData).toBeNull();
-    expect(c.getSnapshot().financesData).not.toBeNull(); // finances untouched
-    expect(sessionStorageMock._store.has(appDataPersistKey('shreya@test.dev', 'dashboard'))).toBe(false);
+    // Fresh: no refresh
+    c.refreshIfStale('tk', APP_DATA_VISIBILITY_STALE_MS);
+    expect(fetchApp).toHaveBeenCalledTimes(1);
 
-    fetchDash.mockResolvedValueOnce(dashData);
-    await c.getDashboard('tk');
-    expect(fetchDash).toHaveBeenCalledTimes(2);
+    // Stale (maxAgeMs = -1): refreshes once
+    fetchApp.mockResolvedValueOnce(appPayload);
+    c.refreshIfStale('tk', -1);
+    await flushMicrotasks();
+    expect(fetchApp).toHaveBeenCalledTimes(2);
   });
 
-  it('force refresh bypasses the age check', async () => {
-    fetchDash.mockResolvedValueOnce(dashData);
-    fetchFin.mockResolvedValueOnce(finData);
+  it('force refresh and invalidate behave correctly', async () => {
+    fetchApp.mockResolvedValueOnce(appPayload);
     const c = new AppDataController({ userKey: () => 'shreya@test.dev' });
     await c.getDashboard('tk');
-    fetchDash.mockResolvedValueOnce(dashData);
+    expect(fetchApp).toHaveBeenCalledTimes(1);
+
+    fetchApp.mockResolvedValueOnce(appPayload);
     await c.getDashboard('tk', true);
-    expect(fetchDash).toHaveBeenCalledTimes(2);
+    expect(fetchApp).toHaveBeenCalledTimes(2);
+
+    c.invalidate('all');
+    expect(c.getSnapshot().dashboardData).toBeNull();
+    expect(c.getSnapshot().financesData).toBeNull();
+    expect(sessionStorageMock._store.has(appDataPersistKey('shreya@test.dev', 'app'))).toBe(false);
   });
 });
 
-import { isAttentionReady } from '../../src/domains/dashboard/useDashboardData';
-
 describe('v102 Fix 4a + 2e: saved (stale) data does not clear the attention card', () => {
   it('seeded dashboard with a payments array is NOT attention-ready', () => {
-    expect(isAttentionReady({
-      data: { overview: {} }, paymentsArray: [], dashboardFresh: false,
-    })).toBe(false);
+    expect(isAttentionReady({ data: { overview: {} }, paymentsArray: [], dashboardFresh: false })).toBe(false);
   });
-
   it('a fresh dashboard fetch with payments makes it ready', () => {
-    expect(isAttentionReady({
-      data: { overview: {} }, paymentsArray: [], dashboardFresh: true,
-    })).toBe(true);
+    expect(isAttentionReady({ data: { overview: {} }, paymentsArray: [], dashboardFresh: true })).toBe(true);
   });
-
-  it('fresh finances data (payments from finances.combined) makes it ready', () => {
+  it('fresh finances data makes it ready', () => {
     expect(isAttentionReady({ data: { overview: {} }, financesFresh: true })).toBe(true);
   });
-
   it('a failed finances fetch is a safe end, so the card never loads forever', () => {
     expect(isAttentionReady({ data: { overview: {} }, financesError: 'Failed fetch' })).toBe(true);
   });
-
   it('no dashboard data: never ready', () => {
     expect(isAttentionReady({ data: null, financesFresh: true })).toBe(false);
   });
-
-  it('controller flags data as stale when seeded and fresh after a fetch', async () => {
-    savePersistedAppData('shreya@test.dev', 'dashboard', dashData);
+  it('bootstrapDashboard marks data fresh and prevents seedFromPersisted overwrite', () => {
+    savePersistedAppData('shreya@test.dev', 'app', { ...appPayload, students: [{ student_id: 'OLD' }] });
     const c = new AppDataController({ userKey: () => 'shreya@test.dev' });
-    expect(c.seedFromPersisted()).toBe(true);
-    expect(c.getSnapshot().dashboardFresh).toBe(false);
-
-    fetchDash.mockResolvedValueOnce(dashData);
-    await c.getDashboard('tk');
+    c.bootstrapDashboard(appPayload);
     expect(c.getSnapshot().dashboardFresh).toBe(true);
+    expect(c.seedFromPersisted()).toBe(false);
+    expect(c.getSnapshot().dashboardData?.students[0].student_id).toBe('S1');
   });
 });

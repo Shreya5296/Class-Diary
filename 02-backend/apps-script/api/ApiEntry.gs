@@ -14,6 +14,7 @@ var _succRes = typeof createSuccessResponse === 'function' ? createSuccessRespon
 var _jsonRes = typeof createJsonResponse === 'function' ? createJsonResponse : (typeof require !== 'undefined' ? require('./ResponseFactory.gs').createJsonResponse : null);
 var _handleLogin = typeof handleAuthLogin === 'function' ? handleAuthLogin : (typeof require !== 'undefined' ? require('../auth/AuthService.gs').handleAuthLogin : null);
 var _getDashCombined = typeof Reports_getDashboardCombined === 'function' ? Reports_getDashboardCombined : (typeof require !== 'undefined' ? (function() { try { return require('../reports/ReportService.gs').Reports_getDashboardCombined; } catch (e) { return null; } })() : null);
+var _getAppCombined = typeof Reports_getAppCombined === 'function' ? Reports_getAppCombined : (typeof require !== 'undefined' ? (function() { try { return require('../reports/ReportService.gs').Reports_getAppCombined; } catch (e) { return null; } })() : null);
 var _cleanupWrongMakeupsIfNeeded = typeof cleanupWrongMakeupsIfNeeded === 'function' ? cleanupWrongMakeupsIfNeeded : (typeof require !== 'undefined' ? (function() { try { return require('../classes/CleanupWrongMakeups.gs').cleanupWrongMakeupsIfNeeded; } catch (e) { return null; } })() : null);
 
 function doPost(e) {
@@ -43,21 +44,49 @@ function doPost(e) {
       }
       if (req.operation === 'auth.loginWithDashboard') {
         var dashData = null;
+        var appData = null;
         try {
           var ss = _getSpreadsheet ? _getSpreadsheet() : null;
           if (ss && _cleanupWrongMakeupsIfNeeded) {
             try { _cleanupWrongMakeupsIfNeeded(ss); } catch (cleanErr) {}
           }
-          var dashRes = _getDashCombined ? _getDashCombined(ss, req.payload) : null;
-          dashData = (dashRes && dashRes.data) ? dashRes.data : dashRes;
+          if (_getAppCombined && ss) {
+            var appRes = _getAppCombined(ss, req.payload);
+            appData = (appRes && appRes.data) ? appRes.data : appRes;
+            if (appData) {
+              var todayIst = new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
+              var extAll = appData.externalCalendar || { events: [], stale: false, last_synced_at: null, sync_error: null };
+              dashData = {
+                overview: appData.overview,
+                classes: appData.classes,
+                schedules: appData.schedules,
+                students: appData.students,
+                packages: appData.packages,
+                payments: appData.payments,
+                fees: appData.fees,
+                lastAttendedNotes: appData.lastAttendedNotes,
+                externalCalendar: {
+                  events: (extAll.events || []).filter(function(ev) { return String(ev.date_key || '').slice(0, 10) === todayIst; }),
+                  stale: Boolean(extAll.stale),
+                  last_synced_at: extAll.last_synced_at || null,
+                  sync_error: extAll.sync_error || null
+                }
+              };
+            }
+          } else {
+            var dashRes = _getDashCombined ? _getDashCombined(ss, req.payload) : null;
+            dashData = (dashRes && dashRes.data) ? dashRes.data : dashRes;
+          }
         } catch (dashErr) {
           dashData = null;
+          appData = null;
         }
         var combinedPayload = {
           token: loginRes.data.token,
           sessionToken: loginRes.data.token,
           user: loginRes.data.user,
-          dashboard: dashData
+          dashboard: dashData,
+          app: appData
         };
         return _succRes(requestId, combinedPayload, null);
       }

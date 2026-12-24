@@ -3,7 +3,7 @@ import { isFutureSession } from './sessionFutureValidator';
 import { recordAttendance, cancelClass } from './classApi';
 import { CancelClassResponse } from './classCachePatch';
 import { resolveReplacementSession } from './makeupConfirmation';
-import { invalidateAppData } from '../../context/AppDataContext';
+import { refreshAppDataStore } from '../../context/appDataState';
 
 export function getSessionSelectionKey(session: Partial<ClassSession>): string {
   return (
@@ -88,7 +88,7 @@ export async function executeClassStatusUpdate(params: {
       return { warning, replacementSession };
     }
   }
-  invalidateAppData('all');
-  void refetch(true);
+  const refreshed = refreshAppDataStore();
+  if (!refreshed) void refetch(true);
   return { warning, replacementSession };
 }

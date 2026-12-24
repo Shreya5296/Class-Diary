@@ -116,9 +116,8 @@ function ExtCalSvc_remove(ss, payload) {
   return { success: true, data: { calendar_id: cid, removed: true } };
 }
 
-function ExtCalSvc_listEvents(ss, payload) {
-  var p = payload || {};
-  var enabled = _ecSvcRepo.listCalendars(ss).filter(function(c) { return c.enabled; });
+function _extBuildEventsResult(ss, allCalendars, from, to) {
+  var enabled = allCalendars.filter(function(c) { return c.enabled; });
   var nowMs = Date.now(), stale = false, syncError = '', lastSyncedAt = '';
   for (var i = 0; i < enabled.length; i++) {
     var cal = enabled[i];
@@ -129,8 +128,30 @@ function ExtCalSvc_listEvents(ss, payload) {
     var ts = cal.last_synced_at || '';
     if (ts && (!lastSyncedAt || ts > lastSyncedAt)) lastSyncedAt = ts;
   }
-  var events = _ecSvcSync.listEventsForCalendars(ss, enabled, p.from, p.to);
-  return { success: true, data: { events: events, stale: stale, last_synced_at: lastSyncedAt || null, sync_error: syncError || null } };
+  var events = _ecSvcSync.listEventsForCalendars(ss, enabled, from, to);
+  return { events: events, stale: stale, last_synced_at: lastSyncedAt || null, sync_error: syncError || null };
+}
+
+function ExtCalSvc_listEvents(ss, payload) {
+  var p = payload || {};
+  var allCalendars = _ecSvcRepo.listCalendars(ss);
+  return { success: true, data: _extBuildEventsResult(ss, allCalendars, p.from, p.to) };
+}
+
+function ExtCalSvc_getSnapshot(ss, payload) {
+  var p = payload || {};
+  var allCalendars = _ecSvcRepo.listCalendars(ss);
+  var evRes = _extBuildEventsResult(ss, allCalendars, p.from, p.to);
+  return {
+    success: true,
+    data: {
+      calendars: allCalendars.map(_extPublicCalendar),
+      events: evRes.events,
+      stale: evRes.stale,
+      last_synced_at: evRes.last_synced_at,
+      sync_error: evRes.sync_error
+    }
+  };
 }
 
 function ExtCalSvc_sync(ss, force) {
@@ -142,6 +163,7 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     ExtCalSvc_list: ExtCalSvc_list, ExtCalSvc_add: ExtCalSvc_add,
     ExtCalSvc_update: ExtCalSvc_update, ExtCalSvc_remove: ExtCalSvc_remove,
-    ExtCalSvc_listEvents: ExtCalSvc_listEvents, ExtCalSvc_sync: ExtCalSvc_sync
+    ExtCalSvc_listEvents: ExtCalSvc_listEvents, ExtCalSvc_getSnapshot: ExtCalSvc_getSnapshot,
+    ExtCalSvc_sync: ExtCalSvc_sync
   };
 }

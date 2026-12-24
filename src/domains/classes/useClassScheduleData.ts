@@ -47,6 +47,7 @@ export function useClassScheduleData(studentId?: string, token?: string | null, 
   }
 
   const loadBaseData = useCallback(async () => {
+    if (ctx) { await (ctx.refreshAppData ? ctx.refreshAppData(token) : ctx.getDashboard(token, true)); return; }
     if (loadInFlightRef.current) return loadInFlightRef.current;
     const run = (async () => {
       try {
@@ -59,8 +60,8 @@ export function useClassScheduleData(studentId?: string, token?: string | null, 
     })();
     loadInFlightRef.current = run;
     return run;
-  }, [studentId, token]);
-  useEffect(() => { if (shared.needsFetch) loadBaseData(); }, [shared.needsFetch, loadBaseData]);
+  }, [ctx, studentId, token]);
+  useEffect(() => { if (!ctx && !sharedData && shared.needsFetch) loadBaseData(); }, [ctx, sharedData, shared.needsFetch, loadBaseData]);
 
   const fallback = local ?? lastSharedRef.current;
   const baseClasses = useMemo<ClassSession[]>(() => {
@@ -90,30 +91,22 @@ export function useClassScheduleData(studentId?: string, token?: string | null, 
 
   const patchSessionNotes = useCallback((sid: string, text: string) => {
     setPatches((p) => ({ ...p, [sid]: { ...(p[sid] || {}), session_notes: text, notes: text } }));
-  }, []);
+    if (ctx?.dashboardData) ctx.updateDashboardCache((prev) => applySessionsPatchToDashboard(prev, [sid], { session_notes: text, notes: text }));
+  }, [ctx?.dashboardData, ctx?.updateDashboardCache]);
   const patchSessionsById = useCallback((ids: string[], updates: Partial<ClassSession>) => {
     setPatches((p) => { const n = { ...p }; for (const id of ids) n[id] = { ...(n[id] || {}), ...updates }; return n; });
   }, []);
   const applyCancelUpdate = useCallback((sessionId: string, cancelRes: CancelClassResponse | null | undefined, reason: string): boolean => {
-    if (!shared.needsFetch && ctx?.dashboardData) {
-      ctx.updateDashboardCache((prev) => applyCancelPatchToDashboard(prev, sessionId, cancelRes, reason));
-      return true;
-    }
+    if (!shared.needsFetch && ctx?.dashboardData) { ctx.updateDashboardCache((prev) => applyCancelPatchToDashboard(prev, sessionId, cancelRes, reason)); return true; }
     if (local) { setLocal((prev) => (prev ? applyCancelPatchToLists(prev, sessionId, cancelRes, reason) : prev)); return true; }
     return false;
   }, [shared.needsFetch, ctx?.dashboardData, ctx?.updateDashboardCache, local]);
   const applyAttendanceUpdate = useCallback((sessionId: string, updates: Partial<ClassSession>, res?: CancelClassResponse | null): boolean => {
-    if (!shared.needsFetch && ctx?.dashboardData) {
-      ctx.updateDashboardCache((prev) => applyAttendancePatchToDashboard(prev, sessionId, updates, res));
-      return true;
-    }
+    if (!shared.needsFetch && ctx?.dashboardData) { ctx.updateDashboardCache((prev) => applyAttendancePatchToDashboard(prev, sessionId, updates, res)); return true; }
     return Boolean(local);
   }, [shared.needsFetch, ctx?.dashboardData, ctx?.updateDashboardCache, local]);
   const applyBatchSessionsUpdate = useCallback((ids: string[], updates: Partial<ClassSession>): boolean => {
-    if (!shared.needsFetch && ctx?.dashboardData) {
-      ctx.updateDashboardCache((prev) => applySessionsPatchToDashboard(prev, ids, updates));
-      return true;
-    }
+    if (!shared.needsFetch && ctx?.dashboardData) { ctx.updateDashboardCache((prev) => applySessionsPatchToDashboard(prev, ids, updates)); return true; }
     return Boolean(local);
   }, [shared.needsFetch, ctx?.dashboardData, ctx?.updateDashboardCache, local]);
   const refetch = useCallback(async () => { await (sharedData?.onRefresh ? sharedData.onRefresh() : loadBaseData()); }, [sharedData?.onRefresh, loadBaseData]);

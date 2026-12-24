@@ -2,8 +2,9 @@ import { useRef, useState } from 'react';
 import { Package } from '../packages/packageTypes';
 import { Student } from '../students/studentTypes';
 import { scheduleClass } from '../classes/classApi';
+import { upsertSessionInList } from '../classes/classCachePatch';
 import { makeIsoInTz } from '../dashboard/calendarEventGenerator';
-import { invalidateAppData } from '../../context/AppDataContext';
+import { invalidateAppData, useOptionalAppData } from '../../context/AppDataContext';
 import { getStudentEntitlementCounts } from './bumpClassAccounting';
 
 interface UseExtraClassSubmitParams {
@@ -16,6 +17,7 @@ interface UseExtraClassSubmitParams {
 
 export function useExtraClassSubmit(params: UseExtraClassSubmitParams) {
   const { studentId, activePkg, date, startTime, duration, activeTz, token, selectedStu, counts, onScheduled, onClose, onBumpRequired } = params;
+  const appData = useOptionalAppData();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -37,7 +39,7 @@ export function useExtraClassSubmit(params: UseExtraClassSubmitParams) {
       const endMM = String(endMins % 60).padStart(2, '0');
       const endIso = makeIsoInTz(date, `${endHH}:${endMM}`, activeTz);
 
-      await scheduleClass({
+      const created = await scheduleClass({
         student_id: studentId, student_name: studentName, package_id: activePkg?.package_id,
         schedule_date: date, schedule_time: startTime, class_date: date, start_time: startTime,
         scheduled_start: startIso, scheduled_end: endIso, duration_minutes: duration,
@@ -48,8 +50,14 @@ export function useExtraClassSubmit(params: UseExtraClassSubmitParams) {
       }, token);
 
       setSuccessMsg('Extra class scheduled successfully.');
-      invalidateAppData('dashboard');
-      onScheduled();
+      if (!allowBump && appData?.dashboardData && created && (created.session_id || created.schedule_date)) {
+        appData.updateDashboardCache((prev) => (prev ? { ...prev, classes: upsertSessionInList(prev.classes || [], created) } : prev));
+      } else if (appData?.refreshAppData) {
+        await appData.refreshAppData(token);
+      } else {
+        invalidateAppData('dashboard');
+        onScheduled();
+      }
       onClose();
     } catch (err: unknown) {
       const msg = (err as Error).message || 'Failed to schedule extra class.';

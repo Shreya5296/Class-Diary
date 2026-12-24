@@ -6,12 +6,10 @@ type CalendarCacheContext = Pick<
 > | null;
 
 /**
- * Returns true when the Calendar page should fetch classes, schedules, students,
- * and packages from the backend. Skips network calls when fresh dashboard cache
- * is already available or while the initial dashboard fetch is in flight.
+ * In the single-call architecture, Calendar reads from the shared app store
+ * whenever AppDataProvider is mounted. Only falls back to direct fetches in
+ * isolated environments without a provider.
  */
 export function shouldFetchCalendarData(appData: CalendarCacheContext): boolean {
-  if (appData?.dashboardData && appData.dashboardFresh) return false;
-  if (!appData?.dashboardData && appData?.dashboardLoading) return false;
-  return true;
+  return !appData;
 }

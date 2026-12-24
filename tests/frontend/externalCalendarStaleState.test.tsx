@@ -185,8 +185,9 @@ describe('Stale vs failed Bambinos external calendar states', () => {
     expect(calPageSrc).toContain('syncError={ext.syncError || ext.loadError}');
 
     const hookSrc = fs.readFileSync(path.resolve('src/domains/externalCalendar/useExternalCalendar.ts'), 'utf8');
-    expect(hookSrc).toContain('setStale(false); setSyncError(null); setLoadError(null);');
-    expect(hookSrc).toContain("setSyncError(sRes.sync_error || 'Sync failed')");
+    expect(hookSrc).toContain('sync_error: null');
+    expect(hookSrc).toContain('setLoadError(null)');
+    expect(hookSrc).toContain("sRes.sync_error || 'Sync failed'");
 
     const dashCss = fs.readFileSync(path.resolve('src/domains/dashboard/mergedSchedule.module.css'), 'utf8');
     expect(dashCss).toContain('.externalErrorLine');

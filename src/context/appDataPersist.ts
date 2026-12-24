@@ -6,7 +6,7 @@ import { DashboardCombinedData, FinancesCombinedData } from '../api/combinedApi'
  * holds student and payment data, never localStorage.
  */
 
-type AppDataPersistScope = 'dashboard' | 'finances';
+type AppDataPersistScope = 'app' | 'dashboard' | 'finances';
 
 const APP_DATA_PERSIST_MAX_AGE_MS = 30 * 60 * 1000; // 30 minutes
 
@@ -61,6 +61,7 @@ export function clearPersistedAppData(userKey: string, scope?: AppDataPersistSco
       storage.removeItem(appDataPersistKey(userKey, scope));
       return;
     }
+    storage.removeItem(appDataPersistKey(userKey, 'app'));
     storage.removeItem(appDataPersistKey(userKey, 'dashboard'));
     storage.removeItem(appDataPersistKey(userKey, 'finances'));
   } catch { /* ignore */ }

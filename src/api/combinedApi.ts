@@ -14,10 +14,11 @@ import { fetchStudents } from '../domains/students/studentApi';
 import { fetchPackages } from '../domains/packages/packageApi';
 import { fetchFinancialSummary } from '../domains/reports/reportApi';
 import { fetchPayments } from '../domains/payments/paymentApi';
-import { ExternalCalendarEventsResult } from '../domains/externalCalendar/externalCalendarTypes';
+import { ExternalCalendar, ExternalCalendarEventsResult } from '../domains/externalCalendar/externalCalendarTypes';
 
 export interface DashboardCombinedData {
   overview: DashboardOverviewData;
+  summary?: FinancialSummary;
   classes: ClassSession[];
   schedules: WeeklyScheduleEntry[];
   students: Student[];
@@ -25,7 +26,8 @@ export interface DashboardCombinedData {
   payments?: Payment[];
   fees: any[];
   lastAttendedNotes?: Record<string, string>;
-  externalCalendar?: ExternalCalendarEventsResult;
+  externalCalendars?: ExternalCalendar[];
+  externalCalendar?: ExternalCalendarEventsResult & { range_from?: string; range_to?: string };
 }
 
 export interface FinancesCombinedData {

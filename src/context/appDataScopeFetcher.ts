@@ -1,4 +1,4 @@
-export const APP_DATA_MAX_AGE_MS = 30000; // 30 seconds
+export const APP_DATA_MAX_AGE_MS = 5 * 60 * 1000; // 5 minutes
 
 interface ScopeRead<T> {
   data: T | null;
@@ -7,10 +7,13 @@ interface ScopeRead<T> {
   /** True when the data came from a completed fetch or a bootstrap,
    *  false when it was seeded from the saved (stale) copy. */
   fresh: boolean;
+  fetchedAt: number;
 }
 
 export interface ScopeFetcher<T> {
   get(token: string | null, force?: boolean): Promise<T | null>;
+  /** Executes a custom fetcher (e.g. widened range) while keeping current data visible. */
+  runCustom(customFetcher: () => Promise<T>): Promise<T | null>;
   /** Sets data directly. `fresh: true` marks it as just fetched; the
    *  default marks it old so the next get() refreshes in background.
    *  `persistData: false` skips re-saving (used when seeding from the
@@ -20,15 +23,15 @@ export interface ScopeFetcher<T> {
   /** Invalidates: drops data, ignores any in-flight result, stops loading. */
   drop(): void;
   read(): ScopeRead<T>;
+  isInFlight(): boolean;
 }
 
 /**
- * Generic fetch-with-cache for one data scope (dashboard or finances):
- * - 30 second age check: younger data is returned with no network call;
- *   older data is refreshed in the background.
+ * Single-call fetch-with-cache controller:
+ * - Fresh data is returned immediately with zero network calls on navigation.
+ * - Seeded (stale) data triggers one background refresh while rendering immediately.
  * - In-flight calls are de-duplicated.
- * - drop() bumps an internal epoch so results from stale requests are
- *   ignored (used on reset / account switch).
+ * - drop() bumps an internal epoch so results from stale requests are ignored.
  */
 export function createScopeFetcher<T>(opts: {
   fetcher: (token: string | null) => Promise<T>;
@@ -42,8 +45,8 @@ export function createScopeFetcher<T>(opts: {
   let epoch = 0;
   let inFlight: Promise<T | null> | null = null;
 
-  const run = (reqEpoch: number, token: string | null): Promise<T | null> =>
-    opts.fetcher(token).then((result) => {
+  const exec = (reqEpoch: number, fn: () => Promise<T>): Promise<T | null> =>
+    fn().then((result) => {
       if (reqEpoch !== epoch) return result; // stale: a drop() happened meanwhile
       data = result;
       error = null;
@@ -59,21 +62,32 @@ export function createScopeFetcher<T>(opts: {
   return {
     async get(token, force) {
       if (data && !force) {
-        if (Date.now() - fetchedAt > APP_DATA_MAX_AGE_MS && !inFlight) {
+        if (!fresh && !inFlight) {
           const reqEpoch = epoch;
-          inFlight = run(reqEpoch, token).finally(() => { inFlight = null; });
+          inFlight = exec(reqEpoch, () => opts.fetcher(token)).finally(() => { inFlight = null; });
         }
         return data;
       }
       if (inFlight) return inFlight;
       const reqEpoch = epoch;
-      loading = true;
+      loading = !data;
       error = null;
-      inFlight = run(reqEpoch, token).finally(() => {
+      inFlight = exec(reqEpoch, () => opts.fetcher(token)).finally(() => {
         if (reqEpoch === epoch) loading = false;
         inFlight = null;
       });
       return inFlight;
+    },
+    async runCustom(customFetcher) {
+      const reqEpoch = epoch;
+      loading = !data;
+      error = null;
+      const p = exec(reqEpoch, customFetcher).finally(() => {
+        if (reqEpoch === epoch) loading = false;
+        if (inFlight === p) inFlight = null;
+      });
+      inFlight = p;
+      return p;
     },
     set(freshData, isFresh = false, persistData = true) {
       data = freshData;
@@ -96,7 +110,10 @@ export function createScopeFetcher<T>(opts: {
       inFlight = null;
     },
     read() {
-      return { data, loading, error, fresh };
+      return { data, loading, error, fresh, fetchedAt };
+    },
+    isInFlight() {
+      return inFlight !== null;
     },
   };
 }

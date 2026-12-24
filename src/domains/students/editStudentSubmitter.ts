@@ -9,6 +9,7 @@ import { calculateEndTime } from '../classes/scheduleDurationCalculator';
 import { formatCanonicalScheduleString } from './scheduleFormatter';
 import { generatePackageClasses } from '../classes/packageClassGeneratorApi';
 import { invalidateAppData } from '../../context/AppDataContext';
+import { refreshAppDataStore } from '../../context/appDataState';
 import { shouldAutoGenerateOnEditSave } from './editStudentChangeDetector';
 
 interface SubmitEditStudentParams {
@@ -133,6 +134,7 @@ export async function submitEditStudent(params: SubmitEditStudentParams): Promis
     }
   }
 
-  invalidateAppData('all');
+  const refreshed = refreshAppDataStore();
+  if (!refreshed) invalidateAppData('all');
   return { updatedStudent: updatedStu, successMessage };
 }

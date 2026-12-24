@@ -7,49 +7,71 @@ import { ClassSession } from '../classes/classTypes';
 import { Student } from '../students/studentTypes';
 import { Package } from '../packages/packageTypes';
 import { AppDataContextValue } from '../../context/appDataState';
-import { shouldFetchCalendarData } from './calendarCachePolicy';
 
 export function useCalendarData(token: string | null | undefined, appData: AppDataContextValue | null) {
   const cachedDash = appData?.dashboardData;
-  const [classes, setClasses] = useState<ClassSession[]>(() => cachedDash?.classes || []);
-  const [schedules, setSchedules] = useState<WeeklyScheduleEntry[]>(() => cachedDash?.schedules || []);
-  const [students, setStudents] = useState<Student[]>(() => cachedDash?.students || []);
-  const [packages, setPackages] = useState<Package[]>(() => cachedDash?.packages || []);
-  const [loading, setLoading] = useState(() => !cachedDash?.classes?.length);
-  const [error, setError] = useState<string | null>(null);
+  const [localClasses, setLocalClasses] = useState<ClassSession[]>([]);
+  const [localSchedules, setLocalSchedules] = useState<WeeklyScheduleEntry[]>([]);
+  const [localStudents, setLocalStudents] = useState<Student[]>([]);
+  const [localPackages, setLocalPackages] = useState<Package[]>([]);
+  const [localLoading, setLocalLoading] = useState(() => !appData);
+  const [localError, setLocalError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!cachedDash) return;
-    setClasses(cachedDash.classes || []);
-    setSchedules(cachedDash.schedules || []);
-    setStudents(cachedDash.students || []);
-    setPackages(cachedDash.packages || []);
-    setLoading(false);
-  }, [cachedDash]);
-
-  const loadCalendarData = useCallback(async (force = false) => {
-    if (!force && !shouldFetchCalendarData(appData)) return;
-    if (!classes.length) setLoading(true);
-    setError(null);
+  const loadFallback = useCallback(async () => {
+    setLocalLoading(true);
+    setLocalError(null);
     try {
       const [cls, scheds, stuList, pkgs] = await Promise.all([
-        fetchClasses(undefined, token).catch(() => []), fetchSchedules(undefined, token).catch(() => []),
-        fetchStudents({}, token).catch(() => []), fetchPackages(undefined, token).catch(() => []),
+        fetchClasses(undefined, token).catch(() => []),
+        fetchSchedules(undefined, token).catch(() => []),
+        fetchStudents({}, token).catch(() => []),
+        fetchPackages(undefined, token).catch(() => []),
       ]);
-      setClasses(cls); setSchedules(scheds); setStudents(stuList); setPackages(pkgs);
-      if (appData?.updateDashboardCache) {
-        appData.updateDashboardCache((prev) => (prev ? { ...prev, classes: cls, schedules: scheds, students: stuList, packages: pkgs } : prev));
-      }
+      setLocalClasses(cls);
+      setLocalSchedules(scheds);
+      setLocalStudents(stuList);
+      setLocalPackages(pkgs);
     } catch (err: unknown) {
-      setError((err as Error).message || 'Failed to load calendar data');
+      setLocalError((err as Error).message || 'Failed to load calendar data');
     } finally {
-      setLoading(false);
+      setLocalLoading(false);
     }
-  }, [token, classes.length, appData]);
+  }, [token]);
 
   useEffect(() => {
-    if (shouldFetchCalendarData(appData)) void loadCalendarData(false);
-  }, [token, appData?.dashboardData, appData?.dashboardFresh, appData?.dashboardLoading]);
+    if (!appData) void loadFallback();
+  }, [appData, loadFallback]);
 
-  return { classes, schedules, students, packages, loading, error, loadCalendarData };
+  const loadCalendarData = useCallback(async (force = false) => {
+    if (appData) {
+      if (force) {
+        if (appData.refreshAppData) await appData.refreshAppData(token);
+        else await appData.getDashboard(token, true);
+      }
+      return;
+    }
+    await loadFallback();
+  }, [appData, token, loadFallback]);
+
+  if (appData) {
+    return {
+      classes: cachedDash?.classes || [],
+      schedules: cachedDash?.schedules || [],
+      students: cachedDash?.students || [],
+      packages: cachedDash?.packages || [],
+      loading: !cachedDash && !appData.dashboardError,
+      error: appData.dashboardError,
+      loadCalendarData,
+    };
+  }
+
+  return {
+    classes: localClasses,
+    schedules: localSchedules,
+    students: localStudents,
+    packages: localPackages,
+    loading: localLoading,
+    error: localError,
+    loadCalendarData,
+  };
 }

@@ -8,6 +8,7 @@ import { fetchStudents } from '../students/studentApi';
 import { Student } from '../students/studentTypes';
 import { useAuth } from '../../auth/AuthProvider';
 import { useOptionalAppData, invalidateAppData } from '../../context/AppDataContext';
+import { upsertSessionInList } from './classCachePatch';
 import { Button } from '../../components/buttons/Button';
 import { PageHeader } from '../../layout/PageHeader';
 import { consumeClassesNavigationTarget } from './classesNavTarget';
@@ -26,19 +27,27 @@ export const ClassesPage: React.FC = () => {
   const [scheduleError, setScheduleError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [initialNav] = useState(() => consumeClassesNavigationTarget());
-  const [students, setStudents] = useState<Student[]>(() => cachedStudents || []);
+  const [localStudents, setLocalStudents] = useState<Student[]>(() => cachedStudents || []);
   const [selectedStudentId, setSelectedStudentId] = useState(() => initialNav?.studentId || '');
+  const students = appData ? (cachedStudents || []) : localStudents;
 
   useEffect(() => {
-    fetchStudents({}, token).then(setStudents).catch(() => []);
-  }, [token]);
+    if (appData) return;
+    fetchStudents({}, token).then(setLocalStudents).catch(() => []);
+  }, [appData, token]);
 
   const handleScheduleSubmit = async (input: ClassSessionInput) => {
     setFormLoading(true);
     setScheduleError(null);
     try {
-      await scheduleClass(input, token);
-      invalidateAppData('dashboard');
+      const created = await scheduleClass(input, token);
+      if (appData?.dashboardData && created && (created.session_id || created.schedule_date)) {
+        appData.updateDashboardCache((prev) => (prev ? { ...prev, classes: upsertSessionInList(prev.classes || [], created) } : prev));
+      } else if (appData?.refreshAppData) {
+        await appData.refreshAppData(token);
+      } else {
+        invalidateAppData('dashboard');
+      }
       setIsScheduleOpen(false);
       setRefreshKey((k) => k + 1);
     } catch (err: unknown) {

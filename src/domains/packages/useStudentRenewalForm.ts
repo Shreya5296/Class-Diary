@@ -8,6 +8,7 @@ import { fetchPackages } from './packageApi';
 import { fetchClasses } from '../classes/classApi';
 import { fetchPayments } from '../payments/paymentApi';
 import { parseCanonicalScheduleString } from '../students/scheduleFormatter';
+import { useOptionalAppData } from '../../context/AppDataContext';
 
 export function resolveLatestActivePackage(packages: Package[]): Package | null {
   const activePkgs = packages.filter((p) => {
@@ -52,6 +53,7 @@ function getTodayKolkataDate(): string {
 }
 
 export function useStudentRenewalForm(initialStudent: Student | null | undefined, token?: string | null) {
+  const appData = useOptionalAppData();
   const [student, setStudent] = useState<Student | null>(initialStudent || null);
   const [step, setStep] = useState<number>(initialStudent ? 2 : 1);
   const [loadingSummary, setLoadingSummary] = useState(false);
@@ -82,12 +84,7 @@ export function useStudentRenewalForm(initialStudent: Student | null | undefined
   useEffect(() => {
     if (!student) return;
     let active = true;
-    setLoadingSummary(true);
-    Promise.all([
-      fetchPackages(student.student_id, token).catch(() => []),
-      fetchClasses(student.student_id, token).catch(() => []),
-      fetchPayments(student.student_id, undefined, token).catch(() => []),
-    ]).then(([pkgs, cls, pays]) => {
+    const apply = (pkgs: Package[], cls: any[], pays: any[]) => {
       if (!active) return;
       const exPkg = resolveLatestActivePackage(pkgs);
       const balance = getStudentClassBalance(pkgs, cls, student.student_id);
@@ -95,28 +92,31 @@ export function useStudentRenewalForm(initialStudent: Student | null | undefined
       const consumed = balance.totalConsumed;
       const cur = exPkg?.currency || 'INR';
       const dur = String(exPkg?.class_duration || '60');
-      const scheds = exPkg?.class_schedule
-        ? parseCanonicalScheduleString(exPkg.class_schedule, Number(dur) || 60)
-        : [];
+      const scheds = exPkg?.class_schedule ? parseCanonicalScheduleString(exPkg.class_schedule, Number(dur) || 60) : [];
       const exactRate = exPkg ? (getPackagePerClassRate(exPkg, undefined, cls.length > 0 ? cls : undefined) || Number(exPkg.per_class || 0)) : 0;
       const rate = exactRate > 0 ? String(exactRate) : '';
       const planType = resolveRenewalPlanType(exPkg, 'Per Class');
-
-      setSummary({
-        student, package: exPkg, cumulativePurchased: purchased,
-        cumulativeConsumed: consumed, availableBalance: balance.remaining,
-        payments: pays, schedules: scheds, sessions: cls,
-      });
-
-      setFormData((prev) => ({
-        ...prev, student, currency: cur, class_duration: dur, per_class: rate,
-        plan_type: planType, schedules: scheds.length > 0 ? scheds : prev.schedules,
-        payment: { ...prev.payment, currency: cur },
-      }));
+      setSummary({ student, package: exPkg, cumulativePurchased: purchased, cumulativeConsumed: consumed, availableBalance: balance.remaining, payments: pays, schedules: scheds, sessions: cls });
+      setFormData((prev) => ({ ...prev, student, currency: cur, class_duration: dur, per_class: rate, plan_type: planType, schedules: scheds.length > 0 ? scheds : prev.schedules, payment: { ...prev.payment, currency: cur } }));
       setLoadingSummary(false);
-    });
+    };
+    const dash = appData?.dashboardData;
+    if (dash) {
+      apply(
+        (dash.packages || []).filter((p) => p.student_id === student.student_id),
+        (dash.classes || []).filter((c) => c.student_id === student.student_id),
+        (dash.payments || []).filter((p) => p.student_id === student.student_id)
+      );
+      return () => { active = false; };
+    }
+    setLoadingSummary(true);
+    Promise.all([
+      fetchPackages(student.student_id, token).catch(() => []),
+      fetchClasses(student.student_id, token).catch(() => []),
+      fetchPayments(student.student_id, undefined, token).catch(() => []),
+    ]).then(([pkgs, cls, pays]) => apply(pkgs, cls, pays));
     return () => { active = false; };
-  }, [student?.student_id, token]);
+  }, [student?.student_id, token, appData?.dashboardData]);
 
   const selectStudent = (s: Student) => {
     setStudent(s);

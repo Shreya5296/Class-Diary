@@ -4,6 +4,7 @@ import { parseCanonicalScheduleString } from '../students/scheduleFormatter';
 import { WeeklyScheduleEntry } from '../classes/scheduleApi';
 import { fetchDashboardCombined, DashboardCombinedData } from '../../api/combinedApi';
 import { isExternalSyncOlderThanTtl } from '../externalCalendar/externalCalendarCachePatch';
+import { hasActiveUserInteraction } from '../../context/appDataVisibility';
 
 /** The attention card is ready only when dashboard data exists AND the
  *  payments are known from a real fetch. A copy seeded from sessionStorage
@@ -11,20 +12,10 @@ import { isExternalSyncOlderThanTtl } from '../externalCalendar/externalCalendar
  *  directly testable. A failed finances fetch is a safe end: the card must
  *  not load forever. */
 export function isAttentionReady(params: {
-  data: unknown;
-  paymentsArray?: unknown;
-  financesFresh?: boolean;
-  financesError?: string | null;
-  dashboardFresh?: boolean;
-  localData?: unknown;
+  data: unknown; paymentsArray?: unknown; financesFresh?: boolean; financesError?: string | null; dashboardFresh?: boolean; localData?: unknown;
 }): boolean {
   if (!params.data) return false;
-  return Boolean(
-    params.financesFresh ||
-    params.financesError ||
-    (Array.isArray(params.paymentsArray) && params.dashboardFresh !== false) ||
-    params.localData
-  );
+  return Boolean(params.financesFresh || params.financesError || (Array.isArray(params.paymentsArray) && params.dashboardFresh !== false) || params.localData);
 }
 
 export function useDashboardData(token?: string | null) {
@@ -63,20 +54,20 @@ export function useDashboardData(token?: string | null) {
 
   useEffect(() => {
     if (typeof document === 'undefined' || typeof window === 'undefined') return;
-    const onVisible = () => { if (document.visibilityState === 'visible') void loadData(false); };
-    document.addEventListener('visibilitychange', onVisible);
     const id = window.setInterval(() => {
       const ext = ctx?.dashboardData?.externalCalendar;
-      if (document.visibilityState === 'visible' && (ext?.stale || isExternalSyncOlderThanTtl(ext?.last_synced_at))) {
+      if (
+        document.visibilityState === 'visible' &&
+        !hasActiveUserInteraction() &&
+        (ext?.stale || isExternalSyncOlderThanTtl(ext?.last_synced_at))
+      ) {
         void loadData(true);
       }
     }, 60 * 1000);
-    return () => { document.removeEventListener('visibilitychange', onVisible); window.clearInterval(id); };
+    return () => window.clearInterval(id);
   }, [loadData, ctx?.dashboardData?.externalCalendar?.stale, ctx?.dashboardData?.externalCalendar?.last_synced_at]);
 
   const data = ctx ? ctx.dashboardData : localData;
-  // Loading is true whenever there is no data and no error, regardless of
-  // whether the loading flag has flipped yet (first render included).
   const loading = ctx ? (!ctx.dashboardData && !ctx.dashboardError) : localLoading;
   const error = ctx ? ctx.dashboardError : localError;
 

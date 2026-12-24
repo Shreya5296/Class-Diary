@@ -37,28 +37,33 @@ export const RenewalStudentSelectStep: React.FC<RenewalStudentSelectStepProps> =
 
   useEffect(() => {
     let active = true;
+    const filterList = (all: Student[]) => {
+      const q = debounced.trim().toLowerCase();
+      return all.filter((s) => {
+        if (!q) return true;
+        const name = (s.student_name || s.full_name || '').toLowerCase();
+        const sid = (s.student_id || '').toLowerCase();
+        const phone = (s.parent_phone || s.phone || '').toLowerCase();
+        return name.includes(q) || sid.includes(q) || phone.includes(q);
+      });
+    };
+    if (appData?.dashboardData) {
+      setCandidates(filterList(appData.dashboardData.students || []));
+      setLoading(false);
+      return () => { active = false; };
+    }
     const runSearch = async () => {
       setLoading(true);
       try {
         const all = await fetchStudents(debounced ? { query: debounced } : undefined, token);
-        if (active) {
-          const q = debounced.trim().toLowerCase();
-          const filtered = all.filter((s) => {
-            if (!q) return true;
-            const name = (s.student_name || s.full_name || '').toLowerCase();
-            const sid = (s.student_id || '').toLowerCase();
-            const phone = (s.parent_phone || s.phone || '').toLowerCase();
-            return name.includes(q) || sid.includes(q) || phone.includes(q);
-          });
-          setCandidates(filtered);
-        }
+        if (active) setCandidates(filterList(all));
       } finally {
         if (active) setLoading(false);
       }
     };
     runSearch();
     return () => { active = false; };
-  }, [debounced, token]);
+  }, [debounced, token, appData?.dashboardData]);
 
   const activePkgStudentIds = new Set(
     (cachedPackages || [])

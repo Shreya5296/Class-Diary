@@ -296,7 +296,38 @@ function Reports_getFinancialSummary(spreadsheet, options, preloaded) {
   };
 }
 
-function Reports_getDashboardCombined(spreadsheet, payload) {
+function _pad2(n) {
+  return n < 10 ? ('0' + n) : String(n);
+}
+
+function _computeDefaultExternalRange(todayIso) {
+  var parts = String(todayIso || '').slice(0, 10).split('-');
+  var year = Number(parts[0]) || new Date().getUTCFullYear();
+  var month = Number(parts[1]) || (new Date().getUTCMonth() + 1); // 1-indexed
+  var fromDate = new Date(Date.UTC(year, month - 2, 1));
+  var toDate = new Date(Date.UTC(year, month + 3, 0));
+  return {
+    from: fromDate.getUTCFullYear() + '-' + _pad2(fromDate.getUTCMonth() + 1) + '-01',
+    to: toDate.getUTCFullYear() + '-' + _pad2(toDate.getUTCMonth() + 1) + '-' + _pad2(toDate.getUTCDate())
+  };
+}
+
+function _isIsoDateKey(val) {
+  return typeof val === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(val.trim());
+}
+
+function _resolveExternalRange(todayIso, payload) {
+  var def = _computeDefaultExternalRange(todayIso);
+  var p = payload || {};
+  var rawFrom = p.externalFrom || p.from;
+  var rawTo = p.externalTo || p.to;
+  var from = _isIsoDateKey(rawFrom) ? String(rawFrom).trim() : def.from;
+  var to = _isIsoDateKey(rawTo) ? String(rawTo).trim() : def.to;
+  if (from > to) return def;
+  return { from: from, to: to };
+}
+
+function _readCoreCombinedData(spreadsheet) {
   var clsSheet = spreadsheet.getSheetByName(_repReg.SHEET_NAMES.CLASS_SESSIONS);
   var rawClasses = clsSheet ? _repRowReader.readAllRecords(clsSheet, _repMap) : [];
 
@@ -326,6 +357,13 @@ function Reports_getDashboardCombined(spreadsheet, payload) {
     payments: payments
   });
   var overview = (overviewRes && overviewRes.data) ? overviewRes.data : overviewRes;
+
+  var finSummaryRes = Reports_getFinancialSummary(spreadsheet, {}, {
+    payments: payments,
+    pkgs: packages,
+    students: derivedStudents
+  });
+  var summary = (finSummaryRes && finSummaryRes.data) ? finSummaryRes.data : finSummaryRes;
 
   var pkgDurationMap = {};
   var pkgGrouped = {};
@@ -415,13 +453,29 @@ function Reports_getDashboardCombined(spreadsheet, payload) {
     }
   }
 
+  return {
+    overview: overview,
+    summary: summary,
+    classes: classes,
+    schedules: schedules,
+    students: derivedStudents,
+    packages: packages,
+    payments: payments,
+    fees: fees,
+    lastAttendedNotes: lastAttendedNotes,
+    todayIst: todayIst
+  };
+}
+
+function Reports_getDashboardCombined(spreadsheet, payload) {
+  var core = _readCoreCombinedData(spreadsheet);
   var externalToday = { events: [], stale: false, last_synced_at: null, sync_error: null };
   try {
     var extListFn = typeof ExtCalSvc_listEvents === 'function'
       ? ExtCalSvc_listEvents
       : (typeof require !== 'undefined' ? require('../externalCalendar/ExternalCalendarService.gs').ExtCalSvc_listEvents : null);
     if (extListFn) {
-      var extRes = extListFn(spreadsheet, { from: todayIst, to: todayIst });
+      var extRes = extListFn(spreadsheet, { from: core.todayIst, to: core.todayIst });
       if (extRes && extRes.success && extRes.data) externalToday = extRes.data;
     }
   } catch (extErr) {
@@ -431,15 +485,56 @@ function Reports_getDashboardCombined(spreadsheet, payload) {
   return {
     success: true,
     data: {
-      overview: overview,
-      classes: classes,
-      schedules: schedules,
-      students: derivedStudents,
-      packages: packages,
-      payments: payments,
-      fees: fees,
-      lastAttendedNotes: lastAttendedNotes,
+      overview: core.overview,
+      classes: core.classes,
+      schedules: core.schedules,
+      students: core.students,
+      packages: core.packages,
+      payments: core.payments,
+      fees: core.fees,
+      lastAttendedNotes: core.lastAttendedNotes,
       externalCalendar: externalToday
+    }
+  };
+}
+
+function Reports_getAppCombined(spreadsheet, payload) {
+  var core = _readCoreCombinedData(spreadsheet);
+  var range = _resolveExternalRange(core.todayIst, payload);
+  var extSnap = { calendars: [], events: [], stale: false, last_synced_at: null, sync_error: null };
+  try {
+    var extSnapFn = typeof ExtCalSvc_getSnapshot === 'function'
+      ? ExtCalSvc_getSnapshot
+      : (typeof require !== 'undefined' ? require('../externalCalendar/ExternalCalendarService.gs').ExtCalSvc_getSnapshot : null);
+    if (extSnapFn) {
+      var extRes = extSnapFn(spreadsheet, { from: range.from, to: range.to });
+      if (extRes && extRes.success && extRes.data) extSnap = extRes.data;
+    }
+  } catch (extErr) {
+    extSnap = { calendars: [], events: [], stale: true, last_synced_at: null, sync_error: (extErr && extErr.message) || 'Could not load external classes' };
+  }
+
+  return {
+    success: true,
+    data: {
+      overview: core.overview,
+      summary: core.summary,
+      classes: core.classes,
+      schedules: core.schedules,
+      students: core.students,
+      packages: core.packages,
+      payments: core.payments,
+      fees: core.fees,
+      lastAttendedNotes: core.lastAttendedNotes,
+      externalCalendars: extSnap.calendars || [],
+      externalCalendar: {
+        events: extSnap.events || [],
+        stale: Boolean(extSnap.stale),
+        last_synced_at: extSnap.last_synced_at || null,
+        sync_error: extSnap.sync_error || null,
+        range_from: range.from,
+        range_to: range.to
+      }
     }
   };
 }
@@ -538,6 +633,7 @@ if (typeof module !== 'undefined' && module.exports) {
     Reports_getDashboardOverview: Reports_getDashboardOverview,
     Reports_getFinancialSummary: Reports_getFinancialSummary,
     Reports_getDashboardCombined: Reports_getDashboardCombined,
+    Reports_getAppCombined: Reports_getAppCombined,
     Reports_getFinancesCombined: Reports_getFinancesCombined,
     Reports_getStudentProfileCombined: Reports_getStudentProfileCombined
   };

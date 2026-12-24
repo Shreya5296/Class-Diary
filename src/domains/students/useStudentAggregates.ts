@@ -57,26 +57,23 @@ export function useStudentAggregates(studentIds: string[], token?: string | null
   }
 
   const loadAggregates = useCallback(async () => {
+    if (ctx) { await (ctx.refreshAppData ? ctx.refreshAppData(token) : ctx.getDashboard(token, true)); return; }
     if (inFlightRef.current) return inFlightRef.current;
     const run = (async () => {
       try {
         const [pkgs, pays, cls] = await Promise.all([
-          fetchPackages(undefined, token).catch(() => []),
-          fetchPayments(undefined, undefined, token).catch(() => []),
-          fetchClasses(undefined, token).catch(() => []),
+          fetchPackages(undefined, token).catch(() => []), fetchPayments(undefined, undefined, token).catch(() => []), fetchClasses(undefined, token).catch(() => []),
         ]);
         setLocal({ packages: pkgs, payments: pays, classes: cls });
-      } finally {
-        inFlightRef.current = null;
-      }
+      } finally { inFlightRef.current = null; }
     })();
     inFlightRef.current = run;
     return run;
-  }, [token]);
+  }, [ctx, token]);
 
   useEffect(() => {
-    if (shared.needsFetch) loadAggregates();
-  }, [shared.needsFetch, loadAggregates]);
+    if (!ctx && shared.needsFetch) loadAggregates();
+  }, [ctx, shared.needsFetch, loadAggregates]);
 
   const fallback = local ?? lastSharedRef.current;
   const packages = useMemo<Package[]>(() => shared.needsFetch ? (fallback?.packages ?? []) : shared.packages, [shared, fallback]);

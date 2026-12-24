@@ -18,6 +18,7 @@ import { StudentStatusTab, filterStudentsByTab } from './studentStatusClassifier
 import { useStudentAggregates } from './useStudentAggregates';
 import { useOptionalAppData } from '../../context/AppDataContext';
 import { upsertStudentList } from './studentCachePatch';
+import { filterStudentsInMemory } from './studentSearchFilter';
 import styles from './studentsPage.module.css';
 import { PageDoodles } from '../../components/decor/PageDoodles';
 import doodleStyles from '../../components/decor/pageDoodles.module.css';
@@ -26,9 +27,10 @@ export const StudentsPage: React.FC = () => {
   usePageTitle('Students Directory');
   const { token } = useAuth();
   const appData = useOptionalAppData();
-  const [students, setStudents] = useState<Student[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const hasSharedStore = Boolean(appData);
+  const [localStudents, setLocalStudents] = useState<Student[]>([]);
+  const [localLoading, setLocalLoading] = useState(() => !hasSharedStore);
+  const [localError, setLocalError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
@@ -40,66 +42,66 @@ export const StudentsPage: React.FC = () => {
   const [isRenewing, setIsRenewing] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
 
+  const students = useMemo(
+    () => (hasSharedStore ? filterStudentsInMemory(appData?.dashboardData?.students || [], debouncedQuery) : localStudents),
+    [hasSharedStore, appData?.dashboardData?.students, debouncedQuery, localStudents]
+  );
+  const loading = hasSharedStore ? (!appData?.dashboardData && !appData?.dashboardError) : localLoading;
+  const error = hasSharedStore ? (appData?.dashboardError || null) : localError;
+
   const studentIds = useMemo(() => students.map((s) => s.student_id), [students]);
   const aggregates = useStudentAggregates(studentIds, token);
 
   const loadStudents = async (isCancelled?: () => boolean) => {
-    setLoading(true);
-    setError(null);
+    if (hasSharedStore) { await (appData?.refreshAppData ? appData.refreshAppData(token) : appData?.getDashboard(token, true)); return; }
+    setLocalLoading(true); setLocalError(null);
     try {
       const stuList = await fetchStudents({ query: debouncedQuery }, token);
-      if (!isCancelled?.()) setStudents(stuList);
-    } catch (err: unknown) {
-      if (!isCancelled?.()) setError((err as Error).message || 'Failed to load students');
-    } finally {
-      if (!isCancelled?.()) setLoading(false);
-    }
+      if (!isCancelled?.()) setLocalStudents(stuList);
+    } catch (err: unknown) { if (!isCancelled?.()) setLocalError((err as Error).message || 'Failed to load students'); }
+    finally { if (!isCancelled?.()) setLocalLoading(false); }
   };
-
-  useEffect(() => {
-    let cancelled = false;
-    void loadStudents(() => cancelled);
-    return () => { cancelled = true; };
-  }, [debouncedQuery, token]);
-
+  useEffect(() => { if (hasSharedStore) return; let cancelled = false; void loadStudents(() => cancelled); return () => { cancelled = true; }; }, [hasSharedStore, debouncedQuery, token]);
   const activeCount = useMemo(() => filterStudentsByTab(students, 'ACTIVE', aggregates.getStudentBalance, aggregates.getStudentLastCompletedDate).length, [students, aggregates.getStudentBalance, aggregates.getStudentLastCompletedDate]);
   const inactiveCount = useMemo(() => filterStudentsByTab(students, 'INACTIVE', aggregates.getStudentBalance, aggregates.getStudentLastCompletedDate).length, [students, aggregates.getStudentBalance, aggregates.getStudentLastCompletedDate]);
-
   const handleStatusFilterChange = (val: string) => setActiveTab(val === 'ACTIVE' ? 'ACTIVE' : val === 'INACTIVE' ? 'INACTIVE' : val === 'HOLD' ? 'HOLD' : 'ALL');
-  const handleFeedback = (msg: string, skipRefetch = false) => { setFeedback(msg); setRefreshKey((k) => k + 1); setTimeout(() => setFeedback(null), 4000); if (!skipRefetch) { loadStudents(); aggregates.refetch(); } };
-  const handleEditSuccess = async (updated: Student, msg: string) => { if (selectedStudent) setSelectedStudent(updated); setEditingStudent(null); handleFeedback(msg || 'Student details saved successfully'); };
+  const handleFeedback = (msg: string, skipRefetch = false) => {
+    setFeedback(msg); setRefreshKey((k) => k + 1); setTimeout(() => setFeedback(null), 4000);
+    if (!skipRefetch) { if (hasSharedStore) void loadStudents(); else { void loadStudents(); aggregates.refetch(); } }
+  };
+  const handleEditSuccess = async (updated: Student, msg: string) => {
+    if (selectedStudent) setSelectedStudent(updated);
+    setEditingStudent(null);
+    if (hasSharedStore && appData?.dashboardData) appData.updateDashboardCache((prev) => (prev ? { ...prev, students: upsertStudentList(prev.students || [], updated) } : prev));
+    handleFeedback(msg || 'Student details saved successfully', hasSharedStore);
+  };
   const handleRegistrationSuccess = async (s: Student, msg: string) => {
     setIsCreating(false);
-    if (appData?.dashboardData && !debouncedQuery) { setStudents((prev) => upsertStudentList(prev, s)); handleFeedback(msg, true); return; }
+    if (appData?.dashboardData) { if (!hasSharedStore) setLocalStudents((prev) => upsertStudentList(prev, s)); handleFeedback(msg, true); return; }
     handleFeedback(msg);
   };
   const handleRenewalSuccess = async (_res: RenewalResult, msg: string) => {
     setIsRenewing(false); setRenewingStudent(null); handleFeedback(msg);
-    if (selectedStudent) {
-      const refreshed = await fetchStudents({ query: selectedStudent.student_id }, token);
-      if (refreshed.length > 0) setSelectedStudent(refreshed[0]);
-    }
+    if (selectedStudent && !hasSharedStore) { const refreshed = await fetchStudents({ query: selectedStudent.student_id }, token); if (refreshed.length > 0) setSelectedStudent(refreshed[0]); }
   };
 
-  const banner = feedback && (
-    <div className={styles.feedbackBanner}>
-      ✓ {feedback}
-    </div>
-  );
-
+  const banner = feedback && <div className={styles.feedbackBanner}>✓ {feedback}</div>;
   const closeRenewal = () => { setIsRenewing(false); setRenewingStudent(null); };
 
   if (selectedStudent) {
+    const liveSelected = hasSharedStore
+      ? ((appData?.dashboardData?.students || []).find((s) => s.student_id === selectedStudent.student_id) || selectedStudent)
+      : selectedStudent;
     return (
       <div>
         {banner}
         <StudentProfilePage
-          student={selectedStudent}
-          onBack={() => { setSelectedStudent(null); loadStudents(); aggregates.refetch(); }}
-          onEdit={() => setEditingStudent(selectedStudent)}
-          onRenew={() => { setRenewingStudent(selectedStudent); setIsRenewing(true); }}
+          student={liveSelected}
+          onBack={() => { setSelectedStudent(null); if (!hasSharedStore) { void loadStudents(); aggregates.refetch(); } }}
+          onEdit={() => setEditingStudent(liveSelected)}
+          onRenew={() => { setRenewingStudent(liveSelected); setIsRenewing(true); }}
           onUpdate={(u) => setSelectedStudent(u)}
-          onDeleteSuccess={(msg) => { setSelectedStudent(null); handleFeedback(msg); }}
+          onDeleteSuccess={(msg) => { setSelectedStudent(null); handleFeedback(msg, hasSharedStore); }}
         />
         {editingStudent && <EditStudentModal student={editingStudent} onSuccess={handleEditSuccess} onClose={() => setEditingStudent(null)} />}
         {isRenewing && <StudentRenewalModal initialStudent={renewingStudent} onSuccess={handleRenewalSuccess} onClose={closeRenewal} />}

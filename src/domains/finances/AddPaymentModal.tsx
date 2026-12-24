@@ -75,14 +75,14 @@ export const AddPaymentModal: React.FC<AddPaymentModalProps> = ({
         student_id: values.student_id, student_name: studentName, amount: numAmount, currency: values.currency.toUpperCase(),
         in_inr: numInInr, payment_date: values.payment_date, payment_method: 'RECORDED', idempotency_key: idempKey,
       }, token);
-      const patchedDash = Boolean(appData?.dashboardData), patchedFin = Boolean(appData?.financesData && appData?.updateFinancesCache);
-      if (patchedDash) appData?.updateDashboardCache((prev) => applyPaymentPatchToDashboard(prev, savedPayment));
-      if (patchedFin) appData?.updateFinancesCache?.((prev) => applyPaymentPatchToFinances(prev, savedPayment));
-      if (!patchedDash && !patchedFin) invalidateAppData('all');
+      const patchedStore = Boolean(appData?.dashboardData);
+      if (patchedStore) appData?.updateDashboardCache((prev) => applyPaymentPatchToDashboard(prev, savedPayment));
+      else if (appData?.financesData && appData?.updateFinancesCache) appData.updateFinancesCache((prev) => applyPaymentPatchToFinances(prev, savedPayment));
+      else invalidateAppData('all');
       removePendingPayment(idempKey, adminId);
       handlePaymentSaved();
       const formattedAmt = formatCurrency(numAmount, true, values.currency.toUpperCase());
-      await onSuccess(`Payment of ${formattedAmt} for ${studentName} recorded successfully.`, patchedDash || patchedFin);
+      await onSuccess(`Payment of ${formattedAmt} for ${studentName} recorded successfully.`, patchedStore || Boolean(appData?.financesData));
     } catch (err: unknown) {
       if (isIdempotencyConflictError(err)) rotateIdempotencyKey();
       const pClass = classifyPaymentError(err);

@@ -2,7 +2,7 @@ import { useState, useMemo, useCallback } from 'react';
 import { ClassSession } from './classTypes';
 import { markAttendedBatch } from './classApi';
 import { getSessionSelectionKey, isSessionSelectableForBatch } from './pastClassSelection';
-import { invalidateAppData } from '../../context/AppDataContext';
+import { refreshAppDataStore } from '../../context/appDataState';
 
 export function usePastClassBatchSelection(params: {
   displayedPastSessions: ClassSession[];
@@ -93,8 +93,8 @@ export function usePastClassBatchSelection(params: {
       setBatchFeedback({ type: 'success', message: msg });
       const patched = doneIds.length > 0 && Boolean(applyBatchSessionsUpdate?.(doneIds, batchPatch));
       if (!patched) {
-        invalidateAppData('all');
-        void refetch(true);
+        const refreshed = refreshAppDataStore();
+        if (!refreshed) void refetch(true);
       }
     } catch (err: unknown) {
       setBatchFeedback({ type: 'error', message: (err as Error)?.message || 'Batch attendance update failed.' });

@@ -81,12 +81,12 @@ describe('Part A: Dashboard rows without left time gutter', () => {
 });
 
 describe('Part B: Loading speed & cache patching', () => {
-  it('calendar cache policy skips refetching when dashboard cache is fresh or loading', () => {
+  it('calendar cache policy skips refetching whenever shared app store is mounted', () => {
     const dash: any = { classes: [], schedules: [], students: [], packages: [], payments: [], fees: [] };
     expect(shouldFetchCalendarData({ dashboardData: dash, dashboardFresh: true, dashboardLoading: false })).toBe(false);
     expect(shouldFetchCalendarData({ dashboardData: null, dashboardFresh: false, dashboardLoading: true })).toBe(false);
-    expect(shouldFetchCalendarData({ dashboardData: dash, dashboardFresh: false, dashboardLoading: false })).toBe(true);
-    expect(shouldFetchCalendarData({ dashboardData: null, dashboardFresh: false, dashboardLoading: false })).toBe(true);
+    expect(shouldFetchCalendarData({ dashboardData: dash, dashboardFresh: false, dashboardLoading: false })).toBe(false);
+    expect(shouldFetchCalendarData({ dashboardData: null, dashboardFresh: false, dashboardLoading: false })).toBe(false);
     expect(shouldFetchCalendarData(null)).toBe(true);
   });
 

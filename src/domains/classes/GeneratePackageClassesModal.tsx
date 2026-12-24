@@ -4,7 +4,7 @@ import modalStyles from './classModals.module.css';
 import { Button } from '../../components/buttons/Button';
 import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 import { generatePackageClasses, GeneratePackageClassesResult } from './packageClassGeneratorApi';
-import { invalidateAppData } from '../../context/AppDataContext';
+import { invalidateAppData, useOptionalAppData } from '../../context/AppDataContext';
 
 interface GeneratePackageClassesModalProps {
   isOpen: boolean;
@@ -18,6 +18,7 @@ interface GeneratePackageClassesModalProps {
 export const GeneratePackageClassesModal: React.FC<GeneratePackageClassesModalProps> = ({
   isOpen, studentId, studentName, token, onClose, onGenerated,
 }) => {
+  const appData = useOptionalAppData();
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [preview, setPreview] = useState<GeneratePackageClassesResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -48,8 +49,8 @@ export const GeneratePackageClassesModal: React.FC<GeneratePackageClassesModalPr
     setError(null);
     try {
       await generatePackageClasses(studentId, token);
-      invalidateAppData('dashboard');
-      onGenerated();
+      if (appData?.refreshAppData) await appData.refreshAppData(token);
+      else { invalidateAppData('dashboard'); onGenerated(); }
       onClose();
     } catch (err: unknown) {
       setError((err as Error)?.message || 'Failed to generate package classes');

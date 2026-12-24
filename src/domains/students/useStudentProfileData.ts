@@ -1,8 +1,9 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Package } from '../packages/packageTypes';
 import { Payment } from '../payments/paymentTypes';
 import { ClassSession } from '../classes/classTypes';
 import { fetchStudentProfileCombined } from '../../api/studentProfileApi';
+import { useOptionalAppData } from '../../context/AppDataContext';
 
 export interface StudentProfileSharedData {
   packages: Package[];
@@ -13,42 +14,80 @@ export interface StudentProfileSharedData {
 }
 
 /**
- * Fetches packages, classes, and payments in ONE studentProfile.combined call
- * and shares the result across StudentFinancialSummaryCard, PackageList,
- * PaymentList, and ClassSchedule on the student profile page.
+ * Serves a student's packages, classes, and payments directly from the shared
+ * app data store (zero backend calls on navigation). Falls back to
+ * studentProfile.combined only when rendered outside AppDataProvider.
  */
 export function useStudentProfileData(studentId: string, token?: string | null): StudentProfileSharedData {
-  const [packages, setPackages] = useState<Package[]>([]);
-  const [payments, setPayments] = useState<Payment[]>([]);
-  const [classes, setClasses] = useState<ClassSession[]>([]);
-  const [loading, setLoading] = useState(true);
+  const appData = useOptionalAppData();
+  const hasSharedStore = Boolean(appData);
+  const dash = appData?.dashboardData;
+
+  const [localPackages, setLocalPackages] = useState<Package[]>([]);
+  const [localPayments, setLocalPayments] = useState<Payment[]>([]);
+  const [localClasses, setLocalClasses] = useState<ClassSession[]>([]);
+  const [localLoading, setLocalLoading] = useState(() => !hasSharedStore);
 
   const reload = useCallback(async () => {
-    setLoading(true);
+    if (hasSharedStore) {
+      if (appData?.refreshAppData) await appData.refreshAppData(token);
+      else await appData?.getDashboard(token, true);
+      return;
+    }
+    setLocalLoading(true);
     try {
       const data = await fetchStudentProfileCombined(studentId, token).catch(() => ({ packages: [], payments: [], classes: [] }));
-      setPackages(data.packages);
-      setPayments(data.payments);
-      setClasses(data.classes);
+      setLocalPackages(data.packages);
+      setLocalPayments(data.payments);
+      setLocalClasses(data.classes);
     } finally {
-      setLoading(false);
+      setLocalLoading(false);
     }
-  }, [studentId, token]);
+  }, [hasSharedStore, appData, studentId, token]);
 
   useEffect(() => {
+    if (hasSharedStore) return;
     let active = true;
-    setLoading(true);
+    setLocalLoading(true);
     fetchStudentProfileCombined(studentId, token)
       .catch(() => ({ packages: [], payments: [], classes: [] }))
       .then((data) => {
         if (!active) return;
-        setPackages(data.packages);
-        setPayments(data.payments);
-        setClasses(data.classes);
-        setLoading(false);
+        setLocalPackages(data.packages);
+        setLocalPayments(data.payments);
+        setLocalClasses(data.classes);
+        setLocalLoading(false);
       });
     return () => { active = false; };
-  }, [studentId, token]);
+  }, [hasSharedStore, studentId, token]);
 
-  return { packages, payments, classes, loading, reload };
+  const sharedPackages = useMemo(() => {
+    if (!dash) return [];
+    return (dash.packages || [])
+      .filter((p) => p && p.student_id === studentId)
+      .slice()
+      .sort((a, b) => String(b.start_date || '').localeCompare(String(a.start_date || '')));
+  }, [dash?.packages, studentId]);
+
+  const sharedPayments = useMemo(() => {
+    if (!dash) return [];
+    return (dash.payments || []).filter((p) => p && p.student_id === studentId);
+  }, [dash?.payments, studentId]);
+
+  const sharedClasses = useMemo(() => {
+    if (!dash) return [];
+    return (dash.classes || []).filter((c) => c && c.student_id === studentId);
+  }, [dash?.classes, studentId]);
+
+  if (hasSharedStore) {
+    return {
+      packages: sharedPackages,
+      payments: sharedPayments,
+      classes: sharedClasses,
+      loading: !dash && !appData?.dashboardError,
+      reload,
+    };
+  }
+
+  return { packages: localPackages, payments: localPayments, classes: localClasses, loading: localLoading, reload };
 }

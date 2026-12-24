@@ -1,8 +1,7 @@
 import React, { createContext, useContext, useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import { AuthContext } from '../auth/AuthProvider';
-import { resetApiCapabilities } from '../api/combinedApi';
-import { DashboardCombinedData, FinancesCombinedData } from '../api/combinedApi';
-import { AppDataController, AppDataSnapshot } from './appDataFetchers';
+import { resetApiCapabilities, DashboardCombinedData, FinancesCombinedData } from '../api/combinedApi';
+import { AppDataController, AppDataSnapshot, APP_DATA_VISIBILITY_STALE_MS } from './appDataFetchers';
 import { AppDataContextValue, AppDataScope, registerAppDataHandlers, clearAppDataStore, invalidateAppData } from './appDataState';
 
 export { clearAppDataStore, invalidateAppData };
@@ -33,7 +32,7 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
   tokenRef.current = currentToken;
 
   const resetAllData = useCallback(() => {
-    controller.reset(); // clears data, sessionStorage copies and API capabilities
+    controller.reset();
   }, [controller]);
 
   const primedForRef = useRef<string | null>(null);
@@ -41,19 +40,28 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
   useEffect(() => {
     if (!currentUserId) {
       if (primedForRef.current) {
-        resetAllData(); // signed out: drop data and the saved copy
+        resetAllData();
         primedForRef.current = null;
       }
       return;
     }
     if (primedForRef.current === currentUserId) return;
-    if (primedForRef.current) resetAllData(); // switched accounts: drop the previous user's data
+    if (primedForRef.current) resetAllData();
     primedForRef.current = currentUserId;
-    // Fresh sign-in (or page reload with a saved token): load any saved
-    // copy first, then fetch Dashboard and Finances in parallel.
     controller.seedFromPersisted();
     controller.primeAfterSignIn(currentToken);
   }, [currentUserId, currentToken, controller, resetAllData]);
+
+  useEffect(() => {
+    if (!currentUserId || typeof document === 'undefined') return;
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        controller.refreshIfStale(tokenRef.current, APP_DATA_VISIBILITY_STALE_MS);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [currentUserId, controller]);
 
   const getDashboard = useCallback(
     (token?: string | null, force?: boolean) => controller.getDashboard(token ?? tokenRef.current, force),
@@ -61,6 +69,12 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const getFinances = useCallback(
     (token?: string | null, params: { startDate?: string; endDate?: string } = {}, force?: boolean) =>
       controller.getFinances(token ?? tokenRef.current, params, force),
+    [controller]);
+  const refreshAppData = useCallback(
+    (token?: string | null) => controller.refreshAppData(token ?? tokenRef.current),
+    [controller]);
+  const ensureExternalRange = useCallback(
+    (from: string, to: string, token?: string | null) => controller.ensureExternalRange(from, to, token ?? tokenRef.current),
     [controller]);
   const invalidate = useCallback((scope?: AppDataScope) => controller.invalidate(scope), [controller]);
   const updateDashboardCache = useCallback(
@@ -70,16 +84,18 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
     (updater: (prev: FinancesCombinedData | null) => FinancesCombinedData | null) => controller.updateFinancesCache(updater),
     [controller]);
   const bootstrapDashboard = useCallback((data: DashboardCombinedData) => controller.bootstrapDashboard(data), [controller]);
+  const bootstrapApp = useCallback((data: DashboardCombinedData) => controller.bootstrapDashboard(data), [controller]);
 
-  useEffect(() => registerAppDataHandlers(resetAllData, invalidate), [resetAllData, invalidate]);
+  useEffect(() => registerAppDataHandlers(resetAllData, invalidate, () => refreshAppData(tokenRef.current)), [resetAllData, invalidate, refreshAppData]);
 
   const contextValue = useMemo<AppDataContextValue>(() => ({
     dashboardData: state.dashboardData, financesData: state.financesData,
     dashboardLoading: state.dashboardLoading, financesLoading: state.financesLoading,
     dashboardError: state.dashboardError, financesError: state.financesError,
     dashboardFresh: state.dashboardFresh, financesFresh: state.financesFresh,
-    getDashboard, getFinances, invalidate, updateDashboardCache, updateFinancesCache, bootstrapDashboard,
-  }), [state, getDashboard, getFinances, invalidate, updateDashboardCache, updateFinancesCache, bootstrapDashboard]);
+    externalRange: state.externalRange,
+    getDashboard, getFinances, refreshAppData, ensureExternalRange, invalidate, updateDashboardCache, updateFinancesCache, bootstrapDashboard, bootstrapApp,
+  }), [state, getDashboard, getFinances, refreshAppData, ensureExternalRange, invalidate, updateDashboardCache, updateFinancesCache, bootstrapDashboard, bootstrapApp]);
 
   return <AppDataContext.Provider value={contextValue}>{children}</AppDataContext.Provider>;
 };

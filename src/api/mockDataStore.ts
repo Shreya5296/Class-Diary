@@ -19,13 +19,15 @@ import { syncMockPackageEndDate } from './mockPackageEndSync';
 export function handleMockApiRequest<T>(operation: string, payload: Record<string, unknown>, reqId: string): ApiResponse<T> {
   const meta = { requestId: reqId, timestamp: new Date().toISOString() };
   const activeMockCount = MOCK_STUDENTS.filter((s) => String(s.status || 'ACTIVE').trim().toUpperCase() === 'ACTIVE').length;
+  const mockSummary = { totalInvoiced: 216800, totalBilled: 216800, totalCollected: 166800, totalReceived: 166800, totalOutstanding: 50000, currency: 'INR' };
   const mockDash = {
     overview: { activeStudentsCount: activeMockCount, classesUpcoming7Days: 2, outstandingFeesTotal: 50000, currency: 'INR' },
     classes: MOCK_CLASSES, schedules: Object.values(MOCK_SCHEDULES).flat(),
     students: MOCK_STUDENTS, packages: MOCK_PACKAGES, payments: MOCK_PAYMENTS, fees: MOCK_FEES, lastAttendedNotes: {},
   };
   if (operation === 'auth.loginWithDashboard') {
-    return { ok: true, data: { token: 'mock_admin_token', sessionToken: 'mock_admin_token', user: { email: 'ashreya0502@gmail.com', name: 'Authorized Administrator', isAdmin: true }, dashboard: mockDash } as T, meta };
+    const appData = { ...mockDash, summary: mockSummary, externalCalendars: [], externalCalendar: { events: [], stale: false, last_synced_at: null, sync_error: null } };
+    return { ok: true, data: { token: 'mock_admin_token', sessionToken: 'mock_admin_token', user: { email: 'ashreya0502@gmail.com', name: 'Authorized Administrator', isAdmin: true }, dashboard: mockDash, app: appData } as T, meta };
   }
   if (operation === 'auth.login') {
     return { ok: true, data: { token: 'mock_admin_token', user: { email: 'ashreya0502@gmail.com', name: 'Authorized Administrator', isAdmin: true } } as T, meta };
@@ -33,18 +35,14 @@ export function handleMockApiRequest<T>(operation: string, payload: Record<strin
   if (operation === 'dashboard.overview') {
     return { ok: true, data: { activeStudentsCount: activeMockCount, classesUpcoming7Days: 2, outstandingFeesTotal: 50000, currency: 'INR' } as T, meta };
   }
+  if (operation === 'app.combined') {
+    return { ok: true, data: { ...mockDash, summary: mockSummary, externalCalendars: [], externalCalendar: { events: [], stale: false, last_synced_at: null, sync_error: null, range_from: String(payload.from || ''), range_to: String(payload.to || '') } } as T, meta };
+  }
   if (operation === 'dashboard.combined') {
     return { ok: true, data: mockDash as T, meta };
   }
   if (operation === 'finances.combined') {
-    return {
-      ok: true,
-      data: {
-        summary: { totalInvoiced: 216800, totalBilled: 216800, totalCollected: 166800, totalReceived: 166800, totalOutstanding: 50000, currency: 'INR' },
-        payments: MOCK_PAYMENTS, packages: MOCK_PACKAGES,
-      } as T,
-      meta,
-    };
+    return { ok: true, data: { summary: mockSummary, payments: MOCK_PAYMENTS, packages: MOCK_PACKAGES } as T, meta };
   }
   if (operation === 'studentProfile.combined') {
     const sid = String(payload.student_id || payload.studentId || '');

@@ -14,7 +14,7 @@ import { LOGIN_BLOCK_SHIFT_CSS } from './loginDoodleSlotGeometry';
 import { PasswordField } from './PasswordField';
 import { srOnlyStyle } from './requireAdminStyles';
 
-type LoginPayload = { token?: string; sessionToken?: string; user: AuthUser; dashboard?: DashboardCombinedData };
+type LoginPayload = { token?: string; sessionToken?: string; user: AuthUser; dashboard?: DashboardCombinedData; app?: DashboardCombinedData };
 
 export const RequireAdmin: React.FC<{ children: React.ReactNode; doodleRandom?: () => number }> = ({ children, doodleRandom }) => {
   const { status, user, errorMessage, signInWithToken, setError } = useAuth();
@@ -72,7 +72,8 @@ export const RequireAdmin: React.FC<{ children: React.ReactNode; doodleRandom?: 
           } else throw err;
         }
         if (res?.ok && res.data) {
-          if (res.data.dashboard && appData?.bootstrapDashboard) appData.bootstrapDashboard(res.data.dashboard);
+          if (res.data.app && appData?.bootstrapApp) appData.bootstrapApp(res.data.app);
+          else if (res.data.dashboard && appData?.bootstrapDashboard) appData.bootstrapDashboard(res.data.dashboard);
           signInWithToken(res.data.token || res.data.sessionToken || '', { ...res.data.user, name: resolveDisplayName(res.data.user.name, res.data.user.email) });
         } else {
           setLoginError(res?.error?.message || 'Invalid administrator access key');

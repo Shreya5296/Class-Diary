@@ -72,7 +72,15 @@ export const DeleteStudentModal: React.FC<DeleteStudentModalProps> = ({
     setIsDeleting(true); setError(null);
     try {
       const res = await deleteStudent(student.student_id, token);
-      invalidateAppData('all');
+      if (appData?.dashboardData) {
+        const sid = student.student_id;
+        appData.updateDashboardCache((prev) => (prev ? {
+          ...prev,
+          students: (prev.students || []).filter((s) => s.student_id !== sid), classes: (prev.classes || []).filter((c) => c.student_id !== sid),
+          schedules: (prev.schedules || []).filter((sc) => sc.student_id !== sid), packages: (prev.packages || []).filter((p) => p.student_id !== sid),
+          payments: (prev.payments || []).filter((p) => p.student_id !== sid), fees: (prev.fees || []).filter((f) => f.student_id !== sid),
+        } : prev));
+      } else invalidateAppData('all');
       const counts = (res && (res.data || res)) || {};
       const { message } = formatDeleteResultMessage(
         { classesCount: classes.length, packagesCount: packages.length, paymentsCount: payments.length },

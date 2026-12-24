@@ -92,23 +92,24 @@ export function useClassScheduling(
     setSelectedStudentIdState(next);
   }, [initialStudentId]);
 
-  useEffect(() => { fetchStudents({}, token).then(setStudents).catch(() => {}); }, [token]);
+  useEffect(() => {
+    if (ctx?.dashboardData) { setStudents(ctx.dashboardData.students || []); return; }
+    fetchStudents({}, token).then(setStudents).catch(() => {});
+  }, [ctx?.dashboardData, token]);
 
   useEffect(() => {
     if (!selectedStudentId) { setSchedules([]); setPackages([]); return; }
+    if (ctx?.dashboardData) {
+      setSchedules((ctx.dashboardData.schedules || []).filter((s) => s.student_id === selectedStudentId));
+      setPackages((ctx.dashboardData.packages || []).filter((p) => p.student_id === selectedStudentId));
+      setLoading(false); return;
+    }
     let active = true;
     setLoading(true);
-    Promise.all([
-      fetchSchedules(selectedStudentId, token).catch(() => []),
-      fetchPackages(selectedStudentId, token).catch(() => []),
-    ]).then(([schedList, pkgList]) => {
-      if (!active) return;
-      setSchedules(schedList);
-      setPackages(pkgList);
-      setLoading(false);
-    });
+    Promise.all([fetchSchedules(selectedStudentId, token).catch(() => []), fetchPackages(selectedStudentId, token).catch(() => [])])
+      .then(([schedList, pkgList]) => { if (!active) return; setSchedules(schedList); setPackages(pkgList); setLoading(false); });
     return () => { active = false; };
-  }, [selectedStudentId, token]);
+  }, [selectedStudentId, ctx?.dashboardData, token]);
 
   const cachedPkgs: Package[] = selectedStudentId
     ? ((ctx?.dashboardData?.packages || []) as Package[]).filter((p) => p.student_id === selectedStudentId) : [];
