@@ -94,6 +94,7 @@ const WeeklyTimeGridComponent: React.FC<WeeklyTimeGridProps> = ({ dayColumns, st
                     const slotHeight = Math.round((duration / 60) * HOUR_ROW_HEIGHT);
                     const heightPx = Math.max(isCompact ? 24 : 52, slotHeight - 2);
                     const hasJoin = !evt.isExternal && isCompact && getWeekEventJoinState(evt, col.dateKey, todayKey).mode !== 'hidden';
+                    const useStackedCompact = hasJoin || Boolean(evt.isExternal);
 
                     return (
                       <div
@@ -113,7 +114,7 @@ const WeeklyTimeGridComponent: React.FC<WeeklyTimeGridProps> = ({ dayColumns, st
                       >
                         {isCompact ? (
                           <div className={styles.compactRow}>
-                            <div className={`${styles.compactInfo} ${hasJoin ? styles.compactInfoStacked : ''}`.trim()}>
+                            <div className={`${styles.compactInfo} ${useStackedCompact ? styles.compactInfoStacked : ''}`.trim()}>
                               <span className={styles.eventStudent}>{evt.studentName}{evt.isMakeup ? ' (Make-up)' : ''}</span>
                               <span className={styles.eventTime}>{evt.startTime12 || evt.timeRange12}</span>
                             </div>

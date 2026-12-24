@@ -89,6 +89,10 @@
 }
 
 .durationChip {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  justify-self: start;
   font-size: var(--font-size-xs);
   font-weight: 600;
   color: var(--extcal-purple-text);

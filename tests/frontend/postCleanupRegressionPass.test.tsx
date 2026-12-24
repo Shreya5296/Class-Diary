@@ -358,7 +358,7 @@ describe('POST-CLEANUP REGRESSION PASS: 6 Targeted Bug Fixes', () => {
       const html = renderToStaticMarkup(<StudentBalanceTable records={records} />);
 
       expect(html).toContain('Due Student');
-      expect(html).toContain('A$50');
+      expect(html).toContain('AUD 50');
       expect(html).not.toContain('due');
       expect(html).toContain('Settled Student');
       expect(html).toContain('>NIL<');
@@ -399,7 +399,7 @@ describe('POST-CLEANUP REGRESSION PASS: 6 Targeted Bug Fixes', () => {
       );
 
       expect(html).toContain('Outstanding');
-      expect(html).toContain('₹12,000 INR');
+      expect(html).toContain('₹12,000');
       expect(html).toContain('Payment due');
     });
   });

@@ -63,26 +63,24 @@ export const StudentFinancialCardView: React.FC<StudentFinancialCardViewProps> =
             );
           }
 
-          const fmtAmt = (amt: number, cur: string) => `${formatCurrency(amt, true, cur)} ${cur.toUpperCase()}`;
-
           return (
             <div key={b.currency} className={styles.finRow}>
               <div>
                 <span className={styles.finMetricLabel}>Total Package Payable ({b.currency})</span>
-                <strong className={styles.finMetricVal}>{fmtAmt(b.totalPayable, b.currency)}</strong>
+                <strong className={styles.finMetricVal}>{formatCurrency(b.totalPayable, true, b.currency)}</strong>
               </div>
 
               <div>
                 <span className={styles.finMetricLabel}>Total Payments Received ({b.currency})</span>
                 <strong className={`${styles.finMetricVal} ${styles.finMetricPaid}`}>
-                  {fmtAmt(b.totalPaid, b.currency)}
+                  {formatCurrency(b.totalPaid, true, b.currency)}
                 </strong>
               </div>
 
               <div>
                 <span className={styles.finMetricLabel}>Outstanding Amount ({b.currency})</span>
                 <strong className={`${styles.finMetricVal} ${b.outstanding > 0 ? styles.finMetricDue : styles.finMetricPaid}`}>
-                  {fmtAmt(Math.max(0, b.outstanding), b.currency)}
+                  {formatCurrency(Math.max(0, b.outstanding), true, b.currency)}
                 </strong>
                 {b.outstanding > 0 ? (
                   <span className={styles.finStateDue}>Payment due</span>

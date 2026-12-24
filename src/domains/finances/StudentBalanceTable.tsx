@@ -13,11 +13,20 @@ interface StudentBalanceTableProps {
 const stripPerClassSuffix = (val: string): string => val.replace(/\s*\/\s*class$/i, '');
 const formatWithCode = (amt: number, cur: string): string => {
   const code = cur.trim().toUpperCase();
-  return `${formatCurrency(amt, true, code)} ${code}`;
+  return `${code} ${formatCurrency(amt, false, code)}`;
 };
-const formatRateWithCode = (display: string | null | undefined, code: string): string => {
+const formatRateWithCode = (
+  rateAmt: number | undefined,
+  display: string | null | undefined,
+  code: string
+): string => {
+  const upper = code.trim().toUpperCase();
+  if (typeof rateAmt === 'number' && !Number.isNaN(rateAmt) && rateAmt > 0) {
+    return formatWithCode(rateAmt, upper);
+  }
   if (!display || display === '—') return 'Not set';
-  return `${stripPerClassSuffix(display)} ${code.trim().toUpperCase()}`;
+  const numericOnly = stripPerClassSuffix(display).replace(/^[^\d-]+/, '').trim();
+  return numericOnly ? `${upper} ${numericOnly}` : 'Not set';
 };
 
 export const StudentBalanceTable: React.FC<StudentBalanceTableProps> = ({ records }) => {
@@ -48,9 +57,9 @@ export const StudentBalanceTable: React.FC<StudentBalanceTableProps> = ({ record
         const localCur = rate.localCurrency && rate.localCurrency !== 'INR' ? rate.localCurrency : '';
         return (
           <div className={styles.cellStack}>
-            <span className={styles.cellNum}>{formatRateWithCode(rate.inrDisplay, 'INR')}</span>
+            <span className={styles.cellNum}>{formatRateWithCode(rate.inrRate, rate.inrDisplay, 'INR')}</span>
             {localCur && rate.localDisplay && (
-              <span className={styles.cellSub}>{formatRateWithCode(rate.localDisplay, localCur)}</span>
+              <span className={styles.cellSub}>{formatRateWithCode(rate.localRate, rate.localDisplay, localCur)}</span>
             )}
           </div>
         );
@@ -114,7 +123,7 @@ export const StudentBalanceTable: React.FC<StudentBalanceTableProps> = ({ record
       key: 'recordedInrEquivalent', header: 'Total INR', width: '13%',
       render: (r) => (
         r.recordedInrEquivalent
-          ? <span className={styles.cellNum}>{formatWithCode(r.recordedInrEquivalent, 'INR')}</span>
+          ? <span className={styles.cellNum}>{formatCurrency(r.recordedInrEquivalent, true, 'INR')}</span>
           : <span className={styles.cellMuted}>Not set</span>
       ),
     },

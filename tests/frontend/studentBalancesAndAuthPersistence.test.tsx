@@ -56,7 +56,7 @@ describe('Student Balances Table formatting', () => {
 
     const html = renderToStaticMarkup(<StudentBalanceTable records={records} />);
     const text = html.replace(/<[^>]+>/g, ' ');
-    expect(html).toContain(`<span class="${styles.cellDanger}">€171 EUR</span>`);
+    expect(html).toContain(`<span class="${styles.cellDanger}">EUR 171</span>`);
     expect(text).not.toContain('due');
     expect(text).not.toContain('Settled');
   });
@@ -79,8 +79,8 @@ describe('Student Balances Table formatting', () => {
     ];
 
     const html = renderToStaticMarkup(<StudentBalanceTable records={records} />);
-    expect(html).toContain('₹350');
-    expect(html).toContain('A$10');
+    expect(html).toContain('INR 350');
+    expect(html).toContain('AUD 10');
     expect(html).not.toContain(' / class');
     expect(html).not.toContain('/ class');
   });

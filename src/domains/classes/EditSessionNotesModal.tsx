@@ -3,6 +3,8 @@ import { ClassSession } from './classTypes';
 import { updateSessionNotes } from './classApi';
 import { FormField } from '../../components/forms/FormField';
 import { Button } from '../../components/buttons/Button';
+import { formatClassDate } from './sessionNotesFormat';
+import { formatTimeTo12Hour } from '../../lib/time12Format';
 import formStyles from '../../components/forms/forms.module.css';
 import dialogStyles from '../../components/overlays/confirmDialog.module.css';
 import styles from './classModals.module.css';
@@ -48,8 +50,9 @@ export const EditSessionNotesModal: React.FC<EditSessionNotesModalProps> = ({
     }
   };
 
-  const dateStr = session.schedule_date || session.class_date || '';
-  const timeStr = session.schedule_time || session.start_time || '';
+  const rawDate = session.schedule_date || session.class_date || session.scheduled_start || '';
+  const rawTime = session.schedule_time || session.start_time || '';
+  const whenLabel = [rawDate ? formatClassDate(rawDate) : '', rawTime ? formatTimeTo12Hour(rawTime) : ''].filter(Boolean).join(' ');
 
   return (
     <div className={dialogStyles.backdrop} onClick={() => { if (!isSaving) onClose(); }}>
@@ -57,7 +60,7 @@ export const EditSessionNotesModal: React.FC<EditSessionNotesModalProps> = ({
         <div className={styles.notesHeader}>
           <div>
             <h3 className={dialogStyles.title}>Session Notes</h3>
-            <p className={styles.notesSub}>{session.student_name || session.student_id} • {dateStr} {timeStr}</p>
+            <p className={styles.notesSub}>{session.student_name || session.student_id}{whenLabel ? ` • ${whenLabel}` : ''}</p>
           </div>
           <Button variant="ghost" size="sm" type="button" onClick={onClose} disabled={isSaving} aria-label="Close modal">✕</Button>
         </div>

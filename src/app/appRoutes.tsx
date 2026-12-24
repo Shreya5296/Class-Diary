@@ -9,6 +9,7 @@ import { LibraryPage } from '../domains/library/LibraryPage';
 import { SettingsPage } from '../domains/settings/SettingsPage';
 import { EmptyState } from '../components/feedback/EmptyState';
 import { Button } from '../components/buttons/Button';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 interface AppRoutesProps {
   activeSection: NavSection;
@@ -16,19 +17,24 @@ interface AppRoutesProps {
   onNavigate: (section: NavSection) => void;
 }
 
+const NotFoundRoute: React.FC<{ onNavigate: (section: NavSection) => void }> = ({ onNavigate }) => {
+  usePageTitle('Page not found');
+  return (
+    <EmptyState
+      title="Page not found"
+      description="The page you requested could not be found. Use the button below or the sidebar to continue."
+      action={
+        <Button variant="primary" onClick={() => onNavigate('dashboard')}>
+          Go to Dashboard
+        </Button>
+      }
+    />
+  );
+};
+
 export const AppRoutes: React.FC<AppRoutesProps> = ({ activeSection, unknownHash, onNavigate }) => {
   if (unknownHash) {
-    return (
-      <EmptyState
-        title="Page not found"
-        description="The page you requested could not be found. Use the button below or the sidebar to continue."
-        action={
-          <Button variant="primary" onClick={() => onNavigate('dashboard')}>
-            Go to Dashboard
-          </Button>
-        }
-      />
-    );
+    return <NotFoundRoute onNavigate={onNavigate} />;
   }
   switch (activeSection) {
     case 'dashboard':
