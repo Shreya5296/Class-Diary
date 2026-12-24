@@ -3,15 +3,21 @@ import { Student } from './studentTypes';
 import { formatStatusBadge } from '../../lib/textFormat';
 import { MeetingLinkButton } from '../meeting-links/MeetingLinkButton';
 import { PageCard } from '../../components/layout/PageCard';
+import { SkeletonCard } from '../../components/feedback/Skeleton';
 import { formatStudentSubjects } from './studentSubjectFormat';
 import styles from './studentsPage.module.css';
 import ctrlStyles from './studentControls.module.css';
 
 interface StudentSummaryProps {
-  student: Student;
+  student?: Student | null;
+  loading?: boolean;
 }
 
-export const StudentSummary: React.FC<StudentSummaryProps> = ({ student }) => {
+export const StudentSummary: React.FC<StudentSummaryProps> = ({ student, loading = false }) => {
+  if (loading && !student?.student_id) {
+    return <SkeletonCard height="160px" />;
+  }
+  if (!student) return null;
   const badge = formatStatusBadge(student.status);
   const name = student.student_name || student.full_name || 'Unnamed Student';
   const initial = name.charAt(0).toUpperCase();
