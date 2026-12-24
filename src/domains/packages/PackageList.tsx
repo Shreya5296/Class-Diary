@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../../auth/AuthProvider';
-import { Package, PackageInput, PackageBalanceData } from './packageTypes';
-import { fetchPackages, createPackage, fetchPackageBalance } from './packageApi';
+import { Package, PackageInput } from './packageTypes';
+import { fetchPackages, createPackage } from './packageApi';
 import { fetchClasses } from '../classes/classApi';
 import { ClassSession } from '../classes/classTypes';
 import { getCreditBookingSummary } from './creditBookingSummary';
+import { computePackageBalanceSummary } from './studentClassBalance';
 import { PackageBalance } from './PackageBalance';
 import { PackageForm } from './PackageForm';
 import { DataTable, Column } from '../../components/tables/DataTable';
@@ -36,7 +37,6 @@ export function resolvePackageDisplayStatus(
 export const PackageList: React.FC<PackageListProps> = ({ studentId, studentStatus, onRenew, sharedData }) => {
   const { token } = useAuth();
   const [localPackages, setLocalPackages] = useState<Package[]>([]);
-  const [balance, setBalance] = useState<PackageBalanceData | null>(null);
   const [localSessions, setLocalSessions] = useState<ClassSession[]>([]);
   const [localLoading, setLocalLoading] = useState(true);
   const [isAdding, setIsAdding] = useState(false);
@@ -46,14 +46,21 @@ export const PackageList: React.FC<PackageListProps> = ({ studentId, studentStat
   const sessions = sharedData ? sharedData.classes : localSessions;
   const loading = sharedData ? sharedData.loading : localLoading;
 
+  const balance = useMemo(
+    () => computePackageBalanceSummary(packages, sessions, studentId),
+    [packages, sessions, studentId]
+  );
+
   const loadData = async () => {
-    if (sharedData) { setBalance(await fetchPackageBalance(studentId, token).catch(() => null)); return; }
+    if (sharedData) return;
     setLocalLoading(true);
     try {
-      const [pkgs, bal, cls] = await Promise.all([
-        fetchPackages(studentId, token), fetchPackageBalance(studentId, token), fetchClasses(studentId, token).catch(() => []),
+      const [pkgs, cls] = await Promise.all([
+        fetchPackages(studentId, token),
+        fetchClasses(studentId, token).catch(() => []),
       ]);
-      setLocalPackages(pkgs); setBalance(bal); setLocalSessions(cls);
+      setLocalPackages(pkgs);
+      setLocalSessions(cls);
     } finally { setLocalLoading(false); }
   };
 
@@ -64,7 +71,7 @@ export const PackageList: React.FC<PackageListProps> = ({ studentId, studentStat
     try {
       await createPackage(input, token);
       setIsAdding(false);
-      await (sharedData?.onRefresh ? Promise.all([sharedData.onRefresh(), loadData()]) : loadData());
+      await (sharedData?.onRefresh ? sharedData.onRefresh() : loadData());
     } finally {
       setFormLoading(false);
     }
@@ -78,7 +85,7 @@ export const PackageList: React.FC<PackageListProps> = ({ studentId, studentStat
       headerTitle: 'Total Classes in Plan',
       width: '11%',
       render: (p) => {
-        const d = getPackagePlanDetails(p);
+        const d = getPackagePlanDetails(p, undefined, sessions);
         return <span className={formCss.pkgTabular}>{formatClassCount(d.totalClasses)}</span>;
       },
     },
@@ -106,11 +113,11 @@ export const PackageList: React.FC<PackageListProps> = ({ studentId, studentStat
     },
   ];
 
-  const bookingSummary = balance && sessions.length > 0 ? getCreditBookingSummary(sessions, studentId, balance.remainingClasses) : undefined;
+  const bookingSummary = !loading && sessions.length > 0 ? getCreditBookingSummary(sessions, studentId, balance.remainingClasses) : undefined;
 
   return (
     <div>
-      {balance && <PackageBalance balance={balance} bookingSummary={bookingSummary} />}
+      {!loading && <PackageBalance balance={balance} bookingSummary={bookingSummary} />}
 
       <div className={formCss.pkgHeaderRow} data-doodle-avoid="true">
         <h4 className={formCss.pkgHeaderTitle}>Class Packages</h4>

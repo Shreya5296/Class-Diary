@@ -40,10 +40,14 @@ function registerPackageOperations(router) {
     var enrichedList = _pkgSvcH.Packages_enrichWithBalance(ctx.spreadsheet, raw) || [];
     for (var i = 0; i < enrichedList.length; i++) {
       var enriched = enrichedList[i];
-      totalPurchased += Number(enriched.classes_purchased || raw[i].classes_purchased || raw[i].purchased_classes) || 0;
-      totalConsumed += enriched.consumed_classes || 0;
-      remainingClasses += enriched.remaining_classes || 0;
+      if (!enriched) continue;
+      var rawItem = raw[i] || {};
+      var st = String(enriched.status || enriched.package_status || rawItem.status || rawItem.package_status || '').trim().toUpperCase();
+      if (st === 'VOID' || st === 'CANCELLED') continue;
+      totalPurchased += Number(enriched.classes_purchased || rawItem.classes_purchased || rawItem.purchased_classes || rawItem.total_classes) || 0;
+      totalConsumed += Number(enriched.consumed_classes) || 0;
     }
+    remainingClasses = Math.max(0, totalPurchased - totalConsumed);
 
     return {
       success: true,

@@ -1,4 +1,4 @@
-import { Package } from './packageTypes';
+import { Package, PackageBalanceData } from './packageTypes';
 import { ClassSession } from '../classes/classTypes';
 import { getPackageTotalClasses } from './packagePlanCalculations';
 import { countConsumedClasses } from '../classes/consumedClassCount';
@@ -41,4 +41,30 @@ export function getStudentClassBalance(
     ? countConsumedClasses(sessions, studentId, totalPurchased)
     : pkgConsumed;
   return { totalPurchased, totalConsumed, remaining: Math.max(0, totalPurchased - totalConsumed) };
+}
+
+/**
+ * Computes the four profile summary figures directly from the same package
+ * and session records shown in the package table, with no currency, date,
+ * or ID filtering.
+ */
+export function computePackageBalanceSummary(
+  packages: Package[],
+  sessions: ClassSession[],
+  studentId: string
+): PackageBalanceData {
+  const { totalPurchased, totalConsumed, remaining } = getStudentClassBalance(packages, sessions, studentId);
+  let totalRestored = 0;
+  for (const s of sessions) {
+    if (s.student_id !== studentId) continue;
+    if (s.class_credit_effect === 'CREDIT_BACK' || Boolean(s.credit_restoration_for_session_id)) {
+      totalRestored++;
+    }
+  }
+  return {
+    totalPurchased,
+    totalConsumed,
+    totalRestored,
+    remainingClasses: remaining,
+  };
 }

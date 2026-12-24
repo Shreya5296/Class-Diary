@@ -88,6 +88,60 @@ describe('Backend Operation Adapters and Compatibility', () => {
     expect(balRes.data.remainingClasses).toBe(10);
   });
 
+  it('aggregates older GBP packages with consumed sessions consistently between packages.getBalance and packages.list', () => {
+    const studentRes = registry['students.create']({
+      spreadsheet,
+      payload: { full_name: 'GBP Profile Student', phone: '9888888888', parent_name: 'Parent GBP' },
+      actorId: 'usr_test',
+      verifiedEmail: 'ashreya0502@gmail.com',
+      requestId: 'req_gbp_stu',
+    });
+    const studentId = studentRes.data.student_id;
+
+    registry['packages.create']({
+      spreadsheet,
+      payload: {
+        student_id: studentId,
+        package_name: '30-Class Pack',
+        plan_type: 'Package',
+        currency: 'GBP',
+        classes_purchased: 30,
+        price: 300,
+        start_date: '2025-01-10',
+      },
+      actorId: 'usr_test',
+      verifiedEmail: 'ashreya0502@gmail.com',
+      requestId: 'req_gbp_pkg',
+    });
+
+    const csSheet = spreadsheet.getSheetByName(SheetRegistry.SHEET_NAMES.CLASS_SESSIONS);
+    for (let i = 1; i <= 27; i++) {
+      const day = String(i).padStart(2, '0');
+      csSheet.appendRow([studentId, 'GBP Profile Student', `2025-02-${day}`, '17:00', 'PRESENT', 'COMPLETED', true, '', '']);
+    }
+
+    const listRes = registry['packages.list']({ spreadsheet, payload: { student_id: studentId } });
+    const balRes = registry['packages.getBalance']({ spreadsheet, payload: { student_id: studentId } });
+
+    expect(listRes.success).toBe(true);
+    expect(balRes.success).toBe(true);
+    const listTotals = listRes.data.reduce(
+      (acc: any, p: any) => ({
+        purchased: acc.purchased + (Number(p.classes_purchased) || 0),
+        consumed: acc.consumed + (Number(p.consumed_classes) || 0),
+        remaining: acc.remaining + (Number(p.remaining_classes) || 0),
+      }),
+      { purchased: 0, consumed: 0, remaining: 0 }
+    );
+    expect(listTotals).toEqual({ purchased: 30, consumed: 27, remaining: 3 });
+    expect(balRes.data).toEqual({
+      totalPurchased: 30,
+      totalConsumed: 27,
+      totalRestored: 0,
+      remainingClasses: 3,
+    });
+  });
+
   it('adapts system.inspectTabs and returns accurate sheet metadata', () => {
     const inspectRes = registry['system.inspectTabs']({
       spreadsheet,
