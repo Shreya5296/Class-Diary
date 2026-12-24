@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import styles from '../../components/overlays/confirmDialog.module.css';
 import formStyles from '../../components/forms/forms.module.css';
 import { Button } from '../../components/buttons/Button';
+import { ModalPortal } from '../../components/overlays/ModalPortal';
 import { AttendanceStatus } from './classTypes';
 import modalStyles from './classModals.module.css';
 
@@ -30,17 +31,6 @@ export const AttendanceNotesModal: React.FC<AttendanceNotesModalProps> = ({
     }
   }, [isOpen]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !isLoading) {
-        onCancel();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, isLoading, onCancel]);
-
   if (!isOpen || !outcome) return null;
 
   const isAttended = outcome === 'PRESENT' || outcome === 'ATTENDED';
@@ -57,17 +47,15 @@ export const AttendanceNotesModal: React.FC<AttendanceNotesModalProps> = ({
   };
 
   return (
-    <div
-      className={styles.backdrop}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="attendance-notes-dialog-title"
-      onClick={(e) => {
-        if (e.target === e.currentTarget && !isLoading) onCancel();
-      }}
+    <ModalPortal
+      isOpen={isOpen}
+      onClose={onCancel}
+      closeDisabled={isLoading}
+      ariaLabelledBy="attendance-notes-dialog-title"
+      backdropClassName={styles.backdrop}
+      panelClassName={`${styles.dialog} ${modalStyles.modalWide}`}
     >
-      <div className={`${styles.dialog} ${modalStyles.modalWide}`}>
-        <h2 id="attendance-notes-dialog-title" className={`${styles.title} ${modalStyles.modalLeftTitle}`}>
+      <h2 id="attendance-notes-dialog-title" className={`${styles.title} ${modalStyles.modalLeftTitle}`}>
           Mark Attendance: {actionLabel}
         </h2>
         <p className={`${styles.body} ${modalStyles.modalLeftBody}`}>
@@ -113,7 +101,6 @@ export const AttendanceNotesModal: React.FC<AttendanceNotesModalProps> = ({
             Confirm {actionLabel}
           </Button>
         </div>
-      </div>
-    </div>
+    </ModalPortal>
   );
 };

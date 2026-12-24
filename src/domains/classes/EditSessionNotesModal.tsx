@@ -3,6 +3,7 @@ import { ClassSession } from './classTypes';
 import { updateSessionNotes } from './classApi';
 import { FormField } from '../../components/forms/FormField';
 import { Button } from '../../components/buttons/Button';
+import { ModalPortal } from '../../components/overlays/ModalPortal';
 import { formatClassDate } from './sessionNotesFormat';
 import { formatTimeTo12Hour } from '../../lib/time12Format';
 import formStyles from '../../components/forms/forms.module.css';
@@ -55,9 +56,14 @@ export const EditSessionNotesModal: React.FC<EditSessionNotesModalProps> = ({
   const whenLabel = [rawDate ? formatClassDate(rawDate) : '', rawTime ? formatTimeTo12Hour(rawTime) : ''].filter(Boolean).join(' ');
 
   return (
-    <div className={dialogStyles.backdrop} onClick={() => { if (!isSaving) onClose(); }}>
-      <div className={`${dialogStyles.dialog} ${styles.notesDialog}`} onClick={(e) => e.stopPropagation()}>
-        <div className={styles.notesHeader}>
+    <ModalPortal
+      isOpen={isOpen}
+      onClose={onClose}
+      closeDisabled={isSaving}
+      backdropClassName={dialogStyles.backdrop}
+      panelClassName={`${dialogStyles.dialog} ${styles.notesDialog}`}
+    >
+      <div className={styles.notesHeader}>
           <div>
             <h3 className={dialogStyles.title}>Session Notes</h3>
             <p className={styles.notesSub}>{session.student_name || session.student_id}{whenLabel ? ` • ${whenLabel}` : ''}</p>
@@ -93,7 +99,6 @@ export const EditSessionNotesModal: React.FC<EditSessionNotesModalProps> = ({
             </div>
           </div>
         </form>
-      </div>
-    </div>
+    </ModalPortal>
   );
 };

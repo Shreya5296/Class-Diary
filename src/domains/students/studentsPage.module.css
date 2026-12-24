@@ -93,7 +93,7 @@
 .genHelperText { font-size: var(--font-size-xs); color: var(--color-text-muted); }
 
 /* Modals & Form Sections */
-.modalBackdrop { position: fixed; inset: 0; background-color: var(--modal-backdrop); backdrop-filter: blur(4px); z-index: 100; display: flex; align-items: center; justify-content: center; padding: var(--space-4); }
+.modalBackdrop { position: fixed; inset: 0; background-color: var(--modal-backdrop); backdrop-filter: blur(4px); z-index: var(--z-modal-backdrop); display: flex; align-items: center; justify-content: center; padding: var(--space-4); }
 .modalDialog { background-color: var(--card-bg-solid); border-radius: var(--card-radius); box-shadow: var(--card-shadow); border: 1px solid var(--color-border); width: 100%; max-width: 720px; max-height: 90vh; display: flex; flex-direction: column; overflow: hidden; font-family: var(--font-sans); }
 .deleteDialog { background-color: var(--card-bg-solid); border-radius: var(--card-radius); box-shadow: var(--card-shadow); border: 1px solid var(--color-border); width: 100%; max-width: 520px; padding: 1.5rem; }
 .modalHeader { display: flex; justify-content: space-between; align-items: center; padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--color-border-subtle); }

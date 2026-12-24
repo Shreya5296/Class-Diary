@@ -10,6 +10,7 @@ import { deleteStudent } from './studentApi';
 import { formatDeleteResultMessage, classifyStudentClassesForDelete } from './deleteStudentMessage';
 import { invalidateAppData, useOptionalAppData } from '../../context/AppDataContext';
 import { Button } from '../../components/buttons/Button';
+import { ModalPortal } from '../../components/overlays/ModalPortal';
 import { formatCurrency } from '../../lib/currencyFormat';
 import { formatClassCount } from '../../lib/textFormat';
 import formStyles from '../../components/forms/forms.module.css';
@@ -95,9 +96,8 @@ export const DeleteStudentModal: React.FC<DeleteStudentModalProps> = ({
   };
 
   return (
-    <div className={styles.modalBackdrop} role="dialog" aria-modal="true" aria-labelledby="delete-student-dialog-title">
-      <div className={styles.deleteDialog}>
-        <div className={styles.profileTopBar}>
+    <ModalPortal isOpen={isOpen} onClose={onClose} closeDisabled={isDeleting} ariaLabelledBy="delete-student-dialog-title" backdropClassName={styles.modalBackdrop} panelClassName={styles.deleteDialog}>
+      <div className={styles.profileTopBar}>
           <h3 id="delete-student-dialog-title" className={styles.deleteTitle}>Delete Student Record</h3>
           <button type="button" onClick={onClose} disabled={isDeleting} className={styles.modalCloseBtn}>✕</button>
         </div>
@@ -142,7 +142,6 @@ export const DeleteStudentModal: React.FC<DeleteStudentModalProps> = ({
             Delete Student Forever
           </Button>
         </div>
-      </div>
-    </div>
+    </ModalPortal>
   );
 };

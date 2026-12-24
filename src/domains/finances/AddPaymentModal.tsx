@@ -6,6 +6,7 @@ import { fetchStudents } from '../students/studentApi';
 import { recordPayment } from '../payments/paymentApi';
 import { formatCurrency } from '../../lib/currencyFormat';
 import { Button } from '../../components/buttons/Button';
+import { ModalPortal } from '../../components/overlays/ModalPortal';
 import { PaymentFormErrors, validatePaymentForm } from './paymentFormValidation';
 import { PaymentFormFields } from './PaymentFormFields';
 import { checkOverpayment } from './overpaymentCheck';
@@ -106,9 +107,8 @@ export const AddPaymentModal: React.FC<AddPaymentModalProps> = ({
   const selStudentName = students.find((s) => s.student_id === values.student_id)?.student_name || values.student_id;
 
   return (
-    <div style={backdropStyle} role="dialog" aria-modal="true" aria-labelledby="add-payment-title">
-      <div style={dialogStyle}>
-        <div style={headerStyle}>
+    <ModalPortal isOpen={isOpen} onClose={onClose} closeDisabled={isSubmitting} ariaLabelledBy="add-payment-title" backdropStyle={backdropStyle} panelStyle={dialogStyle}>
+      <div style={headerStyle}>
           <h3 id="add-payment-title" className={styles.modalTitle}>Record Student Payment</h3>
           <button type="button" onClick={onClose} disabled={isSubmitting} style={closeButtonStyle} aria-label="Close">✕</button>
         </div>
@@ -142,7 +142,6 @@ export const AddPaymentModal: React.FC<AddPaymentModalProps> = ({
             </div>
           )}
         </form>
-      </div>
-    </div>
+    </ModalPortal>
   );
 };

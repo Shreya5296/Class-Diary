@@ -1,7 +1,8 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { ClassSession, ClassSessionInput } from './classTypes';
 import { ClassSessionForm } from './ClassSessionForm';
 import { getSessionDate, getSessionStartTime } from './sessionTimeNormalizer';
+import { ModalPortal } from '../../components/overlays/ModalPortal';
 import dialogStyles from '../../components/overlays/confirmDialog.module.css';
 import modalStyles from './classModals.module.css';
 
@@ -26,17 +27,6 @@ export const ScheduleClassModal: React.FC<ScheduleClassModalProps> = ({
   onSubmit,
   onClose,
 }) => {
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !isLoading) {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, isLoading, onClose]);
-
   if (!isOpen) return null;
 
   const isEditing = Boolean(initialSession);
@@ -44,17 +34,15 @@ export const ScheduleClassModal: React.FC<ScheduleClassModalProps> = ({
   const initialTime = initialSession ? getSessionStartTime(initialSession, 'Asia/Kolkata') : undefined;
 
   return (
-    <div
-      className={dialogStyles.backdrop}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="schedule-class-title"
-      onClick={(e) => {
-        if (e.target === e.currentTarget && !isLoading) onClose();
-      }}
+    <ModalPortal
+      isOpen={isOpen}
+      onClose={onClose}
+      closeDisabled={isLoading}
+      ariaLabelledBy="schedule-class-title"
+      backdropClassName={dialogStyles.backdrop}
+      panelClassName={`${dialogStyles.dialog} ${modalStyles.modalMedium}`}
     >
-      <div className={`${dialogStyles.dialog} ${modalStyles.modalMedium}`}>
-        <h2 id="schedule-class-title" className={dialogStyles.title}>
+      <h2 id="schedule-class-title" className={dialogStyles.title}>
           {title}
         </h2>
         {error && <div className={modalStyles.formErr}>⚠️ {error}</div>}
@@ -72,7 +60,6 @@ export const ScheduleClassModal: React.FC<ScheduleClassModalProps> = ({
           onCancel={onClose}
           isLoading={isLoading}
         />
-      </div>
-    </div>
+    </ModalPortal>
   );
 };

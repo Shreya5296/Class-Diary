@@ -8,7 +8,7 @@ export const backdropStyle: React.CSSProperties = {
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
-  zIndex: 100,
+  zIndex: 'var(--z-modal-backdrop)' as unknown as number,
   padding: 'var(--space-4)',
 };
 

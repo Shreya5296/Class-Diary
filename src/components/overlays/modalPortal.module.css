@@ -1,0 +1,23 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: var(--modal-backdrop);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: var(--z-modal-backdrop);
+  padding: var(--space-4);
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+.panel {
+  position: relative;
+  z-index: var(--z-modal);
+  max-height: calc(100vh - 2 * var(--space-4));
+  overflow-y: auto;
+  margin: auto;
+  box-sizing: border-box;
+}

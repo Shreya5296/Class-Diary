@@ -11,6 +11,7 @@ import { RenewalScheduleStep } from './RenewalScheduleStep';
 import { RenewalPaymentStep } from './RenewalPaymentStep';
 import { RenewalConfirmationStep } from './RenewalConfirmationStep';
 import { Button } from '../../components/buttons/Button';
+import { ModalPortal } from '../../components/overlays/ModalPortal';
 import { FormSkeleton } from '../../components/feedback/Skeleton';
 import modalStyles from '../students/studentsPage.module.css';
 import styles from './renewalModal.module.css';
@@ -77,9 +78,14 @@ export const StudentRenewalModal: React.FC<StudentRenewalModalProps> = ({ initia
   };
 
   return (
-    <div className={modalStyles.modalBackdrop} role="dialog" aria-modal="true" onClick={(e) => { if (!submitting && e.target === e.currentTarget) handleSafeClose(); }}>
-      <div className={modalStyles.modalDialog}>
-        <div className={modalStyles.modalHeader}>
+    <ModalPortal
+      isOpen
+      onClose={handleSafeClose}
+      closeDisabled={submitting}
+      backdropClassName={modalStyles.modalBackdrop}
+      panelClassName={modalStyles.modalDialog}
+    >
+      <div className={modalStyles.modalHeader}>
           <div>
             <h3 className={modalStyles.modalTitle}>Student Package Renewal &amp; Re-enrolment</h3>
             <span className={modalStyles.modalSubtitle}>
@@ -115,7 +121,6 @@ export const StudentRenewalModal: React.FC<StudentRenewalModalProps> = ({ initia
             )}
           </div>
         </div>
-      </div>
-    </div>
+    </ModalPortal>
   );
 };

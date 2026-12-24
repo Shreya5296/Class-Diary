@@ -1,6 +1,7 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import styles from './confirmDialog.module.css';
 import { Button } from '../buttons/Button';
+import { ModalPortal } from './ModalPortal';
 
 interface ConfirmDialogProps {
   isOpen: boolean;
@@ -25,47 +26,31 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   onConfirm,
   onCancel,
 }) => {
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !isLoading) {
-        onCancel();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, isLoading, onCancel]);
-
-  if (!isOpen) return null;
-
   return (
-    <div
-      className={styles.backdrop}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="dialog-title"
-      onClick={(e) => {
-        if (e.target === e.currentTarget && !isLoading) onCancel();
-      }}
+    <ModalPortal
+      isOpen={isOpen}
+      onClose={onCancel}
+      closeDisabled={isLoading}
+      ariaLabelledBy="dialog-title"
+      backdropClassName={styles.backdrop}
+      panelClassName={styles.dialog}
     >
-      <div className={styles.dialog}>
-        <h2 id="dialog-title" className={styles.title}>
-          {title}
-        </h2>
-        <p className={styles.body}>{message}</p>
-        <div className={styles.actions}>
-          <Button variant="secondary" onClick={onCancel} disabled={isLoading}>
-            {cancelLabel}
-          </Button>
-          <Button
-            variant={isDestructive ? 'danger' : 'primary'}
-            onClick={onConfirm}
-            isLoading={isLoading}
-          >
-            {confirmLabel}
-          </Button>
-        </div>
+      <h2 id="dialog-title" className={styles.title}>
+        {title}
+      </h2>
+      <p className={styles.body}>{message}</p>
+      <div className={styles.actions}>
+        <Button variant="secondary" onClick={onCancel} disabled={isLoading}>
+          {cancelLabel}
+        </Button>
+        <Button
+          variant={isDestructive ? 'danger' : 'primary'}
+          onClick={onConfirm}
+          isLoading={isLoading}
+        >
+          {confirmLabel}
+        </Button>
       </div>
-    </div>
+    </ModalPortal>
   );
 };

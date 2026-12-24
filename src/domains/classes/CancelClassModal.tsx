@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import styles from '../../components/overlays/confirmDialog.module.css';
 import formStyles from '../../components/forms/forms.module.css';
 import { Button } from '../../components/buttons/Button';
+import { ModalPortal } from '../../components/overlays/ModalPortal';
 import { ClassSession } from './classTypes';
 import { formatClassDate } from './sessionNotesFormat';
 import { formatSessionTimeRange } from './sessionTimeNormalizer';
@@ -32,15 +33,6 @@ export const CancelClassModal: React.FC<CancelClassModalProps> = ({
     }
   }, [isOpen]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !isLoading) onCancel();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, isLoading, onCancel]);
-
   if (!isOpen) return null;
 
   const handleConfirm = async () => {
@@ -60,17 +52,15 @@ export const CancelClassModal: React.FC<CancelClassModalProps> = ({
   const timeLabel = session ? formatSessionTimeRange(session) : '';
 
   return (
-    <div
-      className={styles.backdrop}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="cancel-dialog-title"
-      onClick={(e) => {
-        if (e.target === e.currentTarget && !isLoading) onCancel();
-      }}
+    <ModalPortal
+      isOpen={isOpen}
+      onClose={onCancel}
+      closeDisabled={isLoading}
+      ariaLabelledBy="cancel-dialog-title"
+      backdropClassName={styles.backdrop}
+      panelClassName={`${styles.dialog} ${modalStyles.modalMedium}`}
     >
-      <div className={`${styles.dialog} ${modalStyles.modalMedium}`}>
-        <h2 id="cancel-dialog-title" className={`${styles.title} ${modalStyles.modalLeftTitle}`}>
+      <h2 id="cancel-dialog-title" className={`${styles.title} ${modalStyles.modalLeftTitle}`}>
           Mark Class Not Attended
         </h2>
         {(studentLabel || dateLabel) && (
@@ -126,7 +116,6 @@ export const CancelClassModal: React.FC<CancelClassModalProps> = ({
             Confirm Not Attended
           </Button>
         </div>
-      </div>
-    </div>
+    </ModalPortal>
   );
 };

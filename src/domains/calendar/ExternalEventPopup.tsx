@@ -1,5 +1,6 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { Button } from '../../components/buttons/Button';
+import { ModalPortal } from '../../components/overlays/ModalPortal';
 import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 import { formatTimeRange12Hour } from '../../lib/time12Format';
 import { isValidHttpsUrl } from '../../lib/urlSafety';
@@ -28,13 +29,6 @@ function formatDurationLabel(minutes: number): string {
 }
 
 export const ExternalEventPopup: React.FC<ExternalEventPopupProps> = ({ event, onClose }) => {
-  useEffect(() => {
-    if (!event) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [event, onClose]);
-
   if (!event) return null;
 
   const toneClass = styles[`tone_${normalizeExternalColourKey(event.colour_key)}`];
@@ -43,15 +37,14 @@ export const ExternalEventPopup: React.FC<ExternalEventPopupProps> = ({ event, o
     : formatTimeRange12Hour(event.start_time, event.end_time);
 
   return (
-    <div
-      className={styles.backdrop}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="extcal-event-title"
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+    <ModalPortal
+      isOpen={Boolean(event)}
+      onClose={onClose}
+      ariaLabelledBy="extcal-event-title"
+      backdropClassName={styles.backdrop}
+      panelClassName={`${styles.dialog} ${toneClass}`.trim()}
     >
-      <div className={`${styles.dialog} ${toneClass}`.trim()}>
-        <h2 id="extcal-event-title" className={styles.dialogTitle}>{event.summary}</h2>
+      <h2 id="extcal-event-title" className={styles.dialogTitle}>{event.summary}</h2>
         <div className={styles.popupMetaList}>
           <div className={styles.popupMetaRow}>
             <span className={styles.popupMetaLabel}>Date</span>
@@ -85,7 +78,6 @@ export const ExternalEventPopup: React.FC<ExternalEventPopupProps> = ({ event, o
           </Button>
           <Button type="button" variant="secondary" onClick={onClose}>Close</Button>
         </div>
-      </div>
-    </div>
+    </ModalPortal>
   );
 };

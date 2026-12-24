@@ -1,8 +1,8 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { createPortal } from 'react-dom';
+import React, { useState, useRef, useEffect } from 'react';
 import styles from './profilePictureModal.module.css';
 import { validateImageFile } from './profileImageStorage';
 import { Button } from '../../components/buttons/Button';
+import { ModalPortal } from '../../components/overlays/ModalPortal';
 
 interface ProfilePictureModalProps {
   isOpen: boolean;
@@ -28,19 +28,6 @@ export const ProfilePictureModal: React.FC<ProfilePictureModalProps> = ({
       setSaving(false);
     }
   }, [currentImage, isOpen]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { e.stopPropagation(); onClose(); }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
-
-  const handleBackdropClick = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
-    if (e.target === e.currentTarget) onClose();
-  }, [onClose]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -79,13 +66,19 @@ export const ProfilePictureModal: React.FC<ProfilePictureModalProps> = ({
     try { await onRemove(); setPreviewUrl(null); onClose(); } finally { setSaving(false); }
   };
 
-  if (!isOpen || typeof document === 'undefined') return null;
+  if (!isOpen) return null;
   const isDirty = Boolean(previewUrl && previewUrl !== currentImage);
 
-  return createPortal(
-    <div className={styles.backdrop} role="dialog" aria-modal="true" aria-labelledby="picModalTitle" onClick={handleBackdropClick}>
-      <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
-        <div className={styles.modalHeader}>
+  return (
+    <ModalPortal
+      isOpen={isOpen}
+      onClose={onClose}
+      closeDisabled={saving}
+      ariaLabelledBy="picModalTitle"
+      backdropClassName={styles.backdrop}
+      panelClassName={styles.modal}
+    >
+      <div className={styles.modalHeader}>
           <h3 id="picModalTitle" className={styles.modalTitle}>Change Profile Picture</h3>
           <button type="button" className={styles.closeBtn} onClick={onClose} aria-label="Close modal">×</button>
         </div>
@@ -120,8 +113,6 @@ export const ProfilePictureModal: React.FC<ProfilePictureModalProps> = ({
             {saving ? 'Saving…' : 'Apply Picture'}
           </Button>
         </div>
-      </div>
-    </div>,
-    document.body
+    </ModalPortal>
   );
 };

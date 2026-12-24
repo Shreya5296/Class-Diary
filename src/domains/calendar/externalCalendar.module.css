@@ -70,7 +70,7 @@
 .backdrop {
   position: fixed; inset: 0; background: var(--modal-backdrop);
   backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center;
-  z-index: 120; padding: var(--space-4);
+  z-index: var(--z-modal-backdrop); padding: var(--space-4);
 }
 .dialog {
   background: var(--card-bg-solid); border: 1px solid var(--color-border);

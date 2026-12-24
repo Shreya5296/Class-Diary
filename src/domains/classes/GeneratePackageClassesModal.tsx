@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import styles from '../../components/overlays/confirmDialog.module.css';
 import modalStyles from './classModals.module.css';
 import { Button } from '../../components/buttons/Button';
+import { ModalPortal } from '../../components/overlays/ModalPortal';
 import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 import { generatePackageClasses, GeneratePackageClassesResult } from './packageClassGeneratorApi';
 import { invalidateAppData, useOptionalAppData } from '../../context/AppDataContext';
@@ -63,9 +64,15 @@ export const GeneratePackageClassesModal: React.FC<GeneratePackageClassesModalPr
   const lastDate = preview?.lastClassDate;
 
   return (
-    <div className={styles.backdrop} role="presentation">
-      <div className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby="generate-classes-title">
-        <h3 id="generate-classes-title" className={styles.title}>Generate Package Classes</h3>
+    <ModalPortal
+      isOpen={isOpen}
+      onClose={onClose}
+      closeDisabled={executing}
+      ariaLabelledBy="generate-classes-title"
+      backdropClassName={styles.backdrop}
+      panelClassName={styles.dialog}
+    >
+      <h3 id="generate-classes-title" className={styles.title}>Generate Package Classes</h3>
 
         {loadingPreview && (
           <p className={modalStyles.genMuted}>Checking student package schedule and existing classes…</p>
@@ -109,7 +116,6 @@ export const GeneratePackageClassesModal: React.FC<GeneratePackageClassesModalPr
             </Button>
           )}
         </div>
-      </div>
-    </div>
+    </ModalPortal>
   );
 };

@@ -4,6 +4,7 @@ import formStyles from '../../components/forms/forms.module.css';
 import viewStyles from './calendarViews.module.css';
 import { Button } from '../../components/buttons/Button';
 import { ConfirmDialog } from '../../components/overlays/ConfirmDialog';
+import { ModalPortal } from '../../components/overlays/ModalPortal';
 import { TimePicker12 } from '../../components/forms/TimePicker12';
 import { DateField } from '../../components/forms/DateField';
 import { Student, isBookableStudent } from '../students/studentTypes';
@@ -60,9 +61,15 @@ export const ScheduleExtraClassModal: React.FC<ScheduleExtraClassModalProps> = (
 
   return (
     <>
-      <div className={styles.backdrop} role="dialog" aria-modal="true" aria-labelledby="sec-title" onClick={(e) => { if (e.target === e.currentTarget && !isSubmitting) onClose(); }}>
-        <div className={`${styles.dialog} ${viewStyles.extraDialog}`}>
-          <h2 id="sec-title" className={styles.title}>Schedule Extra Class</h2>
+      <ModalPortal
+        isOpen={isOpen}
+        onClose={onClose}
+        closeDisabled={isSubmitting}
+        ariaLabelledBy="sec-title"
+        backdropClassName={styles.backdrop}
+        panelClassName={`${styles.dialog} ${viewStyles.extraDialog}`}
+      >
+        <h2 id="sec-title" className={styles.title}>Schedule Extra Class</h2>
           <p className={`${styles.body} ${viewStyles.extraBody}`}>Schedule a one-time dated session using a package credit. If all remaining credits are already reserved by scheduled classes, you will be asked to confirm removing the last scheduled class first.</p>
           {error && <div role="alert" className={viewStyles.extraError}>{error}</div>}
           {successMsg && <div role="status" className={viewStyles.creditsBox}>{successMsg}</div>}
@@ -102,8 +109,7 @@ export const ScheduleExtraClassModal: React.FC<ScheduleExtraClassModalProps> = (
               <Button variant="primary" type="submit" disabled={isSubmitting || (Boolean(studentId) && counts.totalRemaining <= 0)}>{isSubmitting ? 'Scheduling…' : 'Confirm Extra Class'}</Button>
             </div>
           </form>
-        </div>
-      </div>
+      </ModalPortal>
       <ConfirmDialog
         isOpen={showBumpDialog}
         title="Remove Scheduled Class?"

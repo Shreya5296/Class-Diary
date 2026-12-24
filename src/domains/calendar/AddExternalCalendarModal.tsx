@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Button } from '../../components/buttons/Button';
+import { ModalPortal } from '../../components/overlays/ModalPortal';
 import { DEFAULT_EXTERNAL_COLOUR_KEY, EXTERNAL_CALENDAR_PALETTE, normalizeExternalColourKey } from '../externalCalendar/externalCalendarPalette';
 import { AddExternalCalendarInput, ExternalCalendar, ExternalColourKey, UpdateExternalCalendarInput } from '../externalCalendar/externalCalendarTypes';
 import formStyles from '../../components/forms/forms.module.css';
@@ -34,12 +35,6 @@ export const AddExternalCalendarModal: React.FC<AddExternalCalendarModalProps> =
     setColourKey(editingCalendar ? normalizeExternalColourKey(editingCalendar.colour_key) : DEFAULT_EXTERNAL_COLOUR_KEY);
     setError(null);
   }, [isOpen, editingCalendar]);
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !saving) onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [isOpen, onClose, saving]);
 
   if (!isOpen) return null;
 
@@ -66,15 +61,15 @@ export const AddExternalCalendarModal: React.FC<AddExternalCalendarModalProps> =
   };
 
   return (
-    <div
-      className={styles.backdrop}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="extcal-add-title"
-      onClick={(e) => { if (e.target === e.currentTarget && !saving) onClose(); }}
+    <ModalPortal
+      isOpen={isOpen}
+      onClose={onClose}
+      closeDisabled={saving}
+      ariaLabelledBy="extcal-add-title"
+      backdropClassName={styles.backdrop}
+      panelClassName={styles.dialog}
     >
-      <div className={styles.dialog}>
-        <h2 id="extcal-add-title" className={styles.dialogTitle}>{isEdit ? 'Edit External Calendar' : 'Link External Calendar'}</h2>
+      <h2 id="extcal-add-title" className={styles.dialogTitle}>{isEdit ? 'Edit External Calendar' : 'Link External Calendar'}</h2>
         <form className={styles.form} onSubmit={handleSubmit}>
           <div>
             <label htmlFor="extcal-name" className={formStyles.label}>Name</label>
@@ -115,7 +110,6 @@ export const AddExternalCalendarModal: React.FC<AddExternalCalendarModalProps> =
             <Button type="submit" variant="primary" isLoading={saving} loadingText={isEdit ? 'Saving…' : 'Linking…'}>Save</Button>
           </div>
         </form>
-      </div>
-    </div>
+    </ModalPortal>
   );
 };
