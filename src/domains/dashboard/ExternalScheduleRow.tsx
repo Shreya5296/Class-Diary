@@ -15,7 +15,6 @@ export const ExternalScheduleRow: React.FC<ExternalScheduleRowProps> = ({
   event,
   startLabel,
   endLabel,
-  durationLabel,
   isPast = false,
   onSelect,
 }) => {
@@ -43,9 +42,6 @@ export const ExternalScheduleRow: React.FC<ExternalScheduleRowProps> = ({
           <span className={cardStyles.externalTag}>{tagText}</span>
         </div>
         <span className={cardStyles.externalTime}>{timeText}</span>
-      </div>
-      <div className={cardStyles.externalBottom}>
-        <span className={cardStyles.durationChip}>{durationLabel}</span>
       </div>
     </div>
   );

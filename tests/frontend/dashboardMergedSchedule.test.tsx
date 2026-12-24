@@ -150,7 +150,8 @@ describe('Dashboard Merged Schedule', () => {
     expect(html).not.toContain('scheduleRow');
     expect(html).toContain('Zaeemah');
     expect(html).toContain('Bambinos');
-    expect(html).toContain('45 min');
+    expect(html).not.toContain('45 min');
+    expect(html).not.toContain('durationChip');
     expect(html).toContain('3:00 PM – 3:45 PM');
     expect(html).toContain('role="button"');
     expect(html).not.toContain('<button');

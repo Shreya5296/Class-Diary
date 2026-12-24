@@ -74,7 +74,8 @@ describe('Part A: Dashboard rows without left time gutter', () => {
     expect(html).toContain('Worked on scales');
     expect(html).toContain('7:30 PM – 8:15 PM');
     expect(html).toContain('Bambinos');
-    expect(html).toContain('45 min');
+    expect(html).not.toContain('45 min');
+    expect(html).not.toContain('durationChip');
     const extSlice = html.slice(html.indexOf('data-row-kind="external"'));
     expect(extSlice).not.toContain('<button');
   });
