@@ -1,4 +1,14 @@
+import { ApiNetworkError } from '../api/apiErrors';
+
 export const APP_DATA_MAX_AGE_MS = 5 * 60 * 1000; // 5 minutes
+const SCOPE_RETRY_DELAY_MS = 500;
+
+function isTransientNetworkError(err: unknown): boolean {
+  if (err instanceof ApiNetworkError) return true;
+  const e = err as { name?: string; message?: string } | null;
+  if (e?.name === 'ApiNetworkError') return true;
+  return /network request failed|failed to fetch/i.test(String(e?.message || ''));
+}
 
 interface ScopeRead<T> {
   data: T | null;
@@ -45,7 +55,7 @@ export function createScopeFetcher<T>(opts: {
   let epoch = 0;
   let inFlight: Promise<T | null> | null = null;
 
-  const exec = (reqEpoch: number, fn: () => Promise<T>): Promise<T | null> =>
+  const exec = (reqEpoch: number, fn: () => Promise<T>, retried = false): Promise<T | null> =>
     fn().then((result) => {
       if (reqEpoch !== epoch) return result; // stale: a drop() happened meanwhile
       data = result;
@@ -54,8 +64,14 @@ export function createScopeFetcher<T>(opts: {
       fetchedAt = Date.now();
       opts.persist?.(result);
       return result;
-    }).catch((err: unknown) => {
-      if (reqEpoch === epoch) error = (err as Error)?.message || 'Failed fetch';
+    }).catch(async (err: unknown) => {
+      if (reqEpoch !== epoch) return null;
+      if (!retried && isTransientNetworkError(err)) {
+        await new Promise((resolve) => setTimeout(resolve, SCOPE_RETRY_DELAY_MS));
+        if (reqEpoch !== epoch) return null;
+        return exec(reqEpoch, fn, true);
+      }
+      error = (err as Error)?.message || 'Failed fetch';
       return null;
     });
 
