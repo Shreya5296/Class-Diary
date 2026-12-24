@@ -71,41 +71,37 @@ export const TodayClassesSection: React.FC<TodayClassesSectionProps> = ({
   });
   const hasExtError = extStatus.kind === 'error';
   const showExtNote = hasExtError || extStatus.kind === 'stale';
+  const isStaleButUsable = extStatus.kind === 'stale' || (hasExtError && externalEvents.length > 0);
+  const extItems = mergedItems.filter((item): item is Extract<typeof item, { kind: 'external' }> => item.kind === 'external');
+  const extNames = Array.from(new Set(extItems.map((i) => (i.event.calendar_name || 'Bambinos').trim()).filter(Boolean)));
+  const extLabel = extNames.length === 1 ? extNames[0] : 'Bambinos';
 
-  const getMeetingUrl = (id?: string, url?: string) => {
-    if (url) return url;
-    const l = meetingLinks.find((link) => link.student_id === id);
-    return l?.meeting_link_1 || l?.meeting_link_2 || '';
-  };
+  const getMeetingUrl = (id?: string, url?: string) => url || meetingLinks.find((l) => l.student_id === id)?.meeting_link_1 || meetingLinks.find((l) => l.student_id === id)?.meeting_link_2 || '';
   const getSubject = (c: ClassSession) => students.find((s) => s.student_id === c.student_id)?.subject || c.topic || c.class_title || 'General';
   const isEligible = (c: ClassSession) => getJoinClassState({ session: c, joinUrl: getMeetingUrl(c.student_id, c.meeting_url), timeZone: activeTz }).canJoin;
   const getLastNote = (sid?: string) => (sid ? (resolvedNotes[sid] || '') : '');
-  const headerMeta = `${formatSelectedDateDisplay(currentDateKey)} · ${formatScheduleCountLabel(mergedItems.length)}`;
+  const headerMeta = `${formatSelectedDateDisplay(currentDateKey)} · ${formatScheduleCountLabel(mergedItems.length, extItems.length, extLabel)}`;
 
   return (
     <div className={styles.sectionCard} data-glass-card="true" data-card-tint="sky">
       <div className={styles.sectionHeader}>
-        <h3 className={styles.title}>Today&apos;s Schedule</h3>
+        <div className={styles.titleStack}>
+          <h3 className={styles.title}>Today&apos;s Schedule</h3>
+          {showExtNote && (
+            <div className={isStaleButUsable ? mergedStyles.externalStaleLine : mergedStyles.externalErrorLine}
+              role={isStaleButUsable ? 'status' : 'alert'} data-sync-state={isStaleButUsable ? 'stale' : extStatus.kind}>
+              <span>{extStatus.message}</span>
+              {hasExtError && externalLastSyncedAt && (
+                <span className={mergedStyles.externalSyncTime}> · {formatLastSyncedLabel(externalLastSyncedAt, nowMs)}</span>
+              )}
+            </div>
+          )}
+        </div>
         <div className={styles.navControls}>
           <span className={styles.selectedDateBadge}>{headerMeta}</span>
-          {!isToday && (
-            <button type="button" className={styles.goToTodayBtn} onClick={() => changeDate(todayKey)}>Go to Today</button>
-          )}
+          {!isToday && <button type="button" className={styles.goToTodayBtn} onClick={() => changeDate(todayKey)}>Go to Today</button>}
         </div>
       </div>
-
-      {showExtNote && (
-        <div
-          className={hasExtError ? mergedStyles.externalErrorBanner : mergedStyles.externalStaleNote}
-          role={hasExtError ? 'alert' : 'status'}
-          data-sync-state={extStatus.kind}
-        >
-          <span>{extStatus.message}</span>
-          {hasExtError && externalLastSyncedAt && (
-            <span className={mergedStyles.externalSyncTime}>{formatLastSyncedLabel(externalLastSyncedAt, nowMs)}</span>
-          )}
-        </div>
-      )}
 
       {mergedItems.length > 0 ? (
         <div className={mergedStyles.mergedList} data-testid="merged-schedule-list">

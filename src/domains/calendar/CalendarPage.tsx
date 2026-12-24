@@ -90,6 +90,7 @@ export const CalendarPage: React.FC = () => {
           onPrev={handlePrev} onNext={handleNext} onToday={handleToday}
           onScheduleExtraClass={() => setIsExtraModalOpen(true)}
           onLinkExternalCalendar={ext.openAdd}
+          hasExternalCalendars={ext.calendars.length > 0}
         />
         <ExternalCalendarPanel calendars={ext.calendars} stale={ext.stale} syncError={ext.syncError || ext.loadError} syncing={ext.syncing || ext.loading} hasLoaded={ext.hasLoaded} lastSyncedAt={ext.lastSyncedAt}
           onSyncNow={ext.syncNow}

@@ -34,7 +34,7 @@ export const ClassBalanceCell: React.FC<ClassBalanceCellProps> = ({
     return (
       <div className={styles.colRemStack}>
         <span className={variant === 'upcoming' ? styles.colRemUpcoming : styles.colBalance}>
-          {formatClassBalance(remaining, safePurchased)}
+          {formatClassBalance(remaining, safePurchased)} left
         </span>
         {scheduledNote && (
           <span className={styles.colRemNote}>{scheduledNote}</span>
@@ -46,7 +46,7 @@ export const ClassBalanceCell: React.FC<ClassBalanceCellProps> = ({
     <div className={styles.colRemStack}>
       <span className={styles.colBalance}>{formatClassBalance(safeConsumed, safePurchased)}</span>
       <span className={variant === 'upcoming' ? styles.colRemUpcoming : styles.colRem}>
-        {formatClassBalance(remaining, safePurchased)}
+        {formatClassBalance(remaining, safePurchased)} left
       </span>
       {scheduledNote && (
         <span className={styles.colRemNote}>{scheduledNote}</span>

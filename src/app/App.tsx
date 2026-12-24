@@ -88,7 +88,7 @@ const AppContent: React.FC = () => {
 
   return (
     <RequireAdmin>
-      <AppShell activeSection={activeSection} onNavigate={handleNavigate}>
+      <AppShell activeSection={unknownHash ? null : activeSection} onNavigate={handleNavigate}>
         <AppRoutes activeSection={activeSection} unknownHash={unknownHash} onNavigate={handleNavigate} />
       </AppShell>
     </RequireAdmin>

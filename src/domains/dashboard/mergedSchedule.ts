@@ -63,8 +63,9 @@ export function formatExternalDuration(minutes: number): string {
   return `${m} min`;
 }
 
-export function formatScheduleCountLabel(count: number): string {
-  return `${count} ${count === 1 ? 'CLASS' : 'CLASSES'}`;
+export function formatScheduleCountLabel(count: number, externalCount = 0, externalLabel = 'Bambinos'): string {
+  const base = `${count} ${count === 1 ? 'CLASS' : 'CLASSES'}`;
+  return externalCount > 0 ? `${base}, ${externalCount} WITH ${externalLabel.toUpperCase()}` : base;
 }
 
 interface BuildMergedScheduleInput {

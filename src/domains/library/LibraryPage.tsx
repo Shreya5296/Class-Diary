@@ -19,7 +19,6 @@ export const LibraryPage: React.FC = () => {
             <div className={styles.iconCircle}>
               <LibraryIcon size={24} />
             </div>
-            <h2 className={styles.emptyTitle}>Library</h2>
             <p className={styles.emptyText}>Nothing here yet.</p>
           </div>
         </section>

@@ -352,7 +352,7 @@ describe('v102 Fix 8: HoverTooltip shows the full link', () => {
     expect(closed).not.toContain(longUrl);
   });
 
-  it('CompactMeetingLink keeps the chip classes and drops the native title', () => {
+  it('CompactMeetingLink keeps the chip classes and exposes the full link on hover', () => {
     const html = renderToString(
       <CompactMeetingLink
         cleanUrl="https://zoom.us/j/123456"
@@ -364,7 +364,7 @@ describe('v102 Fix 8: HoverTooltip shows the full link', () => {
     );
     expect(html).toContain(linkStyles.compactChip);
     expect(html).toContain(linkStyles.chipZoom);
-    expect(html).not.toContain('title=');
+    expect(html).toContain('title="https://zoom.us/j/123456"');
     expect(html).toContain('Copy');
   });
 

@@ -87,6 +87,10 @@
 .finMetricVal { font-size: var(--font-size-md); color: var(--brand-navy); }
 .finMetricPaid { color: var(--color-success-text); }
 .finMetricDue { color: var(--color-danger-text); }
+.finStateSettled { display: block; font-size: var(--font-size-xs); font-weight: 600; color: var(--color-success-text); margin-top: 2px; }
+.finStateDue { display: block; font-size: var(--font-size-xs); font-weight: 600; color: var(--color-danger-text); margin-top: 2px; }
+.genHelperWrap { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.genHelperText { font-size: var(--font-size-xs); color: var(--color-text-muted); }
 
 /* Modals & Form Sections */
 .modalBackdrop { position: fixed; inset: 0; background-color: var(--modal-backdrop); backdrop-filter: blur(4px); z-index: 100; display: flex; align-items: center; justify-content: center; padding: var(--space-4); }

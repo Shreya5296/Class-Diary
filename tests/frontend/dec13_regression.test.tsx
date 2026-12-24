@@ -348,6 +348,6 @@ describe('Dec 13 Regression Suite (Items 3–18)', () => {
       <AppRoutes activeSection="dashboard" unknownHash="#schedule" onNavigate={() => {}} />
     );
     expect(notFoundHtml).toContain('Page not found');
-    expect(notFoundHtml).toContain('#schedule');
+    expect(notFoundHtml).not.toContain('#schedule');
   });
 });

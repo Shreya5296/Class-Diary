@@ -76,3 +76,12 @@
   width: 5px; height: 5px; border-radius: var(--radius-full);
   background: var(--color-primary); flex-shrink: 0;
 }
+.legend {
+  display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3);
+  margin-top: var(--space-3); padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border-subtle);
+  font-size: var(--font-size-xs); color: var(--color-text-muted);
+}
+.legendItem { display: inline-flex; align-items: center; gap: var(--space-1); }
+.legendDot { width: 6px; height: 6px; border-radius: var(--radius-full); background: var(--color-primary); flex-shrink: 0; }
+.legendToday { width: 10px; height: 10px; border-radius: var(--radius-sm); background: var(--calendar-today-bg); border: 1px dashed var(--color-primary); flex-shrink: 0; }

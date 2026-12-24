@@ -239,11 +239,11 @@ describe('v101 C: FinancesPage history note text', () => {
     const css = fs.readFileSync(path.join(process.cwd(), 'src/domains/finances/financesPage.module.css'), 'utf8');
     expect(css).toContain('.historyNote');
   });
-  it('FinancesPage source contains "Showing all payments" and "Showing:" strings', async () => {
+  it('FinancesPage source uses consistent "Showing:" phrasing for all range states', async () => {
     const fs = await import('fs');
     const path = await import('path');
     const src = fs.readFileSync(path.join(process.cwd(), 'src/domains/finances/FinancesPage.tsx'), 'utf8');
-    expect(src).toContain('Showing all payments');
+    expect(src).toContain('Showing: All time');
     expect(src).toContain('Showing:');
   });
 });

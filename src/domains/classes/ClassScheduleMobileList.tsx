@@ -14,6 +14,8 @@ import styles from './classSchedule.module.css';
 interface ClassScheduleMobileListProps {
   sessions: ClassSession[];
   activeTab: 'upcoming' | 'past';
+  todayKey?: string;
+  hideStudentColumn?: boolean;
   getStudentConsumedClasses: (id: string) => { consumed: number; purchased: number };
   getStudentBookingSummary?: (id: string) => CreditBookingSummary;
   getProgress?: (session: ClassSession) => SessionProgress | undefined;
@@ -28,7 +30,7 @@ interface ClassScheduleMobileListProps {
 }
 
 export const ClassScheduleMobileList: React.FC<ClassScheduleMobileListProps> = ({
-  sessions, activeTab, getStudentConsumedClasses, getStudentBookingSummary,
+  sessions, activeTab, todayKey, hideStudentColumn = false, getStudentConsumedClasses, getStudentBookingSummary,
   getProgress, handleUpdateStatus, onEditNotes, batchSelection,
 }) => (
   <div className={styles.mobileList} data-testid="class-schedule-mobile-list">
@@ -45,12 +47,14 @@ export const ClassScheduleMobileList: React.FC<ClassScheduleMobileListProps> = (
       const cardBg = statusStyle.rowBg !== 'transparent' ? { backgroundColor: statusStyle.rowBg } : undefined;
       const key = getSessionSelectionKey(c) || `${c.student_id}_${c.schedule_date}_${idx}`;
 
+      const isFutureDay = Boolean(activeTab === 'upcoming' && todayKey && String(c.schedule_date || c.class_date || c.scheduled_start || '').slice(0, 10) > todayKey);
       const attendanceControl = (
         <AttendanceControl
           status={status}
           creditEffect={c.class_credit_effect || 'PENDING'}
           session={c}
           showCancel={false}
+          hideFutureButtons={isFutureDay}
           onUpdateStatus={(outcome, reason, notes) => handleUpdateStatus(c.session_id, outcome, reason, notes)}
         />
       );
@@ -68,10 +72,13 @@ export const ClassScheduleMobileList: React.FC<ClassScheduleMobileListProps> = (
                   onChange={() => batchSelection.onToggle(c)}
                 />
               )}
-              <span className={styles.colPrimary}>
-                {c.student_name || c.student_id}
-                {c.is_makeup && <span className={styles.makeupBadge}>Make-up</span>}
-              </span>
+              {!hideStudentColumn && (
+                <span className={styles.colPrimary}>
+                  {c.student_name || c.student_id}
+                  {c.is_makeup && <span className={styles.makeupBadge}>Make-up</span>}
+                </span>
+              )}
+              {hideStudentColumn && c.is_makeup && <span className={styles.makeupBadge}>Make-up</span>}
             </div>
             <div className={styles.mobileCardWhen}>
               <span className={styles.mobileCardDate}>{formatClassDate(c.schedule_date || c.class_date || c.scheduled_start)}</span>
@@ -115,13 +122,13 @@ export const ClassScheduleMobileList: React.FC<ClassScheduleMobileListProps> = (
           </div>
 
           <div className={styles.mobileCardNotes}>
-            <span className={notesText ? styles.colNotesText : styles.colNotesMuted}>{displayText}</span>
+            <span className={notesText ? styles.colNotesText : styles.colNotesMuted} title={notesText || reasonText || 'No session notes'}>{displayText}</span>
             {onEditNotes && (
-              <Button variant="ghost" size="sm" type="button" onClick={() => onEditNotes(c)} aria-label="Edit session notes">✎</Button>
+              <Button variant="ghost" size="sm" type="button" onClick={() => onEditNotes(c)} aria-label="Edit session notes" title="Edit session notes">✎ Edit</Button>
             )}
           </div>
 
-          {isUnmarked && (
+          {isUnmarked && !isFutureDay && (
             <div className={styles.mobileCardActions}>{attendanceControl}</div>
           )}
         </article>

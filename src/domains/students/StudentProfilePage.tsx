@@ -90,11 +90,20 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
           <ClassSchedule
             key={scheduleVersion}
             studentId={student.student_id}
+            hideStudentColumn
             sharedData={{ classes: profileData.classes, packages: profileData.packages, students: [student], loading: profileData.loading, onRefresh: profileData.reload }}
             toolbarRight={
-              <Button variant="outline" size="sm" onClick={() => setShowGenerateModal(true)}>
-                Generate classes
-              </Button>
+              <div className={styles.genHelperWrap}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowGenerateModal(true)}
+                  title="Creates scheduled class sessions from this student's package schedule without duplicating existing classes"
+                >
+                  Generate classes
+                </Button>
+                <span className={styles.genHelperText}>Adds missing sessions from the package schedule</span>
+              </div>
             }
           />
         )}

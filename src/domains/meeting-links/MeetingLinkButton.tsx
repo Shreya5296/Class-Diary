@@ -89,7 +89,7 @@ export const MeetingLinkButton: React.FC<MeetingLinkButtonProps> = ({
 
   return (
     <div title={cleanUrl} tabIndex={0} role="group" aria-label={`Meeting link for ${platform}`} className={`${styles.fullCard} ${variantClass}`}>
-      <a ref={linkRef} href={cleanUrl} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className={styles.fullUrl}>
+      <a ref={linkRef} href={cleanUrl} target="_blank" rel="noopener noreferrer" title={cleanUrl} onClick={(e) => e.stopPropagation()} className={styles.fullUrl}>
         {cleanUrl}
       </a>
       <div className={styles.fullActions}>

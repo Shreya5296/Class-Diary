@@ -19,6 +19,7 @@
   flex-wrap: wrap;
   gap: var(--space-3);
 }
+.titleStack { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
 .title { margin: 0; font-size: var(--font-size-base); font-weight: 700; color: var(--color-text-main); letter-spacing: -0.01em; }
 
 .goToTodayBtn {
@@ -62,12 +63,13 @@
 .emptyText { color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: 500; }
 
 .rowTop { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); min-width: 0; width: 100%; }
-.rowBottom { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: flex-end; gap: var(--space-3); width: 100%; min-width: 0; }
+.rowBottom { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-4); width: 100%; min-width: 0; margin-top: auto; }
 .rowNoteSlot { min-width: 0; width: 100%; overflow: hidden; }
 
 .otherClassRow {
-  display: flex; flex-direction: column; gap: 6px;
-  padding: 0.65rem 1rem; border-radius: var(--radius-md);
+  display: flex; flex-direction: column; gap: var(--space-2);
+  padding: var(--space-3) var(--space-4); border-radius: var(--radius-md);
+  min-height: 76px; box-sizing: border-box;
   background: var(--card-bg-solid); border: 1px solid var(--color-border);
   box-shadow: var(--shadow-xs);
   min-width: 0;
@@ -94,9 +96,10 @@
   color: var(--brand-slate); line-height: 1.2;
 }
 .lastClassNote {
-  display: block; font-family: inherit; font-size: var(--font-size-sm); letter-spacing: inherit;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  font-family: inherit; font-size: var(--font-size-sm); letter-spacing: inherit;
   color: var(--color-text-muted);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.35; margin: 0; padding: 0;
+  white-space: normal; overflow: hidden; overflow-wrap: break-word; line-height: 1.35; margin: 0; padding: 0;
 }
 
 @container (max-width: 559px) {

@@ -11,6 +11,7 @@ import { ExternalCalendarEvent } from '../externalCalendar/externalCalendarTypes
 import { normalizeExternalColourKey } from '../externalCalendar/externalCalendarPalette';
 import { buildMonthChipsByDate } from './externalEventAdapter';
 import { PageCard } from '../../components/layout/PageCard';
+import { CalendarStatusLegend } from './CalendarStatusLegend';
 import styles from './calendarViews.module.css';
 import extStyles from './externalCalendar.module.css';
 
@@ -111,23 +112,11 @@ const MonthCalendarViewComponent: React.FC<MonthCalendarViewProps> = ({
                       const isNotAttended = state === 'NOT_ATTENDED';
                       const isCompleted = state === 'ATTENDED';
                       const dispLabel = getAttendanceDisplayLabel(sessStat, attStatus);
-
-                      const toneCls = isNotAttended
-                        ? styles.pillCancelled
-                        : isCompleted
-                        ? styles.pillCompleted
-                        : isPast
-                        ? styles.pillUnrecorded
-                        : styles.pillUpcoming;
+                      const toneCls = isNotAttended ? styles.pillCancelled : isCompleted ? styles.pillCompleted : isPast ? styles.pillUnrecorded : styles.pillUpcoming;
                       const baseText = `${time12 ? `${time12} ` : ''}${studentName}`;
                       const titleText = dispLabel ? `${baseText}, ${dispLabel}` : baseText;
-
                       return (
-                        <div
-                          key={sess.session_id || idx}
-                          title={titleText}
-                          className={`${styles.monthPill} ${toneCls} ${isPast && !isNotAttended ? styles.pillPast : ''}`.trim()}
-                        >
+                        <div key={sess.session_id || idx} title={titleText} className={`${styles.monthPill} ${toneCls} ${isPast && !isNotAttended ? styles.pillPast : ''}`.trim()}>
                           {baseText}
                           {sess.is_makeup && <span className={styles.makeupBadge}>Make-up</span>}
                         </div>
@@ -140,6 +129,7 @@ const MonthCalendarViewComponent: React.FC<MonthCalendarViewProps> = ({
           </div>
         </div>
       </div>
+      <CalendarStatusLegend />
     </PageCard>
   );
 };

@@ -104,7 +104,10 @@ export function useFinancesData(token?: string | null) {
       if (q) {
         const name = (p.student_name || '').toLowerCase();
         const sid = (p.student_id || '').toLowerCase();
-        return name.includes(q) || sid.includes(q);
+        const ref = (p.reference_number || '').toLowerCase();
+        const txRef = (p.transaction_reference || '').toLowerCase();
+        const notes = (p.notes || '').toLowerCase();
+        return name.includes(q) || sid.includes(q) || ref.includes(q) || txRef.includes(q) || notes.includes(q);
       }
       return true;
     });

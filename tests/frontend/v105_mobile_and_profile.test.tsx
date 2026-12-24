@@ -81,8 +81,7 @@ describe('ClassDiary v105: Mobile Class Schedule & Display Name Consistency', ()
     );
     expect(mobileHtml).toContain('data-testid="class-schedule-mobile-list"');
     expect(mobileHtml).toContain('Aarav Sharma');
-    expect(mobileHtml).toContain('Attended');
-    expect(mobileHtml).toContain('Not Attended');
+    expect(mobileHtml).toContain('Attendance buttons appear on today&#x27;s classes when they start.');
     expect(mobileHtml).not.toContain('data-testid="cancel-class-button"');
     expect(mobileHtml).not.toContain('min-width:900px');
 

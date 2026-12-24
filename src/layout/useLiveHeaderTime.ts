@@ -39,7 +39,7 @@ export function useLiveHeaderTime(): HeaderTimeInfo {
   let timeStr = '';
 
   try {
-    dateStr = new Intl.DateTimeFormat('en-IN', {
+    dateStr = new Intl.DateTimeFormat('en-GB', {
       timeZone,
       weekday: 'short',
       day: 'numeric',

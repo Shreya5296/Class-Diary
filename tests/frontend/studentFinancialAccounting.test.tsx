@@ -233,7 +233,8 @@ describe('CONFIRMED ACCOUNTING RULE — Student Outstanding Money', () => {
       expect(html).toContain('Total Package Payable (USD)');
       expect(html).toContain('Total Payments Received (USD)');
       expect(html).toContain('Outstanding Amount (USD)');
-      expect(html).toContain('$100 due');
+      expect(html).toContain('$100 USD');
+      expect(html).toContain('Payment due');
       expect(html).not.toContain('Available Credit / Excess');
 
       // AUD assertions

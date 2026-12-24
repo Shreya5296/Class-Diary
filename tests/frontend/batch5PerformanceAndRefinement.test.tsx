@@ -115,8 +115,9 @@ describe('Batch 5 Performance and Student Financial Summary Refinements', () => 
       expect(html).not.toContain('Excess');
 
       // Verify accurate formatted values:
-      expect(html).toContain('₹12,500');
-      expect(html).toContain('₹0 (Settled)');
+      expect(html).toContain('₹12,500 INR');
+      expect(html).toContain('₹0 INR');
+      expect(html).toContain('Settled');
       expect(html).toContain('₹390.63 / class');
     });
 
@@ -155,7 +156,8 @@ describe('Batch 5 Performance and Student Financial Summary Refinements', () => 
       expect(html).toContain('Total Payments Received (<!-- -->USD<!-- -->)');
       expect(html).toContain('Outstanding Amount (<!-- -->USD<!-- -->)');
       expect(html).toContain('Per-Class Rate (<!-- -->USD<!-- -->)');
-      expect(html).toContain('$100 due');
+      expect(html).toContain('$100 USD');
+      expect(html).toContain('Payment due');
 
       // AUD check
       expect(html).toContain('Total Package Payable (<!-- -->AUD<!-- -->)');

@@ -9,7 +9,7 @@ import { getUserProfileIdentity } from '../auth/userProfileStorage';
 import { useProfileImage } from '../domains/dashboard/useProfileImage';
 
 interface AppShellProps {
-  activeSection: NavSection;
+  activeSection: NavSection | null;
   onNavigate: (section: NavSection) => void;
   children: React.ReactNode;
 }
@@ -41,11 +41,14 @@ export const AppShell: React.FC<AppShellProps> = ({
           className={styles.mobileMenuToggle}
           onClick={() => setMobileMenuOpen(true)}
           aria-label="Toggle navigation menu"
+          aria-expanded={mobileMenuOpen}
+          title="Toggle navigation menu"
         >
-          <MenuIcon size={20} />
+          <MenuIcon size={18} />
+          <span>Menu</span>
         </button>
         <main className={styles.content}>
-          <GlowOrbs activeKey={activeSection} />
+          <GlowOrbs activeKey={activeSection || 'not-found'} />
           <div className={styles.contentInner}>{children}</div>
         </main>
         <SchedulingProgressToast />

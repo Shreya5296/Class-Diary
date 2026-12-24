@@ -38,14 +38,14 @@ export const FinanceSummaryCards: React.FC<FinanceSummaryCardsProps> = ({
   return (
     <div data-testid="finance-summary-cards" className={styles.grid}>
       <div className={styles.card} data-glass-card="true" data-card-tint="blue" data-doodle-avoid="true">
-        <span className={styles.label}>Lifetime Earnings</span>
+        <span className={styles.label}>Lifetime Earnings (Since start)</span>
         <div className={`${styles.amount} ${styles.amountBlue}`}>
           {formatCurrency(lifetimeEarnings, true, 'INR')}
         </div>
       </div>
 
       <div className={styles.card} data-glass-card="true" data-card-tint="gold" data-doodle-avoid="true">
-        <span className={styles.label}>Yearly Earnings</span>
+        <span className={styles.label}>Yearly Earnings (This year)</span>
         <div className={styles.amount}>
           {formatCurrency(yearlyEarnings, true, 'INR')}
         </div>

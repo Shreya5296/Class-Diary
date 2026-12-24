@@ -101,10 +101,11 @@ describe('Dec 23d Frontend Fixes (Items 1-5, 7)', () => {
     expect(getJoinClassState({ session: { session_status: 'COMPLETED', attendance_status: 'PRESENT', schedule_date: todayKey }, joinUrl: 'https://meet.google.com/a', todayKey }).mode).toBe('hidden');
 
     const html = renderToStaticMarkup(<DayCalendarView selectedDateStr={futureDate} events={events} />);
-    expect(html).not.toMatch(/>\s*Upcoming\s*</);
-    expect(html).not.toContain('Join Class');
-    expect(html).toContain('Attended');
-    expect(html).toContain('Status');
+    const dayBody = html.split('aria-label="Calendar status legend"')[0];
+    expect(dayBody).not.toMatch(/>\s*Upcoming\s*</);
+    expect(dayBody).not.toContain('Join Class');
+    expect(dayBody).toContain('Attended');
+    expect(dayBody).toContain('Status');
   });
 
   it('Item 7: renders pending make-up wording on Students row and scheduled count on Class Schedule cell', () => {

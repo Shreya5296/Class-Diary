@@ -68,8 +68,9 @@ export const ExternalCalendarPanel: React.FC<ExternalCalendarPanelProps> = ({
             size="sm"
             onClick={() => void onSyncNow()}
             disabled={isBusy}
+            aria-busy={isBusy}
           >
-            {isBusy ? 'Syncing...' : 'Sync now'}
+            Sync now
           </Button>
         )}
       </div>

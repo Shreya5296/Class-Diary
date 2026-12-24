@@ -2,8 +2,8 @@
 .headerWrap { margin-bottom: var(--space-2); }
 
 /* Month View */
-.monthCard { overflow: hidden; }
-.monthScroll { overflow-x: auto; }
+.monthCard { overflow: hidden; width: 100%; min-width: 0; max-width: 100%; }
+.monthScroll { width: 100%; min-width: 0; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .monthMinWidth { min-width: 700px; }
 .weekdayRow {
   display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));

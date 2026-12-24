@@ -62,9 +62,10 @@ describe('Correction Pass UI Regression Suite', () => {
     }));
 
     // Upcoming: blue styling & dashed border, no Upcoming badge chip
-    expect(html).not.toMatch(/>\s*Upcoming\s*</);
-    expect(html).toContain('dayCardUpcoming');
-    expect(html).toContain('dayCardRecurring');
+    const dayBody = html.split('aria-label="Calendar status legend"')[0];
+    expect(dayBody).not.toMatch(/>\s*Upcoming\s*</);
+    expect(dayBody).toContain('dayCardUpcoming');
+    expect(dayBody).toContain('dayCardRecurring');
 
     // Present: green styling & Attended badge & solid border
     expect(html).toContain('Attended');
@@ -126,11 +127,11 @@ describe('Correction Pass UI Regression Suite', () => {
     const html = renderToString(React.createElement(MeetingLinkButton, { url: fullUrl }));
     const linkCss = fs.readFileSync(path.join(process.cwd(), 'src/domains/meeting-links/meetingLink.module.css'), 'utf8');
 
-    // Must display full URL
+    // Must display full URL and keep single-line ellipsis with hover title
     expect(html).toContain(fullUrl);
-    // Must contain wrapping styles in shared CSS module
-    expect(linkCss).toContain('word-break: break-all');
-    expect(linkCss).toContain('overflow-wrap: anywhere');
+    expect(html).toContain(`title="${fullUrl}"`);
+    expect(linkCss).toContain('text-overflow: ellipsis');
+    expect(linkCss).toContain('white-space: nowrap');
     // Must contain Open ↗ action and Copy action
     expect(html).toContain('Open ↗');
     expect(html).toContain('Copy');

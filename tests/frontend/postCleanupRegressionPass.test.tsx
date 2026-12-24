@@ -398,9 +398,9 @@ describe('POST-CLEANUP REGRESSION PASS: 6 Targeted Bug Fixes', () => {
         />
       );
 
-      expect(html).toContain('Outstanding:');
-      expect(html).toContain('₹12,000');
-      expect(html).toContain('due');
+      expect(html).toContain('Outstanding');
+      expect(html).toContain('₹12,000 INR');
+      expect(html).toContain('Payment due');
     });
   });
 });

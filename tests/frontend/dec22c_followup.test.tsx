@@ -73,8 +73,9 @@ describe('Dec 22 Follow-up Round C (Cancelled label & derived student status)', 
         } as any]}
       />
     );
-    expect(dayHtml).toContain('>Cancelled<');
-    expect(dayHtml).not.toContain('Not Attended');
+    const dayBody = dayHtml.split('aria-label="Calendar status legend"')[0];
+    expect(dayBody).toContain('>Cancelled<');
+    expect(dayBody).not.toContain('Not Attended');
 
     const progress = buildSessionProgressMap(
       [{ session_id: 'sc1', student_id: 'S1', schedule_date: '2026-12-11', schedule_time: '17:00', status: 'CANCELLED', session_status: 'CANCELLED', attendance_status: 'CANCELLED', deduct_class: false } as any],

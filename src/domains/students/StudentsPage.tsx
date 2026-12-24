@@ -43,23 +43,27 @@ export const StudentsPage: React.FC = () => {
   const studentIds = useMemo(() => students.map((s) => s.student_id), [students]);
   const aggregates = useStudentAggregates(studentIds, token);
 
-  const loadStudents = async () => {
+  const loadStudents = async (isCancelled?: () => boolean) => {
     setLoading(true);
     setError(null);
     try {
       const stuList = await fetchStudents({ query: debouncedQuery }, token);
-      setStudents(stuList);
+      if (!isCancelled?.()) setStudents(stuList);
     } catch (err: unknown) {
-      setError((err as Error).message || 'Failed to load students');
+      if (!isCancelled?.()) setError((err as Error).message || 'Failed to load students');
     } finally {
-      setLoading(false);
+      if (!isCancelled?.()) setLoading(false);
     }
   };
 
-  useEffect(() => { loadStudents(); }, [debouncedQuery, token]);
+  useEffect(() => {
+    let cancelled = false;
+    void loadStudents(() => cancelled);
+    return () => { cancelled = true; };
+  }, [debouncedQuery, token]);
 
-  const activeCount = useMemo(() => filterStudentsByTab(students, 'ACTIVE', aggregates.getStudentBalance).length, [students, aggregates.getStudentBalance]);
-  const inactiveCount = useMemo(() => filterStudentsByTab(students, 'INACTIVE', aggregates.getStudentBalance).length, [students, aggregates.getStudentBalance]);
+  const activeCount = useMemo(() => filterStudentsByTab(students, 'ACTIVE', aggregates.getStudentBalance, aggregates.getStudentLastCompletedDate).length, [students, aggregates.getStudentBalance, aggregates.getStudentLastCompletedDate]);
+  const inactiveCount = useMemo(() => filterStudentsByTab(students, 'INACTIVE', aggregates.getStudentBalance, aggregates.getStudentLastCompletedDate).length, [students, aggregates.getStudentBalance, aggregates.getStudentLastCompletedDate]);
 
   const handleStatusFilterChange = (val: string) => setActiveTab(val === 'ACTIVE' ? 'ACTIVE' : val === 'INACTIVE' ? 'INACTIVE' : val === 'HOLD' ? 'HOLD' : 'ALL');
   const handleFeedback = (msg: string, skipRefetch = false) => { setFeedback(msg); setRefreshKey((k) => k + 1); setTimeout(() => setFeedback(null), 4000); if (!skipRefetch) { loadStudents(); aggregates.refetch(); } };
@@ -122,7 +126,7 @@ export const StudentsPage: React.FC = () => {
         {editingStudent && <EditStudentModal student={editingStudent} onSuccess={handleEditSuccess} onClose={() => setEditingStudent(null)} />}
         {isRenewing && <StudentRenewalModal initialStudent={renewingStudent} onSuccess={handleRenewalSuccess} onClose={closeRenewal} />}
         {isInitialLoading && <StudentsTableSkeleton />}
-        {error && !loading && students.length === 0 && <ErrorState message={error} onRetry={loadStudents} />}
+        {error && !loading && students.length === 0 && <ErrorState message={error} onRetry={() => void loadStudents()} />}
         {!isInitialLoading && (
           <StudentList
             key={refreshKey} students={students} activeTab={activeTab} onTabChange={setActiveTab}

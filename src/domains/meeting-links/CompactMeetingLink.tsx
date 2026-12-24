@@ -32,6 +32,7 @@ export const CompactMeetingLink: React.FC<CompactMeetingLinkProps> = ({
         href={cleanUrl}
         target="_blank"
         rel="noopener noreferrer"
+        title={cleanUrl}
         onClick={(e) => e.stopPropagation()}
         className={`${styles.compactChip} ${variantClass}`.trim()}
       >

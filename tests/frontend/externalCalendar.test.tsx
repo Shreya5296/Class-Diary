@@ -163,12 +163,13 @@ describe('External Calendar Frontend', () => {
     const dayHtml = renderToStaticMarkup(
       React.createElement(DayCalendarView, { selectedDateStr: '2026-12-23', events: [extItem] })
     );
-    expect(dayHtml).toContain('Zaeemah');
-    expect(dayHtml).toContain('Bambinos');
-    expect(dayHtml).toContain('—');
-    expect(dayHtml).not.toContain('Join');
-    expect(dayHtml).not.toContain('Attended');
-    expect(dayHtml).not.toContain('Unrecorded');
+    const dayBody = dayHtml.split('aria-label="Calendar status legend"')[0];
+    expect(dayBody).toContain('Zaeemah');
+    expect(dayBody).toContain('Bambinos');
+    expect(dayBody).toContain('—');
+    expect(dayBody).not.toContain('Join');
+    expect(dayBody).not.toContain('Attended');
+    expect(dayBody).not.toContain('Unrecorded');
   });
 
   it('renders read-only ExternalEventPopup with Close and Open in Bambinos link button', () => {
@@ -289,7 +290,7 @@ describe('External Calendar Frontend', () => {
     expect(emptyHtml).not.toContain('My Classes');
     expect(emptyHtml).not.toContain('External Classes');
     expect(emptyHtml).not.toContain('Loading external classes...');
-    expect(emptyHtml).toContain('No classes scheduled for today.');
+    expect(emptyHtml).toContain('No classes scheduled');
 
     const failHtml = renderToStaticMarkup(
       React.createElement(TodayClassesSection, {

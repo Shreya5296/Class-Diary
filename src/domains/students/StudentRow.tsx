@@ -90,17 +90,12 @@ export const StudentRow: React.FC<StudentRowProps> = ({
         </td>
 
         <td className={pageStyles.headerCell}>
-          <div className={pageStyles.scheduleStack}>
-            <span
-              className={remainingCount > 0 ? pageStyles.remainingOk : pageStyles.remainingZero}
-              title={`${remainingCount} of ${balance.totalPurchased} classes remaining`}
-            >
-              {formatClassBalance(remainingCount, balance.totalPurchased)}
-            </span>
-            {makeupNeededLabel && (
-              <span className={pageStyles.remainingNote} title={makeupNeededLabel}>{makeupNeededLabel}</span>
-            )}
-          </div>
+          <span
+            className={remainingCount > 0 ? pageStyles.remainingOk : pageStyles.remainingZero}
+            title={`${remainingCount} of ${balance.totalPurchased} classes remaining`}
+          >
+            {formatClassBalance(remainingCount, balance.totalPurchased)}
+          </span>
         </td>
 
         <td className={pageStyles.headerCell}>
@@ -111,6 +106,14 @@ export const StudentRow: React.FC<StudentRowProps> = ({
           )}
         </td>
       </tr>
+
+      {makeupNeededLabel && (
+        <tr className={rowStyles.rowNoteTr} onClick={() => onToggleExpand(student.student_id)}>
+          <td colSpan={6} className={rowStyles.rowNoteTd}>
+            <span className={pageStyles.remainingNote} title={makeupNeededLabel}>{makeupNeededLabel}</span>
+          </td>
+        </tr>
+      )}
 
       {isExpanded && (
         <tr className={pageStyles.expandedTr}>

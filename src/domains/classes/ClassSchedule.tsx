@@ -24,10 +24,10 @@ import { useIsMobile } from '../../hooks/useIsMobile';
 import styles from './classSchedule.module.css';
 
 interface ClassScheduleProps {
-  studentId?: string; initialTab?: 'upcoming' | 'past'; onRefreshTrigger?: number; toolbarRight?: React.ReactNode; sharedData?: SharedScheduleData;
+  studentId?: string; initialTab?: 'upcoming' | 'past'; onRefreshTrigger?: number; toolbarRight?: React.ReactNode; sharedData?: SharedScheduleData; hideStudentColumn?: boolean;
 }
 
-export const ClassSchedule: React.FC<ClassScheduleProps> = ({ studentId, initialTab, toolbarRight, sharedData }) => {
+export const ClassSchedule: React.FC<ClassScheduleProps> = ({ studentId, initialTab, toolbarRight, sharedData, hideStudentColumn = false }) => {
   const { token } = useAuth();
   const isMobile = useIsMobile();
   const [activeTab, setActiveTab] = useState<'upcoming' | 'past'>(initialTab || 'upcoming');
@@ -74,10 +74,11 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({ studentId, initial
     ? { isSelectable: batch.isSelectable, isSelected: batch.isSelected, onToggle: batch.toggleOne, disabled: batch.isBatchSaving || isFilterLocked }
     : undefined;
   const colArgs = {
-    todayKey, nowMs, activeTab, getStudentConsumedClasses, getStudentBookingSummary,
+    todayKey, nowMs, activeTab, hideStudentColumn, getStudentConsumedClasses, getStudentBookingSummary,
     getProgress, handleUpdateStatus, onEditNotes: (s: ClassSession) => { if (!isFilterLocked) setNotesSession(s); }, batchSelection: batchSel,
   };
   const columns = buildClassScheduleColumns({ ...colArgs, getStudentMeetingLink });
+  const hasFutureUpcoming = activeTab === 'upcoming' && upcoming.some((s) => String(s.schedule_date || s.class_date || s.scheduled_start || '').slice(0, 10) > todayKey);
 
   const rowStyle = (session: ClassSession) => {
     const s = getSessionStatusStyle(session.session_status || session.status, session.attendance_status);
@@ -103,6 +104,9 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({ studentId, initial
       )}
       {loading && displayedSessions.length === 0 && <ClassScheduleSkeleton />}
 
+      {hasFutureUpcoming && !loading && (
+        <p className={styles.upcomingHint} role="status">Attendance buttons appear on today&apos;s classes when they start.</p>
+      )}
       {!loading && invalid.length > 0 && (
         <div className={styles.invalidNotice} role="status">
           ⚠️ {invalid.length} session{invalid.length > 1 ? 's have' : ' has'} invalid or missing scheduled dates and {invalid.length > 1 ? 'are' : 'is'} excluded from the schedule view.

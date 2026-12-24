@@ -1,4 +1,5 @@
 .attCol { display: flex; flex-direction: column; align-items: flex-start; }
+.attFutureLabel { font-size: var(--font-size-xs); color: var(--color-text-muted); font-weight: 500; }
 .attBtns { display: flex; gap: var(--space-1); align-items: center; flex-wrap: nowrap; }
 .attBtnWrap { display: inline-flex; align-items: center; flex-shrink: 0; }
 .srOnly {

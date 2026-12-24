@@ -73,7 +73,7 @@ describe('v96: Students page & profile polish', () => {
     expect(formatRateAmount(531.915, true, 'INR')).toBe('₹532');
   });
 
-  it('Item 9: AttendanceControl renders primary Attended, secondary No-Show, dangerOutline Cancel in one non-wrapping row', () => {
+  it('Item 9: AttendanceControl renders equal neutral Attended/Not Attended and dangerOutline Cancel in one non-wrapping row', () => {
     const html = renderToStaticMarkup(
       <AttendanceControl
         status="SCHEDULED"
@@ -83,7 +83,7 @@ describe('v96: Students page & profile polish', () => {
         onRestoreCredit={async () => {}}
       />
     );
-    expect(html).toContain(buttonStyles.primary);
+    expect(html).not.toContain(buttonStyles.primary);
     expect(html).toContain(buttonStyles.secondary);
     expect(html).toContain(buttonStyles.dangerOutline);
     const modalsCss = fs.readFileSync(path.join(process.cwd(), 'src/domains/classes/classModals.module.css'), 'utf8');

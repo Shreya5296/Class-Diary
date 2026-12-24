@@ -11,7 +11,7 @@ interface SidebarFooterProps {
   profileImage?: string | null;
   displayName: string;
   initials: string;
-  activeSection: NavSection;
+  activeSection: NavSection | null;
   onNavigate: (section: NavSection) => void;
   onSignOut: () => void;
 }

@@ -15,6 +15,7 @@ export { formatClassDate };
 export function buildClassScheduleColumns(params: {
   todayKey?: string; nowMs?: number;
   activeTab?: 'upcoming' | 'past';
+  hideStudentColumn?: boolean;
   getStudentConsumedClasses: (id: string) => { consumed: number; purchased: number };
   getStudentBookingSummary?: (id: string) => CreditBookingSummary;
   getStudentMeetingLink?: (id: string) => any;
@@ -28,58 +29,49 @@ export function buildClassScheduleColumns(params: {
     disabled?: boolean;
   };
 }): Column<ClassSession>[] {
-  const { activeTab, getStudentConsumedClasses, getStudentBookingSummary, getProgress, handleUpdateStatus, onEditNotes, batchSelection } = params;
+  const { todayKey, activeTab, hideStudentColumn = false, getStudentConsumedClasses, getStudentBookingSummary, getProgress, handleUpdateStatus, onEditNotes, batchSelection } = params;
   const withSelect = Boolean(batchSelection);
+  const isFutureDay = (c: ClassSession) => Boolean(activeTab === 'upcoming' && todayKey && String(c.schedule_date || c.class_date || c.scheduled_start || '').slice(0, 10) > todayKey);
+
+  const studentCol: Column<ClassSession> = {
+    key: 'student', header: CLASS_TABLE_COLUMNS.student.header, headerClassName: styles.headerNoWrap, width: getClassColumnWidth('student', withSelect),
+    render: (c) => (
+      <div>
+        <span className={styles.colPrimary} title={c.student_name || c.student_id}>
+          {c.student_name || c.student_id}
+          {c.is_makeup && <span className={styles.makeupBadge}>Make-up</span>}
+        </span>
+        <span className={styles.colSub}>{formatSessionTimeRange(c)}</span>
+      </div>
+    ),
+  };
 
   const baseColumns: Column<ClassSession>[] = [
-    {
-      key: 'student', header: CLASS_TABLE_COLUMNS.student.header, headerClassName: styles.headerNoWrap, width: getClassColumnWidth('student', withSelect),
-      render: (c) => (
-        <div>
-          <span className={styles.colPrimary} title={c.student_name || c.student_id}>
-            {c.student_name || c.student_id}
-            {c.is_makeup && <span className={styles.makeupBadge}>Make-up</span>}
-          </span>
-          <span className={styles.colSub}>{formatSessionTimeRange(c)}</span>
-        </div>
-      ),
-    },
+    ...(hideStudentColumn ? [] : [studentCol]),
     {
       key: 'date', header: CLASS_TABLE_COLUMNS.date.header, headerClassName: styles.headerNoWrap, width: getClassColumnWidth('date', withSelect),
       render: (c) => {
         const formatted = formatClassDate(c.schedule_date || c.class_date || c.scheduled_start);
-        return <span className={styles.colPrimary} title={formatted}>{formatted}</span>;
+        return (
+          <div>
+            <span className={styles.colPrimary} title={formatted}>{formatted}{hideStudentColumn && c.is_makeup && <span className={styles.makeupBadge}>Make-up</span>}</span>
+            {hideStudentColumn && <span className={styles.colSub}>{formatSessionTimeRange(c)}</span>}
+          </div>
+        );
       },
     },
     {
       key: 'classesConsumed', header: CLASS_TABLE_COLUMNS.classesConsumed.header, headerClassName: styles.headerNoWrap, width: getClassColumnWidth('classesConsumed', withSelect),
       render: (c) => {
         const { consumed, purchased } = getStudentConsumedClasses(c.student_id);
-        return (
-          <ClassBalanceCell
-            progress={getProgress ? getProgress(c) : undefined}
-            consumed={consumed}
-            purchased={purchased}
-            variant={activeTab === 'upcoming' ? 'upcoming' : 'past'}
-            part="consumed"
-          />
-        );
+        return <ClassBalanceCell progress={getProgress?.(c)} consumed={consumed} purchased={purchased} variant={activeTab === 'upcoming' ? 'upcoming' : 'past'} part="consumed" />;
       },
     },
     {
       key: 'classesRemaining', header: CLASS_TABLE_COLUMNS.classesRemaining.header, headerClassName: styles.headerNoWrap, width: getClassColumnWidth('classesRemaining', withSelect),
       render: (c) => {
         const { consumed, purchased } = getStudentConsumedClasses(c.student_id);
-        return (
-          <ClassBalanceCell
-            progress={getProgress ? getProgress(c) : undefined}
-            consumed={consumed}
-            purchased={purchased}
-            bookingSummary={getStudentBookingSummary ? getStudentBookingSummary(c.student_id) : undefined}
-            variant={activeTab === 'upcoming' ? 'upcoming' : 'past'}
-            part="remaining"
-          />
-        );
+        return <ClassBalanceCell progress={getProgress?.(c)} consumed={consumed} purchased={purchased} bookingSummary={getStudentBookingSummary?.(c.student_id)} variant={activeTab === 'upcoming' ? 'upcoming' : 'past'} part="remaining" />;
       },
     },
     {
@@ -90,6 +82,7 @@ export function buildClassScheduleColumns(params: {
           creditEffect={c.class_credit_effect || 'PENDING'}
           session={c}
           showCancel={false}
+          hideFutureButtons={isFutureDay(c)}
           onUpdateStatus={(outcome, reason, notes) => handleUpdateStatus(c.session_id, outcome, reason, notes)}
         />
       ),
@@ -111,7 +104,7 @@ export function buildClassScheduleColumns(params: {
               {displayText}
             </span>
             {onEditNotes && (
-              <Button variant="ghost" size="sm" type="button" onClick={(e) => { e.stopPropagation(); onEditNotes(c); }} aria-label="Edit session notes">✎</Button>
+              <Button variant="ghost" size="sm" type="button" onClick={(e) => { e.stopPropagation(); onEditNotes(c); }} aria-label="Edit session notes" title="Edit session notes">✎ Edit</Button>
             )}
           </div>
         );

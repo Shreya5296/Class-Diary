@@ -14,11 +14,12 @@ interface AttendanceControlProps {
   creditEffect: string;
   session?: Partial<ClassSession>;
   showCancel?: boolean;
+  hideFutureButtons?: boolean;
   onUpdateStatus: (outcome: AttendanceStatus, cancellationReason?: string, notes?: string) => Promise<void>;
 }
 
 export const AttendanceControl: React.FC<AttendanceControlProps> = ({
-  status, session, showCancel = true, onUpdateStatus,
+  status, session, showCancel = true, hideFutureButtons = false, onUpdateStatus,
 }) => {
   const [loading, setLoading] = useState(false);
   const [showCancelModal, setShowCancelModal] = useState(false);
@@ -77,13 +78,21 @@ export const AttendanceControl: React.FC<AttendanceControlProps> = ({
   ) : null;
 
   if (status === 'SCHEDULED' || status === 'NOT_MARKED') {
+    if (hideFutureButtons && notStarted) {
+      return (
+        <div className={styles.attCol}>
+          <span className={styles.attFutureLabel}>Scheduled</span>
+          {errorEl}
+        </div>
+      );
+    }
     const startHint = notStarted ? 'Opens when the class starts' : undefined;
     const describedBy = notStarted ? startHintId : undefined;
     return (
       <div className={styles.attCol}>
         <div className={styles.attBtns}>
           <span className={styles.attBtnWrap} title={startHint}>
-            <Button variant="primary" size="sm" onClick={() => handleOpenNotes('PRESENT')} disabled={loading || notStarted} title={startHint} aria-describedby={describedBy}>Attended</Button>
+            <Button variant="secondary" size="sm" onClick={() => handleOpenNotes('PRESENT')} disabled={loading || notStarted} title={startHint} aria-describedby={describedBy}>Attended</Button>
           </span>
           <span className={styles.attBtnWrap} title={startHint}>
             <Button variant="secondary" size="sm" onClick={() => handleOpenNotes('NO_SHOW')} disabled={loading || notStarted} title={startHint} aria-describedby={describedBy}>Not Attended</Button>

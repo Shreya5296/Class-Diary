@@ -9,6 +9,7 @@ import { getJoinClassState } from '../classes/joinClassState';
 import { formatDayTimeRange, resolveDayEffectiveStatus } from './dayCalendarFormat';
 import { ExternalCalendarEvent } from '../externalCalendar/externalCalendarTypes';
 import { DayExternalEventRow } from './DayExternalEventRow';
+import { CalendarStatusLegend } from './CalendarStatusLegend';
 import styles from './calendarViews.module.css';
 
 export { formatDayTimeRange };
@@ -21,20 +22,13 @@ interface DayCalendarViewProps {
 
 function getDayCardConfig(evt: CalendarEventItem) {
   const effectiveStatus = resolveDayEffectiveStatus(evt);
-  const state = getAttendanceDisplayState(effectiveStatus, evt.attendanceStatus);
+  const effAtt = effectiveStatus === 'CANCELLED' ? 'CANCELLED' : evt.attendanceStatus;
+  const state = getAttendanceDisplayState(effectiveStatus, effAtt);
   if (state === 'NOT_ATTENDED') {
-    return {
-      cardCls: styles.dayCardCancelled,
-      badgeCls: styles.badgeCancelled,
-      badgeLabel: getAttendanceDisplayLabel(effectiveStatus, evt.attendanceStatus),
-    };
+    return { cardCls: styles.dayCardCancelled, badgeCls: styles.badgeCancelled, badgeLabel: getAttendanceDisplayLabel(effectiveStatus, effAtt) };
   }
-  if (state === 'ATTENDED') {
-    return { cardCls: styles.dayCardCompleted, badgeCls: styles.badgeCompleted, badgeLabel: 'Attended' };
-  }
-  if (evt.category === 'PAST_UNATTENDED') {
-    return { cardCls: styles.dayCardUnrecorded, badgeCls: styles.badgeUnrecorded, badgeLabel: 'Unrecorded' };
-  }
+  if (state === 'ATTENDED') return { cardCls: styles.dayCardCompleted, badgeCls: styles.badgeCompleted, badgeLabel: 'Attended' };
+  if (evt.category === 'PAST_UNATTENDED') return { cardCls: styles.dayCardUnrecorded, badgeCls: styles.badgeUnrecorded, badgeLabel: 'Unrecorded' };
   return { cardCls: styles.dayCardUpcoming, badgeCls: styles.badgeUpcoming, badgeLabel: '' };
 }
 
@@ -137,6 +131,7 @@ const DayCalendarViewComponent: React.FC<DayCalendarViewProps> = ({
           })}
         </div>
       )}
+      <CalendarStatusLegend />
     </div>
   );
 };

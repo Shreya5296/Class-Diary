@@ -40,7 +40,7 @@ export const TodayClassRow: React.FC<TodayClassRowProps> = ({
           {lastNote && (
             <div className={styles.lastClassBlock} title={lastNote}>
               <span className={styles.lastClassCaption}>LAST CLASS</span>
-              <span className={styles.lastClassNote}>{lastNote}</span>
+              <span className={styles.lastClassNote} title={lastNote}>{lastNote}</span>
             </div>
           )}
         </div>

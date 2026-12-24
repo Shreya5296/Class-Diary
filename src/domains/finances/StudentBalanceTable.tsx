@@ -11,6 +11,14 @@ interface StudentBalanceTableProps {
 }
 
 const stripPerClassSuffix = (val: string): string => val.replace(/\s*\/\s*class$/i, '');
+const formatWithCode = (amt: number, cur: string): string => {
+  const code = cur.trim().toUpperCase();
+  return `${formatCurrency(amt, true, code)} ${code}`;
+};
+const formatRateWithCode = (display: string | null | undefined, code: string): string => {
+  if (!display || display === '—') return 'Not set';
+  return `${stripPerClassSuffix(display)} ${code.trim().toUpperCase()}`;
+};
 
 export const StudentBalanceTable: React.FC<StudentBalanceTableProps> = ({ records }) => {
   if (records.length === 0) {
@@ -24,9 +32,7 @@ export const StudentBalanceTable: React.FC<StudentBalanceTableProps> = ({ record
 
   const columns: Column<StudentFinancialRecord>[] = [
     {
-      key: 'student_name',
-      header: 'Student',
-      width: '20%',
+      key: 'student_name', header: 'Student', width: '16%',
       render: (r) => (
         <div>
           <span className={styles.cellPrimary}>{r.student_name}</span>
@@ -35,84 +41,81 @@ export const StudentBalanceTable: React.FC<StudentBalanceTableProps> = ({ record
       ),
     },
     {
-      key: 'perClassRate',
-      header: 'Per Class Rate',
-      width: '18%',
+      key: 'perClassRate', header: 'Per Class Rate', width: '15%',
       render: (r) => {
         const rate = r.perClassRate;
-        if (!rate || !rate.hasRate) return <span className={styles.cellMuted}>—</span>;
+        if (!rate || !rate.hasRate) return <span className={styles.cellMuted}>Not set</span>;
+        const localCur = rate.localCurrency && rate.localCurrency !== 'INR' ? rate.localCurrency : '';
         return (
           <div className={styles.cellStack}>
-            <span className={styles.cellNum}>{rate.inrDisplay ? stripPerClassSuffix(rate.inrDisplay) : '—'}</span>
-            {rate.localDisplay && <span className={styles.cellSub}>{stripPerClassSuffix(rate.localDisplay)}</span>}
+            <span className={styles.cellNum}>{formatRateWithCode(rate.inrDisplay, 'INR')}</span>
+            {localCur && rate.localDisplay && (
+              <span className={styles.cellSub}>{formatRateWithCode(rate.localDisplay, localCur)}</span>
+            )}
           </div>
         );
       },
     },
     {
-      key: 'packageTotalsByCurrency',
-      header: 'Package Value',
-      width: '16%',
+      key: 'packageTotalsByCurrency', header: 'Package Value', width: '14%',
       render: (r) => {
         const entries = Object.entries(r.packageTotalsByCurrency);
-        if (entries.length === 0) return <span className={styles.cellMuted}>—</span>;
+        if (entries.length === 0) return <span className={styles.cellMuted}>Not set</span>;
         return (
           <div className={styles.cellStack}>
             {entries.map(([cur, amt]) => (
-              <span key={cur} className={styles.cellNum}>{formatCurrency(amt, true, cur)}</span>
+              <span key={cur} className={styles.cellNum}>{formatWithCode(amt, cur)}</span>
             ))}
           </div>
         );
       },
     },
     {
-      key: 'paymentTotalsByCurrency',
-      header: 'Payments Received',
-      width: '16%',
+      key: 'paymentTotalsByCurrency', header: 'Payments Received', width: '14%',
       render: (r) => {
         const entries = Object.entries(r.paymentTotalsByCurrency);
-        if (entries.length === 0) return <span className={styles.cellMuted}>—</span>;
+        if (entries.length === 0) return <span className={styles.cellMuted}>Not set</span>;
         return (
           <div className={styles.cellStack}>
             {entries.map(([cur, amt]) => (
-              <span key={cur} className={styles.cellSuccess}>{formatCurrency(amt, true, cur)}</span>
+              <span key={cur} className={styles.cellSuccess}>{formatWithCode(amt, cur)}</span>
             ))}
           </div>
         );
       },
     },
     {
-      key: 'outstandingBalance',
-      header: 'Outstanding Balance',
-      width: '15%',
+      key: 'outstandingBalance', header: 'Outstanding Balance', width: '14%',
       render: (r) => {
         const allCurrencies = Array.from(new Set([...Object.keys(r.packageTotalsByCurrency), ...Object.keys(r.paymentTotalsByCurrency)]));
-        if (allCurrencies.length === 0) return <span className={styles.cellMuted}>—</span>;
+        if (allCurrencies.length === 0) return <span className={styles.cellMuted}>Not set</span>;
         return (
           <div className={styles.cellStack}>
             {allCurrencies.map((cur) => {
               const diff = (r.packageTotalsByCurrency[cur] || 0) - (r.paymentTotalsByCurrency[cur] || 0);
-              if (diff > 0) return <span key={cur} className={styles.cellDanger}>{formatCurrency(diff, true, cur)}</span>;
+              if (diff > 0) return <span key={cur} className={styles.cellDanger}>{formatWithCode(diff, cur)}</span>;
               if (diff === 0) return <span key={cur} className={styles.cellSettled}>NIL</span>;
-              return <span key={cur} className={styles.cellCredit}>{formatCurrency(Math.abs(diff), true, cur)} credit</span>;
+              return <span key={cur} className={styles.cellCredit}>{formatWithCode(Math.abs(diff), cur)} credit</span>;
             })}
           </div>
         );
       },
     },
     {
-      key: 'paymentCount',
-      header: 'Payment Activity',
-      width: '15%',
+      key: 'paymentCount', header: 'Payment Activity', width: '14%',
       render: (r) => (
-        <div>
-          <span className={`${styles.cellId} ${styles.cellBlock}`}>
-            {r.paymentCount} {r.paymentCount === 1 ? 'payment' : 'payments'}{r.lastPaymentDate ? ` • last: ${formatDate(r.lastPaymentDate)}` : ''}
-          </span>
-          {r.recordedInrEquivalent ? (
-            <span className={styles.cellSub}>Total INR: {formatCurrency(r.recordedInrEquivalent, true, 'INR')}</span>
-          ) : null}
+        <div className={styles.cellStack}>
+          <span className={styles.cellId}>{r.paymentCount} {r.paymentCount === 1 ? 'payment' : 'payments'}</span>
+          <span className={styles.cellSub}>{r.lastPaymentDate ? `Last: ${formatDate(r.lastPaymentDate)}` : 'Not set'}</span>
         </div>
+      ),
+    },
+    {
+      key: 'recordedInrEquivalent', header: 'Total INR', width: '13%',
+      render: (r) => (
+        r.recordedInrEquivalent
+          ? <span className={styles.cellNum}>{formatWithCode(r.recordedInrEquivalent, 'INR')}</span>
+          : <span className={styles.cellMuted}>Not set</span>
       ),
     },
   ];

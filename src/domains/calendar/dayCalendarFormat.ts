@@ -1,4 +1,7 @@
 import { CalendarEventItem } from './calendarTypes';
+import { getAttendanceDisplayState, normalizeAttendanceStatus } from '../classes/attendanceStatus';
+
+const CANCEL_NOTE_RE = /\b(holiday|cancel(?:led|ed|lation))\b/i;
 
 export function formatDayTimeRange(startTime12?: string, endTime12?: string): string {
   const norm = (val?: string) =>
@@ -16,8 +19,18 @@ export function formatDayTimeRange(startTime12?: string, endTime12?: string): st
 }
 
 export function resolveDayEffectiveStatus(evt: CalendarEventItem): string {
-  if (evt.isCancelled || evt.category === 'CANCELLED') return 'CANCELLED';
-  if (evt.category === 'PAST_COMPLETED') return 'COMPLETED';
-  if (evt.category === 'PAST_NO_SHOW' || evt.category === 'PAST_ABSENT') return 'NO_SHOW';
-  return evt.status;
+  const attNorm = normalizeAttendanceStatus(evt.attendanceStatus);
+  const statNorm = normalizeAttendanceStatus(evt.status);
+  if (evt.isCancelled || evt.category === 'CANCELLED' || attNorm === 'CANCELLED' || statNorm === 'CANCELLED') {
+    return 'CANCELLED';
+  }
+  const base = evt.category === 'PAST_COMPLETED'
+    ? 'COMPLETED'
+    : evt.category === 'PAST_NO_SHOW' || evt.category === 'PAST_ABSENT'
+      ? 'NO_SHOW'
+      : evt.status;
+  if (getAttendanceDisplayState(base, evt.attendanceStatus) === 'NOT_ATTENDED' && CANCEL_NOTE_RE.test(evt.sessionNotes || '')) {
+    return 'CANCELLED';
+  }
+  return base;
 }

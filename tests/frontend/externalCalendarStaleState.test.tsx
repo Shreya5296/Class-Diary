@@ -141,8 +141,8 @@ describe('Stale vs failed Bambinos external calendar states', () => {
     );
     expect(staleHtml).toContain('Bambinos data may be out of date - last synced 18 minutes ago');
     expect(staleHtml).toContain('data-sync-state="stale"');
-    expect(staleHtml).toContain('externalStaleNote');
-    expect(staleHtml).not.toContain('externalErrorBanner');
+    expect(staleHtml).toContain('externalStaleLine');
+    expect(staleHtml).not.toContain('externalErrorLine');
     expect(staleHtml.toLowerCase()).not.toContain('failed');
     expect(staleHtml.toLowerCase()).not.toContain('could not load');
     expect(staleHtml).toContain('Zaeemah');
@@ -159,9 +159,9 @@ describe('Stale vs failed Bambinos external calendar states', () => {
       />
     );
     expect(errorHtml).toContain('Could not load external classes');
-    expect(errorHtml).toContain('data-sync-state="error"');
-    expect(errorHtml).toContain('externalErrorBanner');
-    expect(errorHtml).toContain('role="alert"');
+    expect(errorHtml).toContain('data-sync-state="stale"');
+    expect(errorHtml).toContain('externalStaleLine');
+    expect(errorHtml).toContain('role="status"');
     expect(errorHtml).toContain('Zaeemah');
 
     const freshHtml = renderToStaticMarkup(
@@ -189,9 +189,9 @@ describe('Stale vs failed Bambinos external calendar states', () => {
     expect(hookSrc).toContain("setSyncError(sRes.sync_error || 'Sync failed')");
 
     const dashCss = fs.readFileSync(path.resolve('src/domains/dashboard/mergedSchedule.module.css'), 'utf8');
-    expect(dashCss).toContain('.externalErrorBanner');
-    expect(dashCss).toContain('--color-danger-bg');
-    expect(dashCss).toContain('.externalStaleNote');
+    expect(dashCss).toContain('.externalErrorLine');
+    expect(dashCss).toContain('--color-danger-text');
+    expect(dashCss).toContain('.externalStaleLine');
 
     const calCss = fs.readFileSync(path.resolve('src/domains/calendar/externalCalendar.module.css'), 'utf8');
     expect(calCss).toContain('.syncLineError');

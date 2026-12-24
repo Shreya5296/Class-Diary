@@ -7,6 +7,7 @@ import { formatTimeTo12Hour } from '../../lib/time12Format';
 import { UntimedClassesStrip } from './UntimedClassesStrip';
 import { getAttendanceDisplayTone } from '../classes/attendanceStatus';
 import { WeekEventJoinButton, getWeekEventJoinState } from './WeekEventJoinButton';
+import { CalendarStatusLegend } from './CalendarStatusLegend';
 
 interface WeeklyTimeGridProps {
   dayColumns: DayColumnData[];
@@ -123,7 +124,7 @@ const WeeklyTimeGridComponent: React.FC<WeeklyTimeGridProps> = ({ dayColumns, st
                             <div className={styles.eventHeader}>
                               <span className={styles.eventStudent}>{evt.studentName}{evt.isMakeup ? ' · Make-up' : ''}</span>
                             </div>
-                            <span className={styles.eventSubject}>{evt.subject}</span>
+                            <span className={styles.eventSubject} title={evt.subject}>{evt.subject}</span>
                             <span className={styles.eventTime}>{evt.timeRange12}</span>
                             <WeekEventJoinButton event={evt} dateKey={col.dateKey} todayKey={todayKey} />
                           </>
@@ -137,6 +138,7 @@ const WeeklyTimeGridComponent: React.FC<WeeklyTimeGridProps> = ({ dayColumns, st
           </div>
         </div>
       </div>
+      <CalendarStatusLegend />
     </div>
   );
 };

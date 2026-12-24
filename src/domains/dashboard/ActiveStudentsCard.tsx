@@ -37,7 +37,7 @@ export const ActiveStudentsCard: React.FC<ActiveStudentsCardProps> = ({
     ? 'No students yet'
     : holdStudents > 0 && denominator === 0
     ? 'All students are on hold'
-    : null;
+    : `${activeStudents.toLocaleString()} active of ${denominator.toLocaleString()} ${denominator === 1 ? 'student' : 'students'}`;
 
   return (
     <div className={styles.featuredCard} data-glass-card="true" data-card-tint="gold">
@@ -61,7 +61,7 @@ export const ActiveStudentsCard: React.FC<ActiveStudentsCardProps> = ({
               )}
             </div>
           )}
-          {subtextMsg && <p className={styles.featuredSubtext}>{subtextMsg}</p>}
+          {!isDataLoading && subtextMsg && <p className={styles.featuredSubtext}>{subtextMsg}</p>}
         </div>
 
         <div className={styles.ringWrapper} aria-hidden="true">

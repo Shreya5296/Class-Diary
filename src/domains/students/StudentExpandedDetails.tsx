@@ -34,7 +34,7 @@ export const StudentExpandedDetails: React.FC<StudentExpandedDetailsProps> = ({
   const primaryPkg = balance.packages[0];
   const activeDateRange = computeActivePackageDateRange(balance.packages);
   const inrEquiv = financials.currency !== 'INR'
-    ? (financials.inInr && financials.inInr > 0 ? formatCurrency(financials.inInr, true, 'INR') : 'Not available')
+    ? (financials.inInr && financials.inInr > 0 ? `${formatCurrency(financials.inInr, true, 'INR')} INR` : 'Not available')
     : null;
   const statusCls = student.status === 'ACTIVE'
     ? styles.statusActive
@@ -116,11 +116,12 @@ export const StudentExpandedDetails: React.FC<StudentExpandedDetailsProps> = ({
 
         <div className={styles.section}>
           <div className={styles.heading}>Financial Records</div>
-          <div className={styles.textWrap}>Agreed Value: <strong className={styles.textStrong}>{formatCurrency(financials.totalInvoiced, true, financials.currency)}</strong></div>
-          <div className={styles.textWrap}>Received Total: <strong className={styles.textSuccess}>{formatCurrency(financials.totalPaid, true, financials.currency)}</strong></div>
-          <div className={styles.textWrap}>Outstanding: <strong className={financials.outstanding > 0 ? styles.textDanger : styles.textSuccess}>{financials.outstanding > 0 ? `${formatCurrency(financials.outstanding, true, financials.currency)} due` : '✓ Settled'}</strong></div>
+          <div className={styles.textWrap}>Agreed Value ({financials.currency}): <strong className={styles.textStrong}>{formatCurrency(financials.totalInvoiced, true, financials.currency)} {financials.currency}</strong></div>
+          <div className={styles.textWrap}>Received Total ({financials.currency}): <strong className={styles.textSuccess}>{formatCurrency(financials.totalPaid, true, financials.currency)} {financials.currency}</strong></div>
+          <div className={styles.textWrap}>Outstanding ({financials.currency}): <strong className={financials.outstanding > 0 ? styles.textDanger : styles.textSuccess}>{formatCurrency(Math.max(0, financials.outstanding), true, financials.currency)} {financials.currency}</strong></div>
+          <div className={styles.textWrap}>Status: <strong className={financials.outstanding > 0 ? styles.textDanger : styles.textSuccess}>{financials.outstanding > 0 ? 'Payment due' : 'Settled'}</strong></div>
           {financials.availableCredit && financials.availableCredit > 0 ? (
-            <div className={`${styles.textWrap} ${styles.textCredit}`}>Excess Credit: <strong>{formatCurrency(financials.availableCredit, true, financials.currency)}</strong></div>
+            <div className={`${styles.textWrap} ${styles.textCredit}`}>Excess Credit ({financials.currency}): <strong>{formatCurrency(financials.availableCredit, true, financials.currency)} {financials.currency}</strong></div>
           ) : null}
           {inrEquiv && <div className={`${styles.textWrap} ${styles.textMuted}`}>Recorded INR: {inrEquiv}</div>}
         </div>

@@ -67,9 +67,9 @@ export function buildDayColumns(params: {
       const isRecurring = Boolean((c as unknown as { is_recurring?: boolean }).is_recurring);
       const stu = students.find((s) => s.student_id === c.student_id);
       const sessStatus = (c as unknown as { session_status?: string }).session_status;
-      const isCancelled = c.status === 'CANCELLED' || sessStatus === 'CANCELLED';
-      const isPast = isEventPast(dayKey, rawEnd || rawStart, activeTz);
       const attStatus = (c as unknown as { attendance_status?: string }).attendance_status;
+      const isCancelled = c.status === 'CANCELLED' || sessStatus === 'CANCELLED' || String(attStatus || '').toUpperCase() === 'CANCELLED';
+      const isPast = isEventPast(dayKey, rawEnd || rawStart, activeTz);
       const joinUrl = (c.meeting_url || stu?.primary_meeting_link || '').trim();
       const canJoin = getJoinClassState({
         session: {

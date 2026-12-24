@@ -17,7 +17,7 @@ import { PageDoodles } from '../../components/decor/PageDoodles';
 import doodleStyles from '../../components/decor/pageDoodles.module.css';
 
 export const ClassesPage: React.FC = () => {
-  usePageTitle('Class Schedule & Attendance');
+  usePageTitle('Class Schedule');
   const { token } = useAuth();
   const appData = useOptionalAppData();
   const cachedStudents = appData?.dashboardData?.students;
@@ -79,7 +79,7 @@ export const ClassesPage: React.FC = () => {
     <div className={doodleStyles.pageHost}>
       <PageDoodles />
       <div className={doodleStyles.foreground}>
-        <PageHeader title="Class Schedule & Attendance" />
+        <PageHeader title="Class Schedule" />
         <ClassSchedule
           key={refreshKey}
           studentId={selectedStudentId || undefined}

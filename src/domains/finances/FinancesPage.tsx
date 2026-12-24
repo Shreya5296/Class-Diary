@@ -106,10 +106,19 @@ export const FinancesPage: React.FC = () => {
           ) : (
             <div id="panel-history" role="tabpanel" aria-labelledby="tab-history">
               <p className={styles.historyNote}>
-                {(!filter.rangeType || filter.rangeType === 'all_time')
-                  ? 'Showing all payments'
-                  : `Showing: ${{ month: 'Month', financial_year: 'Financial year', last_3_months: 'Last 3 months' }[filter.rangeType]}`
-                }
+                {(() => {
+                  const range = filter.rangeType ?? 'all_time';
+                  if (range === 'all_time') {
+                    const dates = payments.map((p) => String(p.payment_date || '').slice(0, 10)).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
+                    if (dates.length > 0) {
+                      const fmt = (iso: string) => `${iso.slice(8, 10)}-${iso.slice(5, 7)}-${iso.slice(0, 4)}`;
+                      return `Showing: All time (${fmt(dates[0])} – ${fmt(dates[dates.length - 1])})`;
+                    }
+                    return 'Showing: All time';
+                  }
+                  const label = { month: 'Month', financial_year: 'Financial year', last_3_months: 'Last 3 months' }[range];
+                  return `Showing: ${label}`;
+                })()}
               </p>
               <FinancialHistoryTable payments={filteredPayments} />
             </div>

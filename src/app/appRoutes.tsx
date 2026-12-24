@@ -21,7 +21,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({ activeSection, unknownHash
     return (
       <EmptyState
         title="Page not found"
-        description={`No page exists for "${unknownHash}".`}
+        description="The page you requested could not be found. Use the button below or the sidebar to continue."
         action={
           <Button variant="primary" onClick={() => onNavigate('dashboard')}>
             Go to Dashboard

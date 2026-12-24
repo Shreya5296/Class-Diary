@@ -90,7 +90,7 @@ describe('Dec 23b Fix Round', () => {
 
     for (const html of [zoomHtml, meetHtml, otherHtml]) {
       expect(html).not.toContain('hoverTooltipWrap');
-      expect(html).not.toContain('title=');
+      expect(html).toContain('title="https://');
       expect(html).toContain('target="_blank"');
       expect(html).toContain('rel="noopener noreferrer"');
       expect(html).toContain('Copy');
