@@ -68,10 +68,23 @@ export function previewRenewalImpact(params: {
   const cleanStart = normDate(startDate);
   const cleanEnd = normDate(endDate);
 
+  const oldSlotKeys = parseOldSlotKeys(oldScheduleStr);
+  const isSuperseded = (ex: ClassSession): boolean => {
+    if (oldSlotKeys.size === 0 || newSchedules.length === 0) return false;
+    if (String(ex.session_status || ex.status || '').toUpperCase() !== 'SCHEDULED') return false;
+    const sd = normDate(ex.schedule_date || ex.class_date || ex.scheduled_start);
+    if (!sd || (cleanStart && sd < cleanStart)) return false;
+    const st = normTime(ex.schedule_time || ex.start_time || ex.scheduled_start);
+    const [sy, sm, sday] = sd.split('-').map(Number);
+    if (!sy || !sm || !sday) return false;
+    return oldSlotKeys.has(`${new Date(Date.UTC(sy, sm - 1, sday, 12, 0, 0)).getUTCDay()}@${st}`);
+  };
+
   const occupied = new Set<string>();
   for (const ex of sessions) {
     if (!ex || (studentId && ex.student_id !== studentId)) continue;
     if (String(ex.session_status || ex.status || '').toUpperCase() === 'CANCELLED') continue;
+    if (isSuperseded(ex)) continue;
     const ed = normDate(ex.schedule_date || ex.class_date || ex.scheduled_start);
     const et = normTime(ex.schedule_time || ex.start_time || ex.scheduled_start);
     if (ed && et) occupied.add(`${ed}__${et}`);
@@ -108,30 +121,19 @@ export function previewRenewalImpact(params: {
     ? Math.max(0, newClassesPurchased - plannedSlots.length)
     : 0;
 
-  const oldSlotKeys = parseOldSlotKeys(oldScheduleStr);
   const exclude = new Set(plannedSlots.map((p) => `${p.schedule_date}__${p.schedule_time}`));
   const sessionsToCancel: Array<{ session_id: string; schedule_date: string; schedule_time: string }> = [];
-
-  if (oldSlotKeys.size > 0 && newSchedules.length > 0) {
-    for (const s of sessions) {
-      if (!s || (studentId && s.student_id !== studentId)) continue;
-      if (String(s.session_status || s.status || '').toUpperCase() !== 'SCHEDULED') continue;
-      const sd = normDate(s.schedule_date || s.class_date || s.scheduled_start);
-      if (!sd || (cleanStart && sd < cleanStart)) continue;
-      const st = normTime(s.schedule_time || s.start_time || s.scheduled_start);
-      if (exclude.has(`${sd}__${st}`)) continue;
-      const [sy, sm, sday] = sd.split('-').map(Number);
-      if (!sy || !sm || !sday) continue;
-      const sDow = new Date(Date.UTC(sy, sm - 1, sday, 12, 0, 0)).getUTCDay();
-      if (!oldSlotKeys.has(`${sDow}@${st}`)) continue;
-      sessionsToCancel.push({
-        session_id: String(s.class_session_id || s.session_id || `${studentId || ''}__${sd}__${st}`),
-        schedule_date: sd,
-        schedule_time: st,
-      });
-    }
-    sessionsToCancel.sort((a, b) => a.schedule_date.localeCompare(b.schedule_date) || a.schedule_time.localeCompare(b.schedule_time));
+  for (const s of sessions) {
+    if (!s || (studentId && s.student_id !== studentId) || !isSuperseded(s)) continue;
+    const sd = normDate(s.schedule_date || s.class_date || s.scheduled_start);
+    const st = normTime(s.schedule_time || s.start_time || s.scheduled_start);
+    if (exclude.has(`${sd}__${st}`)) continue;
+    sessionsToCancel.push({
+      session_id: String(s.class_session_id || s.session_id || `${studentId || ''}__${sd}__${st}`),
+      schedule_date: sd, schedule_time: st,
+    });
   }
+  sessionsToCancel.sort((a, b) => a.schedule_date.localeCompare(b.schedule_date) || a.schedule_time.localeCompare(b.schedule_time));
 
   return { plannedSlots, shortfall, sessionsToCancel };
 }

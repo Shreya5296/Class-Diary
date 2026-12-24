@@ -36,11 +36,12 @@ function _countConsumedCredits(sessions, studentId) {
   return count;
 }
 
-function _cancelFutureSessionsOnRenewal(spreadsheet, sessions, studentId, effectiveStartDate, oldScheduleStr, targetSlots) {
-  if (!oldScheduleStr || typeof oldScheduleStr !== 'string' || oldScheduleStr.trim() === '') return;
+function _parseOldScheduleSlots(oldScheduleStr) {
+  var oldSlots = {};
+  if (!oldScheduleStr || typeof oldScheduleStr !== 'string' || oldScheduleStr.trim() === '') return oldSlots;
   var DAY_MAP = { SUNDAY: 0, MONDAY: 1, TUESDAY: 2, WEDNESDAY: 3, THURSDAY: 4, FRIDAY: 5, SATURDAY: 6 };
   var ABBR = { SUN: 0, MON: 1, TUE: 2, WED: 3, THU: 4, FRI: 5, SAT: 6 };
-  var oldSlots = {}, tokens = oldScheduleStr.split(',');
+  var tokens = oldScheduleStr.split(',');
   for (var t = 0; t < tokens.length; t++) {
     var tok = tokens[t].trim().toUpperCase(); if (!tok) continue;
     var dow = null;
@@ -54,6 +55,23 @@ function _cancelFutureSessionsOnRenewal(spreadsheet, sessions, studentId, effect
       oldSlots[dow + '@' + (h < 10 ? '0' + h : String(h)) + ':' + (m < 10 ? '0' + m : String(m))] = true;
     }
   }
+  return oldSlots;
+}
+
+function _isSupersededByRenewal(session, studentId, effectiveStartDate, oldSlots, fmt) {
+  if (!session || session.student_id !== studentId || (session.session_status || session.status) !== 'SCHEDULED') return false;
+  var sDate = (fmt && fmt.normalizeDate ? fmt.normalizeDate(session.schedule_date || session.class_date) : '') || String(session.schedule_date || session.class_date || '').trim().replace(/^'/, '');
+  if (effectiveStartDate && sDate < effectiveStartDate) return false;
+  var sNorm = (fmt && fmt.normalizeTime ? fmt.normalizeTime(session.schedule_time || session.start_time) : '') || String(session.schedule_time || session.start_time || '').trim().slice(0, 5);
+  var sParts = sDate.split('-').map(Number);
+  if (!sParts[0] || !sParts[1] || !sParts[2]) return false;
+  var sDow = new Date(Date.UTC(sParts[0], sParts[1] - 1, sParts[2], 12, 0, 0)).getUTCDay();
+  return Boolean(oldSlots[sDow + '@' + sNorm]);
+}
+
+function _cancelFutureSessionsOnRenewal(spreadsheet, sessions, studentId, effectiveStartDate, oldScheduleStr, targetSlots) {
+  var oldSlots = _parseOldScheduleSlots(oldScheduleStr);
+  if (Object.keys(oldSlots).length === 0) return;
 
   var excludeMap = {};
   var fmt = _getRstFmt();
@@ -70,18 +88,12 @@ function _cancelFutureSessionsOnRenewal(spreadsheet, sessions, studentId, effect
 
   for (var i = 0; i < sessions.length; i++) {
     var s = sessions[i];
-    if (!s || s.student_id !== studentId || (s.session_status || s.status) !== 'SCHEDULED') continue;
+    if (!_isSupersededByRenewal(s, studentId, effectiveStartDate, oldSlots, fmt)) continue;
     var sDate = (fmt && fmt.normalizeDate ? fmt.normalizeDate(s.schedule_date || s.class_date) : '') || String(s.schedule_date || s.class_date || '').trim().replace(/^'/, '');
-    if (!effectiveStartDate || sDate >= effectiveStartDate) {
-      var sNorm = (fmt && fmt.normalizeTime ? fmt.normalizeTime(s.schedule_time || s.start_time) : '') || String(s.schedule_time || s.start_time || '').trim().slice(0, 5);
-
-      if (excludeMap[sDate + '__' + sNorm]) continue;
-      var sParts = sDate.split('-').map(Number);
-      var sDow = new Date(Date.UTC(sParts[0], sParts[1] - 1, sParts[2], 12, 0, 0)).getUTCDay();
-      if (!oldSlots[sDow + '@' + sNorm]) continue;
-      var sid = s.class_session_id || s.session_id || (studentId + '__' + sDate + '__' + sNorm);
-      _rstClsRepo.Classes_update(spreadsheet, sid, { session_status: 'CANCELLED', attendance_status: 'CANCELLED', cancellation_reason: 'Superseded by renewal schedule', deduct_class: false });
-    }
+    var sNorm = (fmt && fmt.normalizeTime ? fmt.normalizeTime(s.schedule_time || s.start_time) : '') || String(s.schedule_time || s.start_time || '').trim().slice(0, 5);
+    if (excludeMap[sDate + '__' + sNorm]) continue;
+    var sid = s.class_session_id || s.session_id || (studentId + '__' + sDate + '__' + sNorm);
+    _rstClsRepo.Classes_update(spreadsheet, sid, { session_status: 'CANCELLED', attendance_status: 'CANCELLED', cancellation_reason: 'Superseded by renewal schedule', deduct_class: false });
   }
 }
 
@@ -98,35 +110,26 @@ function _normEndDate(endDate) {
   return clean.slice(0, 10);
 }
 
-function _planRenewalSlots(existingSessions, studentId, schedules, startDate, count, endDate) {
+function _planRenewalSlots(existingSessions, studentId, schedules, startDate, count, endDate, oldScheduleStr) {
   if (!schedules || !schedules.length || !startDate || count <= 0) return [];
   var DAY_MAP = {
     SUNDAY: 0, MONDAY: 1, TUESDAY: 2, WEDNESDAY: 3, THURSDAY: 4, FRIDAY: 5, SATURDAY: 6,
     SUN: 0, MON: 1, TUE: 2, WED: 3, THU: 4, FRI: 5, SAT: 6
   };
   var sortedScheds = schedules.slice().sort(function(a, b) { return String(a.start_time || '').localeCompare(String(b.start_time || '')); });
+  var cleanStart = _normEndDate(startDate);
+  var oldSlots = _parseOldScheduleSlots(oldScheduleStr);
+  var hasOldSlots = Object.keys(oldSlots).length > 0;
   var occMap = {};
   var fmtP = _getRstFmt();
   for (var i = 0; i < (existingSessions || []).length; i++) {
     var ex = existingSessions[i];
     if (ex && ex.student_id === studentId && (ex.session_status || ex.status) !== 'CANCELLED') {
+      // A slot scheduled under the old package that this renewal will supersede/replace is free, not occupied.
+      if (hasOldSlots && _isSupersededByRenewal(ex, studentId, cleanStart, oldSlots, fmtP)) continue;
       var ed = (fmtP && fmtP.normalizeDate ? fmtP.normalizeDate(ex.schedule_date || ex.class_date) : '') || String(ex.schedule_date || ex.class_date || '').trim().replace(/^'/, '');
       var et = (fmtP && fmtP.normalizeTime ? fmtP.normalizeTime(ex.schedule_time || ex.start_time) : '') || String(ex.schedule_time || ex.start_time || '').slice(0, 5);
       occMap[ed + '__' + et] = true;
-    }
-  }
-
-  var cleanStart = String(startDate || '').trim().replace(/^'/, '');
-  if (cleanStart.indexOf('T') !== -1) {
-    var sDt = new Date(cleanStart);
-    if (!isNaN(sDt.getTime())) {
-      try {
-        cleanStart = Utilities.formatDate(sDt, 'Asia/Kolkata', 'yyyy-MM-dd');
-      } catch (e) {
-        cleanStart = new Date(sDt.getTime() + 5.5 * 3600000).toISOString().slice(0, 10);
-      }
-    } else {
-      cleanStart = cleanStart.slice(0, 10);
     }
   }
 

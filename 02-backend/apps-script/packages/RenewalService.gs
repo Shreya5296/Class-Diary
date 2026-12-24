@@ -255,7 +255,7 @@ function Packages_renew(spreadsheet, data, actor) {
       var calculated = _renPkgSvc._calcPkgDates(sDate, effectiveSchedules.map(function(s) { return s.day_of_week; }), newPurchased);
       if (calculated) { if (!eDate) eDate = calculated.endDate; if (!nDueDate) nDueDate = calculated.nextDueDate; }
     }
-    var targetSlots = (effectiveSchedules.length > 0) ? _renTrans._planRenewalSlots(allSessions, studentId, effectiveSchedules, sDate, newPurchased, eDate) : [];
+    var targetSlots = (effectiveSchedules.length > 0) ? _renTrans._planRenewalSlots(allSessions, studentId, effectiveSchedules, sDate, newPurchased, eDate, origOldSchedule) : [];
 
     var expectedSnapshot = {
       student_id: studentId,

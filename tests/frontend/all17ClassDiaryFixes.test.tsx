@@ -378,4 +378,104 @@ describe('All 17 ClassDiary Fixes Regression Suite', () => {
     expect(remainingTdMatch![0]).toContain('remainingNote');
     expect(remainingTdMatch![0]).toContain('2 make-up classes pending to be scheduled');
   });
+
+  it('Item 20: Renewal starting on a date with an old-schedule class books full count starting on start_date (no slot lost)', () => {
+    const ss = new MockSpreadsheet();
+    SpreadsheetBootstrap.bootstrapSpreadsheet(ss, SheetRegistry, '1.0.0');
+    (globalThis as any).LockService = {
+      getScriptLock: () => ({ tryLock: () => true, waitLock: () => true, releaseLock: () => {}, hasLock: () => true }),
+    };
+    RenewalService._setLockManager(LockManager);
+    const actor = { actorId: 'a', email: 'ashreya0502@gmail.com' };
+
+    const stu = StudentService.Students_create(ss, {
+      student_name: 'Start Date Overlap', parent_name: 'P', parent_phone: '9876500198', status: 'ACTIVE',
+    }, actor).data;
+
+    // Old package: 2 classes on Mondays at 5:00 PM (12/07/2027, 19/07/2027)
+    PackageService.Packages_create(ss, {
+      student_id: stu.student_id, plan_type: 'Package', classes_purchased: 2, currency: 'INR',
+      class_schedule: 'Mon - 5:00 PM', start_date: '2027-07-12', end_date: '2027-07-19',
+    }, actor);
+    ClassRepository.Classes_insert(ss, {
+      student_id: stu.student_id, student_name: stu.student_name,
+      schedule_date: '2027-07-12', schedule_time: '17:00',
+      session_status: 'COMPLETED', attendance_status: 'PRESENT', deduct_class: true,
+    });
+    ClassRepository.Classes_insert(ss, {
+      student_id: stu.student_id, student_name: stu.student_name,
+      schedule_date: '2027-07-19', schedule_time: '17:00',
+      session_status: 'SCHEDULED', attendance_status: 'NOT_MARKED', deduct_class: false,
+    });
+
+    // Renew 12 classes starting 2027-07-19 (Mondays at 5:00 PM -> 12 Mondays ending 2027-10-04)
+    const ren = RenewalService.Packages_renew(ss, {
+      student_id: stu.student_id, new_classes_purchased: 12, currency: 'INR',
+      start_date: '2027-07-19', end_date: '2027-10-04', idempotency_key: 'idemp_item20_same_slot',
+      schedules: [{ day_of_week: 'MONDAY', start_time: '17:00', end_time: '18:00' }],
+    }, actor);
+    expect(ren.success).toBe(true);
+    expect(ren.data.sessions_created).toBe(12);
+
+    const all = ClassRepository.Classes_getAll(ss).filter((c: any) => c.student_id === stu.student_id);
+    const renewalScheduled = all
+      .filter((c: any) => c.session_status === 'SCHEDULED' && c.schedule_date >= '2027-07-19' && c.schedule_date <= '2027-10-04')
+      .sort((a: any, b: any) => a.schedule_date.localeCompare(b.schedule_date));
+    expect(renewalScheduled.length).toBe(12);
+    expect(renewalScheduled[0].schedule_date).toBe('2027-07-19');
+    expect(renewalScheduled[11].schedule_date).toBe('2027-10-04');
+
+    // Frontend confirmation preview must also agree: 12 planned slots, 0 shortfall, 0 cancelled
+    const preview = previewRenewalImpact({
+      sessions: [
+        { session_id: 's_old', student_id: stu.student_id, schedule_date: '2027-07-19', schedule_time: '17:00', session_status: 'SCHEDULED' } as any,
+      ],
+      studentId: stu.student_id,
+      oldScheduleStr: 'Mon - 5:00 PM',
+      newSchedules: [{ day_of_week: 'MONDAY', start_time: '17:00', end_time: '18:00' }],
+      startDate: '2027-07-19',
+      endDate: '2027-10-04',
+      newClassesPurchased: 12,
+    });
+    expect(preview.plannedSlots.length).toBe(12);
+    expect(preview.plannedSlots[0].schedule_date).toBe('2027-07-19');
+    expect(preview.shortfall).toBe(0);
+    expect(preview.sessionsToCancel.length).toBe(0);
+
+    // Also verify when start date has a superseded old-time class (Mon 16:00 -> Mon 17:00):
+    // purchased === consumed + booked + explicitly cancelled-with-credit-returned
+    const stu2 = StudentService.Students_create(ss, {
+      student_name: 'Start Date Superseded', parent_name: 'P', parent_phone: '9876500197', status: 'ACTIVE',
+    }, actor).data;
+    PackageService.Packages_create(ss, {
+      student_id: stu2.student_id, plan_type: 'Package', classes_purchased: 2, currency: 'INR',
+      class_schedule: 'Mon - 4:00 PM', start_date: '2027-07-12', end_date: '2027-07-19',
+    }, actor);
+    ClassRepository.Classes_insert(ss, {
+      student_id: stu2.student_id, student_name: stu2.student_name,
+      schedule_date: '2027-07-12', schedule_time: '16:00',
+      session_status: 'COMPLETED', attendance_status: 'PRESENT', deduct_class: true,
+    });
+    ClassRepository.Classes_insert(ss, {
+      student_id: stu2.student_id, student_name: stu2.student_name,
+      schedule_date: '2027-07-19', schedule_time: '16:00',
+      session_status: 'SCHEDULED', attendance_status: 'NOT_MARKED', deduct_class: false,
+    });
+    const ren2 = RenewalService.Packages_renew(ss, {
+      student_id: stu2.student_id, new_classes_purchased: 12, currency: 'INR',
+      start_date: '2027-07-19', end_date: '2027-10-04', idempotency_key: 'idemp_item20_diff_time',
+      schedules: [{ day_of_week: 'MONDAY', start_time: '17:00', end_time: '18:00' }],
+    }, actor);
+    expect(ren2.success).toBe(true);
+    expect(ren2.data.sessions_created).toBe(12);
+    const all2 = ClassRepository.Classes_getAll(ss).filter((c: any) => c.student_id === stu2.student_id);
+    const consumed2 = all2.filter((c: any) => c.session_status === 'COMPLETED' && c.deduct_class === true).length;
+    const booked2 = all2.filter((c: any) => c.session_status === 'SCHEDULED').length;
+    const cancelledCreditReturned2 = all2.filter((c: any) =>
+      c.session_status === 'CANCELLED' && c.deduct_class === false && c.cancellation_reason === 'Superseded by renewal schedule'
+    ).length;
+    expect(booked2).toBe(12);
+    expect(all2.filter((c: any) => c.session_status === 'SCHEDULED').sort((a: any, b: any) => a.schedule_date.localeCompare(b.schedule_date))[0].schedule_date).toBe('2027-07-19');
+    expect(consumed2 + booked2 + cancelledCreditReturned2).toBe(ren2.data.cumulative_purchased);
+  });
 });
