@@ -5,6 +5,7 @@ import { FormField } from '../../components/forms/FormField';
 import { Button } from '../../components/buttons/Button';
 import { useAuth } from '../../auth/AuthProvider';
 import { useClassScheduling } from './useClassScheduling';
+import { ALLOWED_CLASS_DURATIONS } from './scheduleDurationCalculator';
 import formStyles from '../../components/forms/forms.module.css';
 import modalStyles from './classModals.module.css';
 import { formatTimeTo12Hour } from '../../lib/time12Format';
@@ -36,7 +37,7 @@ export const ClassSessionForm: React.FC<ClassSessionFormProps> = ({
   const {
     selectedStudentId, setSelectedStudentId, students, selectedStudent,
     classDate, setClassDate, startTime, setStartTime,
-    durationMinutes, hasPackageDuration, endTime,
+    durationMinutes, setDurationMinutes, isDurationOverridden, hasPackageDuration, endTime,
   } = useClassScheduling(initialStudentId, token, undefined, {
     date: initialDate,
     time: initialTime,
@@ -125,7 +126,13 @@ export const ClassSessionForm: React.FC<ClassSessionFormProps> = ({
       </FormField>
 
       <div className={modalStyles.formSummary}>
-        <div><span className={modalStyles.boldLabel}>Class Duration: </span><span className={modalStyles.genMuted}>{durationMinutes} min ({hasPackageDuration ? 'from package' : 'standard'})</span></div>
+        <div className={modalStyles.durationWrap}>
+          <label htmlFor="class-duration" className={modalStyles.boldLabel}>Class Duration:</label>
+          <select id="class-duration" aria-label="Class Duration" className={modalStyles.durationSelect} value={durationMinutes} onChange={(e) => setDurationMinutes(Number(e.target.value))} disabled={isLoading}>
+            {Array.from(new Set([...ALLOWED_CLASS_DURATIONS, durationMinutes])).sort((a, b) => a - b).map((d) => <option key={d} value={d}>{d} min</option>)}
+          </select>
+          <span className={modalStyles.genMuted}>({isDurationOverridden ? 'custom' : (hasPackageDuration ? 'from package' : 'standard')})</span>
+        </div>
         <div><span className={modalStyles.boldLabel}>End Time: </span><span className={!startTime ? modalStyles.genMuted : (endTime ? modalStyles.endTimeOk : modalStyles.endTimeErr)}>{!startTime ? '—' : (endTime ? formatTimeTo12Hour(endTime) : 'Crosses midnight!')}</span></div>
       </div>
 
