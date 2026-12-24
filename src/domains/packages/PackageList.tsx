@@ -78,7 +78,7 @@ export const PackageList: React.FC<PackageListProps> = ({ studentId, studentStat
   };
 
   const columns: Column<Package>[] = [
-    { key: 'package_name', header: 'Package Name', width: '22%', render: (p) => <span className={formCss.pkgBold}>{p.package_name}</span> },
+    { key: 'package_name', header: 'Package Name', width: '22%', render: (p) => <span className={formCss.pkgBold}>{p.package_name || p.plan_name || p.plan_type || '—'}</span> },
     {
       key: 'total_classes',
       header: 'Classes',
@@ -98,7 +98,7 @@ export const PackageList: React.FC<PackageListProps> = ({ studentId, studentStat
         return <span className={formCss.pkgTabularBold}>{d.ratePerClass > 0 ? formatRateAmount(d.ratePerClass, true, p.currency) : '—'}</span>;
       },
     },
-    { key: 'price', header: 'Package Price', width: '14%', render: (p) => <span className={formCss.pkgTabularBold}>{formatCurrency(p.price, true, p.currency)}</span> },
+    { key: 'price', header: 'Package Price', width: '14%', render: (p) => <span className={formCss.pkgTabularBold}>{formatCurrency(Number((p.package_price !== undefined && p.package_price !== null && (p.package_price as unknown) !== '' ? p.package_price : p.price) ?? 0), true, p.currency)}</span> },
     { key: 'start_date', header: 'Start Date', width: '13%', render: (p) => formatDateDdMmYyyy(p.start_date) },
     { key: 'end_date', header: 'End Date', width: '13%', render: (p) => formatDateDdMmYyyy(p.end_date || p.expiry_date) },
     {

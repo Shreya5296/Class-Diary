@@ -102,9 +102,12 @@ export function useStudentRenewalForm(initialStudent: Student | null | undefined
         const nextScheds = scheds.length > 0 ? scheds : prev.schedules;
         const nextCount = prev.new_classes_purchased || '12';
         const nextPrice = rate ? computeTotalFromRate(nextCount, rate) : '';
+        const rawEnd = exPkg?.end_date || exPkg?.expiry_date || '';
+        const defaultStart = /^\d{4}-\d{2}-\d{2}/.test(String(rawEnd).trim()) ? String(rawEnd).trim().slice(0, 10) : '';
         const base: RenewalFormData = {
           ...prev, student, currency: cur, class_duration: dur, per_class: rate,
           package_price: nextPrice, plan_type: planType, schedules: nextScheds,
+          start_date: defaultStart || prev.start_date,
           end_date: '', next_due_date: '',
           payment: { ...prev.payment, currency: cur },
         };

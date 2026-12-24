@@ -89,7 +89,7 @@ describe('Student edit save cache patching (no app.combined refetch)', () => {
     await expect(submitEditStudent({
       student: baseStudent,
       studentData: { ...baseStudent, student_name: 'Changed' },
-      packageData: { mode: 'EDIT_EXISTING', package_id: 'PKG_001', plan_type: 'Package', currency: 'INR', package_price: '5000', per_class: '500', classes_purchased: '10', class_duration: '60', end_date: '2027-02-01' },
+      packageData: { mode: 'EDIT_EXISTING', package_id: 'PKG_001', plan_type: 'Package', currency: 'INR', package_price: '6000', per_class: '500', classes_purchased: '10', class_duration: '60', end_date: '2027-02-01' },
       existingPkg: basePkg,
       schedules: [{ id: 'SCH_1', day_of_week: 'MONDAY', start_time: '17:00', end_time: '18:00' }],
       initialSchedules: [{ id: 'SCH_1', day_of_week: 'MONDAY', start_time: '17:00', end_time: '18:00' }],

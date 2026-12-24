@@ -32,14 +32,19 @@ export function formatCurrency(
 }
 
 /**
- * Formats a per-class rate exactly as stored — never rounded (e.g. 390.625 stays 390.625, 10.5 stays 10.5).
+ * Formats a per-class rate for display only (never alters stored values):
+ * - INR rounds to whole rupees (e.g. 390.625 -> 391).
+ * - Every other currency keeps its exact decimals (e.g. AUD 10.5 -> 10.5, GBP 5 -> 5).
  */
 export function formatRateAmount(
   amount: number | null | undefined,
   showSymbol = true,
   currencyOverride?: string
 ): string {
-  const currencyCode = currencyOverride || getSavedCurrency();
+  const currencyCode = (currencyOverride || getSavedCurrency() || 'INR').trim().toUpperCase();
+  if (currencyCode === 'INR') {
+    return formatWholeAmount(amount, showSymbol, currencyCode);
+  }
   const symbol = getCurrencySymbol(currencyCode);
 
   if (amount === null || amount === undefined || isNaN(amount)) {
@@ -47,8 +52,7 @@ export function formatRateAmount(
   }
 
   const safeVal = Object.is(amount, -0) ? 0 : amount;
-  const locale = currencyCode === 'INR' ? 'en-IN' : 'en-US';
-  const formatted = new Intl.NumberFormat(locale, {
+  const formatted = new Intl.NumberFormat('en-US', {
     minimumFractionDigits: 0,
     maximumFractionDigits: 10,
   }).format(safeVal);

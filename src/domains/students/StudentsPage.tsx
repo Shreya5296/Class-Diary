@@ -29,6 +29,7 @@ export const StudentsPage: React.FC = () => {
   const appData = useOptionalAppData();
   const hasSharedStore = Boolean(appData);
   const [localStudents, setLocalStudents] = useState<Student[]>([]);
+  const [localAllStudents, setLocalAllStudents] = useState<Student[]>([]);
   const [localLoading, setLocalLoading] = useState(() => !hasSharedStore);
   const [localError, setLocalError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -42,14 +43,15 @@ export const StudentsPage: React.FC = () => {
   const [isRenewing, setIsRenewing] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
 
+  const allStudents = hasSharedStore ? (appData?.dashboardData?.students || []) : (localAllStudents.length > 0 ? localAllStudents : localStudents);
   const students = useMemo(
-    () => (hasSharedStore ? filterStudentsInMemory(appData?.dashboardData?.students || [], debouncedQuery) : localStudents),
-    [hasSharedStore, appData?.dashboardData?.students, debouncedQuery, localStudents]
+    () => (hasSharedStore ? filterStudentsInMemory(allStudents, debouncedQuery) : localStudents),
+    [hasSharedStore, allStudents, debouncedQuery, localStudents]
   );
   const loading = hasSharedStore ? (!appData?.dashboardData && !appData?.dashboardError) : localLoading;
   const error = hasSharedStore ? (appData?.dashboardError || null) : localError;
 
-  const studentIds = useMemo(() => students.map((s) => s.student_id), [students]);
+  const studentIds = useMemo(() => allStudents.map((s) => s.student_id), [allStudents]);
   const aggregates = useStudentAggregates(studentIds, token);
 
   const loadStudents = async (isCancelled?: () => boolean) => {
@@ -57,13 +59,13 @@ export const StudentsPage: React.FC = () => {
     setLocalLoading(true); setLocalError(null);
     try {
       const stuList = await fetchStudents({ query: debouncedQuery }, token);
-      if (!isCancelled?.()) setLocalStudents(stuList);
+      if (!isCancelled?.()) { setLocalStudents(stuList); if (!debouncedQuery.trim()) setLocalAllStudents(stuList); }
     } catch (err: unknown) { if (!isCancelled?.()) setLocalError((err as Error).message || 'Failed to load students'); }
     finally { if (!isCancelled?.()) setLocalLoading(false); }
   };
   useEffect(() => { if (hasSharedStore) return; let cancelled = false; void loadStudents(() => cancelled); return () => { cancelled = true; }; }, [hasSharedStore, debouncedQuery, token]);
-  const activeCount = useMemo(() => filterStudentsByTab(students, 'ACTIVE', aggregates.getStudentBalance, aggregates.getStudentLastCompletedDate).length, [students, aggregates.getStudentBalance, aggregates.getStudentLastCompletedDate]);
-  const inactiveCount = useMemo(() => filterStudentsByTab(students, 'INACTIVE', aggregates.getStudentBalance, aggregates.getStudentLastCompletedDate).length, [students, aggregates.getStudentBalance, aggregates.getStudentLastCompletedDate]);
+  const activeCount = useMemo(() => filterStudentsByTab(allStudents, 'ACTIVE', aggregates.getStudentBalance, aggregates.getStudentLastCompletedDate).length, [allStudents, aggregates.getStudentBalance, aggregates.getStudentLastCompletedDate]);
+  const inactiveCount = useMemo(() => filterStudentsByTab(allStudents, 'INACTIVE', aggregates.getStudentBalance, aggregates.getStudentLastCompletedDate).length, [allStudents, aggregates.getStudentBalance, aggregates.getStudentLastCompletedDate]);
   const handleStatusFilterChange = (val: string) => setActiveTab(val === 'ACTIVE' ? 'ACTIVE' : val === 'INACTIVE' ? 'INACTIVE' : val === 'HOLD' ? 'HOLD' : 'ALL');
   const handleFeedback = (msg: string, skipRefetch = false) => {
     setFeedback(msg); setRefreshKey((k) => k + 1); setTimeout(() => setFeedback(null), 4000);
@@ -121,7 +123,7 @@ export const StudentsPage: React.FC = () => {
         {banner}
         <StudentToolbar
           searchQuery={searchQuery} onSearchChange={setSearchQuery} activeTab={activeTab} onTabChange={setActiveTab}
-          activeCount={activeCount} inactiveCount={inactiveCount} allCount={students.length}
+          activeCount={activeCount} inactiveCount={inactiveCount} allCount={allStudents.length}
           statusFilter={statusDropdownVal} onStatusFilterChange={handleStatusFilterChange}
           onRenew={() => { setRenewingStudent(null); setIsRenewing(true); }} onAddStudent={() => setIsCreating(true)}
         />

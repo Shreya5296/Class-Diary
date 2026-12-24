@@ -231,13 +231,13 @@ describe('Second-Round Engineering Challenge: Verification & Deep Invariants', (
     const obsTue = allSessions.find((sess: any) => sess.schedule_date === '2026-09-15');
     expect(obsTue.session_status).toBe('CANCELLED');
     expect(obsTue.attendance_status).toBe('CANCELLED');
-    expect(obsTue.cancellation_reason).toBe('Superceded by renewal schedule');
+    expect(obsTue.cancellation_reason).toBe('Superseded by renewal schedule');
     expect(obsTue.deduct_class).toBe(false);
 
     const obsFri = allSessions.find((sess: any) => sess.schedule_date === '2026-09-18');
     expect(obsFri.session_status).toBe('CANCELLED');
     expect(obsFri.attendance_status).toBe('CANCELLED');
-    expect(obsFri.cancellation_reason).toBe('Superceded by renewal schedule');
+    expect(obsFri.cancellation_reason).toBe('Superseded by renewal schedule');
 
     // 4. New sessions generated on Monday/Thursday
     const newScheduled = allSessions.filter((sess: any) => sess.session_status === 'SCHEDULED');

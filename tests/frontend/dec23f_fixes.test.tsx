@@ -198,10 +198,10 @@ describe('Dec 23f Fix Round (Items 1–6)', () => {
     const finRate = calculateStudentPerClassRate('STU_REHAAN', [pkg], [], sessions);
     expect(finRate.hasRate).toBe(true);
     expect(Math.round(finRate.inrRate || 0)).toBe(532);
-    expect(finRate.inrDisplay).toBe('₹531.9149 / class');
+    expect(finRate.inrDisplay).toBe('₹532 / class');
 
     const records = buildStudentFinancialRecords([pkg], [], undefined, sessions);
-    expect(records[0].perClassRate?.inrDisplay).toBe('₹531.9149 / class');
+    expect(records[0].perClassRate?.inrDisplay).toBe('₹532 / class');
 
     const step2Html = renderToStaticMarkup(
       <RenewalCurrentSummaryStep
@@ -213,7 +213,7 @@ describe('Dec 23f Fix Round (Items 1–6)', () => {
         }}
       />
     );
-    expect(step2Html).toContain('₹531.9149');
+    expect(step2Html).toContain('₹532');
     expect(step2Html).not.toContain('₹529');
   });
 });

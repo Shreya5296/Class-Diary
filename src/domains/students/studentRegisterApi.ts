@@ -32,12 +32,12 @@ export async function tryFastRegisterBundle(
   payload: StudentRegisterBundlePayload,
   token: string | null,
   onStudentResolved?: (student: Student) => void,
-  onBundleResolved?: (bundle: { student: Student; package?: unknown; sessions?: unknown[] }) => void
+  onBundleResolved?: (bundle: { student: Student; package?: unknown; schedules?: Array<{ day_of_week: string; start_time: string; end_time: string }>; sessions?: unknown[] }) => void
 ): Promise<Student | null> {
   try {
     const reg = await registerStudentBundle(payload, token);
     onStudentResolved?.(reg.student);
-    onBundleResolved?.(reg);
+    onBundleResolved?.({ ...reg, schedules: payload.schedules });
     return reg.student;
   } catch (err: unknown) {
     const isUnsupported =

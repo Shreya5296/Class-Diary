@@ -10,7 +10,7 @@ import { formatCanonicalScheduleString } from './scheduleFormatter';
 import { generatePackageClasses } from '../classes/packageClassGeneratorApi';
 import { invalidateAppData } from '../../context/AppDataContext';
 import { refreshAppDataStore } from '../../context/appDataState';
-import { shouldAutoGenerateOnEditSave } from './editStudentChangeDetector';
+import { shouldAutoGenerateOnEditSave, hasExistingPackageChanged } from './editStudentChangeDetector';
 import { StudentEditPatchBundle } from './studentCachePatch';
 
 interface SubmitEditStudentParams {
@@ -68,18 +68,33 @@ export async function submitEditStudent(params: SubmitEditStudentParams): Promis
   let savedSchedules: WeeklyScheduleEntry[] | undefined;
   let savedScheduleWithPkg = false;
   if (hasPkg && packageData.mode === 'EDIT_EXISTING' && existingPkg) {
-    const pkgTargetId = existingPkg.package_id || student.student_id;
-    const [stuRes, pkgRes] = await Promise.all([
-      updateStudent(student.student_id, preservedData, token),
-      updatePackage(pkgTargetId, {
-        student_id: student.student_id, plan_type: packageData.plan_type, currency: packageData.currency,
-        package_price: Number(packageData.package_price || 0), per_class: Number(packageData.per_class || 0),
-        total_classes: Number(packageData.classes_purchased || 0), classes_purchased: Number(packageData.classes_purchased || 0),
-        class_duration: durNum, class_schedule: schedStr, start_date: firstClassDate || existingPkg.start_date, end_date: packageData.end_date,
-      }, token),
-    ]);
-    updatedStu = stuRes;
-    updatedPkg = pkgRes || null;
+    const pkgChanged = hasExistingPackageChanged({ schedStr, packageData, existingPkg, initialSchedules, firstClassDate, dur });
+    if (pkgChanged) {
+      const pkgTargetId = existingPkg.package_id || student.student_id;
+      const [stuRes, pkgRes] = await Promise.all([
+        updateStudent(student.student_id, preservedData, token),
+        updatePackage(pkgTargetId, {
+          student_id: student.student_id, plan_type: packageData.plan_type, currency: packageData.currency,
+          package_price: Number(packageData.package_price || 0), per_class: Number(packageData.per_class || 0),
+          total_classes: Number(packageData.classes_purchased || 0), classes_purchased: Number(packageData.classes_purchased || 0),
+          class_duration: durNum, class_schedule: schedStr, start_date: firstClassDate || existingPkg.start_date, end_date: packageData.end_date,
+        }, token),
+      ]);
+      updatedStu = stuRes;
+      const basePrice = Number(packageData.package_price || 0), baseCls = Number(packageData.classes_purchased || 0);
+      updatedPkg = {
+        ...existingPkg, ...(pkgRes || {}), package_id: pkgRes?.package_id || existingPkg.package_id,
+        plan_type: packageData.plan_type, currency: packageData.currency,
+        package_price: pkgRes?.package_price ?? basePrice, price: Number(pkgRes?.package_price ?? basePrice),
+        per_class: pkgRes?.per_class ?? Number(packageData.per_class || 0),
+        classes_purchased: pkgRes?.classes_purchased ?? baseCls, total_classes: Number(pkgRes?.classes_purchased ?? baseCls),
+        purchased_classes: Number(pkgRes?.classes_purchased ?? baseCls), class_duration: pkgRes?.class_duration ?? durNum,
+        class_schedule: pkgRes?.class_schedule ?? schedStr, end_date: pkgRes?.end_date ?? packageData.end_date, expiry_date: pkgRes?.end_date ?? packageData.end_date,
+      };
+    } else {
+      updatedStu = await updateStudent(student.student_id, preservedData, token);
+      updatedPkg = existingPkg;
+    }
     savedScheduleWithPkg = true;
   } else {
     updatedStu = await updateStudent(student.student_id, preservedData, token);
@@ -123,7 +138,8 @@ export async function submitEditStudent(params: SubmitEditStudentParams): Promis
     schedules: savedSchedules || (scheduleChanged ? schedsToSave : undefined),
     replaceSchedules: Boolean(savedSchedules || scheduleChanged),
   };
-  if (!didRegenerate && params.onPatchCache?.(patchBundle)) return { updatedStudent: updatedStu, successMessage };
+  const patched = params.onPatchCache?.(patchBundle);
+  if (!didRegenerate && patched) return { updatedStudent: updatedStu, successMessage };
   if (!refreshAppDataStore()) invalidateAppData('all');
   return { updatedStudent: updatedStu, successMessage };
 }

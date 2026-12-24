@@ -10,6 +10,7 @@ import { deriveStudentStatus } from './studentStatusDerivation';
 interface RegisteredBundle {
   student: Student;
   package?: unknown;
+  schedules?: WeeklyScheduleEntry[];
   sessions?: unknown[];
 }
 
@@ -29,8 +30,13 @@ export function upsertStudentList(list: Student[], created: Student): Student[] 
 export function upsertPackageList(list: Package[], pkg: Package): Package[] {
   if (!pkg.package_id) return list;
   const idx = list.findIndex((p) => p.package_id === pkg.package_id);
-  const merged = idx >= 0 ? { ...list[idx], ...pkg } : pkg;
+  const merged = idx >= 0 ? { ...list[idx], ...pkg } : { ...pkg };
   if (merged.package_price !== undefined) merged.price = Number(merged.package_price);
+  if (merged.classes_purchased !== undefined) {
+    merged.total_classes = Number(merged.classes_purchased);
+    merged.purchased_classes = Number(merged.classes_purchased);
+  }
+  if (merged.end_date !== undefined) merged.expiry_date = merged.end_date;
   return idx >= 0 ? list.map((p, i) => (i === idx ? merged : p)) : [...list, merged];
 }
 
@@ -64,7 +70,12 @@ export function applyRegistrationBundleToDashboard(prev: DashboardCombinedData |
     const added = sessList.filter((s) => { const id = s.session_id || s.class_session_id; return !id || !existingIds.has(id); });
     if (added.length > 0) nextClasses = [...nextClasses, ...added];
   }
-  return { ...prev, students: nextStudents, packages: nextPackages, classes: nextClasses };
+  const sid = bundle.student.student_id;
+  const stuName = bundle.student.student_name || bundle.student.full_name || '';
+  const nextSchedules = Array.isArray(bundle.schedules) && bundle.schedules.length > 0
+    ? [...(prev.schedules || []).filter((sc) => sc.student_id !== sid), ...bundle.schedules.map((sc) => ({ ...sc, student_id: sid, student_name: stuName }))]
+    : prev.schedules;
+  return { ...prev, students: nextStudents, packages: nextPackages, classes: nextClasses, schedules: nextSchedules };
 }
 
 function recomputeSummaryFromLists(packages: Package[], payments: Payment[], students: Student[]) {

@@ -23,6 +23,10 @@ interface InitialScheduleValues {
 
 const INELIGIBLE_PKG_STATUSES = new Set(['VOID', 'CANCELLED', 'CLOSED', 'EXPIRED', 'EXHAUSTED']);
 
+export function isClassDateInPast(dateStr: string, now: Date = new Date(), timeZone: string = getSavedTimezone() || 'Asia/Kolkata'): boolean {
+  return Boolean(dateStr && /^\d{4}-\d{2}-\d{2}$/.test(dateStr) && dateStr < toInputDateFormat(now, timeZone));
+}
+
 /** Picks the package a new class will draw credit from (chronological order, skipping ineligible/exhausted). */
 export function resolveCreditPackageForClass(packages: Package[], studentId?: string): Package | undefined {
   const pool = (studentId ? packages.filter((p) => p.student_id === studentId) : packages)

@@ -70,7 +70,7 @@ describe('v96: Students page & profile polish', () => {
     );
     expect(html).toContain('title="Total Classes in Plan"');
     expect(html).toContain('>Classes<');
-    expect(formatRateAmount(531.915, true, 'INR')).toBe('₹531.915');
+    expect(formatRateAmount(531.915, true, 'INR')).toBe('₹532');
   });
 
   it('Item 9: AttendanceControl renders equal neutral Attended/Not Attended and dangerOutline Cancel in one non-wrapping row', () => {

@@ -12,6 +12,7 @@ import { Package } from '../packages/packageTypes';
 import { CLASS_DURATION_OPTIONS } from '../packages/packageDurations';
 import { ClassSession } from '../classes/classTypes';
 import { getStudentEntitlementCounts, formatBumpClassDescription } from './bumpClassAccounting';
+import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 import { useExtraClassSubmit } from './useExtraClassSubmit';
 
 interface ScheduleExtraClassModalProps {
@@ -57,7 +58,23 @@ export const ScheduleExtraClassModal: React.FC<ScheduleExtraClassModalProps> = (
   if (!isOpen) return null;
 
   const lastClassDesc = counts.lastClass ? formatBumpClassDescription(studentName, counts.lastClass) : '';
-  const bumpMsg = `All ${counts.totalRemaining} remaining credits are reserved by scheduled classes. Booking this extra class will remove the last scheduled class: ${lastClassDesc}. Continue?`;
+  const remainingDates = counts.isAllReserved && counts.lastClass
+    ? classes
+        .filter((c) => {
+          if (c.student_id !== studentId) return false;
+          const st = String(c.session_status || c.status || '').toUpperCase();
+          const att = String(c.attendance_status || '').toUpperCase();
+          if (st === 'CANCELLED' || att === 'CANCELLED') return false;
+          return (c.session_id || c.class_session_id) !== (counts.lastClass?.session_id || counts.lastClass?.class_session_id);
+        })
+        .map((c) => String(c.schedule_date || c.class_date || (c.scheduled_start ? c.scheduled_start.slice(0, 10) : '')).slice(0, 10))
+        .filter(Boolean)
+    : [];
+  const resultingEndDate = counts.isAllReserved && counts.lastClass
+    ? [...remainingDates, date].filter(Boolean).sort().slice(-1)[0] || ''
+    : '';
+  const endDateNote = resultingEndDate ? ` New package end date: ${formatDateDdMmYyyy(resultingEndDate)}.` : '';
+  const bumpMsg = `All ${counts.totalRemaining} remaining credits are reserved by scheduled classes. Booking this extra class will remove the last scheduled class: ${lastClassDesc}.${endDateNote} Continue?`;
 
   return (
     <>
@@ -85,6 +102,7 @@ export const ScheduleExtraClassModal: React.FC<ScheduleExtraClassModalProps> = (
               activePkg ? (
                 <div className={viewStyles.creditsBox}>
                   <strong>Remaining credits:</strong> {counts.totalRemaining}
+                  {resultingEndDate ? <div><strong>Resulting package end date:</strong> {formatDateDdMmYyyy(resultingEndDate)}</div> : null}
                 </div>
               ) : <div className={viewStyles.noPkgError}>No package found for student.</div>
             ) : null}

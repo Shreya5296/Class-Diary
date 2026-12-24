@@ -201,8 +201,8 @@ describe('Dec 23e Fix Round (Items 1–8)', () => {
     expect(formatCurrency(1234.5, true, 'INR')).toBe('₹1,235');
     expect(formatCurrency(1500.0, true, 'INR')).toBe('₹1,500');
     expect(formatCurrency(-0.2, true, 'INR')).toBe('₹0');
-    expect(formatRateAmount(531.9149, true, 'INR')).toBe('₹531.9149');
-    expect(formatRateAmount(390.4, true, 'INR')).toBe('₹390.4');
+    expect(formatRateAmount(531.9149, true, 'INR')).toBe('₹532');
+    expect(formatRateAmount(390.4, true, 'INR')).toBe('₹390');
     expect(checkFeeAlert({ outstanding_balance: 1234.6, status: 'OVERDUE', currency: 'INR' }, '2026-12-23')?.reason).toBe('Fee overdue: ₹1,235');
   });
 

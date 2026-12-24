@@ -66,3 +66,31 @@ export function pendingToFormValues(pending: PendingPayment): PaymentFormValues 
     in_inr: pending.in_inr ? String(pending.in_inr) : '',
   };
 }
+
+/** Finds stored INR-per-unit exchange rate from the student's prior non-void foreign payments. */
+export function resolveStoredExchangeRate(
+  studentId: string,
+  currency: string,
+  payments: Array<{ student_id?: string; currency?: string; amount?: number | string; in_inr?: number | string; status?: string; payment_status?: string }> = []
+): number | null {
+  const cur = String(currency || 'INR').trim().toUpperCase();
+  if (!studentId || !cur || cur === 'INR') return null;
+  for (const p of payments) {
+    if (!p || p.student_id !== studentId) continue;
+    const st = String(p.status || p.payment_status || '').trim().toUpperCase();
+    if (st === 'VOID' || st === 'VOIDED' || st === 'CANCELLED') continue;
+    if (String(p.currency || '').trim().toUpperCase() !== cur) continue;
+    const amt = Number(p.amount);
+    const inr = Number(p.in_inr);
+    if (Number.isFinite(amt) && amt > 0 && Number.isFinite(inr) && inr > 0) {
+      return inr / amt;
+    }
+  }
+  return null;
+}
+
+export function deriveInrFromForeignAmount(amountStr: string, rate: number | null): string {
+  const amt = Number(amountStr);
+  if (!rate || rate <= 0 || !amountStr || !Number.isFinite(amt) || amt <= 0) return '';
+  return String(Math.round(amt * rate * 100) / 100);
+}

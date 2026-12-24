@@ -5,6 +5,7 @@ import { calculatePerClassRate } from './packageCalculations';
 import { formatClassCount } from '../../lib/textFormat';
 import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 import { formatWeeklySchedule } from '../students/scheduleFormatter';
+import { previewRenewalImpact } from './renewalSchedulePreview';
 import styles from './renewalModal.module.css';
 
 interface RenewalConfirmationStepProps {
@@ -21,6 +22,11 @@ export const RenewalConfirmationStep: React.FC<RenewalConfirmationStepProps> = (
   const newAvailable = prevAvailable + newPurchased;
   const curr = data.currency || 'INR';
   const displayRate = calculatePerClassRate(Number(data.package_price), newPurchased) || Number(data.per_class) || 0;
+  const impact = previewRenewalImpact({
+    sessions: summary.sessions, studentId: data.student?.student_id || summary.student.student_id,
+    oldScheduleStr: summary.package?.class_schedule, newSchedules: data.schedules,
+    startDate: data.start_date, endDate: data.end_date, newClassesPurchased: newPurchased,
+  });
 
   return (
     <div className={styles.stepWrap}>
@@ -81,6 +87,18 @@ export const RenewalConfirmationStep: React.FC<RenewalConfirmationStepProps> = (
           )}
         </div>
       </div>
+
+      {impact.sessionsToCancel.length > 0 && (
+        <div role="alert" className={styles.serverError}>
+          <strong>Existing classes to be cancelled &amp; replaced ({impact.sessionsToCancel.length}):</strong>{' '}
+          {impact.sessionsToCancel.map((s) => formatDateDdMmYyyy(s.schedule_date)).join(', ')}.
+        </div>
+      )}
+      {impact.shortfall > 0 && (
+        <div role="alert" className={styles.serverError}>
+          <strong>Schedule capacity warning:</strong> Only {impact.plannedSlots.length} of {newPurchased} classes can fit on or before {formatDateDdMmYyyy(data.end_date)} ({impact.shortfall} cannot fit before the end date because dates are already occupied).
+        </div>
+      )}
 
       <label className={`${styles.confirmLabel} ${data.confirmed ? styles.confirmLabelChecked : ''}`.trim()}>
         <input

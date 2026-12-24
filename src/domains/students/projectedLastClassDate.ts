@@ -56,6 +56,9 @@ export function computeEffectiveProjectedLastDate(params: ComputeProjectedLastDa
   if (activeDates.length === 0) {
     return calculateProjectedLastClassDate(startDate, recurringDays, purchased);
   }
+  if (purchased > 0 && purchased < activeDates.length) {
+    return activeDates[purchased - 1];
+  }
   const maxActiveDate = activeDates[activeDates.length - 1];
   const unscheduled = Math.max(0, purchased - activeDates.length);
   if (unscheduled === 0 || recurringDays.length === 0) {

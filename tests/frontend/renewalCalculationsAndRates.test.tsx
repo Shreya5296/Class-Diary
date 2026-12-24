@@ -108,7 +108,7 @@ describe('Renewal wizard fixes (total price, end date, unrounded rates)', () => 
 
   it('BUG 3: formatRateAmount and Steps 2, 3, and 6 show exact unrounded rates and Step 6 shows package end date', () => {
     expect(formatRateAmount(10.5, true, 'AUD')).toBe('A$10.5');
-    expect(formatRateAmount(390.625, true, 'INR')).toBe('₹390.625');
+    expect(formatRateAmount(390.625, true, 'INR')).toBe('₹391');
     expect(formatRateAmount(350, true, 'INR')).toBe('₹350');
 
     const audData = applyRenewalDerivedFields(makeForm());
@@ -132,7 +132,7 @@ describe('Renewal wizard fixes (total price, end date, unrounded rates)', () => 
       schedules: [{ day_of_week: 'MONDAY' }, { day_of_week: 'WEDNESDAY' }, { day_of_week: 'FRIDAY' }],
     }));
     const inrS3 = renderToStaticMarkup(<RenewalPackageDetailsStep data={inrData} onChange={() => {}} />);
-    expect(inrS3).toContain('₹390.625 / class');
+    expect(inrS3).toContain('₹391 / class');
   });
 
   it('Backend RenewalService computes Per Class end date and never inherits previous package past end_date', () => {

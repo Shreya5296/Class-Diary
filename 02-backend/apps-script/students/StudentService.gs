@@ -661,6 +661,7 @@ function Students_register(spreadsheet, data, actor) {
       data: {
         student: activeStudent,
         package: createdPkg,
+        schedules: schedInput,
         sessions: createdSessions
       }
     };

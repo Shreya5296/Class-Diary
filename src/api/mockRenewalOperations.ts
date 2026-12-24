@@ -9,6 +9,14 @@ function createMockRenewalSessions(sid: string, sName: string, subj: string, sch
   const classesList = MOCK_CLASSES as unknown as Record<string, unknown>[];
   const [y, m, d] = (sDate || new Date().toISOString().slice(0, 10)).split('-').map(Number);
   const curr = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+  const occupied = new Set<string>();
+  for (const ex of classesList) {
+    if (ex.student_id === sid && (ex.session_status || ex.status) !== 'CANCELLED') {
+      const ed = String(ex.schedule_date || ex.class_date || (typeof ex.start_time === 'string' ? ex.start_time.slice(0, 10) : '')).slice(0, 10);
+      const et = String(ex.schedule_time || (typeof ex.start_time === 'string' && ex.start_time.includes('T') ? ex.start_time.slice(11, 16) : ex.start_time) || '').slice(0, 5);
+      if (ed && et) occupied.add(`${ed}__${et}`);
+    }
+  }
   let created = 0;
   let safety = 0;
   while (created < count && safety < 730) {
@@ -18,10 +26,14 @@ function createMockRenewalSessions(sid: string, sName: string, subj: string, sch
     for (const ent of scheds) {
       if (created >= count) break;
       if (DAY_MAP[ent.day_of_week.toUpperCase()] === dow) {
+        const t5 = String(ent.start_time || '00:00').slice(0, 5);
+        if (occupied.has(`${dStr}__${t5}`)) continue;
+        occupied.add(`${dStr}__${t5}`);
         const compEnd = ent.end_time || calculateEndTime(ent.start_time, dur) || '18:00';
         const sessId = `cls_${Date.now()}_${created}`;
         classesList.push({
           session_id: sessId, class_session_id: sessId, student_id: sid, student_name: sName,
+          schedule_date: dStr, schedule_time: t5,
           topic: `${subj || 'Class'} Session`, start_time: `${dStr}T${ent.start_time}:00.000Z`,
           scheduled_start: `${dStr}T${ent.start_time}:00.000Z`, scheduled_end: `${dStr}T${compEnd}:00.000Z`,
           duration_minutes: dur, status: 'SCHEDULED', session_status: 'SCHEDULED',
@@ -109,7 +121,7 @@ export function handleMockRenewal<T>(payload: Record<string, unknown>, reqId: st
         const cDate = String(c.start_time || '').slice(0, 10);
         if (!sDate || cDate >= sDate) {
           c.session_status = 'CANCELLED'; c.status = 'CANCELLED'; c.deduct_class = false;
-          c.cancellation_reason = 'Superceded by renewal schedule';
+          c.cancellation_reason = 'Superseded by renewal schedule';
         }
       }
     }

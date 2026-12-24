@@ -1,0 +1,350 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { PackageList } from '../../src/domains/packages/PackageList';
+import { formatRateAmount } from '../../src/lib/currencyFormat';
+import { StudentBalanceTable } from '../../src/domains/finances/StudentBalanceTable';
+import { isClassDateInPast } from '../../src/domains/classes/useClassScheduling';
+import { computeEffectiveProjectedLastDate } from '../../src/domains/students/projectedLastClassDate';
+import { PackageDetailsSection } from '../../src/domains/students/PackageDetailsSection';
+import {
+  resolveStoredExchangeRate,
+  deriveInrFromForeignAmount,
+} from '../../src/domains/finances/paymentIdempotencyState';
+import {
+  applyRegistrationBundleToDashboard,
+  applyStudentEditPatchToDashboard,
+} from '../../src/domains/students/studentCachePatch';
+import { generateAttentionAlerts } from '../../src/domains/dashboard/attentionAlerts';
+import { submitEditStudent } from '../../src/domains/students/editStudentSubmitter';
+import * as studentApi from '../../src/domains/students/studentApi';
+import * as packageApi from '../../src/domains/packages/packageApi';
+import { RenewalConfirmationStep } from '../../src/domains/packages/RenewalConfirmationStep';
+import { previewRenewalImpact } from '../../src/domains/packages/renewalSchedulePreview';
+import { ScheduleExtraClassModal } from '../../src/domains/calendar/ScheduleExtraClassModal';
+import { AuthContext } from '../../src/auth/AuthProvider';
+import { MockSpreadsheet } from '../mocks/MockSpreadsheet';
+// @ts-ignore
+import SheetRegistry from '../../02-backend/apps-script/sheets/SheetRegistry.gs';
+// @ts-ignore
+import SpreadsheetBootstrap from '../../02-backend/apps-script/sheets/SpreadsheetBootstrap.gs';
+// @ts-ignore
+import StudentService from '../../02-backend/apps-script/students/StudentService.gs';
+// @ts-ignore
+import PackageService from '../../02-backend/apps-script/packages/PackageService.gs';
+// @ts-ignore
+import PackageRepository from '../../02-backend/apps-script/packages/PackageRepository.gs';
+// @ts-ignore
+import RenewalService from '../../02-backend/apps-script/packages/RenewalService.gs';
+// @ts-ignore
+import ClassRepository from '../../02-backend/apps-script/classes/ClassRepository.gs';
+// @ts-ignore
+import LockManager from '../../02-backend/apps-script/sheets/LockManager.gs';
+
+const mockAuth: any = {
+  status: 'authenticated', user: { email: 'admin@test.com', name: 'Admin' },
+  token: 'tok', signInWithToken: vi.fn(), signOut: vi.fn(),
+};
+
+describe('All 17 ClassDiary Fixes Regression Suite', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('Item 1: PackageList renders stored plan_type and package_price when package_name/price are absent', () => {
+    const rawPkg: any = {
+      package_id: 'pkg_raw',
+      student_id: 'STU_1',
+      plan_type: 'Package',
+      currency: 'INR',
+      package_price: 12500,
+      classes_purchased: 10,
+      start_date: '2026-10-01',
+      end_date: '2026-12-01',
+      status: 'ACTIVE',
+    };
+    const html = renderToStaticMarkup(
+      <AuthContext.Provider value={mockAuth}>
+        <PackageList
+          studentId="STU_1"
+          studentStatus="ACTIVE"
+          sharedData={{ packages: [rawPkg], classes: [], loading: false }}
+        />
+      </AuthContext.Provider>
+    );
+    expect(html).toContain('Package');
+    expect(html).toContain('₹12,500');
+    expect(html).not.toContain('₹0');
+  });
+
+  it('Item 2: Edit student save with unrelated field edits never calls updatePackage and preserves package set & purchased total', async () => {
+    const stu: any = { student_id: 'STU_E', student_name: 'Maya', parent_phone: '9999999999', status: 'ACTIVE' };
+    const pkg1: any = {
+      package_id: 'PKG_1', student_id: 'STU_E', plan_type: 'Package', currency: 'INR',
+      package_price: 10000, per_class: 1000, classes_purchased: 10, total_classes: 10,
+      class_duration: 60, class_schedule: 'Mon - 5:00 PM', start_date: '2026-10-01', end_date: '2026-12-07', status: 'ACTIVE',
+    };
+    const pkg2: any = {
+      package_id: 'PKG_2', student_id: 'STU_E', plan_type: 'Package', currency: 'INR',
+      package_price: 8000, per_class: 1000, classes_purchased: 8, total_classes: 8,
+      class_duration: 60, class_schedule: 'Mon - 5:00 PM', start_date: '2026-12-14', end_date: '2027-02-01', status: 'ACTIVE',
+    };
+    vi.spyOn(studentApi, 'updateStudent').mockResolvedValueOnce({ ...stu, student_name: 'Maya K' });
+    const pkgSpy = vi.spyOn(packageApi, 'updatePackage');
+
+    let dash: any = {
+      overview: { activeStudentsCount: 1, outstandingFeesTotal: 0 },
+      students: [stu], packages: [pkg1, pkg2], classes: [], payments: [], schedules: [], fees: [],
+    };
+    await submitEditStudent({
+      student: stu,
+      studentData: { ...stu, student_name: 'Maya K' },
+      packageData: {
+        mode: 'EDIT_EXISTING', package_id: 'PKG_2', plan_type: 'Package', currency: 'INR',
+        package_price: '8000', per_class: '1000', classes_purchased: '8', class_duration: '60', end_date: '2027-02-01',
+      },
+      existingPkg: pkg2,
+      schedules: [{ id: '0', day_of_week: 'MONDAY', start_time: '17:00', end_time: '18:00' }],
+      initialSchedules: [{ id: '0', day_of_week: 'MONDAY', start_time: '17:00', end_time: '18:00' }],
+      firstClassDate: '2026-12-14',
+      dur: 60,
+      token: 'tok',
+      onPatchCache: (bundle) => { dash = applyStudentEditPatchToDashboard(dash, bundle); return true; },
+    });
+
+    expect(pkgSpy).not.toHaveBeenCalled();
+    expect(dash.packages.map((p: any) => p.package_id)).toEqual(['PKG_1', 'PKG_2']);
+    const totalPurchased = dash.packages.reduce((acc: number, p: any) => acc + Number(p.classes_purchased), 0);
+    expect(totalPurchased).toBe(18);
+  });
+
+  it('Item 2 (backend): PackageService.Packages_update only touches the row matching existing._rowIndex', () => {
+    const ss = new MockSpreadsheet();
+    SpreadsheetBootstrap.bootstrapSpreadsheet(ss, SheetRegistry, '1.0.0');
+    const actor = { actorId: 'a', email: 'ashreya0502@gmail.com' };
+    const stu = StudentService.Students_create(ss, {
+      student_name: 'Two Pkg Stu', parent_name: 'P', parent_phone: '9876500111', status: 'ACTIVE',
+    }, actor).data;
+
+    PackageService.Packages_create(ss, {
+      student_id: stu.student_id, plan_type: 'Package', classes_purchased: 10, package_price: 10000, start_date: '2026-10-01',
+    }, actor);
+    const p2 = PackageService.Packages_create(ss, {
+      student_id: stu.student_id, plan_type: 'Package', classes_purchased: 8, package_price: 8000, start_date: '2026-12-01',
+    }, actor).data;
+
+    const upd = PackageService.Packages_update(ss, p2.package_id, {
+      student_id: stu.student_id, package_price: 9000, classes_purchased: 8,
+    }, actor);
+    expect(upd.success).toBe(true);
+
+    const pkgs = PackageRepository.Packages_getByStudentId(ss, stu.student_id);
+    expect(pkgs.length).toBe(2);
+    const octPkg = pkgs.find((p: any) => String(p.start_date).slice(0, 10) === '2026-10-01');
+    const decPkg = pkgs.find((p: any) => String(p.start_date).slice(0, 10) === '2026-12-01');
+    expect(Number(octPkg.classes_purchased)).toBe(10);
+    expect(Number(octPkg.package_price)).toBe(10000);
+    expect(Number(decPkg.classes_purchased)).toBe(8);
+    expect(Number(decPkg.package_price)).toBe(9000);
+  });
+
+  it('Item 3, 4 & 15 (backend): Renewal books classes, stops at end_date, and uses Superseded spelling', () => {
+    const ss = new MockSpreadsheet();
+    SpreadsheetBootstrap.bootstrapSpreadsheet(ss, SheetRegistry, '1.0.0');
+    (globalThis as any).LockService = {
+      getScriptLock: () => ({ tryLock: () => true, waitLock: () => true, releaseLock: () => {}, hasLock: () => true }),
+    };
+    RenewalService._setLockManager(LockManager);
+    const actor = { actorId: 'a', email: 'ashreya0502@gmail.com' };
+
+    const stu = StudentService.Students_create(ss, {
+      student_name: 'Overlap Ren', parent_name: 'P', parent_phone: '9876500123', status: 'ACTIVE',
+    }, actor).data;
+    PackageService.Packages_create(ss, {
+      student_id: stu.student_id, plan_type: 'Package', classes_purchased: 4, currency: 'INR',
+      class_schedule: 'Tue - 4:00 PM', start_date: '2027-01-05', end_date: '2027-02-23',
+    }, actor);
+    ClassRepository.Classes_insert(ss, {
+      student_id: stu.student_id, student_name: stu.student_name,
+      schedule_date: '2027-02-02', schedule_time: '16:00', session_status: 'SCHEDULED', attendance_status: 'NOT_MARKED', deduct_class: false,
+    });
+    ClassRepository.Classes_insert(ss, {
+      student_id: stu.student_id, student_name: stu.student_name,
+      schedule_date: '2027-02-09', schedule_time: '17:00', session_status: 'SCHEDULED', attendance_status: 'NOT_MARKED', deduct_class: false,
+    });
+
+    const ren = RenewalService.Packages_renew(ss, {
+      student_id: stu.student_id, new_classes_purchased: 4, currency: 'INR',
+      start_date: '2027-02-02', end_date: '2027-02-27', idempotency_key: 'idemp_cap_test',
+      schedules: [{ day_of_week: 'TUESDAY', start_time: '17:00', end_time: '18:00' }],
+    }, actor);
+    expect(ren.success).toBe(true);
+    // 4 Tuesdays starting Feb 2 = Feb 2, 9 (occupied), 16, 23; stops at end_date 2027-02-27 so 3 fit and Mar 2 is NOT booked
+    expect(ren.data.sessions_created).toBe(3);
+
+    const sessions = ClassRepository.Classes_getAll(ss).filter((c: any) => c.student_id === stu.student_id);
+    const newRen = sessions.filter((c: any) => c.schedule_time === '17:00' && c.session_status === 'SCHEDULED');
+    expect(newRen.every((c: any) => c.schedule_date <= '2027-02-27')).toBe(true);
+    expect(newRen.find((c: any) => c.schedule_date === '2027-03-02')).toBeUndefined();
+    const cancelled = sessions.find((c: any) => c.schedule_date === '2027-02-02' && c.schedule_time === '16:00');
+    expect(cancelled.cancellation_reason).toBe('Superseded by renewal schedule');
+  });
+
+  it('Item 4 & 5 (UI): RenewalConfirmationStep lists cancelled classes with dates and end-date shortfall', () => {
+    const sessions: any[] = [
+      { session_id: 's1', student_id: 'S1', schedule_date: '2027-02-02', schedule_time: '16:00', session_status: 'SCHEDULED' },
+      { session_id: 's2', student_id: 'S1', schedule_date: '2027-02-09', schedule_time: '17:00', session_status: 'SCHEDULED' },
+    ];
+    const impact = previewRenewalImpact({
+      sessions, studentId: 'S1', oldScheduleStr: 'Tue - 4:00 PM',
+      newSchedules: [{ day_of_week: 'TUESDAY', start_time: '17:00', end_time: '18:00' }],
+      startDate: '2027-02-02', endDate: '2027-02-27', newClassesPurchased: 4,
+    });
+    expect(impact.sessionsToCancel.map((x) => x.schedule_date)).toEqual(['2027-02-02']);
+    expect(impact.shortfall).toBe(1);
+
+    const html = renderToStaticMarkup(
+      <RenewalConfirmationStep
+        summary={{
+          student: { student_id: 'S1', student_name: 'Riya', status: 'ACTIVE' } as any,
+          package: { class_schedule: 'Tue - 4:00 PM' } as any,
+          cumulativePurchased: 4, cumulativeConsumed: 0, availableBalance: 4,
+          payments: [], schedules: [], sessions,
+        }}
+        data={{
+          student: { student_id: 'S1', student_name: 'Riya', status: 'ACTIVE' } as any,
+          new_classes_purchased: '4', plan_type: 'Package', currency: 'INR', per_class: '500',
+          package_price: '2000', class_duration: '60', start_date: '2027-02-02', end_date: '2027-02-27',
+          next_due_date: '', schedules: [{ day_of_week: 'TUESDAY', start_time: '17:00', end_time: '18:00' }],
+          payment: { record_payment: false, amount: '', currency: 'INR', payment_date: '2027-02-02' }, confirmed: false,
+        }}
+        onConfirmChange={() => {}}
+      />
+    );
+    expect(html).toContain('Existing classes to be cancelled &amp; replaced (1):');
+    expect(html).toContain('02/02/2027');
+    expect(html).toContain('Only 3 of 4 classes can fit on or before 27/02/2027');
+  });
+
+  it('Item 6: INR rates round to whole rupees while foreign rates keep exact decimals in Finances table', () => {
+    expect(formatRateAmount(390.625, true, 'INR')).toBe('₹391');
+    expect(formatRateAmount(601.4193, true, 'INR')).toBe('₹601');
+    expect(formatRateAmount(10.5, true, 'AUD')).toBe('A$10.5');
+    expect(formatRateAmount(5, true, 'GBP')).toBe('£5');
+    expect(formatRateAmount(10.9167, true, 'AUD')).toBe('A$10.9167');
+
+    const html = renderToStaticMarkup(
+      <StudentBalanceTable
+        records={[{
+          student_id: 'S_AUD', student_name: 'Liam',
+          packageTotalsByCurrency: { AUD: 131 }, paymentTotalsByCurrency: { AUD: 131 }, paymentCount: 1,
+          perClassRate: {
+            hasRate: true, localCurrency: 'AUD', localRate: 10.9167, localDisplay: 'A$10.9167 / class',
+            inrRate: 601.4193, inrDisplay: '₹601 / class',
+          },
+        }]}
+      />
+    );
+    expect(html).toContain('AUD 10.9167');
+    expect(html).not.toContain('AUD 11');
+    expect(html).toContain('INR 601');
+  });
+
+  it('Item 7: isClassDateInPast refuses past dates and permits today/future', () => {
+    const fixedNow = new Date('2026-12-25T10:00:00+05:30');
+    expect(isClassDateInPast('2026-12-24', fixedNow, 'Asia/Kolkata')).toBe(true);
+    expect(isClassDateInPast('2026-12-25', fixedNow, 'Asia/Kolkata')).toBe(false);
+    expect(isClassDateInPast('2026-12-26', fixedNow, 'Asia/Kolkata')).toBe(false);
+  });
+
+  it('Item 8: computeEffectiveProjectedLastDate moves to 7th class when count reduced from 24 to 7', () => {
+    const sessions: any[] = Array.from({ length: 24 }, (_, i) => {
+      const d = new Date(Date.UTC(2027, 0, 4 + i * 7, 12, 0, 0)).toISOString().slice(0, 10);
+      return { session_id: `s_${i}`, student_id: 'S1', schedule_date: d, session_status: 'SCHEDULED' };
+    });
+    const projected = computeEffectiveProjectedLastDate({
+      startDate: '2027-01-04', recurringDays: ['MONDAY'], purchased: 7, studentSessions: sessions, initialDays: ['MONDAY'],
+    });
+    expect(projected).toBe(sessions[6].schedule_date);
+  });
+
+  it('Item 9: PackageDetailsSection shows derived Package End Date for Package plan before saving', () => {
+    const html = renderToStaticMarkup(
+      <PackageDetailsSection
+        values={{ plan_type: 'Package', currency: 'INR', package_price: '4000', per_class: '1000', classes_purchased: '4', class_duration: '60', end_date: '' }}
+        firstClassDate="2027-01-04"
+        schedules={[{ id: '1', day_of_week: 'MONDAY', start_time: '17:00', end_time: '18:00' }]}
+        onChange={() => {}}
+      />
+    );
+    expect(html).toContain('Package End Date');
+    expect(html).toContain('25/01/2027');
+  });
+
+  it('Item 10: Derives INR equivalent from foreign amount and stored payment exchange rate', () => {
+    const rate = resolveStoredExchangeRate('S_FX', 'AUD', [
+      { student_id: 'S_FX', currency: 'AUD', amount: 100, in_inr: 5500, status: 'RECORDED' },
+    ]);
+    expect(rate).toBe(55);
+    expect(deriveInrFromForeignAmount('120', rate)).toBe('6600');
+    expect(deriveInrFromForeignAmount('', rate)).toBe('');
+  });
+
+  it('Item 11: applyStudentEditPatchToDashboard updates package price, class count, and end date immediately', () => {
+    const dash: any = {
+      overview: { activeStudentsCount: 1, outstandingFeesTotal: 0 },
+      students: [{ student_id: 'S1', student_name: 'Ana', status: 'ACTIVE' }],
+      packages: [{ package_id: 'P1', student_id: 'S1', package_price: 5000, price: 5000, classes_purchased: 10, total_classes: 10, end_date: '2027-01-31', currency: 'INR', status: 'ACTIVE' }],
+      classes: [], payments: [], schedules: [], fees: [],
+    };
+    const next = applyStudentEditPatchToDashboard(dash, {
+      student: dash.students[0],
+      package: { ...dash.packages[0], package_price: 6000, classes_purchased: 12, end_date: '2027-02-28' },
+    });
+    expect(next?.packages[0].package_price).toBe(6000);
+    expect(next?.packages[0].price).toBe(6000);
+    expect(next?.packages[0].classes_purchased).toBe(12);
+    expect(next?.packages[0].total_classes).toBe(12);
+    expect(next?.packages[0].end_date).toBe('2027-02-28');
+    expect(next?.packages[0].expiry_date).toBe('2027-02-28');
+  });
+
+  it('Item 14: applyRegistrationBundleToDashboard populates schedules so no schedule alert fires', () => {
+    const dash: any = {
+      overview: { activeStudentsCount: 0, outstandingFeesTotal: 0 },
+      students: [], packages: [], classes: [], payments: [], schedules: [], fees: [],
+    };
+    const next = applyRegistrationBundleToDashboard(dash, {
+      student: { student_id: 'S_NEW', student_name: 'Zara', status: 'ACTIVE' } as any,
+      package: { package_id: 'P_NEW', student_id: 'S_NEW', classes_purchased: 8, package_price: 8000, start_date: '2027-01-04', status: 'ACTIVE' },
+      schedules: [{ day_of_week: 'MONDAY', start_time: '17:00', end_time: '18:00' }],
+      sessions: [],
+    });
+    expect(next?.schedules).toHaveLength(1);
+    const alerts = generateAttentionAlerts({
+      students: next?.students || [], schedules: next?.schedules || [],
+      packages: next?.packages || [], sessions: next?.classes || [],
+    });
+    expect(alerts.some((a) => a.studentId === 'S_NEW' && a.reason === 'No class schedule configured')).toBe(false);
+  });
+
+  it('Item 16: ScheduleExtraClassModal shows resulting package end date when extra class bumps last class', () => {
+    const html = renderToStaticMarkup(
+      <ScheduleExtraClassModal
+        isOpen
+        onClose={() => {}}
+        onScheduled={() => {}}
+        students={[{ student_id: 'S1', student_name: 'Kabir', status: 'ACTIVE' } as any]}
+        packages={[{ package_id: 'P1', student_id: 'S1', classes_purchased: 2, status: 'ACTIVE' } as any]}
+        classes={[
+          { session_id: 'c1', student_id: 'S1', schedule_date: '2027-01-04', schedule_time: '17:00', session_status: 'SCHEDULED', attendance_status: 'NOT_MARKED' } as any,
+          { session_id: 'c2', student_id: 'S1', schedule_date: '2027-01-11', schedule_time: '17:00', session_status: 'SCHEDULED', attendance_status: 'NOT_MARKED' } as any,
+        ]}
+        initialStudentId="S1"
+        initialDate="2027-01-06"
+      />
+    );
+    expect(html).toContain('Resulting package end date:');
+    expect(html).toContain('06/01/2027');
+  });
+});

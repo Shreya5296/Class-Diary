@@ -23,7 +23,7 @@ interface SubmitRegistrationResult {
 export async function submitRegistration(
   formData: RegistrationFormData, persistedStudent: Student | null, token: string | null,
   onStudentResolved?: (student: Student) => void,
-  onBundleResolved?: (bundle: { student: Student; package?: unknown; sessions?: unknown[] }) => boolean | void
+  onBundleResolved?: (bundle: { student: Student; package?: unknown; schedules?: Array<{ day_of_week: string; start_time: string; end_time: string }>; sessions?: unknown[] }) => boolean | void
 ): Promise<SubmitRegistrationResult> {
   const plan = resolveRegistrationPackagePlan(formData);
   validateRegistrationPackagePayload(formData, plan);

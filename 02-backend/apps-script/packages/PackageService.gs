@@ -609,6 +609,9 @@ function Packages_update(spreadsheet, targetId, data, actor) {
     }
 
     updates.updated_at = new Date().toISOString();
+    if (existing._rowIndex) {
+      updates._rowIndex = existing._rowIndex;
+    }
 
     var updated = _pkgRepo.Packages_update(spreadsheet, existing.student_id, updates);
     var updatedMerged = Object.assign({}, existing, updates);

@@ -1,7 +1,7 @@
 import React from 'react';
 import { StudentFinancialRecord } from './financeTypes';
 import { DataTable, Column } from '../../components/tables/DataTable';
-import { formatCurrency } from '../../lib/currencyFormat';
+import { formatCurrency, formatRateAmount } from '../../lib/currencyFormat';
 import { formatDate } from '../../lib/dateFormat';
 import { EmptyState } from '../../components/feedback/EmptyState';
 import styles from './financesPage.module.css';
@@ -22,7 +22,7 @@ const formatRateWithCode = (
 ): string => {
   const upper = code.trim().toUpperCase();
   if (typeof rateAmt === 'number' && !Number.isNaN(rateAmt) && rateAmt > 0) {
-    return formatWithCode(rateAmt, upper);
+    return `${upper} ${formatRateAmount(rateAmt, false, upper)}`;
   }
   if (!display || display === '—') return 'Not set';
   const numericOnly = stripPerClassSuffix(display).replace(/^[^\d-]+/, '').trim();

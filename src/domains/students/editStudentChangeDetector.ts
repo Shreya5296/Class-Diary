@@ -73,3 +73,32 @@ export function shouldAutoGenerateOnEditSave(params: EditRegenCheckParams): bool
 
   return false;
 }
+
+/**
+ * Returns true only when an existing package's stored fields or weekly schedule changed.
+ */
+export function hasExistingPackageChanged(params: Omit<EditRegenCheckParams, 'status'>): boolean {
+  const { schedStr, packageData, existingPkg, initialSchedules, firstClassDate, dur } = params;
+  if (!existingPkg) return false;
+  let savedSchedStr = '';
+  if (initialSchedules !== undefined) {
+    savedSchedStr = formatCanonicalScheduleString(initialSchedules);
+  } else if (existingPkg.class_schedule) {
+    const savedDur = Number(existingPkg.class_duration ?? existingPkg.duration_minutes) || 60;
+    const parsed = parseCanonicalScheduleString(existingPkg.class_schedule, savedDur);
+    savedSchedStr = parsed.length > 0 ? formatCanonicalScheduleString(parsed) : String(existingPkg.class_schedule).trim();
+  }
+  if (schedStr !== savedSchedStr) return true;
+  if (normPlan(packageData.plan_type) !== normPlan(existingPkg.plan_type)) return true;
+  if (String(packageData.currency || 'INR').trim().toUpperCase() !== String(existingPkg.currency || 'INR').trim().toUpperCase()) return true;
+  const savedPrice = Number(existingPkg.package_price ?? existingPkg.price ?? 0);
+  if (Number(packageData.package_price || 0) !== savedPrice) return true;
+  if (Number(packageData.per_class || 0) !== Number(existingPkg.per_class || 0)) return true;
+  const savedClasses = Number(existingPkg.classes_purchased ?? existingPkg.purchased_classes ?? existingPkg.total_classes ?? 0);
+  if (Number(packageData.classes_purchased || 0) !== savedClasses) return true;
+  const savedDur = Number(existingPkg.class_duration ?? existingPkg.duration_minutes ?? 0);
+  if (Number(dur || packageData.class_duration || 0) !== savedDur) return true;
+  if (normDate(firstClassDate || existingPkg.start_date) !== normDate(existingPkg.start_date)) return true;
+  if (normDate(packageData.end_date) !== normDate(existingPkg.end_date || existingPkg.expiry_date)) return true;
+  return false;
+}

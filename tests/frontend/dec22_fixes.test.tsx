@@ -53,11 +53,11 @@ describe('Dec 22 Fix Round regression coverage', () => {
         }}
       />
     );
-    expect(html).toContain('₹390.625');
+    expect(html).toContain('₹391');
     expect(html).toContain('2 classes');
     expect(html).not.toContain('(₹12500)');
     expect(html).toContain('(₹8,400)');
-    expect(formatRateAmount(12500 / 32, true, 'INR')).toBe('₹390.625');
+    expect(formatRateAmount(12500 / 32, true, 'INR')).toBe('₹391');
     expect(formatClassCount(1)).toBe('1 class');
     expect(formatClassCount(2)).toBe('2 classes');
   });

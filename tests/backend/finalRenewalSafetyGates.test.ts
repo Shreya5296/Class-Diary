@@ -734,11 +734,12 @@ describe('Final Targeted Verification: Student Package Renewal Safety Gates', ()
     }, adminActor);
 
     expect(renewalResult.success).toBe(true);
-    expect(renewalResult.data.sessions_created).toBe(3);
+    // Stored end_date from start_date 2026-11-02 + 3 Mondays = 2026-11-16; occupied 11-02 is skipped and generation stops at 11-16 (2 classes booked, never runs past end_date)
+    expect(renewalResult.data.sessions_created).toBe(2);
 
     const allSessions = ClassRepository.Classes_getAll(spreadsheet).filter((sess: any) => sess.student_id === sid);
-    // Total sessions must be 1 (unrelated) + 3 (renewal) = 4 sessions
-    expect(allSessions.length).toBe(4);
+    // Total sessions must be 1 (unrelated) + 2 (renewal within end_date) = 3 sessions
+    expect(allSessions.length).toBe(3);
 
     // 1. Existing unrelated session on 2026-11-02 17:00 must remain completely unchanged
     const originalSlotSession = allSessions.find((sess: any) => sess.schedule_date === '2026-11-02' && sess.schedule_time === '17:00');
@@ -746,13 +747,10 @@ describe('Final Targeted Verification: Student Package Renewal Safety Gates', ()
     expect(originalSlotSession.cancellation_reason).toBe('Unrelated makeup session');
     expect(originalSlotSession.session_status).toBe('SCHEDULED');
 
-    // 2. Renewal sessions must be scheduled in safe alternative slots skipping the occupied date:
-    // Slot 1: 2026-11-09 17:00
-    // Slot 2: 2026-11-16 17:00
-    // Slot 3: 2026-11-23 17:00
+    // 2. Renewal sessions stop at package end_date (2026-11-16) and never book 2026-11-23
     expect(allSessions.find((sess: any) => sess.schedule_date === '2026-11-09' && sess.schedule_time === '17:00')).toBeDefined();
     expect(allSessions.find((sess: any) => sess.schedule_date === '2026-11-16' && sess.schedule_time === '17:00')).toBeDefined();
-    expect(allSessions.find((sess: any) => sess.schedule_date === '2026-11-23' && sess.schedule_time === '17:00')).toBeDefined();
+    expect(allSessions.find((sess: any) => sess.schedule_date === '2026-11-23' && sess.schedule_time === '17:00')).toBeUndefined();
 
     // 3. No duplicate records for (student_id, schedule_date, schedule_time)
     const compositeKeys = allSessions.map((sess: any) => `${sess.student_id}__${sess.schedule_date}__${sess.schedule_time}`);
@@ -1240,7 +1238,7 @@ describe('Final Targeted Verification: Student Package Renewal Safety Gates', ()
       const caseA = all.find((c: any) => c.schedule_date === '2026-11-18' && String(c.schedule_time).slice(0, 5) === '17:00');
       expect(caseA).toBeDefined();
       expect(caseA.session_status).toBe('CANCELLED');
-      expect(caseA.cancellation_reason).toContain('Superceded');
+      expect(caseA.cancellation_reason).toContain('Superseded');
 
       // Case B: Same weekday, different time (Wed 15:00) remains untouched (SCHEDULED)
       const caseB = all.find((c: any) => c.schedule_date === '2026-11-18' && String(c.schedule_time).slice(0, 5) === '15:00');

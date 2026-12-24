@@ -80,12 +80,25 @@ function _cancelFutureSessionsOnRenewal(spreadsheet, sessions, studentId, effect
       var sDow = new Date(Date.UTC(sParts[0], sParts[1] - 1, sParts[2], 12, 0, 0)).getUTCDay();
       if (!oldSlots[sDow + '@' + sNorm]) continue;
       var sid = s.class_session_id || s.session_id || (studentId + '__' + sDate + '__' + sNorm);
-      _rstClsRepo.Classes_update(spreadsheet, sid, { session_status: 'CANCELLED', attendance_status: 'CANCELLED', cancellation_reason: 'Superceded by renewal schedule', deduct_class: false });
+      _rstClsRepo.Classes_update(spreadsheet, sid, { session_status: 'CANCELLED', attendance_status: 'CANCELLED', cancellation_reason: 'Superseded by renewal schedule', deduct_class: false });
     }
   }
 }
 
-function _planRenewalSlots(existingSessions, studentId, schedules, startDate, count) {
+function _normEndDate(endDate) {
+  var clean = String(endDate || '').trim().replace(/^'/, '');
+  if (!clean) return '';
+  if (clean.indexOf('T') !== -1) {
+    var dt = new Date(clean);
+    if (!isNaN(dt.getTime())) {
+      try { return Utilities.formatDate(dt, 'Asia/Kolkata', 'yyyy-MM-dd'); }
+      catch (e) { return new Date(dt.getTime() + 5.5 * 3600000).toISOString().slice(0, 10); }
+    }
+  }
+  return clean.slice(0, 10);
+}
+
+function _planRenewalSlots(existingSessions, studentId, schedules, startDate, count, endDate) {
   if (!schedules || !schedules.length || !startDate || count <= 0) return [];
   var DAY_MAP = {
     SUNDAY: 0, MONDAY: 1, TUESDAY: 2, WEDNESDAY: 3, THURSDAY: 4, FRIDAY: 5, SATURDAY: 6,
@@ -117,12 +130,14 @@ function _planRenewalSlots(existingSessions, studentId, schedules, startDate, co
     }
   }
 
+  var cleanEnd = _normEndDate(endDate);
   var parts = cleanStart.split('-').map(Number);
   if (!parts[0] || !parts[1] || !parts[2]) return [];
   var curr = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2], 12, 0, 0)), slots = [], safety = 0;
   while (slots.length < count && safety < 730) {
     var dow = curr.getUTCDay(), cy = curr.getUTCFullYear(), cm = String(curr.getUTCMonth() + 1), cd = String(curr.getUTCDate());
     var dStr = cy + '-' + (cm.length < 2 ? '0' + cm : cm) + '-' + (cd.length < 2 ? '0' + cd : cd);
+    if (cleanEnd && dStr > cleanEnd) break;
     for (var s = 0; s < sortedScheds.length; s++) {
       if (slots.length >= count) break;
       var entry = sortedScheds[s];
@@ -167,7 +182,7 @@ function _generateNewRenewalSessions(spreadsheet, studentId, studentName, schedu
     return created + existing;
   }
   var alreadyScheduled = (alreadyCreatedIds && Array.isArray(alreadyCreatedIds)) ? alreadyCreatedIds.length : 0;
-  var planned = _planRenewalSlots(allSessions, studentId, schedules, startDate, Math.max(0, count - alreadyScheduled)), createdCount = 0;
+  var planned = _planRenewalSlots(allSessions, studentId, schedules, startDate, Math.max(0, count - alreadyScheduled), endDate), createdCount = 0;
   for (var j = 0; j < planned.length; j++) {
     var p = planned[j];
     var renPlanRec = { student_id: studentId, student_name: studentName, schedule_date: p.schedule_date, schedule_time: p.schedule_time, attendance_status: 'NOT_MARKED', session_status: 'SCHEDULED', cancellation_reason: '', deduct_class: false };

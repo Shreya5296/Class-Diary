@@ -2,10 +2,11 @@ import React, { useState, useEffect, useRef } from 'react';
 import { PackageDetails, ScheduleItem } from './registrationTypes';
 import { FormField } from '../../components/forms/FormField';
 import formStyles from '../../components/forms/forms.module.css';
-import { calculatePerClassRate } from '../packages/packageCalculations';
+import { calculatePerClassRate, calculatePackageDates } from '../packages/packageCalculations';
 import { isYearlyPackage, calculateYearlyOccurrencesCount } from '../packages/yearlyPackageCalculations';
 import { formatRateAmount } from '../../lib/currencyFormat';
 import { formatClassCount } from '../../lib/textFormat';
+import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 import { DateField } from '../../components/forms/DateField';
 import { CLASS_DURATION_OPTIONS } from '../packages/packageDurations';
 import modalStyles from './studentForms.module.css';
@@ -32,6 +33,9 @@ export const PackageDetailsSection: React.FC<PackageDetailsSectionProps> = ({
   const yearlyCount = isYearly && firstClassDate && values.end_date
     ? calculateYearlyOccurrencesCount(firstClassDate, values.end_date, schedules)
     : 0;
+  const derivedPackageEndDate = !isYearly && firstClassDate && schedules.length > 0 && Number(values.classes_purchased) > 0
+    ? calculatePackageDates(firstClassDate, schedules.map((s) => s.day_of_week), Number(values.classes_purchased)).endDate
+    : '';
 
   useEffect(() => {
     if (!isYearly) return;
@@ -103,9 +107,13 @@ export const PackageDetailsSection: React.FC<PackageDetailsSectionProps> = ({
           <input type="number" min="0" step="any" className={`${formStyles.input} ${errors?.per_class ? formStyles.inputError : ''}`} placeholder="Calculated automatically" value={values.per_class} onChange={(e) => handlePerClassChange(e.target.value)} disabled={disabled} />
           {Number(values.per_class) > 0 && <span className={modalStyles.hintSm}>Rate: {formatRateAmount(Number(values.per_class), true, values.currency)} / class</span>}
         </FormField>
-        {isYearly && (
+        {isYearly ? (
           <FormField label="Package End Date" required error={errors?.end_date}>
             <DateField aria-label="Package End Date" error={Boolean(errors?.end_date)} value={values.end_date || ''} onChange={(val) => onChange('end_date', val)} disabled={disabled} />
+          </FormField>
+        ) : (
+          <FormField label="Package End Date">
+            <input type="text" readOnly disabled className={`${formStyles.input} ${modalStyles.readonlyDisabled}`} aria-label="Package End Date" value={derivedPackageEndDate ? formatDateDdMmYyyy(derivedPackageEndDate) : 'Calculated from schedule & classes'} />
           </FormField>
         )}
       </div>

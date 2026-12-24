@@ -4,7 +4,7 @@ import { isBookableStudent } from '../students/studentTypes';
 import { FormField } from '../../components/forms/FormField';
 import { Button } from '../../components/buttons/Button';
 import { useAuth } from '../../auth/AuthProvider';
-import { useClassScheduling } from './useClassScheduling';
+import { useClassScheduling, isClassDateInPast } from './useClassScheduling';
 import { ALLOWED_CLASS_DURATIONS } from './scheduleDurationCalculator';
 import formStyles from '../../components/forms/forms.module.css';
 import modalStyles from './classModals.module.css';
@@ -53,6 +53,7 @@ export const ClassSessionForm: React.FC<ClassSessionFormProps> = ({
     setFormError(null);
     if (!selectedStudentId) { setFormError('Please select a student.'); return; }
     if (!classDate) { setFormError('Please select a class date.'); return; }
+    if (!lockStudent && isClassDateInPast(classDate)) { setFormError('Class date cannot be in the past.'); return; }
     if (!startTime) { setFormError('Please specify a class start time.'); return; }
     if (!endTime) {
       setFormError('Class cannot cross midnight. Please select an earlier start time.');

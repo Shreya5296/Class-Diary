@@ -42,7 +42,7 @@ export const AddPaymentModal: React.FC<AddPaymentModalProps> = ({
   const [overpaymentWarning, setOverpaymentWarning] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const { values, setValues, idempKey, currentPending, setCurrentPending, handleStudentChange, handleDismissPending, handlePaymentSaved, rotateIdempotencyKey } = usePaymentModalForm(isOpen, packages, adminId);
+  const { values, setValues, idempKey, currentPending, setCurrentPending, handleStudentChange, handleDismissPending, handlePaymentSaved, rotateIdempotencyKey } = usePaymentModalForm(isOpen, packages, adminId, payments);
 
   useEffect(() => {
     if (!isOpen) return;

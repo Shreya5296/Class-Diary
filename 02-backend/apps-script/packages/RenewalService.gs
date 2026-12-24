@@ -234,7 +234,6 @@ function Packages_renew(spreadsheet, data, actor) {
     }
     var cumulativePurchased = prevPurchased + newPurchased;
     var sDate = data.start_date || (exPkg ? exPkg.start_date : ''), createdSessionIds = null;
-    var targetSlots = (data.schedules && data.schedules.length > 0) ? _renTrans._planRenewalSlots(allSessions, studentId, data.schedules, sDate, newPurchased) : [];
 
     var pkgSheet = spreadsheet && spreadsheet.getSheetByName ? spreadsheet.getSheetByName('Packages') : null;
     var preInsertLastRow = pkgSheet && typeof pkgSheet.getLastRow === 'function' ? pkgSheet.getLastRow() : 0;
@@ -247,12 +246,16 @@ function Packages_renew(spreadsheet, data, actor) {
     var eDate = data.end_date ? String(data.end_date).trim() : '';
     var nDueDate = data.next_due_date ? String(data.next_due_date).trim() : '';
 
-    var schedStr = data.class_schedule || ((data.schedules && data.schedules.length > 0) ? _renPkgSvc._formatScheduleString(data.schedules) : (exPkg ? exPkg.class_schedule || '' : ''));
+    var effectiveSchedules = (data.schedules && Array.isArray(data.schedules) && data.schedules.length > 0)
+      ? data.schedules
+      : ((data.class_schedule && _renPkgSvc && _renPkgSvc._parseScheduleString) ? _renPkgSvc._parseScheduleString(data.class_schedule, dur || 60) : []);
+    var schedStr = data.class_schedule || ((effectiveSchedules.length > 0) ? _renPkgSvc._formatScheduleString(effectiveSchedules) : (exPkg ? exPkg.class_schedule || '' : ''));
     var isYearlyPlan = _renPkgSvc._isYearlyPlanType ? _renPkgSvc._isYearlyPlanType(pType) : /annual|yearly|early/i.test(String(pType || ''));
-    if (!isYearlyPlan && (!eDate || !nDueDate) && sDate && data.schedules && data.schedules.length > 0) {
-      var calculated = _renPkgSvc._calcPkgDates(sDate, data.schedules.map(function(s) { return s.day_of_week; }), newPurchased);
+    if (!isYearlyPlan && (!eDate || !nDueDate) && sDate && effectiveSchedules.length > 0) {
+      var calculated = _renPkgSvc._calcPkgDates(sDate, effectiveSchedules.map(function(s) { return s.day_of_week; }), newPurchased);
       if (calculated) { if (!eDate) eDate = calculated.endDate; if (!nDueDate) nDueDate = calculated.nextDueDate; }
     }
+    var targetSlots = (effectiveSchedules.length > 0) ? _renTrans._planRenewalSlots(allSessions, studentId, effectiveSchedules, sDate, newPurchased, eDate) : [];
 
     var expectedSnapshot = {
       student_id: studentId,
@@ -477,13 +480,13 @@ function Packages_renew(spreadsheet, data, actor) {
     }
 
     var sessionsCreatedCount = 0;
-    if (data.schedules && Array.isArray(data.schedules) && data.schedules.length > 0) {
-      _renSchedSvc.Schedules_save(spreadsheet, studentId, data.schedules, actor);
+    if (effectiveSchedules.length > 0) {
+      _renSchedSvc.Schedules_save(spreadsheet, studentId, effectiveSchedules, actor, pkgRecord && pkgRecord._rowIndex ? { _rowIndex: pkgRecord._rowIndex } : undefined);
       _renTrans._cancelFutureSessionsOnRenewal(spreadsheet, allSessions, studentId, sDate, origOldSchedule, targetSlots);
       var renPkgId = (pkgRecord && pkgRecord.package_id && pkgRecord.package_id !== ('pkg_' + studentId))
         ? pkgRecord.package_id
         : (pkgRecord && pkgRecord._rowIndex ? ('pkgrow_' + pkgRecord._rowIndex) : '');
-      sessionsCreatedCount = _renTrans._generateNewRenewalSessions(spreadsheet, studentId, studentName, data.schedules, sDate, newPurchased, dur, eDate, createdSessionIds, targetSlots, renPkgId);
+      sessionsCreatedCount = _renTrans._generateNewRenewalSessions(spreadsheet, studentId, studentName, effectiveSchedules, sDate, newPurchased, dur, eDate, createdSessionIds, targetSlots, renPkgId);
     }
 
     var _renSyncFn = typeof syncStudentStatusFromPackages === 'function'
