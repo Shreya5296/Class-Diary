@@ -1,6 +1,7 @@
 import React from 'react';
 import { ExternalCalendar } from '../externalCalendar/externalCalendarTypes';
-import { formatLastSyncedLabel } from '../externalCalendar/externalCalendarPalette';
+import { getExternalSyncStatus } from '../externalCalendar/externalCalendarPalette';
+import { useNowTick } from '../../hooks/useNowTick';
 import { LinkedCalendarRow } from './LinkedCalendarRow';
 import { Button } from '../../components/buttons/Button';
 import styles from './externalCalendar.module.css';
@@ -8,6 +9,7 @@ import styles from './externalCalendar.module.css';
 interface ExternalCalendarPanelProps {
   calendars: ExternalCalendar[];
   stale: boolean;
+  syncError?: string | null;
   syncing?: boolean;
   hasLoaded?: boolean;
   lastSyncedAt: string | null;
@@ -20,6 +22,7 @@ interface ExternalCalendarPanelProps {
 export const ExternalCalendarPanel: React.FC<ExternalCalendarPanelProps> = ({
   calendars,
   stale,
+  syncError = null,
   syncing = false,
   hasLoaded = true,
   lastSyncedAt,
@@ -29,18 +32,33 @@ export const ExternalCalendarPanel: React.FC<ExternalCalendarPanelProps> = ({
   onSyncNow,
 }) => {
   const isBusy = syncing || !hasLoaded;
-  if (calendars.length === 0 && !isBusy && !stale) return null;
+  const nowMs = useNowTick(Boolean(lastSyncedAt), 60000);
+  const status = getExternalSyncStatus({
+    stale,
+    error: syncError,
+    lastSyncedAt,
+    nowMs,
+    errorLabel: 'Sync failed - showing last synced data',
+  });
+  if (calendars.length === 0 && !isBusy && !stale && status.kind !== 'error') return null;
 
-  const syncText = isBusy
-    ? 'Syncing...'
-    : stale
-      ? 'Sync failed - showing last synced data'
-      : formatLastSyncedLabel(lastSyncedAt);
+  const syncText = isBusy ? 'Syncing...' : status.message;
+  const lineTone = isBusy
+    ? ''
+    : status.kind === 'error'
+      ? styles.syncLineError
+      : status.kind === 'stale'
+        ? styles.syncLineStale
+        : '';
 
   return (
     <div className={styles.panel} data-testid="external-calendar-panel">
       <div className={styles.syncHeader}>
-        <div className={`${styles.syncLine} ${!isBusy && stale ? styles.syncLineWarn : ''}`.trim()}>
+        <div
+          className={`${styles.syncLine} ${lineTone}`.trim()}
+          role={!isBusy && status.kind === 'error' ? 'alert' : 'status'}
+          data-sync-state={isBusy ? 'syncing' : status.kind}
+        >
           {syncText}
         </div>
         {onSyncNow && (

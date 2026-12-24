@@ -107,8 +107,9 @@ export function useExternalCalendar({
       setLastSyncedAt((prev) => sRes.last_synced_at || prev);
       if (sRes.failed_count > 0 && sRes.synced_count === 0) {
         setStale(true);
-        setSyncError(sRes.sync_error);
+        setSyncError(sRes.sync_error || 'Sync failed');
       } else {
+        setStale(false); setSyncError(null); setLoadError(null);
         await readStored();
       }
     } catch (err: unknown) {

@@ -68,3 +68,33 @@ export function formatLastSyncedLabel(lastSyncedAt: string | null | undefined, n
   if (diffMin < 1) return 'Last synced just now';
   return `Last synced ${diffMin} min ago`;
 }
+
+export function formatStaleExternalDataLabel(lastSyncedAt: string | null | undefined, nowMs = Date.now()): string {
+  if (!lastSyncedAt) return 'Bambinos data may be out of date - not synced yet';
+  const parsed = Date.parse(lastSyncedAt);
+  if (Number.isNaN(parsed)) return 'Bambinos data may be out of date - not synced yet';
+  const diffMin = Math.max(0, Math.floor((nowMs - parsed) / 60000));
+  const unit = diffMin === 1 ? 'minute' : 'minutes';
+  return `Bambinos data may be out of date - last synced ${diffMin} ${unit} ago`;
+}
+
+export interface ExternalSyncStatus {
+  kind: 'fresh' | 'stale' | 'error';
+  message: string;
+}
+
+export function getExternalSyncStatus(params: {
+  stale: boolean;
+  error?: string | null;
+  lastSyncedAt?: string | null;
+  nowMs?: number;
+  errorLabel?: string;
+}): ExternalSyncStatus {
+  if (params.error && String(params.error).trim()) {
+    return { kind: 'error', message: params.errorLabel || 'Could not load external classes' };
+  }
+  if (params.stale) {
+    return { kind: 'stale', message: formatStaleExternalDataLabel(params.lastSyncedAt, params.nowMs) };
+  }
+  return { kind: 'fresh', message: formatLastSyncedLabel(params.lastSyncedAt, params.nowMs) };
+}

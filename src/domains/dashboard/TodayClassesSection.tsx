@@ -16,7 +16,7 @@ import { isUpcomingClass } from './upcomingClassSplit';
 import { getJoinClassState } from '../classes/joinClassState';
 import { deriveLastAttendedNotes } from './lastAttendedNotes';
 import { ExternalCalendarEvent } from '../externalCalendar/externalCalendarTypes';
-import { formatLastSyncedLabel } from '../externalCalendar/externalCalendarPalette';
+import { formatLastSyncedLabel, getExternalSyncStatus } from '../externalCalendar/externalCalendarPalette';
 import { ExternalEventPopup } from '../calendar/ExternalEventPopup';
 import { useNowTick } from '../../hooks/useNowTick';
 import { buildMergedScheduleItems, findNowDividerIndex, formatScheduleCountLabel, getNowInfoInTz } from './mergedSchedule';
@@ -65,7 +65,12 @@ export const TodayClassesSection: React.FC<TodayClassesSectionProps> = ({
   );
   const nowInfo = useMemo(() => getNowInfoInTz(nowMs, activeTz), [nowMs, activeTz]);
   const nowDividerIndex = isToday ? findNowDividerIndex(mergedItems, nowInfo.minutes) : null;
-  const failedExt = Boolean(externalError) || externalStale;
+  const extStatus = getExternalSyncStatus({
+    stale: externalStale, error: externalError, lastSyncedAt: externalLastSyncedAt, nowMs,
+    errorLabel: 'Could not load external classes',
+  });
+  const hasExtError = extStatus.kind === 'error';
+  const showExtNote = hasExtError || extStatus.kind === 'stale';
 
   const getMeetingUrl = (id?: string, url?: string) => {
     if (url) return url;
@@ -89,10 +94,16 @@ export const TodayClassesSection: React.FC<TodayClassesSectionProps> = ({
         </div>
       </div>
 
-      {failedExt && (
-        <div className={mergedStyles.externalErrorBanner} role="status">
-          <span>Could not load external classes</span>
-          {externalLastSyncedAt && <span className={mergedStyles.externalSyncTime}>{formatLastSyncedLabel(externalLastSyncedAt)}</span>}
+      {showExtNote && (
+        <div
+          className={hasExtError ? mergedStyles.externalErrorBanner : mergedStyles.externalStaleNote}
+          role={hasExtError ? 'alert' : 'status'}
+          data-sync-state={extStatus.kind}
+        >
+          <span>{extStatus.message}</span>
+          {hasExtError && externalLastSyncedAt && (
+            <span className={mergedStyles.externalSyncTime}>{formatLastSyncedLabel(externalLastSyncedAt, nowMs)}</span>
+          )}
         </div>
       )}
 
@@ -120,7 +131,7 @@ export const TodayClassesSection: React.FC<TodayClassesSectionProps> = ({
             </React.Fragment>
           ))}
         </div>
-      ) : !failedExt ? (
+      ) : !hasExtError ? (
         <div className={styles.emptyState}>
           <div className={styles.emptyIconCircle}><CalendarIcon size={18} /></div>
           <span className={styles.emptyText}>

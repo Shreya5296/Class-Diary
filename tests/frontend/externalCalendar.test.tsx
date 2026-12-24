@@ -213,8 +213,14 @@ describe('External Calendar Frontend', () => {
       calendars: cals, stale: true, syncing: true, hasLoaded: true, lastSyncedAt: '2026-12-23T08:00:00.000Z', onToggleEnabled: async () => {}, onRemove: async () => {},
     }))).toContain('Syncing...');
     expect(renderToStaticMarkup(React.createElement(ExternalCalendarPanel, {
-      calendars: cals, stale: true, syncing: false, hasLoaded: true, lastSyncedAt: '2026-12-23T08:00:00.000Z', onToggleEnabled: async () => {}, onRemove: async () => {},
+      calendars: cals, stale: true, syncError: 'Timeout', syncing: false, hasLoaded: true, lastSyncedAt: '2026-12-23T08:00:00.000Z', onToggleEnabled: async () => {}, onRemove: async () => {},
     }))).toContain('Sync failed - showing last synced data');
+    const staleOnlyHtml = renderToStaticMarkup(React.createElement(ExternalCalendarPanel, {
+      calendars: cals, stale: true, syncError: null, syncing: false, hasLoaded: true, lastSyncedAt: '2026-12-23T08:00:00.000Z', onToggleEnabled: async () => {}, onRemove: async () => {},
+    }));
+    expect(staleOnlyHtml).toContain('Bambinos data may be out of date - last synced');
+    expect(staleOnlyHtml.toLowerCase()).not.toContain('failed');
+    expect(staleOnlyHtml.toLowerCase()).not.toContain('could not load');
   });
 
   it('shows edit pencil on LinkedCalendarRow and renders empty editable link field with exact labels, placeholders, and 2 swatches', () => {

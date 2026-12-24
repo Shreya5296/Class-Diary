@@ -40,7 +40,8 @@
 }
 .syncHeader { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }
 .syncLine { font-size: var(--font-size-xs); font-weight: 500; color: var(--brand-slate); }
-.syncLineWarn { color: var(--color-warning-text); font-weight: 600; }
+.syncLineStale { color: var(--brand-slate); font-weight: 500; }
+.syncLineError { color: var(--color-danger-text); font-weight: 600; }
 .rowsWrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .calRow {
   display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px;
