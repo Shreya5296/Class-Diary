@@ -117,5 +117,9 @@ export const StudentBalanceTable: React.FC<StudentBalanceTableProps> = ({ record
     },
   ];
 
-  return <DataTable fixedLayout columns={columns} data={records} keyExtractor={(r) => r.student_id} />;
+  return (
+    <div className={styles.balanceTableWrap}>
+      <DataTable fixedLayout minWidth="840px" columns={columns} data={records} keyExtractor={(r) => r.student_id} />
+    </div>
+  );
 };

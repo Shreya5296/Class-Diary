@@ -69,3 +69,7 @@
 .optionName { font-weight: 500; }
 .checkInput { cursor: pointer; margin-top: 2px; }
 .cellBlock { display: block; }
+.balanceTableWrap { width: 100%; min-width: 0; }
+.balanceTableWrap th,
+.balanceTableWrap td { overflow-wrap: normal; word-break: normal; hyphens: none; }
+.balanceTableWrap th { white-space: normal; }
