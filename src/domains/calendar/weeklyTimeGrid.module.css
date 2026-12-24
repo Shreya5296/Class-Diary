@@ -5,12 +5,13 @@
   border: var(--card-border);
   border-radius: var(--card-radius);
   box-shadow: var(--card-shadow);
+  width: 100%; min-width: 0; box-sizing: border-box;
   overflow: hidden; display: flex; flex-direction: column;
 }
-.scrollContainer { overflow: auto; max-height: 720px; position: relative; }
-.gridTable { display: flex; min-width: 840px; width: 100%; }
+.scrollContainer { width: 100%; min-width: 0; overflow-y: auto; overflow-x: auto; max-height: 720px; position: relative; }
+.gridTable { display: flex; width: 100%; min-width: 0; box-sizing: border-box; }
 .timeAxis {
-  width: 72px; min-width: 72px; flex-shrink: 0;
+  width: 72px; min-width: 72px; flex-shrink: 0; box-sizing: border-box;
   border-right: 1px solid var(--color-border);
   background: var(--glass-bg-hover); backdrop-filter: blur(8px);
   position: sticky; left: 0; z-index: 20;
@@ -21,8 +22,14 @@
   padding: 4px 8px 0 0; text-align: right; font-size: 11px; font-weight: 500;
   color: var(--brand-slate); box-sizing: border-box;
 }
-.dayColumnsWrapper { display: flex; flex: 1; }
-.dayColumn { flex: 1 1 0; min-width: 110px; border-right: 1px solid var(--color-border-subtle); display: flex; flex-direction: column; }
+.dayColumnsWrapper {
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
+  flex: 1 1 0; min-width: 0; width: 100%; box-sizing: border-box;
+}
+.dayColumn {
+  min-width: 0; overflow: hidden; box-sizing: border-box;
+  border-right: 1px solid var(--color-border-subtle); display: flex; flex-direction: column;
+}
 .dayColumn:last-child { border-right: none; }
 .dayHeader {
   height: 52px; border-bottom: 1px solid var(--color-border);
@@ -35,13 +42,14 @@
 .dayNumber { font-size: var(--font-size-sm); font-weight: 700; color: var(--brand-navy); }
 .dayHeaderToday .dayNumber { color: var(--brand-blue); }
 .dayBody {
-  display: flex; flex-direction: column; position: relative; flex: 1; min-height: 784px;
+  display: flex; flex-direction: column; position: relative; flex: 1; min-width: 0; width: 100%; min-height: 784px;
+  overflow: hidden; box-sizing: border-box;
   background-size: 100% 56px;
   background-image: linear-gradient(to bottom, var(--color-border-subtle) 1px, transparent 1px);
 }
 .dayBodyToday { background-color: var(--card-bg-inner); }
 .eventCard {
-  position: absolute; left: 2px; right: 2px; overflow: hidden; margin: 0;
+  position: absolute; left: 2px; right: 2px; max-width: calc(100% - 4px); min-width: 0; overflow: hidden; margin: 0;
   padding: 4px 6px; border-radius: var(--radius-md); font-size: 11px;
   display: flex; flex-direction: column; gap: 2px; cursor: pointer;
   transition: all var(--transition-fast); box-sizing: border-box;
@@ -91,12 +99,13 @@
 .cardUnattended .eventStudent { color: var(--color-warning-text); font-weight: 700; }
 .cardUnattended .eventSubject { color: var(--brand-gold-deep); font-weight: 500; }
 .cardUnattended .eventTime { color: var(--color-warning); }
-.eventHeader { display: flex; justify-content: space-between; align-items: center; gap: 2px; min-height: 14px; }
-.eventStudent { font-weight: 700; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.eventSubject { font-size: 10px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.eventTime { font-weight: 600; font-size: 9.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.eventHeader { display: flex; justify-content: space-between; align-items: center; gap: 2px; min-height: 14px; min-width: 0; max-width: 100%; overflow: hidden; }
+.eventStudent { display: block; min-width: 0; max-width: 100%; font-weight: 700; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.eventSubject { display: block; min-width: 0; max-width: 100%; font-size: 10px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.eventTime { display: block; min-width: 0; max-width: 100%; font-weight: 600; font-size: 9.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .joinBtn {
   margin-top: 3px; display: inline-flex; align-items: center; justify-content: center; padding: 2px 6px;
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box;
   background: var(--btn-primary-bg); color: var(--card-bg-solid); border: none; border-radius: var(--radius-sm);
   font-family: inherit; font-size: 9.5px; font-weight: 600; line-height: 1.2; text-decoration: none; text-align: center;
   box-shadow: var(--shadow-xs); transition: all var(--transition-fast); white-space: nowrap; flex-shrink: 0;
@@ -104,3 +113,4 @@
 .joinBtn:hover:not(:disabled) { opacity: 0.95; color: var(--card-bg-solid); }
 .joinBtnCompact { margin-top: 0; padding: 1px 5px; font-size: 9px; line-height: 1.2; flex-shrink: 0; }
 .joinBtnDisabled { background: var(--btn-disabled-bg); color: var(--btn-disabled-text); box-shadow: none; cursor: not-allowed; }
+@media (max-width: 767px) { .gridTable { min-width: 640px; } }
