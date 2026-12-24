@@ -11,6 +11,7 @@ import { generatePackageClasses } from '../classes/packageClassGeneratorApi';
 import { invalidateAppData } from '../../context/AppDataContext';
 import { refreshAppDataStore } from '../../context/appDataState';
 import { shouldAutoGenerateOnEditSave } from './editStudentChangeDetector';
+import { StudentEditPatchBundle } from './studentCachePatch';
 
 interface SubmitEditStudentParams {
   student: Student;
@@ -25,6 +26,7 @@ interface SubmitEditStudentParams {
   autoSchedule?: boolean;
   dur?: number;
   token?: string | null;
+  onPatchCache?: (bundle: StudentEditPatchBundle) => boolean;
 }
 
 export async function submitEditStudent(params: SubmitEditStudentParams): Promise<{
@@ -62,10 +64,12 @@ export async function submitEditStudent(params: SubmitEditStudentParams): Promis
   const schedStr = formatCanonicalScheduleString(schedsToSave);
 
   let updatedStu: Student;
+  let updatedPkg: Package | null = null;
+  let savedSchedules: WeeklyScheduleEntry[] | undefined;
   let savedScheduleWithPkg = false;
   if (hasPkg && packageData.mode === 'EDIT_EXISTING' && existingPkg) {
     const pkgTargetId = existingPkg.package_id || student.student_id;
-    const [stuRes] = await Promise.all([
+    const [stuRes, pkgRes] = await Promise.all([
       updateStudent(student.student_id, preservedData, token),
       updatePackage(pkgTargetId, {
         student_id: student.student_id, plan_type: packageData.plan_type, currency: packageData.currency,
@@ -75,6 +79,7 @@ export async function submitEditStudent(params: SubmitEditStudentParams): Promis
       }, token),
     ]);
     updatedStu = stuRes;
+    updatedPkg = pkgRes || null;
     savedScheduleWithPkg = true;
   } else {
     updatedStu = await updateStudent(student.student_id, preservedData, token);
@@ -88,53 +93,37 @@ export async function submitEditStudent(params: SubmitEditStudentParams): Promis
         class_duration: durNum, class_schedule: schedStr,
         start_date: firstClassDate || new Date().toISOString().slice(0, 10), end_date: packageData.end_date,
       }, token);
+      updatedPkg = created || null;
       currentPkgId = created.package_id || student.student_id;
       savedScheduleWithPkg = true;
     }
   }
 
   if (!savedScheduleWithPkg) {
-    await saveSchedules(student.student_id, schedsToSave, token);
+    savedSchedules = await saveSchedules(student.student_id, schedsToSave, token);
   }
 
   let successMessage = 'Student details saved successfully';
-
+  let didRegenerate = false;
   if (autoSchedule && firstClassDate && schedsToSave.length > 0) {
     try {
-      await generatePackageClasses(student.student_id, token, {
-        regenerateFuture: true,
-        startDate: firstClassDate,
-        packageId: currentPkgId,
-      });
-      successMessage = 'Class schedule and sessions updated successfully.';
-    } catch (e) {
-      console.warn('Auto-generation of future package classes:', e);
-    }
-  } else if (
-    schedsToSave.length > 0 &&
-    shouldAutoGenerateOnEditSave({
-      status: preservedData.status,
-      schedStr,
-      packageData,
-      existingPkg,
-      initialSchedules,
-      firstClassDate,
-      dur,
-    })
-  ) {
-    // Automatically regenerate future package classes only when schedule or package fields changed for active students
+      await generatePackageClasses(student.student_id, token, { regenerateFuture: true, startDate: firstClassDate, packageId: currentPkgId });
+      didRegenerate = true; successMessage = 'Class schedule and sessions updated successfully.';
+    } catch (e) { console.warn('Auto-generation of future package classes:', e); }
+  } else if (schedsToSave.length > 0 && shouldAutoGenerateOnEditSave({ status: preservedData.status, schedStr, packageData, existingPkg, initialSchedules, firstClassDate, dur })) {
     try {
-      await generatePackageClasses(student.student_id, token, {
-        regenerateFuture: true,
-        startDate: firstClassDate || undefined,
-        packageId: currentPkgId,
-      });
-    } catch (e) {
-      console.warn('Auto-generation of future package classes:', e);
-    }
+      await generatePackageClasses(student.student_id, token, { regenerateFuture: true, startDate: firstClassDate || undefined, packageId: currentPkgId });
+      didRegenerate = true;
+    } catch (e) { console.warn('Auto-generation of future package classes:', e); }
   }
-
-  const refreshed = refreshAppDataStore();
-  if (!refreshed) invalidateAppData('all');
+  const prevSchedStr = initialSchedules ? formatCanonicalScheduleString(initialSchedules) : '';
+  const scheduleChanged = schedStr !== prevSchedStr;
+  const patchBundle: StudentEditPatchBundle = {
+    student: updatedStu, package: updatedPkg,
+    schedules: savedSchedules || (scheduleChanged ? schedsToSave : undefined),
+    replaceSchedules: Boolean(savedSchedules || scheduleChanged),
+  };
+  if (!didRegenerate && params.onPatchCache?.(patchBundle)) return { updatedStudent: updatedStu, successMessage };
+  if (!refreshAppDataStore()) invalidateAppData('all');
   return { updatedStudent: updatedStu, successMessage };
 }

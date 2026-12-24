@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Student, StudentInput } from './studentTypes';
 import { useAuth } from '../../auth/AuthProvider';
+import { useOptionalAppData } from '../../context/AppDataContext';
+import { applyStudentEditPatchToDashboard } from './studentCachePatch';
 import { validateStudentInput } from './studentValidation';
 import { calculateEndTime, isValidClassDuration } from '../classes/scheduleDurationCalculator';
 import { EditStudentPersonalSection } from './EditStudentPersonalSection';
@@ -21,6 +23,7 @@ interface EditStudentFormProps {
 
 export const EditStudentForm: React.FC<EditStudentFormProps> = ({ student, onSuccess, onCancel }) => {
   const { token } = useAuth();
+  const appData = useOptionalAppData();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -40,8 +43,7 @@ export const EditStudentForm: React.FC<EditStudentFormProps> = ({ student, onSuc
   });
 
   const {
-    loadingInitial, meetingLink, setMeetingLink,
-    existingPkg, studentSessions, initialScheduleDays, initialSchedules, packageData, setPackageData, schedules, setSchedules
+    loadingInitial, meetingLink, setMeetingLink, existingPkg, studentSessions, initialScheduleDays, initialSchedules, packageData, setPackageData, schedules, setSchedules,
   } = useEditStudentInitialData(student, token);
 
   const normalizedPkgStart = existingPkg?.start_date ? String(existingPkg.start_date).trim().slice(0, 10) : '';
@@ -69,16 +71,9 @@ export const EditStudentForm: React.FC<EditStudentFormProps> = ({ student, onSuc
     if (isSubmitting) return;
     setServerError(null);
     const stuVal = validateStudentInput(studentData);
-    if (!stuVal.isValid) {
-      setErrors(stuVal.errors);
-      setServerError(Object.values(stuVal.errors)[0] || 'Please fix validation errors.');
-      return;
-    }
+    if (!stuVal.isValid) { setErrors(stuVal.errors); setServerError(Object.values(stuVal.errors)[0] || 'Please fix validation errors.'); return; }
     const dur = Number(packageData.class_duration) || 0;
-    if (schedules.length > 0 && !isValidClassDuration(dur)) {
-      setServerError('Please select a valid Class Duration (30, 40, or 60 min) in Package Details before saving schedules.');
-      return;
-    }
+    if (schedules.length > 0 && !isValidClassDuration(dur)) { setServerError('Please select a valid Class Duration (30, 40, or 60 min) in Package Details before saving schedules.'); return; }
     for (const s of schedules) {
       const calcEnd = s.end_time || calculateEndTime(s.start_time, dur || 60);
       if (!s.start_time || !calcEnd || calcEnd <= s.start_time) {
@@ -98,8 +93,8 @@ export const EditStudentForm: React.FC<EditStudentFormProps> = ({ student, onSuc
     setIsSubmitting(true);
     try {
       const { updatedStudent, successMessage } = await submitEditStudent({
-        student, studentData, meetingLink, packageData, existingPkg,
-        schedules, initialSchedules, firstClassDate: effectiveFirstClassDate, autoSchedule, dur, token,
+        student, studentData, meetingLink, packageData, existingPkg, schedules, initialSchedules, firstClassDate: effectiveFirstClassDate, autoSchedule, dur, token,
+        onPatchCache: appData?.dashboardData ? (bundle) => { appData.updateDashboardCache((prev) => applyStudentEditPatchToDashboard(prev, bundle)); return true; } : undefined,
       });
       await onSuccess(updatedStudent, successMessage);
     } catch (err: unknown) {

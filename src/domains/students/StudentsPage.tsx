@@ -70,9 +70,10 @@ export const StudentsPage: React.FC = () => {
     if (!skipRefetch) { if (hasSharedStore) void loadStudents(); else { void loadStudents(); aggregates.refetch(); } }
   };
   const handleEditSuccess = async (updated: Student, msg: string) => {
-    if (selectedStudent) setSelectedStudent(updated);
     setEditingStudent(null);
-    if (hasSharedStore && appData?.dashboardData) appData.updateDashboardCache((prev) => (prev ? { ...prev, students: upsertStudentList(prev.students || [], updated) } : prev));
+    const liveUpdated = hasSharedStore ? ((appData?.dashboardData?.students || []).find((s) => s.student_id === updated.student_id) || updated) : updated;
+    if (selectedStudent) setSelectedStudent(liveUpdated);
+    if (!hasSharedStore && appData?.dashboardData) appData.updateDashboardCache((prev) => (prev ? { ...prev, students: upsertStudentList(prev.students || [], liveUpdated) } : prev));
     handleFeedback(msg || 'Student details saved successfully', hasSharedStore);
   };
   const handleRegistrationSuccess = async (s: Student, msg: string) => {
