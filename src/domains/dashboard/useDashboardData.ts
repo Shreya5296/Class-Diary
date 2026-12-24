@@ -3,6 +3,7 @@ import { useAppData } from '../../context/AppDataContext';
 import { parseCanonicalScheduleString } from '../students/scheduleFormatter';
 import { WeeklyScheduleEntry } from '../classes/scheduleApi';
 import { fetchDashboardCombined, DashboardCombinedData } from '../../api/combinedApi';
+import { isExternalSyncOlderThanTtl } from '../externalCalendar/externalCalendarCachePatch';
 
 /** The attention card is ready only when dashboard data exists AND the
  *  payments are known from a real fetch. A copy seeded from sessionStorage
@@ -59,6 +60,19 @@ export function useDashboardData(token?: string | null) {
   useEffect(() => {
     loadData(false);
   }, [token, getDash]);
+
+  useEffect(() => {
+    if (typeof document === 'undefined' || typeof window === 'undefined') return;
+    const onVisible = () => { if (document.visibilityState === 'visible') void loadData(false); };
+    document.addEventListener('visibilitychange', onVisible);
+    const id = window.setInterval(() => {
+      const ext = ctx?.dashboardData?.externalCalendar;
+      if (document.visibilityState === 'visible' && (ext?.stale || isExternalSyncOlderThanTtl(ext?.last_synced_at))) {
+        void loadData(true);
+      }
+    }, 60 * 1000);
+    return () => { document.removeEventListener('visibilitychange', onVisible); window.clearInterval(id); };
+  }, [loadData, ctx?.dashboardData?.externalCalendar?.stale, ctx?.dashboardData?.externalCalendar?.last_synced_at]);
 
   const data = ctx ? ctx.dashboardData : localData;
   // Loading is true whenever there is no data and no error, regardless of
