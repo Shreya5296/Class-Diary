@@ -22,12 +22,16 @@
 .toolbarInput { width: 100%; height: var(--control-height); padding: 0 0.75rem; font-size: var(--font-size-sm); box-sizing: border-box; text-align: left; }
 .toolbarSelect { width: auto; min-width: 135px; height: var(--control-height); padding: 0 2rem 0 0.75rem; font-size: var(--font-size-sm); box-sizing: border-box; flex-shrink: 0; }
 
-.tableBlock { display: block; width: 100%; min-width: 920px; }
+.tableBlock { display: block; width: 100%; min-width: 0; box-sizing: border-box; }
 .tableHead { display: block; width: 100%; }
 .tableBody { display: block; width: 100%; }
 .headerRow { display: grid; width: 100%; border-bottom: 1px solid var(--color-border); align-items: stretch; }
 .headerCell { border-bottom: none; display: flex; align-items: flex-start; justify-content: flex-start; text-align: left; min-width: 0; width: 100%; box-sizing: border-box; }
 .tableHead .headerCell { align-items: center; padding: 0.75rem 0.75rem; white-space: nowrap; font-size: 11px; letter-spacing: 0.02em; }
+@media (max-width: 1024px) {
+  .tableHead .headerCell { white-space: normal; overflow-wrap: break-word; padding: 0.65rem 0.5rem; }
+  .headerCell { overflow: hidden; }
+}
 .expandedTr { display: block; width: 100%; border-bottom: 1px solid var(--color-border-subtle); }
 .expandedTd { display: block; width: 100%; padding: 0; border-bottom: none; }
 

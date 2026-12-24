@@ -11,6 +11,7 @@
   gap: 6px;
   max-width: 100%;
   min-width: 0;
+  box-sizing: border-box;
 }
 
 .compactChip {
@@ -124,3 +125,7 @@
 }
 .copyToastOk { background-color: var(--color-success-bg); color: var(--color-success-text); border: 1px solid var(--color-success-border); }
 .copyToastErr { background-color: var(--color-danger-bg); color: var(--color-danger-text); border: 1px solid var(--color-danger-border); }
+@media (max-width: 1024px) {
+  .compactWrap { width: 100%; flex-wrap: nowrap; }
+  .compactChip { width: auto; flex: 1 1 auto; max-width: 176px; min-width: 0; }
+}

@@ -36,3 +36,7 @@
 .rowExpanded:hover {
   background-color: var(--brand-ice-strong);
 }
+
+@media (max-width: 1024px) {
+  .row td { padding: 0.7rem 0.5rem; }
+}
