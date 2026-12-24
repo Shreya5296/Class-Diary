@@ -22,6 +22,7 @@ import * as packageApi from '../../src/domains/packages/packageApi';
 import { RenewalConfirmationStep } from '../../src/domains/packages/RenewalConfirmationStep';
 import { previewRenewalImpact } from '../../src/domains/packages/renewalSchedulePreview';
 import { ScheduleExtraClassModal } from '../../src/domains/calendar/ScheduleExtraClassModal';
+import { StudentRow } from '../../src/domains/students/StudentRow';
 import { AuthContext } from '../../src/auth/AuthProvider';
 import { MockSpreadsheet } from '../mocks/MockSpreadsheet';
 // @ts-ignore
@@ -346,5 +347,35 @@ describe('All 17 ClassDiary Fixes Regression Suite', () => {
     );
     expect(html).toContain('Resulting package end date:');
     expect(html).toContain('06/01/2027');
+  });
+
+  it('Item 18: StudentRow renders makeupNeededLabel inline inside Classes Remaining cell with no full-width note row', () => {
+    const html = renderToStaticMarkup(
+      <table>
+        <tbody>
+          <StudentRow
+            student={{ student_id: 'S1', student_name: 'Kabir', status: 'ACTIVE' } as any}
+            isExpanded={false}
+            onToggleExpand={() => {}}
+            onSelectStudent={() => {}}
+            onEditStudent={() => {}}
+            schedule={[]}
+            balance={{ totalPurchased: 10, totalConsumed: 4, packages: [] }}
+            bookingSummary={{
+              reservedCount: 4, unbookedCredits: 2, unbookedNoShowCredits: 2,
+              status: 'SHORT', label: '',
+            } as any}
+            financials={{ totalInvoiced: 0, totalPaid: 0, outstanding: 0, currency: 'INR' }}
+          />
+        </tbody>
+      </table>
+    );
+    // Only the single student <tr> should be rendered (no separate colSpan={6} row)
+    expect((html.match(/<tr\b/g) || []).length).toBe(1);
+    expect(html).not.toContain('colspan="6"');
+    const remainingTdMatch = html.match(/<td[^>]*>[^]*?6\/10[^]*?<\/td>/);
+    expect(remainingTdMatch).toBeTruthy();
+    expect(remainingTdMatch![0]).toContain('remainingNote');
+    expect(remainingTdMatch![0]).toContain('2 make-up classes pending to be scheduled');
   });
 });
