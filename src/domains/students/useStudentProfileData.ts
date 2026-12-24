@@ -2,9 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { Package } from '../packages/packageTypes';
 import { Payment } from '../payments/paymentTypes';
 import { ClassSession } from '../classes/classTypes';
-import { fetchPackages } from '../packages/packageApi';
-import { fetchPayments } from '../payments/paymentApi';
-import { fetchClasses } from '../classes/classApi';
+import { fetchStudentProfileCombined } from '../../api/studentProfileApi';
 
 export interface StudentProfileSharedData {
   packages: Package[];
@@ -15,8 +13,9 @@ export interface StudentProfileSharedData {
 }
 
 /**
- * Fetches packages, payments, and classes ONCE for a student profile and shares
- * the result across StudentFinancialSummaryCard and PackageList.
+ * Fetches packages, classes, and payments in ONE studentProfile.combined call
+ * and shares the result across StudentFinancialSummaryCard, PackageList,
+ * PaymentList, and ClassSchedule on the student profile page.
  */
 export function useStudentProfileData(studentId: string, token?: string | null): StudentProfileSharedData {
   const [packages, setPackages] = useState<Package[]>([]);
@@ -27,14 +26,10 @@ export function useStudentProfileData(studentId: string, token?: string | null):
   const reload = useCallback(async () => {
     setLoading(true);
     try {
-      const [pkgs, pays, cls] = await Promise.all([
-        fetchPackages(studentId, token).catch(() => []),
-        fetchPayments(studentId, undefined, token).catch(() => []),
-        fetchClasses(studentId, token).catch(() => []),
-      ]);
-      setPackages(pkgs);
-      setPayments(pays);
-      setClasses(cls);
+      const data = await fetchStudentProfileCombined(studentId, token).catch(() => ({ packages: [], payments: [], classes: [] }));
+      setPackages(data.packages);
+      setPayments(data.payments);
+      setClasses(data.classes);
     } finally {
       setLoading(false);
     }
@@ -43,17 +38,15 @@ export function useStudentProfileData(studentId: string, token?: string | null):
   useEffect(() => {
     let active = true;
     setLoading(true);
-    Promise.all([
-      fetchPackages(studentId, token).catch(() => []),
-      fetchPayments(studentId, undefined, token).catch(() => []),
-      fetchClasses(studentId, token).catch(() => []),
-    ]).then(([pkgs, pays, cls]) => {
-      if (!active) return;
-      setPackages(pkgs);
-      setPayments(pays);
-      setClasses(cls);
-      setLoading(false);
-    });
+    fetchStudentProfileCombined(studentId, token)
+      .catch(() => ({ packages: [], payments: [], classes: [] }))
+      .then((data) => {
+        if (!active) return;
+        setPackages(data.packages);
+        setPayments(data.payments);
+        setClasses(data.classes);
+        setLoading(false);
+      });
     return () => { active = false; };
   }, [studentId, token]);
 

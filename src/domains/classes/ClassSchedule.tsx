@@ -4,7 +4,7 @@ import { ClassSession } from './classTypes';
 import { DataTable } from '../../components/tables/DataTable';
 import { ClassScheduleSkeleton } from '../../components/feedback/Skeleton';
 import { EmptyState } from '../../components/feedback/EmptyState';
-import { useClassScheduleData } from './useClassScheduleData';
+import { useClassScheduleData, SharedScheduleData } from './useClassScheduleData';
 import { toInputDateFormat } from '../../lib/dateFormat';
 import { buildClassScheduleColumns } from './classScheduleColumns';
 import { buildSessionProgressMap } from './sessionProgressCalculator';
@@ -24,10 +24,10 @@ import { useIsMobile } from '../../hooks/useIsMobile';
 import styles from './classSchedule.module.css';
 
 interface ClassScheduleProps {
-  studentId?: string; initialTab?: 'upcoming' | 'past'; onRefreshTrigger?: number; toolbarRight?: React.ReactNode;
+  studentId?: string; initialTab?: 'upcoming' | 'past'; onRefreshTrigger?: number; toolbarRight?: React.ReactNode; sharedData?: SharedScheduleData;
 }
 
-export const ClassSchedule: React.FC<ClassScheduleProps> = ({ studentId, initialTab, toolbarRight }) => {
+export const ClassSchedule: React.FC<ClassScheduleProps> = ({ studentId, initialTab, toolbarRight, sharedData }) => {
   const { token } = useAuth();
   const isMobile = useIsMobile();
   const [activeTab, setActiveTab] = useState<'upcoming' | 'past'>(initialTab || 'upcoming');
@@ -42,7 +42,7 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({ studentId, initial
   useEffect(() => { startTransition(() => { setRenderedStudentId(studentId); }); }, [studentId]);
   const {
     sessions, packages, loading, refetch, patchSessionNotes, patchSessionsById, applyCancelUpdate, applyAttendanceUpdate, applyBatchSessionsUpdate, getStudentConsumedClasses, getStudentBookingSummary, getStudentMeetingLink,
-  } = useClassScheduleData(renderedStudentId, token, activeTab);
+  } = useClassScheduleData(renderedStudentId, token, activeTab, sharedData);
   const activeTz = 'Asia/Kolkata';
   const todayKey = toInputDateFormat(new Date(), activeTz);
   const nowMs = useMemo(() => Date.now(), [sessions]);

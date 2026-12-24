@@ -13,15 +13,14 @@ import { getCreditBookingSummary, CreditBookingSummary } from '../packages/credi
 import { useOptionalAppData } from '../../context/AppDataContext';
 import { applyAttendancePatchToDashboard, applyCancelPatchToDashboard, applyCancelPatchToLists, applySessionsPatchToDashboard, CancelClassResponse } from './classCachePatch';
 
+export interface SharedScheduleData { classes: ClassSession[]; packages: Package[]; students: Student[]; loading?: boolean; onRefresh?: () => Promise<void>; }
 interface LocalScheduleData { classes: ClassSession[]; packages: Package[]; students: Student[]; }
 const sessionKey = (s: ClassSession) => s.session_id || s.class_session_id || `${s.student_id}__${s.schedule_date}__${s.schedule_time}`;
 
-/** Decides what the Class Schedule page can take from the shared cache
- *  and whether it must fetch its own data. Shared cache present -> no
- *  classes/packages/students fetch. */
-export function resolveSharedSchedule(ctx: { dashboardData?: any } | null, studentId?: string): {
+export function resolveSharedSchedule(ctx: { dashboardData?: any } | null, studentId?: string, sharedData?: SharedScheduleData): {
   needsFetch: boolean; classes: ClassSession[]; packages: Package[]; students: Student[];
 } {
+  if (sharedData) return { needsFetch: false, classes: sharedData.classes, packages: sharedData.packages, students: sharedData.students };
   const dash = ctx?.dashboardData ? ctx.dashboardData : null;
   if (!dash) return { needsFetch: true, classes: [], packages: [], students: [] };
   const allClasses: ClassSession[] = dash.classes || [];
@@ -35,10 +34,9 @@ export function resolveSharedSchedule(ctx: { dashboardData?: any } | null, stude
   };
 }
 
-export function useClassScheduleData(studentId?: string, token?: string | null, _activeTab: 'upcoming' | 'past' = 'upcoming') {
+export function useClassScheduleData(studentId?: string, token?: string | null, _activeTab: 'upcoming' | 'past' = 'upcoming', sharedData?: SharedScheduleData) {
   const ctx = useOptionalAppData();
-  // Shared cache from the dashboard (only for the all-students view).
-  const shared = useMemo(() => resolveSharedSchedule(ctx, studentId), [ctx?.dashboardData, studentId]);
+  const shared = useMemo(() => resolveSharedSchedule(ctx, studentId, sharedData), [ctx?.dashboardData, studentId, sharedData]);
 
   const [local, setLocal] = useState<LocalScheduleData | null>(null);
   const [patches, setPatches] = useState<Record<string, Partial<ClassSession>>>({});
@@ -81,7 +79,7 @@ export function useClassScheduleData(studentId?: string, token?: string | null, 
     const raw = shared.needsFetch ? (fallback?.students ?? []) : shared.students;
     return studentId ? raw.filter((s) => s.student_id === studentId) : raw;
   }, [shared, fallback, studentId]);
-  const loading = shared.needsFetch && !fallback;
+  const loading = sharedData?.loading !== undefined ? sharedData.loading : (shared.needsFetch && !fallback);
 
   const nowMs = useMemo(() => Date.now(), [classes]);
   const { upcoming, past } = useMemo(
@@ -118,7 +116,7 @@ export function useClassScheduleData(studentId?: string, token?: string | null, 
     }
     return Boolean(local);
   }, [shared.needsFetch, ctx?.dashboardData, ctx?.updateDashboardCache, local]);
-  const refetch = useCallback(async () => { await loadBaseData(); }, [loadBaseData]);
+  const refetch = useCallback(async () => { await (sharedData?.onRefresh ? sharedData.onRefresh() : loadBaseData()); }, [sharedData?.onRefresh, loadBaseData]);
 
   const getStudentConsumedClasses = useCallback((sid: string) => {
     const bal = getStudentClassBalance(packages, sessions, sid);

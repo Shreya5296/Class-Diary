@@ -46,6 +46,10 @@ export function handleMockApiRequest<T>(operation: string, payload: Record<strin
       meta,
     };
   }
+  if (operation === 'studentProfile.combined') {
+    const sid = String(payload.student_id || payload.studentId || '');
+    return { ok: true, data: { packages: MOCK_PACKAGES.filter(p => p.student_id === sid), classes: MOCK_CLASSES.filter(c => c.student_id === sid), payments: MOCK_PAYMENTS.filter(p => p.student_id === sid) } as T, meta };
+  }
   if (operation === 'students.list') {
     const q = String(payload.query || '').toLowerCase();
     const st = String(payload.status || '');

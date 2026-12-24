@@ -85,11 +85,12 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
             sharedData={{ packages: profileData.packages, classes: profileData.classes, loading: profileData.loading, onRefresh: profileData.reload }}
           />
         )}
-        {activeTab === 'payments' && <PaymentList studentId={student.student_id} />}
+        {activeTab === 'payments' && <PaymentList studentId={student.student_id} sharedData={{ payments: profileData.payments, loading: profileData.loading }} />}
         {activeTab === 'classes' && (
           <ClassSchedule
             key={scheduleVersion}
             studentId={student.student_id}
+            sharedData={{ classes: profileData.classes, packages: profileData.packages, students: [student], loading: profileData.loading, onRefresh: profileData.reload }}
             toolbarRight={
               <Button variant="outline" size="sm" onClick={() => setShowGenerateModal(true)}>
                 Generate classes
@@ -105,7 +106,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
         studentName={student.student_name || student.full_name}
         token={token}
         onClose={() => setShowGenerateModal(false)}
-        onGenerated={() => setScheduleVersion((v) => v + 1)}
+        onGenerated={() => { void profileData.reload(); setScheduleVersion((v) => v + 1); }}
       />
 
       <div className={styles.profileDangerZone} data-doodle-avoid="true">

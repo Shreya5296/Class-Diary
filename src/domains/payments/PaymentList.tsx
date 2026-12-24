@@ -9,24 +9,33 @@ import { StudentsTableSkeleton } from '../../components/feedback/Skeleton';
 import { EmptyState } from '../../components/feedback/EmptyState';
 import styles from '../finances/financesPage.module.css';
 
-export const PaymentList: React.FC<{ studentId?: string }> = ({ studentId }) => {
+interface PaymentListProps {
+  studentId?: string;
+  sharedData?: { payments: Payment[]; loading: boolean };
+}
+
+export const PaymentList: React.FC<PaymentListProps> = ({ studentId, sharedData }) => {
   const { token } = useAuth();
-  const [payments, setPayments] = useState<Payment[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [localPayments, setLocalPayments] = useState<Payment[]>([]);
+  const [localLoading, setLocalLoading] = useState(true);
 
   const loadData = async () => {
-    setLoading(true);
+    if (sharedData) return;
+    setLocalLoading(true);
     try {
       const data = await fetchPayments(studentId, undefined, token);
-      setPayments(data);
+      setLocalPayments(data);
     } finally {
-      setLoading(false);
+      setLocalLoading(false);
     }
   };
 
   useEffect(() => {
     loadData();
-  }, [studentId, token]);
+  }, [studentId, token, Boolean(sharedData)]);
+
+  const payments = sharedData ? sharedData.payments : localPayments;
+  const loading = sharedData ? sharedData.loading : localLoading;
 
   const hasNonInr = payments.some((p) => String(p.currency || 'INR').trim().toUpperCase() !== 'INR');
 

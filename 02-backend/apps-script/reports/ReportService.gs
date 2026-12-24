@@ -467,11 +467,78 @@ function Reports_getFinancesCombined(spreadsheet, payload) {
   };
 }
 
+function Reports_getStudentProfileCombined(spreadsheet, payload) {
+  var studentId = String((payload && (payload.studentId || payload.student_id)) || '').trim();
+  if (!studentId) {
+    return { success: false, code: 'VALIDATION_ERROR', message: 'Missing studentId' };
+  }
+
+  var pkgSheet = spreadsheet.getSheetByName(_repReg.SHEET_NAMES.PACKAGES);
+  var allPkgs = pkgSheet ? _repRowReader.readAllRecords(pkgSheet, _repMap) : [];
+  var clsGetAllFn = typeof Classes_getAll === 'function'
+    ? Classes_getAll
+    : (typeof require !== 'undefined' ? (function() { try { return require('../classes/ClassRepository.gs').Classes_getAll; } catch (e) { return null; } })() : null);
+  var clsSheet = !clsGetAllFn ? spreadsheet.getSheetByName(_repReg.SHEET_NAMES.CLASS_SESSIONS) : null;
+  var allClasses = clsGetAllFn ? clsGetAllFn(spreadsheet) : (clsSheet ? _repRowReader.readAllRecords(clsSheet, _repMap) : []);
+  var paySheet = spreadsheet.getSheetByName(_repReg.SHEET_NAMES.PAYMENTS);
+  var allPayments = paySheet ? _repRowReader.readAllRecords(paySheet, _repMap) : [];
+
+  var rawPkgs = allPkgs.filter(function(p) { return p && p.student_id === studentId; }).sort(function(a, b) {
+    var da = a.start_date || '';
+    var db = b.start_date || '';
+    return da < db ? 1 : (da > db ? -1 : 0);
+  });
+  var enrichFn = typeof Packages_enrichWithBalance === 'function'
+    ? Packages_enrichWithBalance
+    : (_repPkgSvc && _repPkgSvc.Packages_enrichWithBalance);
+  var packages = enrichFn
+    ? enrichFn(spreadsheet, rawPkgs, { sessions: allClasses, allPackages: allPkgs })
+    : rawPkgs;
+
+  var classes = allClasses.filter(function(c) { return c && c.student_id === studentId; }).map(function(c) {
+    var copy = Object.assign({}, c);
+    copy.session_id = c.session_id || (c.student_id + '__' + c.schedule_date + '__' + c.schedule_time);
+    copy.topic = (c.student_name || 'Class') + ' - Session';
+    copy.class_title = copy.topic;
+    copy.start_time = c.schedule_time || c.start_time;
+    copy.status = c.session_status || 'SCHEDULED';
+    copy.duration_minutes = Number(c.duration_minutes) || 60;
+    copy.session_notes = c.session_notes || '';
+    var isDed = (c.deduct_class === true || c.deduct_class === 'true' || c.deduct_class === 'TRUE');
+    copy.deduct_class = isDed;
+    var sUp = String(copy.status).toUpperCase();
+    if (isDed) copy.class_credit_effect = 'CONSUME';
+    else if (c.class_credit_effect === 'CREDIT_BACK') copy.class_credit_effect = 'CREDIT_BACK';
+    else if (sUp === 'SCHEDULED' || sUp === '' || sUp === 'NOT_MARKED') copy.class_credit_effect = c.class_credit_effect || 'PENDING';
+    else copy.class_credit_effect = c.class_credit_effect || 'NO_CONSUME';
+    return copy;
+  });
+
+  var payments = allPayments.filter(function(p) { return p && p.student_id === studentId; }).map(function(p) {
+    var copy = Object.assign({}, p);
+    copy.payment_id = p.payment_id || (p.student_id + '_' + (p.payment_date || '') + '_' + (p.amount || ''));
+    copy.reference_number = p.transaction_reference || p.reference_number || '';
+    copy.status = p.payment_status || p.status || 'RECORDED';
+    copy.payment_status = copy.status;
+    return copy;
+  });
+
+  return {
+    success: true,
+    data: {
+      packages: packages,
+      classes: classes,
+      payments: payments
+    }
+  };
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     Reports_getDashboardOverview: Reports_getDashboardOverview,
     Reports_getFinancialSummary: Reports_getFinancialSummary,
     Reports_getDashboardCombined: Reports_getDashboardCombined,
-    Reports_getFinancesCombined: Reports_getFinancesCombined
+    Reports_getFinancesCombined: Reports_getFinancesCombined,
+    Reports_getStudentProfileCombined: Reports_getStudentProfileCombined
   };
 }
