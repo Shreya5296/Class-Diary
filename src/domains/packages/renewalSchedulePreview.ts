@@ -68,19 +68,16 @@ export function previewRenewalImpact(params: {
   endDate?: string;
   newClassesPurchased: number;
 }): RenewalScheduleImpact {
-  const { sessions = [], studentId, oldScheduleStr, oldPackageId, newSchedules, startDate, endDate, newClassesPurchased } = params;
+  const { sessions = [], studentId, oldScheduleStr, newSchedules, startDate, endDate, newClassesPurchased } = params;
   const cleanStart = normDate(startDate);
   const cleanEnd = normDate(endDate);
   const oldSlotKeys = parseOldSlotKeys(oldScheduleStr);
-  const explicitOldPkgId = oldPackageId && !isSyntheticPkgId(String(oldPackageId).trim(), studentId) ? String(oldPackageId).trim() : '';
-
   const isSuperseded = (ex: ClassSession): boolean => {
-    if (newSchedules.length === 0 || (!explicitOldPkgId && oldSlotKeys.size === 0)) return false;
-    if (String(ex.session_status || ex.status || '').toUpperCase() !== 'SCHEDULED') return false;
+    if (newSchedules.length === 0 || String(ex.session_status || ex.status || '').toUpperCase() !== 'SCHEDULED') return false;
     const sd = normDate(ex.schedule_date || ex.class_date || ex.scheduled_start);
     if (!sd || (cleanStart && sd < cleanStart)) return false;
     const sPkg = String((ex as any).package_id || '').trim();
-    if (explicitOldPkgId && sPkg && !isSyntheticPkgId(sPkg, studentId)) return sPkg === explicitOldPkgId;
+    if (sPkg && !isSyntheticPkgId(sPkg, studentId)) return true;
     const st = normTime(ex.schedule_time || ex.start_time || ex.scheduled_start);
     const [sy, sm, sday] = sd.split('-').map(Number);
     return Boolean(sy && sm && sday && oldSlotKeys.has(`${new Date(Date.UTC(sy, sm - 1, sday, 12, 0, 0)).getUTCDay()}@${st}`));

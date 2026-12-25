@@ -75,7 +75,7 @@ function _parseOldScheduleSlots(oldScheduleStr) {
   return oldSlots;
 }
 
-function _isSupersededByRenewal(session, studentId, effectiveStartDate, oldSlots, fmt, oldPackageIds) {
+function _isSupersededByRenewal(session, studentId, effectiveStartDate, oldSlots, fmt, newPackageIds) {
   if (!session || session.student_id !== studentId) return false;
   var status = String(session.session_status || session.status || '').trim().toUpperCase();
   if (status !== 'SCHEDULED') return false;
@@ -84,9 +84,8 @@ function _isSupersededByRenewal(session, studentId, effectiveStartDate, oldSlots
   if (cleanStart && (!sDate || sDate < cleanStart)) return false;
 
   var sPkg = session.package_id ? String(session.package_id).trim() : '';
-  var hasOldPkgIds = Boolean(oldPackageIds && Object.keys(oldPackageIds).length > 0);
-  if (hasOldPkgIds && sPkg && !_isRstSyntheticPkgId(sPkg, studentId)) {
-    return Boolean(oldPackageIds[sPkg]);
+  if (sPkg && !_isRstSyntheticPkgId(sPkg, studentId)) {
+    return !(newPackageIds && newPackageIds[sPkg]);
   }
 
   var sNorm = (fmt && fmt.normalizeTime ? fmt.normalizeTime(session.schedule_time || session.start_time) : '') || String(session.schedule_time || session.start_time || '').trim().slice(0, 5);
@@ -96,16 +95,13 @@ function _isSupersededByRenewal(session, studentId, effectiveStartDate, oldSlots
   return Boolean(oldSlots && oldSlots[sDow + '@' + sNorm]);
 }
 
-function _cancelFutureSessionsOnRenewal(spreadsheet, sessions, studentId, effectiveStartDate, oldScheduleStr, targetSlots, oldPackageIds) {
+function _cancelFutureSessionsOnRenewal(spreadsheet, sessions, studentId, effectiveStartDate, oldScheduleStr, targetSlots, newPackageIds) {
   var oldSlots = _parseOldScheduleSlots(oldScheduleStr);
-  var hasOldPkgIds = Boolean(oldPackageIds && Object.keys(oldPackageIds).length > 0);
-  if (Object.keys(oldSlots).length === 0 && !hasOldPkgIds) return;
-
   var fmt = _getRstFmt();
 
   for (var i = 0; i < sessions.length; i++) {
     var s = sessions[i];
-    if (!_isSupersededByRenewal(s, studentId, effectiveStartDate, oldSlots, fmt, oldPackageIds)) continue;
+    if (!_isSupersededByRenewal(s, studentId, effectiveStartDate, oldSlots, fmt, newPackageIds)) continue;
     var sDate = (fmt && fmt.normalizeDate ? fmt.normalizeDate(s.schedule_date || s.class_date) : '') || String(s.schedule_date || s.class_date || '').trim().replace(/^'/, '');
     var sNorm = (fmt && fmt.normalizeTime ? fmt.normalizeTime(s.schedule_time || s.start_time) : '') || String(s.schedule_time || s.start_time || '').trim().slice(0, 5);
     var sid = s.class_session_id || s.session_id || (studentId + '__' + sDate + '__' + sNorm);
@@ -128,7 +124,7 @@ function _normEndDate(endDate) {
   return clean.slice(0, 10);
 }
 
-function _planRenewalSlots(existingSessions, studentId, schedules, startDate, count, endDate, oldScheduleStr, oldPackageIds) {
+function _planRenewalSlots(existingSessions, studentId, schedules, startDate, count, endDate, oldScheduleStr, newPackageIds) {
   if (!schedules || !schedules.length || !startDate || count <= 0) return [];
   var DAY_MAP = {
     SUNDAY: 0, MONDAY: 1, TUESDAY: 2, WEDNESDAY: 3, THURSDAY: 4, FRIDAY: 5, SATURDAY: 6,
@@ -138,13 +134,12 @@ function _planRenewalSlots(existingSessions, studentId, schedules, startDate, co
   var fmtP = _getRstFmt();
   var cleanStart = (fmtP && fmtP.normalizeDate ? fmtP.normalizeDate(startDate) : '') || _normEndDate(startDate);
   var oldSlots = _parseOldScheduleSlots(oldScheduleStr);
-  var hasOldScope = Object.keys(oldSlots).length > 0 || Boolean(oldPackageIds && Object.keys(oldPackageIds).length > 0);
   var occMap = {};
   for (var i = 0; i < (existingSessions || []).length; i++) {
     var ex = existingSessions[i];
     if (ex && ex.student_id === studentId && (ex.session_status || ex.status) !== 'CANCELLED') {
-      // Any scheduled session on or after startDate belonging to the package being renewed frees its slot, whether or not its time matches.
-      if (hasOldScope && _isSupersededByRenewal(ex, studentId, cleanStart, oldSlots, fmtP, oldPackageIds)) continue;
+      // Any scheduled session on or after startDate not belonging to the new package frees its slot.
+      if (_isSupersededByRenewal(ex, studentId, cleanStart, oldSlots, fmtP, newPackageIds)) continue;
       var ed = (fmtP && fmtP.normalizeDate ? fmtP.normalizeDate(ex.schedule_date || ex.class_date) : '') || String(ex.schedule_date || ex.class_date || '').trim().replace(/^'/, '');
       var et = (fmtP && fmtP.normalizeTime ? fmtP.normalizeTime(ex.schedule_time || ex.start_time) : '') || String(ex.schedule_time || ex.start_time || '').slice(0, 5);
       occMap[ed + '__' + et] = true;

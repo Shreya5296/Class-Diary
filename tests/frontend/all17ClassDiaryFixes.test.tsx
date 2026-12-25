@@ -622,4 +622,110 @@ describe('All 17 ClassDiary Fixes Regression Suite', () => {
     expect(allB.filter((c: any) => c.package_id !== newPkgKeyB && c.session_status === 'SCHEDULED' && c.schedule_date >= '2027-02-15').length).toBe(0);
     expect(1 + newSchedB.length + supB.length).toBe(renB.data.cumulative_purchased);
   });
+
+  it('Item 22: Same-time renewal supersedes existing sessions whose package_id does not appear on the Packages row', () => {
+    const ss = new MockSpreadsheet();
+    SpreadsheetBootstrap.bootstrapSpreadsheet(ss, SheetRegistry, '1.0.0');
+    (globalThis as any).LockService = {
+      getScriptLock: () => ({ tryLock: () => true, waitLock: () => true, releaseLock: () => {}, hasLock: () => true }),
+    };
+    RenewalService._setLockManager(LockManager);
+    const actor = { actorId: 'a', email: 'ashreya0502@gmail.com' };
+
+    const stu = StudentService.Students_create(ss, {
+      student_name: 'Orphaned PkgId Renewal', parent_name: 'P', parent_phone: '9876500222', status: 'ACTIVE',
+    }, actor).data;
+
+    // Packages sheet stores canonical 12 columns (no package_id column). Simulate cold start by clearing memory map.
+    PackageService.Packages_create(ss, {
+      student_id: stu.student_id, plan_type: 'Package', classes_purchased: 8, currency: 'INR',
+      class_duration: 30, class_schedule: 'Mon 5:00-5:30 PM', start_date: '2027-07-26', end_date: '2027-09-13',
+    }, actor);
+    (globalThis as any).__pkgMemoryMap = {};
+
+    // Existing sessions carry an ephemeral package_id that does NOT appear anywhere on the Packages row
+    const orphanPkgId = 'pkg_my2gzz53wl752s85';
+    const completedDates = ['2027-07-26', '2027-08-02', '2027-08-09', '2027-08-16', '2027-08-23', '2027-08-30'];
+    for (const d of completedDates) {
+      ClassRepository.Classes_insert(ss, {
+        student_id: stu.student_id, student_name: stu.student_name, package_id: orphanPkgId,
+        schedule_date: d, schedule_time: '17:00',
+        session_status: 'COMPLETED', attendance_status: 'PRESENT', deduct_class: true,
+      });
+    }
+    // Same-slot colliding session on renewal start date (Mon 13/09/2027 5:00 PM)
+    ClassRepository.Classes_insert(ss, {
+      student_id: stu.student_id, student_name: stu.student_name, package_id: orphanPkgId,
+      schedule_date: '2027-09-13', schedule_time: '17:00',
+      session_status: 'SCHEDULED', attendance_status: 'NOT_MARKED', deduct_class: false,
+    });
+    // Non-colliding session under the same orphaned package past the renewal start date (Wed 15/09/2027 4:00 PM)
+    ClassRepository.Classes_insert(ss, {
+      student_id: stu.student_id, student_name: stu.student_name, package_id: orphanPkgId,
+      schedule_date: '2027-09-15', schedule_time: '16:00',
+      session_status: 'SCHEDULED', attendance_status: 'NOT_MARKED', deduct_class: false,
+    });
+
+    // Renew 12 classes on the same Mon 5:00 PM slot from 13/09/2027 to 29/11/2027
+    const ren = RenewalService.Packages_renew(ss, {
+      student_id: stu.student_id, new_classes_purchased: 12, currency: 'INR', class_duration: 30,
+      start_date: '2027-09-13', end_date: '2027-11-29', idempotency_key: 'idemp_item22_orphan_pkgid',
+      schedules: [{ day_of_week: 'MONDAY', start_time: '17:00', end_time: '17:30' }],
+    }, actor);
+    expect(ren.success).toBe(true);
+    expect(ren.data.cumulative_purchased).toBe(20);
+    expect(ren.data.sessions_created).toBe(12);
+
+    const newPkgKey = `pkgrow_${ren.data.package._rowIndex}`;
+    const all = ClassRepository.Classes_getAll(ss).filter((c: any) => c.student_id === stu.student_id);
+
+    // Acceptance: NO SCHEDULED session exists on or after 2027-09-13 under any package other than the new one
+    const staleScheduled = all.filter((c: any) =>
+      c.session_status === 'SCHEDULED' && c.schedule_date >= '2027-09-13' && c.package_id !== newPkgKey
+    );
+    expect(staleScheduled).toEqual([]);
+
+    // Exactly 12 SCHEDULED sessions under the new package starting on 2027-09-13 and ending 2027-11-29
+    const newScheduled = all
+      .filter((c: any) => c.package_id === newPkgKey && c.session_status === 'SCHEDULED')
+      .sort((a: any, b: any) => a.schedule_date.localeCompare(b.schedule_date));
+    expect(newScheduled.length).toBe(12);
+    expect(newScheduled[0].schedule_date).toBe('2027-09-13');
+    expect(newScheduled[0].schedule_time).toBe('17:00');
+    expect(newScheduled[11].schedule_date).toBe('2027-11-29');
+
+    // Both orphaned sessions are CANCELLED as superseded with deduct_class false
+    const superseded = all.filter((c: any) =>
+      c.session_status === 'CANCELLED' && c.deduct_class === false && c.cancellation_reason === 'Superseded by renewal schedule'
+    );
+    expect(superseded.map((s: any) => `${s.schedule_date} ${s.schedule_time}`).sort()).toEqual([
+      '2027-09-13 17:00',
+      '2027-09-15 16:00',
+    ]);
+    expect(superseded.every((s: any) => s.package_id === orphanPkgId)).toBe(true);
+
+    // Credit conservation: consumed + booked + cancelled-returned === cumulative purchased (6 + 12 + 2 === 20)
+    const consumed = all.filter((c: any) => c.session_status === 'COMPLETED' && c.deduct_class === true).length;
+    const booked = all.filter((c: any) => c.session_status === 'SCHEDULED').length;
+    expect(consumed + booked + superseded.length).toBe(ren.data.cumulative_purchased);
+
+    // Frontend preview agrees even when oldPackageId does not match the orphaned session package_id
+    const preview = previewRenewalImpact({
+      sessions: [
+        { session_id: 's_coll', student_id: stu.student_id, package_id: orphanPkgId, schedule_date: '2027-09-13', schedule_time: '17:00', session_status: 'SCHEDULED' } as any,
+        { session_id: 's_non', student_id: stu.student_id, package_id: orphanPkgId, schedule_date: '2027-09-15', schedule_time: '16:00', session_status: 'SCHEDULED' } as any,
+      ],
+      studentId: stu.student_id,
+      oldPackageId: 'pkgrow_99',
+      oldScheduleStr: 'Mon 5:00-5:30 PM',
+      newSchedules: [{ day_of_week: 'MONDAY', start_time: '17:00', end_time: '17:30' }],
+      startDate: '2027-09-13',
+      endDate: '2027-11-29',
+      newClassesPurchased: 12,
+    });
+    expect(preview.plannedSlots.length).toBe(12);
+    expect(preview.plannedSlots[0].schedule_date).toBe('2027-09-13');
+    expect(preview.shortfall).toBe(0);
+    expect(preview.sessionsToCancel.map((s) => s.schedule_date)).toEqual(['2027-09-13', '2027-09-15']);
+  });
 });

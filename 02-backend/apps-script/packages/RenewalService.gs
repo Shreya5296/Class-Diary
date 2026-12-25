@@ -195,7 +195,7 @@ function _matchPackage12Columns(actual, expected) {
   return true;
 }
 
-function _collectRenewalOldPackageIds(pkg, studentId) {
+function _collectRenewalPackageIds(pkg, studentId) {
   var ids = {};
   if (!pkg) return ids;
   var sid = String(studentId || pkg.student_id || '').trim();
@@ -245,7 +245,6 @@ function Packages_renew(spreadsheet, data, actor) {
     var consumedCredits = _renTrans._countConsumedCredits(allSessions, studentId);
     var existingPkgs = renPkgRepo.Packages_getByStudentId(spreadsheet, studentId) || [];
     var exPkg = existingPkgs.length > 0 ? existingPkgs[0] : null, origOldSchedule = exPkg ? exPkg.class_schedule : '';
-    var oldPackageIds = _collectRenewalOldPackageIds(exPkg, studentId);
 
     var prevPurchased = 0;
     for (var ep = 0; ep < existingPkgs.length; ep++) {
@@ -278,7 +277,7 @@ function Packages_renew(spreadsheet, data, actor) {
       var calculated = _renPkgSvc._calcPkgDates(sDate, effectiveSchedules.map(function(s) { return s.day_of_week; }), newPurchased);
       if (calculated) { if (!eDate) eDate = calculated.endDate; if (!nDueDate) nDueDate = calculated.nextDueDate; }
     }
-    var targetSlots = (effectiveSchedules.length > 0) ? _renTrans._planRenewalSlots(allSessions, studentId, effectiveSchedules, sDate, newPurchased, eDate, origOldSchedule, oldPackageIds) : [];
+    var targetSlots = (effectiveSchedules.length > 0) ? _renTrans._planRenewalSlots(allSessions, studentId, effectiveSchedules, sDate, newPurchased, eDate, origOldSchedule, {}) : [];
 
     var expectedSnapshot = {
       student_id: studentId,
@@ -502,15 +501,11 @@ function Packages_renew(spreadsheet, data, actor) {
       }
     }
 
-    if (alreadyInserted && pkgRecord && pkgRecord._rowIndex && exPkg && Number(exPkg._rowIndex) === Number(pkgRecord._rowIndex)) {
-      var priorPkg = existingPkgs.find(function(p) { return p && Number(p._rowIndex) !== Number(pkgRecord._rowIndex); }) || null;
-      oldPackageIds = _collectRenewalOldPackageIds(priorPkg, studentId);
-    }
-
     var sessionsCreatedCount = 0;
     if (effectiveSchedules.length > 0) {
       _renSchedSvc.Schedules_save(spreadsheet, studentId, effectiveSchedules, actor, pkgRecord && pkgRecord._rowIndex ? { _rowIndex: pkgRecord._rowIndex } : undefined);
-      _renTrans._cancelFutureSessionsOnRenewal(spreadsheet, allSessions, studentId, sDate, origOldSchedule, targetSlots, oldPackageIds);
+      var newPackageIds = _collectRenewalPackageIds(pkgRecord, studentId);
+      _renTrans._cancelFutureSessionsOnRenewal(spreadsheet, allSessions, studentId, sDate, origOldSchedule, targetSlots, newPackageIds);
       var renPkgId = (pkgRecord && pkgRecord.package_id && pkgRecord.package_id !== ('pkg_' + studentId))
         ? pkgRecord.package_id
         : (pkgRecord && pkgRecord._rowIndex ? ('pkgrow_' + pkgRecord._rowIndex) : '');
