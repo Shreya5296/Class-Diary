@@ -15,11 +15,12 @@ interface AttendanceControlProps {
   session?: Partial<ClassSession>;
   showCancel?: boolean;
   hideFutureButtons?: boolean;
+  stackButtons?: boolean;
   onUpdateStatus: (outcome: AttendanceStatus, cancellationReason?: string, notes?: string) => Promise<void>;
 }
 
 export const AttendanceControl: React.FC<AttendanceControlProps> = ({
-  status, session, showCancel = true, hideFutureButtons = false, onUpdateStatus,
+  status, session, showCancel = true, hideFutureButtons = false, stackButtons = false, onUpdateStatus,
 }) => {
   const [loading, setLoading] = useState(false);
   const [showCancelModal, setShowCancelModal] = useState(false);
@@ -90,11 +91,11 @@ export const AttendanceControl: React.FC<AttendanceControlProps> = ({
     const describedBy = notStarted ? startHintId : undefined;
     return (
       <div className={styles.attCol}>
-        <div className={styles.attBtns}>
-          <span className={styles.attBtnWrap} title={startHint}>
+        <div className={stackButtons ? `${styles.attBtns} ${styles.attBtnsStack}` : styles.attBtns}>
+          <span className={stackButtons ? `${styles.attBtnWrap} ${styles.attBtnWrapStack}` : styles.attBtnWrap} title={startHint}>
             <Button variant="secondary" size="sm" onClick={() => handleOpenNotes('PRESENT')} disabled={loading || notStarted} title={startHint} aria-describedby={describedBy}>Attended</Button>
           </span>
-          <span className={styles.attBtnWrap} title={startHint}>
+          <span className={stackButtons ? `${styles.attBtnWrap} ${styles.attBtnWrapStack}` : styles.attBtnWrap} title={startHint}>
             <Button variant="secondary" size="sm" onClick={() => handleOpenNotes('NO_SHOW')} disabled={loading || notStarted} title={startHint} aria-describedby={describedBy}>Not Attended</Button>
           </span>
           {notStarted && <span id={startHintId} className={styles.srOnly}>{startHint}</span>}

@@ -1,9 +1,10 @@
 import { DashboardCombinedData, FinancesCombinedData } from '../api/combinedApi';
 import { ExternalDateRange, PageScope, fetchPageData, rangeCovers, widenExternalRange } from '../api/appCombinedApi';
-import { savePersistedAppData, loadPersistedAppData, clearPersistedAppData } from './appDataPersist';
+import { savePersistedAppData, clearPersistedAppData } from './appDataPersist';
 import { createScopeFetcher, ScopeFetcher, APP_DATA_MAX_AGE_MS } from './appDataScopeFetcher';
 import { hasActiveUserInteraction, APP_DATA_VISIBILITY_STALE_MS } from './appDataVisibility';
 import { deriveFinancesFromApp, readRangeFromData } from './appDataDerive';
+import { FULL_CLASSES_SCOPES, loadMergedPersistedSnapshot, mergeSliceByScope } from './appDataMerge';
 export { APP_DATA_MAX_AGE_MS, APP_DATA_VISIBILITY_STALE_MS, deriveFinancesFromApp };
 
 const detectScope = (): PageScope => {
@@ -15,8 +16,6 @@ const detectScope = (): PageScope => {
   if (h.startsWith('#finances')) return 'finances';
   return 'dashboard';
 };
-const mergeSlice = (prev: DashboardCombinedData | null, slice: Partial<DashboardCombinedData>): DashboardCombinedData =>
-  ({ ...(prev || {} as DashboardCombinedData), ...slice } as DashboardCombinedData);
 
 export interface AppDataSnapshot {
   dashboardData: DashboardCombinedData | null; financesData: FinancesCombinedData | null;
@@ -40,23 +39,23 @@ export class AppDataController {
   private externalRange: ExternalDateRange | null = null;
   private rangeInFlight: { range: ExternalDateRange; promise: Promise<DashboardCombinedData | null> } | null = null;
   private loadedScopes = new Set<PageScope>();
+  private hasFullClasses = false;
+  private inFlightScope: PageScope | null = null;
+
+  private fetchAndMergeScope(scope: PageScope, token: string | null | undefined, range?: ExternalDateRange): Promise<DashboardCombinedData> {
+    this.inFlightScope = scope;
+    return fetchPageData(scope, token, range).then((slice) => {
+      this.loadedScopes.add(scope); savePersistedAppData(this.userKeyGetter(), scope, slice);
+      const { merged, hasFullClasses } = mergeSliceByScope(this.app.read().data, slice, scope, this.hasFullClasses);
+      this.hasFullClasses = hasFullClasses; return merged;
+    }).finally(() => { if (this.inFlightScope === scope) this.inFlightScope = null; });
+  }
 
   constructor(opts: AppDataControllerOptions) {
-    this.userKeyGetter = opts.userKey;
-    this.onReset = opts.onReset;
+    this.userKeyGetter = opts.userKey; this.onReset = opts.onReset;
     this.app = createScopeFetcher<DashboardCombinedData>({
-      fetcher: async (token) => {
-        const scope = detectScope();
-        const slice = await fetchPageData(scope, token, scope === 'calendar' ? (this.externalRange || undefined) : undefined);
-        this.loadedScopes.add(scope);
-        savePersistedAppData(this.userKeyGetter(), scope, slice);
-        return mergeSlice(this.app.read().data, slice);
-      },
-      persist: (data) => {
-        const r = readRangeFromData(data);
-        if (r) this.externalRange = r;
-        savePersistedAppData(this.userKeyGetter(), 'app', data);
-      },
+      fetcher: (token) => { const sc = detectScope(); return this.fetchAndMergeScope(sc, token, sc === 'calendar' ? (this.externalRange || undefined) : undefined); },
+      persist: (data) => { const r = readRangeFromData(data); if (r) this.externalRange = r; savePersistedAppData(this.userKeyGetter(), 'app', data); },
     });
   }
 
@@ -68,29 +67,21 @@ export class AppDataController {
   private emit(): void { const s = this.getSnapshot(); this.listeners.forEach((l) => l(s)); }
   seedFromPersisted(): boolean {
     if (this.app.read().fresh && this.app.read().data) return false;
-    const uk = this.userKeyGetter();
-    const savedApp = loadPersistedAppData<DashboardCombinedData>(uk, 'app');
-    const savedScope = loadPersistedAppData<Partial<DashboardCombinedData>>(uk, detectScope());
-    if (!savedApp && !savedScope) return false;
-    const merged = savedApp && savedScope
-      ? (savedScope.savedAt >= savedApp.savedAt ? mergeSlice(savedApp.data, savedScope.data) : savedApp.data)
-      : (savedApp?.data || (savedScope!.data as DashboardCombinedData));
-    this.externalRange = readRangeFromData(merged);
-    this.app.set(merged, false, false);
+    const loaded = loadMergedPersistedSnapshot(this.userKeyGetter(), detectScope());
+    if (!loaded) return false;
+    this.hasFullClasses = loaded.hasFullClasses;
+    this.externalRange = readRangeFromData(loaded.data);
+    this.app.set(loaded.data, false, false);
     this.emit();
     return true;
   }
   getDashboard(token?: string | null, force?: boolean): Promise<DashboardCombinedData | null> {
     const scope = detectScope();
-    if (!force && this.app.read().data && !this.loadedScopes.has(scope)) {
-      const p = this.app.runCustom(async () => {
-        const slice = await fetchPageData(scope, token, scope === 'calendar' ? (this.externalRange || undefined) : undefined);
-        this.loadedScopes.add(scope);
-        savePersistedAppData(this.userKeyGetter(), scope, slice);
-        return mergeSlice(this.app.read().data, slice);
-      }).finally(() => this.emit());
-      this.emit();
-      return p;
+    const needFull = FULL_CLASSES_SCOPES.has(scope) && !this.hasFullClasses;
+    const wrongInFlight = this.app.isInFlight() && this.inFlightScope !== scope && needFull;
+    if (wrongInFlight || (!force && this.app.read().data && !this.loadedScopes.has(scope))) {
+      const p = this.app.runCustom(() => this.fetchAndMergeScope(scope, token, scope === 'calendar' ? (this.externalRange || undefined) : undefined)).finally(() => this.emit());
+      this.emit(); return p;
     }
     const p = this.app.get(token ?? null, force);
     this.emit();
@@ -98,7 +89,6 @@ export class AppDataController {
   }
   async getFinances(token?: string | null, _params: { startDate?: string; endDate?: string } = {}, force?: boolean): Promise<FinancesCombinedData | null> { return deriveFinancesFromApp(await this.getDashboard(token ?? null, force)); }
   refreshAppData(token?: string | null): Promise<DashboardCombinedData | null> { return this.getDashboard(token ?? null, true); }
-
   ensureExternalRange(from: string, to: string, token?: string | null): Promise<DashboardCombinedData | null> {
     const cur = this.app.read();
     if (!from || !to) return Promise.resolve(cur.data);
@@ -110,14 +100,12 @@ export class AppDataController {
       const slice = await fetchPageData('calendar', token, nextRange);
       this.loadedScopes.add('calendar');
       savePersistedAppData(this.userKeyGetter(), 'calendar', slice);
-      return mergeSlice(this.app.read().data, slice);
+      return mergeSliceByScope(this.app.read().data, slice, 'calendar', this.hasFullClasses).merged;
     }).then((res) => { if (res) this.externalRange = readRangeFromData(res) || nextRange; return res; })
       .finally(() => { if (this.rangeInFlight?.promise === p) this.rangeInFlight = null; this.emit(); });
-    this.emit();
-    this.rangeInFlight = { range: nextRange, promise: p };
+    this.emit(); this.rangeInFlight = { range: nextRange, promise: p };
     return p;
   }
-
   refreshIfStale(token?: string | null, maxAgeMs = APP_DATA_VISIBILITY_STALE_MS): void {
     const cur = this.app.read();
     if (!cur.data || this.app.isInFlight() || hasActiveUserInteraction()) return;
@@ -125,7 +113,7 @@ export class AppDataController {
     void this.getDashboard(token ?? null, true);
   }
   primeAfterSignIn(token: string | null): void { void this.getDashboard(token); }
-  invalidate(_scope?: Scope): void { this.app.drop(); this.loadedScopes.clear(); this.externalRange = null; this.rangeInFlight = null; clearPersistedAppData(this.userKeyGetter()); this.emit(); }
+  invalidate(_scope?: Scope): void { this.app.drop(); this.loadedScopes.clear(); this.hasFullClasses = false; this.inFlightScope = null; this.externalRange = null; this.rangeInFlight = null; clearPersistedAppData(this.userKeyGetter()); this.emit(); }
   reset(): void { this.invalidate('all'); this.onReset?.(); }
   bootstrapDashboard(data: DashboardCombinedData): void { this.externalRange = readRangeFromData(data); this.app.set(data, true); this.emit(); }
   updateDashboardCache(updater: (prev: DashboardCombinedData | null) => DashboardCombinedData | null): void {
@@ -134,7 +122,10 @@ export class AppDataController {
       if (next) {
         const r = readRangeFromData(next); if (r) this.externalRange = r;
         const uk = this.userKeyGetter(); savePersistedAppData(uk, 'app', next);
-        for (const sc of ['dashboard', 'students', 'calendar', 'classes', 'finances'] as PageScope[]) clearPersistedAppData(uk, sc);
+        if (this.hasFullClasses) {
+          savePersistedAppData(uk, 'classes', { students: next.students, packages: next.packages, schedules: next.schedules, classes: next.classes });
+          for (const sc of ['dashboard', 'calendar', 'finances'] as PageScope[]) clearPersistedAppData(uk, sc);
+        }
       }
       return next;
     });

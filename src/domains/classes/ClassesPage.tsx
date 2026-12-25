@@ -34,10 +34,15 @@ export const ClassesPage: React.FC = () => {
   const [selectedStudentId, setSelectedStudentId] = useState(() => initialNav?.studentId || '');
   const students = appData ? (cachedStudents || []) : localStudents;
 
+  const hasAppData = Boolean(appData);
+  const ensuredClassesRef = React.useRef(false);
   useEffect(() => {
-    if (appData) return;
+    if (hasAppData) {
+      if (!ensuredClassesRef.current) { ensuredClassesRef.current = true; void appData?.getDashboard(token, false); }
+      return;
+    }
     fetchStudents({}, token).then(setLocalStudents).catch(() => []);
-  }, [appData, token]);
+  }, [hasAppData, token]);
 
   const handleScheduleSubmit = async (input: ClassSessionInput) => {
     setScheduleError(null);

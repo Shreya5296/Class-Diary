@@ -226,7 +226,7 @@ describe('Dec 25: Instant paint, optimistic saves, server timings, Past Classes 
     unsub();
   });
 
-  it('updateDashboardCache clears stale per-page localStorage snapshots so reload never reverts saved classes', () => {
+  it('updateDashboardCache keeps full per-page classes snapshot in sync so reload never reverts saved classes', () => {
     savePersistedAppData('u@test.dev', 'app', {
       overview: { activeStudentsCount: 1, upcomingClassesCount: 0, overdueFeesTotal: 0, currency: 'INR' },
       students: [{ student_id: 'S1', student_name: 'Ana' }], packages: [], payments: [], schedules: [], classes: [],
@@ -242,7 +242,7 @@ describe('Dec 25: Instant paint, optimistic saves, server timings, Past Classes 
       classes: [{ session_id: 'cls_new_1', student_id: 'S1', schedule_date: '2027-02-01', schedule_time: '17:00', session_status: 'SCHEDULED' } as any],
     } : prev);
 
-    expect(localMock._map.has(appDataPersistKey('u@test.dev', 'classes'))).toBe(false);
+    expect(localMock._map.has(appDataPersistKey('u@test.dev', 'classes'))).toBe(true);
     const reloaded = new AppDataController({ userKey: () => 'u@test.dev' });
     expect(reloaded.seedFromPersisted()).toBe(true);
     expect(reloaded.getSnapshot().dashboardData?.classes?.some((c) => c.session_id === 'cls_new_1')).toBe(true);
