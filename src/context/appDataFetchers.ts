@@ -73,7 +73,7 @@ export class AppDataController {
     const savedScope = loadPersistedAppData<Partial<DashboardCombinedData>>(uk, detectScope());
     if (!savedApp && !savedScope) return false;
     const merged = savedApp && savedScope
-      ? mergeSlice(savedApp.data, savedScope.data)
+      ? (savedScope.savedAt >= savedApp.savedAt ? mergeSlice(savedApp.data, savedScope.data) : savedApp.data)
       : (savedApp?.data || (savedScope!.data as DashboardCombinedData));
     this.externalRange = readRangeFromData(merged);
     this.app.set(merged, false, false);
@@ -129,7 +129,15 @@ export class AppDataController {
   reset(): void { this.invalidate('all'); this.onReset?.(); }
   bootstrapDashboard(data: DashboardCombinedData): void { this.externalRange = readRangeFromData(data); this.app.set(data, true); this.emit(); }
   updateDashboardCache(updater: (prev: DashboardCombinedData | null) => DashboardCombinedData | null): void {
-    this.app.update((prev) => { const next = updater(prev); if (next) { const r = readRangeFromData(next); if (r) this.externalRange = r; savePersistedAppData(this.userKeyGetter(), 'app', next); } return next; });
+    this.app.update((prev) => {
+      const next = updater(prev);
+      if (next) {
+        const r = readRangeFromData(next); if (r) this.externalRange = r;
+        const uk = this.userKeyGetter(); savePersistedAppData(uk, 'app', next);
+        for (const sc of ['dashboard', 'students', 'calendar', 'classes', 'finances'] as PageScope[]) clearPersistedAppData(uk, sc);
+      }
+      return next;
+    });
     this.emit();
   }
   updateFinancesCache(updater: (prev: FinancesCombinedData | null) => FinancesCombinedData | null): void {

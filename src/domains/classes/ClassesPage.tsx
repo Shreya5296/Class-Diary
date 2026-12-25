@@ -53,10 +53,10 @@ export const ClassesPage: React.FC = () => {
       };
       appData.updateDashboardCache((prev) => (prev ? { ...prev, classes: upsertSessionInList(prev.classes || [], optSession) } : prev));
       setIsScheduleOpen(false);
-      setRefreshKey((k) => k + 1);
       scheduleClass(input, token).then((created) => {
         if (created && (created.session_id || created.schedule_date)) {
-          appData.updateDashboardCache((prev) => (prev ? { ...prev, classes: replaceSessionById(prev.classes || [], tempId, created) } : prev));
+          const merged: ClassSession = { ...optSession, ...created };
+          appData.updateDashboardCache((prev) => (prev ? { ...prev, classes: replaceSessionById(prev.classes || [], tempId, merged) } : prev));
         }
       }).catch((err: unknown) => {
         appData.updateDashboardCache((prev) => (prev ? { ...prev, classes: removeSessionById(prev.classes || [], tempId) } : prev));

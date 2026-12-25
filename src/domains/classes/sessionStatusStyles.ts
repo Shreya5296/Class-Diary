@@ -46,6 +46,7 @@ export function getSessionStatusStyle(sessionStatus?: string, attendanceStatus?:
         display: 'inline-flex',
         alignItems: 'center',
         gap: '4px',
+        whiteSpace: 'nowrap',
       },
     };
   }
@@ -69,6 +70,7 @@ export function getSessionStatusStyle(sessionStatus?: string, attendanceStatus?:
         display: 'inline-flex',
         alignItems: 'center',
         gap: '4px',
+        whiteSpace: 'nowrap',
       },
     };
   }
@@ -91,6 +93,7 @@ export function getSessionStatusStyle(sessionStatus?: string, attendanceStatus?:
       display: 'inline-flex',
       alignItems: 'center',
       gap: '4px',
+      whiteSpace: 'nowrap',
     },
   };
 }
