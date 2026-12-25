@@ -14,6 +14,7 @@ import { submitEditStudent } from './editStudentSubmitter';
 import { Button } from '../../components/buttons/Button';
 import { FormSkeleton } from '../../components/feedback/Skeleton';
 import modalStyles from './studentForms.module.css';
+import pageStyles from './studentsPage.module.css';
 
 interface EditStudentFormProps {
   student: Student;
@@ -105,7 +106,8 @@ export const EditStudentForm: React.FC<EditStudentFormProps> = ({ student, onSuc
   if (loadingInitial) return <FormSkeleton />;
 
   return (
-    <form onSubmit={handleSubmit} noValidate className={modalStyles.formStack}>
+    <form onSubmit={handleSubmit} noValidate className={pageStyles.modalFormPinned}>
+      <div className={pageStyles.modalScrollBody}>
       {serverError && <div className={modalStyles.errorAlert}>⚠️ {serverError}</div>}
       <EditStudentPersonalSection values={studentData} errors={errors} onChange={(f, v) => setStudentData((p) => ({ ...p, [f]: v }))} disabled={isSubmitting} />
       <EditStudentLinksSection meetingLink={meetingLink} errors={errors} onChange={setMeetingLink} disabled={isSubmitting} />
@@ -133,7 +135,8 @@ export const EditStudentForm: React.FC<EditStudentFormProps> = ({ student, onSuc
         onAutoScheduleChange={setAutoSchedule}
         disabled={isSubmitting}
       />
-      <div className={modalStyles.actionsEnd}>
+      </div>
+      <div className={pageStyles.modalFooter} data-testid="edit-student-footer">
         <Button variant="secondary" type="button" onClick={onCancel} disabled={isSubmitting}>Cancel</Button>
         <Button variant="primary" type="submit" isLoading={isSubmitting}>Save Changes</Button>
       </div>

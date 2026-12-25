@@ -8,6 +8,7 @@ vi.mock('../../src/api/appCombinedApi', async () => {
   return {
     ...actual,
     fetchAppCombined: (...args: any[]) => fetchApp(...args),
+    fetchPageData: (...args: any[]) => fetchApp(...args),
   };
 });
 
@@ -144,7 +145,7 @@ describe('Single-call AppData controller (app.combined)', () => {
     fetchApp.mockResolvedValueOnce(widened);
     await c.ensureExternalRange('2027-05-01', '2027-05-31', 'tk');
     expect(fetchApp).toHaveBeenCalledTimes(2);
-    expect(fetchApp).toHaveBeenLastCalledWith('tk', { from: '2026-11-01', to: '2027-05-31' });
+    expect(fetchApp).toHaveBeenLastCalledWith('calendar', 'tk', { from: '2026-11-01', to: '2027-05-31' });
     expect(c.getSnapshot().externalRange).toEqual({ from: '2026-11-01', to: '2027-05-31' });
   });
 

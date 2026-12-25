@@ -34,7 +34,7 @@ export function buildClassScheduleColumns(params: {
   const isFutureDay = (c: ClassSession) => Boolean(activeTab === 'upcoming' && todayKey && String(c.schedule_date || c.class_date || c.scheduled_start || '').slice(0, 10) > todayKey);
 
   const studentCol: Column<ClassSession> = {
-    key: 'student', header: CLASS_TABLE_COLUMNS.student.header, headerClassName: styles.headerNoWrap, width: getClassColumnWidth('student', withSelect),
+    key: 'student', header: CLASS_TABLE_COLUMNS.student.header, headerClassName: styles.headerNoWrap, width: getClassColumnWidth('student', withSelect, activeTab),
     render: (c) => (
       <div>
         <span className={styles.colPrimary} title={c.student_name || c.student_id}>
@@ -49,7 +49,7 @@ export function buildClassScheduleColumns(params: {
   const baseColumns: Column<ClassSession>[] = [
     ...(hideStudentColumn ? [] : [studentCol]),
     {
-      key: 'date', header: CLASS_TABLE_COLUMNS.date.header, headerClassName: styles.headerNoWrap, width: getClassColumnWidth('date', withSelect),
+      key: 'date', header: CLASS_TABLE_COLUMNS.date.header, headerClassName: styles.headerNoWrap, width: getClassColumnWidth('date', withSelect, activeTab),
       render: (c) => {
         const formatted = formatClassDate(c.schedule_date || c.class_date || c.scheduled_start);
         return (
@@ -61,21 +61,21 @@ export function buildClassScheduleColumns(params: {
       },
     },
     {
-      key: 'classesConsumed', header: CLASS_TABLE_COLUMNS.classesConsumed.header, headerClassName: styles.headerNoWrap, width: getClassColumnWidth('classesConsumed', withSelect),
+      key: 'classesConsumed', header: CLASS_TABLE_COLUMNS.classesConsumed.header, headerClassName: styles.headerNoWrap, width: getClassColumnWidth('classesConsumed', withSelect, activeTab),
       render: (c) => {
         const { consumed, purchased } = getStudentConsumedClasses(c.student_id);
         return <ClassBalanceCell progress={getProgress?.(c)} consumed={consumed} purchased={purchased} variant={activeTab === 'upcoming' ? 'upcoming' : 'past'} part="consumed" />;
       },
     },
     {
-      key: 'classesRemaining', header: CLASS_TABLE_COLUMNS.classesRemaining.header, headerClassName: styles.headerNoWrap, width: getClassColumnWidth('classesRemaining', withSelect),
+      key: 'classesRemaining', header: CLASS_TABLE_COLUMNS.classesRemaining.header, headerClassName: styles.headerNoWrap, width: getClassColumnWidth('classesRemaining', withSelect, activeTab),
       render: (c) => {
         const { consumed, purchased } = getStudentConsumedClasses(c.student_id);
         return <ClassBalanceCell progress={getProgress?.(c)} consumed={consumed} purchased={purchased} bookingSummary={getStudentBookingSummary?.(c.student_id)} variant={activeTab === 'upcoming' ? 'upcoming' : 'past'} part="remaining" />;
       },
     },
     {
-      key: 'attendance', header: CLASS_TABLE_COLUMNS.attendance.header, headerClassName: styles.headerNoWrap, width: getClassColumnWidth('attendance', withSelect),
+      key: 'attendance', header: CLASS_TABLE_COLUMNS.attendance.header, headerClassName: styles.headerNoWrap, width: getClassColumnWidth('attendance', withSelect, activeTab),
       render: (c) => (
         <AttendanceControl
           status={c.session_status || c.status}
@@ -88,7 +88,7 @@ export function buildClassScheduleColumns(params: {
       ),
     },
     {
-      key: 'notes', header: CLASS_TABLE_COLUMNS.notes.header, headerClassName: styles.headerNoWrap, width: getClassColumnWidth('notes', withSelect),
+      key: 'notes', header: CLASS_TABLE_COLUMNS.notes.header, headerClassName: styles.headerNoWrap, width: getClassColumnWidth('notes', withSelect, activeTab),
       render: (c) => {
         const rawNotesText = String(c.session_notes || c.notes || '').trim();
         const notesText = formatSessionNotesDisplay(rawNotesText, c);

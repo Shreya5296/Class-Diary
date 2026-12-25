@@ -43,14 +43,24 @@ export const CLASS_TABLE_COLUMNS = {
   },
 } as const;
 
+export const CLASS_PAST_WIDTHS: Record<ClassTableColumnKey, string> = {
+  student: '14%',
+  date: '12%',
+  classesConsumed: '10%',
+  classesRemaining: '11%',
+  attendance: '12%',
+  notes: '41%',
+};
+
 type ClassTableColumnKey = keyof typeof CLASS_TABLE_COLUMNS;
 
-export function getClassColumnWidth(key: ClassTableColumnKey, withSelect: boolean): string {
-  if (!withSelect) return CLASS_TABLE_COLUMNS[key].width;
+export function getClassColumnWidth(key: ClassTableColumnKey, withSelect: boolean, tab?: 'upcoming' | 'past'): string {
+  const baseWidth = tab === 'past' ? CLASS_PAST_WIDTHS[key] : CLASS_TABLE_COLUMNS[key].width;
+  if (!withSelect) return baseWidth;
   if (key === 'notes') {
-    const base = parseInt(CLASS_TABLE_COLUMNS.notes.width, 10);
+    const base = parseInt(baseWidth, 10);
     const select = parseInt(CLASS_SELECT_COLUMN_WIDTH, 10);
     return `${base - select}%`;
   }
-  return CLASS_TABLE_COLUMNS[key].width;
+  return baseWidth;
 }

@@ -35,7 +35,7 @@ export function handleMockApiRequest<T>(operation: string, payload: Record<strin
   if (operation === 'dashboard.overview') {
     return { ok: true, data: { activeStudentsCount: activeMockCount, classesUpcoming7Days: 2, outstandingFeesTotal: 50000, currency: 'INR' } as T, meta };
   }
-  if (operation === 'app.combined') {
+  if (operation === 'app.combined' || operation.startsWith('page.')) {
     return { ok: true, data: { ...mockDash, summary: mockSummary, externalCalendars: [], externalCalendar: { events: [], stale: false, last_synced_at: null, sync_error: null, range_from: String(payload.from || ''), range_to: String(payload.to || '') } } as T, meta };
   }
   if (operation === 'dashboard.combined') {

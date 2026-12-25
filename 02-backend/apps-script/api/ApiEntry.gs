@@ -136,9 +136,9 @@ function doPost(e) {
       return _errRes(requestId, result.code, result.message, result.details, result.retryable);
     }
 
-    var resMeta = result.meta || null;
+    var resMeta = Object.assign({}, result.meta || {}, { serverMs: durationMs });
     if (result.warning) {
-      resMeta = Object.assign({}, resMeta || {}, { warning: result.warning });
+      resMeta.warning = result.warning;
     }
     return _succRes(requestId, result.data, resMeta);
   } catch (err) {

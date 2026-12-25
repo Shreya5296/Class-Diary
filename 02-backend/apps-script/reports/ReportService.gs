@@ -628,6 +628,311 @@ function Reports_getStudentProfileCombined(spreadsheet, payload) {
   };
 }
 
+function _slimClassRecord(c, pkgDurationMap, includeNotes) {
+  var repFmtS = _getRepFmt();
+  var sDate = (repFmtS && repFmtS.normalizeDate ? repFmtS.normalizeDate(c.schedule_date || c.class_date) : '') || c.schedule_date || '';
+  var sTime = (repFmtS && repFmtS.normalizeTime ? repFmtS.normalizeTime(c.schedule_time || c.start_time) : '') || c.schedule_time || '';
+  var st = c.session_status || c.status || 'SCHEDULED';
+  var att = c.attendance_status || '';
+  if (String(st).toUpperCase() === 'CANCELLED' && (!att || String(att).toUpperCase() === 'NOT_MARKED')) {
+    att = 'CANCELLED';
+  }
+  var isDed = (c.deduct_class === true || c.deduct_class === 'true' || c.deduct_class === 'TRUE');
+  var sUp = String(st).toUpperCase();
+  var credit = isDed ? 'CONSUME' : (c.class_credit_effect === 'CREDIT_BACK' ? 'CREDIT_BACK' : ((sUp === 'SCHEDULED' || sUp === '' || sUp === 'NOT_MARKED') ? (c.class_credit_effect || 'PENDING') : (c.class_credit_effect || 'NO_CONSUME')));
+  var out = {
+    student_id: c.student_id,
+    student_name: c.student_name || '',
+    schedule_date: sDate,
+    schedule_time: sTime,
+    attendance_status: att,
+    session_status: st,
+    deduct_class: isDed,
+    duration_minutes: Number(c.duration_minutes) || pkgDurationMap[c.student_id] || 60,
+    session_id: c.session_id || (c.student_id + '__' + sDate + '__' + sTime),
+    class_credit_effect: credit
+  };
+  if (c.package_id) out.package_id = c.package_id;
+  if (c._rowIndex !== undefined && c._rowIndex !== null) out._rowIndex = c._rowIndex;
+  if (c.cancellation_reason) out.cancellation_reason = c.cancellation_reason;
+  if (c.is_makeup === true || String(c.is_makeup || '').trim().toUpperCase() === 'TRUE') out.is_makeup = true;
+  if (includeNotes && c.session_notes) out.session_notes = c.session_notes;
+  return out;
+}
+
+function _buildPkgDurationMap(packages) {
+  var map = {};
+  var grouped = {};
+  for (var i = 0; i < packages.length; i++) {
+    var pk = packages[i];
+    if (pk && pk.student_id && Number(pk.class_duration) > 0) {
+      if (!grouped[pk.student_id]) grouped[pk.student_id] = [];
+      grouped[pk.student_id].push(pk);
+    }
+  }
+  for (var sid in grouped) {
+    var list = grouped[sid].sort(function(a, b) {
+      var stA = String(a.status || a.package_status || 'ACTIVE').trim().toUpperCase();
+      var stB = String(b.status || b.package_status || 'ACTIVE').trim().toUpperCase();
+      var vA = (stA === 'VOID' || stA === 'CANCELLED') ? 1 : 0;
+      var vB = (stB === 'VOID' || stB === 'CANCELLED') ? 1 : 0;
+      if (vA !== vB) return vA - vB;
+      var actA = stA === 'ACTIVE' ? 0 : 1;
+      var actB = stB === 'ACTIVE' ? 0 : 1;
+      if (actA !== actB) return actA - actB;
+      var dA = String(a.start_date || ''), dB = String(b.start_date || '');
+      if (dA !== dB) return dA < dB ? 1 : -1;
+      return (Number(b._rowIndex) || 0) - (Number(a._rowIndex) || 0);
+    });
+    map[sid] = Number(list[0].class_duration) || 60;
+  }
+  return map;
+}
+
+function _readDerivedStudents(spreadsheet, rawStudents, packages, rawClasses) {
+  var applyFn = typeof applyDerivedStatusToStudents === 'function' ? applyDerivedStatusToStudents : (_repStuStatus && _repStuStatus.applyDerivedStatusToStudents);
+  var derived = applyFn ? applyFn(spreadsheet, rawStudents, { allPackages: packages, sessions: rawClasses }) : rawStudents;
+  var pendingFn = typeof PendingMakeups_getCountsMap === 'function' ? PendingMakeups_getCountsMap : (_repPendingStore && _repPendingStore.PendingMakeups_getCountsMap);
+  var pending = pendingFn ? (pendingFn() || {}) : {};
+  return derived.map(function(st) {
+    if (!st || !st.student_id) return st;
+    var pCount = pending[st.student_id] || 0;
+    return pCount > 0 ? Object.assign({}, st, { pending_makeups_count: pCount }) : st;
+  });
+}
+
+function _readSchedulesList(spreadsheet) {
+  var svc = typeof Schedules_list === 'function' ? { Schedules_list: Schedules_list } : (typeof require !== 'undefined' ? require('../classes/ClassScheduleService.gs') : null);
+  var res = (svc && svc.Schedules_list) ? svc.Schedules_list(spreadsheet) : [];
+  return (res && Array.isArray(res.data)) ? res.data : (Array.isArray(res) ? res : []);
+}
+
+function _slimExternalEvents(events) {
+  return (events || []).map(function(ev) {
+    return {
+      calendar_id: ev.calendar_id,
+      calendar_name: ev.calendar_name,
+      colour_key: ev.colour_key,
+      uid: ev.uid,
+      summary: ev.summary,
+      date_key: ev.date_key,
+      start_time: ev.start_time,
+      end_time: ev.end_time,
+      duration_minutes: ev.duration_minutes,
+      all_day: ev.all_day ? 1 : 0
+    };
+  });
+}
+
+function _shiftIsoDate(isoDate, deltaDays) {
+  var p = String(isoDate || '').slice(0, 10).split('-').map(Number);
+  if (!p[0] || !p[1] || !p[2]) return isoDate;
+  var dt = new Date(Date.UTC(p[0], p[1] - 1, p[2] + deltaDays, 12, 0, 0));
+  return dt.toISOString().slice(0, 10);
+}
+
+function Reports_getPageDashboard(spreadsheet) {
+  var clsSheet = spreadsheet.getSheetByName(_repReg.SHEET_NAMES.CLASS_SESSIONS);
+  var rawClasses = clsSheet ? _repRowReader.readAllRecords(clsSheet, _repMap) : [];
+  var stuSheet = spreadsheet.getSheetByName(_repReg.SHEET_NAMES.STUDENTS);
+  var rawStudents = stuSheet ? _repRowReader.readAllRecords(stuSheet, _repMap) : [];
+  var pkgSheet = spreadsheet.getSheetByName(_repReg.SHEET_NAMES.PACKAGES);
+  var packages = pkgSheet ? _repRowReader.readAllRecords(pkgSheet, _repMap) : [];
+  var paySheet = spreadsheet.getSheetByName(_repReg.SHEET_NAMES.PAYMENTS);
+  var payments = paySheet ? _repRowReader.readAllRecords(paySheet, _repMap) : [];
+  var students = _readDerivedStudents(spreadsheet, rawStudents, packages, rawClasses);
+  var durMap = _buildPkgDurationMap(packages);
+  var repFmtD = _getRepFmt();
+  var todayIst = new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
+  var minD = _shiftIsoDate(todayIst, -7), maxD = _shiftIsoDate(todayIst, 7);
+
+  var lastAttendedNotes = {}, latestKey = {};
+  var classes = [];
+  for (var i = 0; i < rawClasses.length; i++) {
+    var rc = rawClasses[i];
+    if (!rc || !rc.student_id) continue;
+    var sDate = String((repFmtD && repFmtD.normalizeDate ? repFmtD.normalizeDate(rc.schedule_date || rc.class_date) : '') || rc.schedule_date || '').slice(0, 10);
+    var sTime = String((repFmtD && repFmtD.normalizeTime ? repFmtD.normalizeTime(rc.schedule_time || rc.start_time) : '') || rc.schedule_time || '00:00').slice(0, 5);
+    var att = String(rc.attendance_status || '').trim().toUpperCase();
+    var st = String(rc.session_status || rc.status || '').trim().toUpperCase();
+    var isAttended = (att === 'PRESENT' || att === 'ATTENDED' || (st === 'COMPLETED' && att !== 'NO_SHOW' && att !== 'ABSENT' && att !== 'ABSENT_UNEXCUSED' && att !== 'ABSENT_EXCUSED' && att !== 'EXCUSED' && att !== 'CANCELLED'));
+    if (isAttended && sDate && sDate <= todayIst) {
+      var sk = sDate + '__' + sTime;
+      if (!latestKey[rc.student_id] || sk >= latestKey[rc.student_id]) {
+        latestKey[rc.student_id] = sk;
+        lastAttendedNotes[rc.student_id] = String(rc.session_notes || rc.notes || '').trim();
+      }
+    }
+    var inWindow = sDate && sDate >= minD && sDate <= maxD;
+    var pastUnmarked = sDate && sDate <= todayIst && st === 'SCHEDULED' && (!att || att === 'NOT_MARKED');
+    if (inWindow || pastUnmarked) classes.push(_slimClassRecord(rc, durMap, false));
+  }
+
+  var overviewRes = Reports_getDashboardOverview(spreadsheet, { students: students, sessions: rawClasses, pkgs: packages, payments: payments });
+  var extSnap = { calendars: [], events: [], stale: false, last_synced_at: null, sync_error: null };
+  try {
+    var extSnapFn = typeof ExtCalSvc_getSnapshot === 'function' ? ExtCalSvc_getSnapshot : (typeof require !== 'undefined' ? require('../externalCalendar/ExternalCalendarService.gs').ExtCalSvc_getSnapshot : null);
+    if (extSnapFn) {
+      var extRes = extSnapFn(spreadsheet, { from: todayIst, to: todayIst });
+      if (extRes && extRes.success && extRes.data) extSnap = extRes.data;
+    }
+  } catch (e) {}
+
+  return {
+    success: true,
+    data: {
+      overview: (overviewRes && overviewRes.data) ? overviewRes.data : overviewRes,
+      students: students,
+      packages: packages,
+      payments: payments,
+      schedules: _readSchedulesList(spreadsheet),
+      classes: classes,
+      lastAttendedNotes: lastAttendedNotes,
+      externalCalendars: extSnap.calendars || [],
+      externalCalendar: {
+        events: _slimExternalEvents(extSnap.events),
+        stale: Boolean(extSnap.stale),
+        last_synced_at: extSnap.last_synced_at || null,
+        sync_error: extSnap.sync_error || null,
+        range_from: todayIst,
+        range_to: todayIst
+      }
+    }
+  };
+}
+
+function Reports_getPageStudents(spreadsheet) {
+  var stuSheet = spreadsheet.getSheetByName(_repReg.SHEET_NAMES.STUDENTS);
+  var rawStudents = stuSheet ? _repRowReader.readAllRecords(stuSheet, _repMap) : [];
+  var pkgSheet = spreadsheet.getSheetByName(_repReg.SHEET_NAMES.PACKAGES);
+  var packages = pkgSheet ? _repRowReader.readAllRecords(pkgSheet, _repMap) : [];
+  var paySheet = spreadsheet.getSheetByName(_repReg.SHEET_NAMES.PAYMENTS);
+  var payments = paySheet ? _repRowReader.readAllRecords(paySheet, _repMap) : [];
+  var clsSheet = spreadsheet.getSheetByName(_repReg.SHEET_NAMES.CLASS_SESSIONS);
+  var rawClasses = clsSheet ? _repRowReader.readAllRecords(clsSheet, _repMap) : [];
+  var students = _readDerivedStudents(spreadsheet, rawStudents, packages, rawClasses);
+  var durMap = _buildPkgDurationMap(packages);
+  return {
+    success: true,
+    data: {
+      students: students,
+      packages: packages,
+      payments: payments,
+      schedules: _readSchedulesList(spreadsheet),
+      classes: rawClasses.map(function(c) { return _slimClassRecord(c, durMap, false); })
+    }
+  };
+}
+
+function Reports_getPageFinances(spreadsheet, payload) {
+  var paySheet = spreadsheet.getSheetByName(_repReg.SHEET_NAMES.PAYMENTS);
+  var payments = paySheet ? _repRowReader.readAllRecords(paySheet, _repMap) : [];
+  var pkgSheet = spreadsheet.getSheetByName(_repReg.SHEET_NAMES.PACKAGES);
+  var packages = pkgSheet ? _repRowReader.readAllRecords(pkgSheet, _repMap) : [];
+  var stuSheet = spreadsheet.getSheetByName(_repReg.SHEET_NAMES.STUDENTS);
+  var students = stuSheet ? _repRowReader.readAllRecords(stuSheet, _repMap) : [];
+  var summaryRes = Reports_getFinancialSummary(spreadsheet, payload, { payments: payments, pkgs: packages, students: students });
+  var yearlySids = {};
+  for (var i = 0; i < packages.length; i++) {
+    var pt = String(packages[i].plan_type || packages[i].package_name || '').toLowerCase();
+    if (pt.indexOf('yearly') !== -1 || pt.indexOf('annual') !== -1) yearlySids[packages[i].student_id] = true;
+  }
+  var classes = [];
+  if (Object.keys(yearlySids).length > 0) {
+    var clsSheet = spreadsheet.getSheetByName(_repReg.SHEET_NAMES.CLASS_SESSIONS);
+    var rawClasses = clsSheet ? _repRowReader.readAllRecords(clsSheet, _repMap) : [];
+    var durMap = _buildPkgDurationMap(packages);
+    for (var j = 0; j < rawClasses.length; j++) {
+      if (yearlySids[rawClasses[j].student_id]) classes.push(_slimClassRecord(rawClasses[j], durMap, false));
+    }
+  }
+  return {
+    success: true,
+    data: {
+      summary: (summaryRes && summaryRes.data) ? summaryRes.data : summaryRes,
+      payments: payments,
+      packages: packages,
+      students: students,
+      classes: classes
+    }
+  };
+}
+
+function Reports_getPageCalendar(spreadsheet, payload) {
+  var todayIst = new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
+  var p = payload || {};
+  var rawFrom = p.from || p.externalFrom;
+  var rawTo = p.to || p.externalTo;
+  var ym = todayIst.slice(0, 7).split('-').map(Number);
+  var defFrom = _shiftIsoDate(ym[0] + '-' + _pad2(ym[1]) + '-01', -7);
+  var endDt = new Date(Date.UTC(ym[0], ym[1], 0, 12, 0, 0)).toISOString().slice(0, 10);
+  var defTo = _shiftIsoDate(endDt, 7);
+  var from = _isIsoDateKey(rawFrom) ? String(rawFrom).trim() : defFrom;
+  var to = _isIsoDateKey(rawTo) ? String(rawTo).trim() : defTo;
+  if (from > to) { from = defFrom; to = defTo; }
+
+  var stuSheet = spreadsheet.getSheetByName(_repReg.SHEET_NAMES.STUDENTS);
+  var students = stuSheet ? _repRowReader.readAllRecords(stuSheet, _repMap) : [];
+  var pkgSheet = spreadsheet.getSheetByName(_repReg.SHEET_NAMES.PACKAGES);
+  var packages = pkgSheet ? _repRowReader.readAllRecords(pkgSheet, _repMap) : [];
+  var clsSheet = spreadsheet.getSheetByName(_repReg.SHEET_NAMES.CLASS_SESSIONS);
+  var rawClasses = clsSheet ? _repRowReader.readAllRecords(clsSheet, _repMap) : [];
+  var durMap = _buildPkgDurationMap(packages);
+  var repFmtCal = _getRepFmt();
+  var classes = [];
+  for (var i = 0; i < rawClasses.length; i++) {
+    var rc = rawClasses[i];
+    var sDate = String((repFmtCal && repFmtCal.normalizeDate ? repFmtCal.normalizeDate(rc.schedule_date || rc.class_date) : '') || rc.schedule_date || '').slice(0, 10);
+    if (sDate && sDate >= from && sDate <= to) classes.push(_slimClassRecord(rc, durMap, true));
+  }
+  var extSnap = { calendars: [], events: [], stale: false, last_synced_at: null, sync_error: null };
+  try {
+    var extSnapFn = typeof ExtCalSvc_getSnapshot === 'function' ? ExtCalSvc_getSnapshot : (typeof require !== 'undefined' ? require('../externalCalendar/ExternalCalendarService.gs').ExtCalSvc_getSnapshot : null);
+    if (extSnapFn) {
+      var extRes = extSnapFn(spreadsheet, { from: from, to: to });
+      if (extRes && extRes.success && extRes.data) extSnap = extRes.data;
+    }
+  } catch (e) {}
+  return {
+    success: true,
+    data: {
+      students: students,
+      packages: packages,
+      schedules: _readSchedulesList(spreadsheet),
+      classes: classes,
+      externalCalendars: extSnap.calendars || [],
+      externalCalendar: {
+        events: _slimExternalEvents(extSnap.events),
+        stale: Boolean(extSnap.stale),
+        last_synced_at: extSnap.last_synced_at || null,
+        sync_error: extSnap.sync_error || null,
+        range_from: from,
+        range_to: to
+      }
+    }
+  };
+}
+
+function Reports_getPageClasses(spreadsheet) {
+  var stuSheet = spreadsheet.getSheetByName(_repReg.SHEET_NAMES.STUDENTS);
+  var rawStudents = stuSheet ? _repRowReader.readAllRecords(stuSheet, _repMap) : [];
+  var pkgSheet = spreadsheet.getSheetByName(_repReg.SHEET_NAMES.PACKAGES);
+  var packages = pkgSheet ? _repRowReader.readAllRecords(pkgSheet, _repMap) : [];
+  var clsSheet = spreadsheet.getSheetByName(_repReg.SHEET_NAMES.CLASS_SESSIONS);
+  var rawClasses = clsSheet ? _repRowReader.readAllRecords(clsSheet, _repMap) : [];
+  var students = _readDerivedStudents(spreadsheet, rawStudents, packages, rawClasses);
+  var durMap = _buildPkgDurationMap(packages);
+  return {
+    success: true,
+    data: {
+      students: students,
+      packages: packages,
+      schedules: _readSchedulesList(spreadsheet),
+      classes: rawClasses.map(function(c) { return _slimClassRecord(c, durMap, true); })
+    }
+  };
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     Reports_getDashboardOverview: Reports_getDashboardOverview,
@@ -635,6 +940,11 @@ if (typeof module !== 'undefined' && module.exports) {
     Reports_getDashboardCombined: Reports_getDashboardCombined,
     Reports_getAppCombined: Reports_getAppCombined,
     Reports_getFinancesCombined: Reports_getFinancesCombined,
-    Reports_getStudentProfileCombined: Reports_getStudentProfileCombined
+    Reports_getStudentProfileCombined: Reports_getStudentProfileCombined,
+    Reports_getPageDashboard: Reports_getPageDashboard,
+    Reports_getPageStudents: Reports_getPageStudents,
+    Reports_getPageFinances: Reports_getPageFinances,
+    Reports_getPageCalendar: Reports_getPageCalendar,
+    Reports_getPageClasses: Reports_getPageClasses
   };
 }

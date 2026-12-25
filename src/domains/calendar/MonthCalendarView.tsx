@@ -40,6 +40,7 @@ const MonthCalendarViewComponent: React.FC<MonthCalendarViewProps> = ({
 
   return (
     <PageCard padding="none" className={styles.monthCard}>
+      <div className={styles.monthScrollHint} aria-hidden="true">Swipe left/right to see all days →</div>
       <div className={styles.monthScroll}>
         <div className={styles.monthMinWidth}>
           <div className={styles.weekdayRow}>

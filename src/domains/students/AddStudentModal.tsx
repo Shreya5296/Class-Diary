@@ -29,7 +29,7 @@ export const AddStudentModal: React.FC<AddStudentModalProps> = ({ onSuccess, onC
           ✕
         </button>
       </div>
-      <div className={styles.modalBody}>
+      <div className={styles.modalBodyFlush}>
         <StudentRegistrationForm onSuccess={onSuccess} onCancel={onClose} />
       </div>
     </ModalPortal>

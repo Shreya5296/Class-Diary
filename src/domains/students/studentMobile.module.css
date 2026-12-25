@@ -1,0 +1,28 @@
+.list { display: flex; flex-direction: column; gap: var(--space-3); width: 100%; }
+.card {
+  display: flex; flex-direction: column; gap: var(--space-2); width: 100%; box-sizing: border-box;
+  padding: var(--space-3) var(--space-4); background: var(--card-bg);
+  -webkit-backdrop-filter: var(--card-blur); backdrop-filter: var(--card-blur);
+  border: var(--card-border); border-radius: var(--card-radius); box-shadow: var(--card-shadow);
+}
+.cardHeader { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2); min-width: 0; }
+.cardIdentity { min-width: 0; flex: 1; }
+.statusPill {
+  flex-shrink: 0; font-size: 11px; font-weight: 600; padding: 2px 8px;
+  border-radius: var(--radius-pill); border: 1px solid var(--color-border);
+  background: var(--brand-ice); color: var(--brand-navy);
+}
+.statusActive { background: var(--color-success-bg); color: var(--color-success-text); border-color: var(--color-success-border); }
+.statusHold { background: var(--color-warning-bg); color: var(--color-warning-text); border-color: var(--color-warning-border); }
+.fieldRow { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fieldLabel { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--brand-slate); }
+.fieldValue { font-size: var(--font-size-xs); color: var(--brand-navy); line-height: 1.35; overflow-wrap: anywhere; }
+.metricsGrid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2);
+  padding-top: var(--space-2); border-top: 1px solid var(--color-border-subtle);
+}
+.linkRow { padding-top: var(--space-2); border-top: 1px solid var(--color-border-subtle); }
+.actionsRow {
+  display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); flex-wrap: wrap;
+  padding-top: var(--space-2); border-top: 1px solid var(--color-border-subtle);
+}

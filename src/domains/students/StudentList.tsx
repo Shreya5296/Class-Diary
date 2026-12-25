@@ -3,6 +3,8 @@ import { Student } from './studentTypes';
 import { useAuth } from '../../auth/AuthProvider';
 import { useStudentAggregates } from './useStudentAggregates';
 import { StudentRow } from './StudentRow';
+import { StudentMobileList } from './StudentMobileList';
+import { useIsMobile } from '../../hooks/useIsMobile';
 import { StudentStatusTab, filterStudentsByTab, isStudentActive, isStudentOnHold } from './studentStatusClassifier';
 import { EmptyState } from '../../components/feedback/EmptyState';
 import { STUDENT_TABLE_COLUMNS, STUDENT_TABLE_GRID_TEMPLATE } from './studentTableLayout';
@@ -31,6 +33,7 @@ export const StudentList: React.FC<StudentListProps> = ({
   aggregates,
 }) => {
   const { token } = useAuth();
+  const isMobile = useIsMobile();
   const [internalTab, setInternalTab] = useState<StudentStatusTab>('ACTIVE');
   const activeTab = controlledTab ?? internalTab;
   const [expandedStudentId, setExpandedStudentId] = useState<string | null>(null);
@@ -75,6 +78,18 @@ export const StudentList: React.FC<StudentListProps> = ({
             ? 'No students are currently on hold.'
             : 'No records match your search or filters.'
         }
+      />
+    );
+  }
+
+  if (isMobile) {
+    return (
+      <StudentMobileList
+        students={displayedStudents} expandedStudentId={expandedStudentId} onToggleExpand={handleToggleExpand}
+        onSelectStudent={onSelectStudent} onEditStudent={onEditStudent} onRenewStudent={onRenewStudent}
+        getSchedule={getStudentSchedule} getBalance={getStudentBalance} getBookingSummary={getStudentBookingSummary}
+        getFinancials={getStudentFinancials} isRowHold={isStudentOnHold}
+        isRowActive={(s, bal) => !isStudentOnHold(s) && isStudentActive(s, { balance: bal })}
       />
     );
   }

@@ -83,9 +83,13 @@ export const StudentsPage: React.FC = () => {
     if (appData?.dashboardData) { if (!hasSharedStore) setLocalStudents((prev) => upsertStudentList(prev, s)); handleFeedback(msg, true); return; }
     handleFeedback(msg);
   };
-  const handleRenewalSuccess = async (_res: RenewalResult, msg: string) => {
-    setIsRenewing(false); setRenewingStudent(null); handleFeedback(msg);
-    if (selectedStudent && !hasSharedStore) { const refreshed = await fetchStudents({ query: selectedStudent.student_id }, token); if (refreshed.length > 0) setSelectedStudent(refreshed[0]); }
+  const handleRenewalSuccess = async (res: RenewalResult, msg: string) => {
+    setIsRenewing(false); setRenewingStudent(null);
+    if (hasSharedStore && appData?.dashboardData && res?.student_id) {
+      appData.updateDashboardCache((prev) => prev ? { ...prev, packages: res.package ? [...(prev.packages || []), res.package as any] : (prev.packages || []), payments: res.payment ? [...(prev.payments || []), res.payment as any] : (prev.payments || []) } : prev);
+      handleFeedback(msg, true); if (selectedStudent?.student_id === res.student_id) setSelectedStudent((p) => (p ? { ...p, status: res.status || 'ACTIVE' } : p)); return;
+    }
+    handleFeedback(msg); if (selectedStudent && !hasSharedStore) { const r = await fetchStudents({ query: selectedStudent.student_id }, token); if (r.length > 0) setSelectedStudent(r[0]); }
   };
 
   const banner = feedback && <div className={styles.feedbackBanner}>✓ {feedback}</div>;
@@ -99,12 +103,9 @@ export const StudentsPage: React.FC = () => {
       <div>
         {banner}
         <StudentProfilePage
-          student={liveSelected}
-          onBack={() => { setSelectedStudent(null); if (!hasSharedStore) { void loadStudents(); aggregates.refetch(); } }}
-          onEdit={() => setEditingStudent(liveSelected)}
-          onRenew={() => { setRenewingStudent(liveSelected); setIsRenewing(true); }}
-          onUpdate={(u) => setSelectedStudent(u)}
-          onDeleteSuccess={(msg) => { setSelectedStudent(null); handleFeedback(msg, hasSharedStore); }}
+          student={liveSelected} onBack={() => { setSelectedStudent(null); if (!hasSharedStore) { void loadStudents(); aggregates.refetch(); } }}
+          onEdit={() => setEditingStudent(liveSelected)} onRenew={() => { setRenewingStudent(liveSelected); setIsRenewing(true); }}
+          onUpdate={(u) => setSelectedStudent(u)} onDeleteSuccess={(msg) => { setSelectedStudent(null); handleFeedback(msg, hasSharedStore); }}
         />
         {editingStudent && <EditStudentModal student={editingStudent} onSuccess={handleEditSuccess} onClose={() => setEditingStudent(null)} />}
         {isRenewing && <StudentRenewalModal initialStudent={renewingStudent} onSuccess={handleRenewalSuccess} onClose={closeRenewal} />}

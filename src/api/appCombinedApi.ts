@@ -52,6 +52,34 @@ export function widenExternalRange(
   };
 }
 
+export type PageScope = 'dashboard' | 'students' | 'calendar' | 'classes' | 'finances';
+
+export async function fetchPageData(
+  scope: PageScope,
+  token?: string | null,
+  range?: Partial<ExternalDateRange>
+): Promise<Partial<DashboardCombinedData>> {
+  const payload: Record<string, unknown> = {};
+  if (range?.from && range?.to) {
+    payload.from = range.from;
+    payload.to = range.to;
+  }
+  try {
+    const res = await sendApiRequest<Partial<DashboardCombinedData>>(
+      `page.${scope}`,
+      payload,
+      { token, skipCache: true }
+    );
+    if (res.ok && res.data) return res.data;
+  } catch (err: unknown) {
+    if (err instanceof ApiClientError && (err.code === 'UNKNOWN_OPERATION' || err.message?.includes('Unknown operation'))) {
+      return fetchAppCombined(token, range);
+    }
+    throw err;
+  }
+  throw new Error(`Failed to fetch ${scope} data`);
+}
+
 export async function fetchAppCombined(
   token?: string | null,
   range?: Partial<ExternalDateRange>

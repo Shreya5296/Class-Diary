@@ -73,3 +73,9 @@
 .balanceTableWrap th,
 .balanceTableWrap td { overflow-wrap: normal; word-break: normal; hyphens: none; }
 .balanceTableWrap th { white-space: normal; }
+.mobileScrollHint { display: none; font-size: var(--font-size-xs); color: var(--brand-slate); margin-bottom: var(--space-2); }
+@media (max-width: 767px) {
+  .mobileScrollHint { display: block; }
+  .balanceTableWrap ::-webkit-scrollbar { height: 6px; -webkit-appearance: none; }
+  .balanceTableWrap ::-webkit-scrollbar-thumb { background: var(--color-border-strong); border-radius: var(--radius-pill); }
+}

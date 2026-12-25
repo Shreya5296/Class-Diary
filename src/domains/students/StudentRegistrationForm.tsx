@@ -8,6 +8,7 @@ import { useStudentRegistrationForm } from './useStudentRegistrationForm';
 import { useAuth } from '../../auth/AuthProvider';
 import { Button } from '../../components/buttons/Button';
 import modalStyles from './studentForms.module.css';
+import pageStyles from './studentsPage.module.css';
 
 interface StudentRegistrationFormProps {
   onSuccess: (student: Student, message: string) => Promise<void>;
@@ -40,7 +41,8 @@ export const StudentRegistrationForm: React.FC<StudentRegistrationFormProps> = (
   }, [serverError, errorRevision]);
 
   return (
-    <form onSubmit={handleSubmit} noValidate className={modalStyles.formStack}>
+    <form onSubmit={handleSubmit} noValidate className={pageStyles.modalFormPinned}>
+      <div className={pageStyles.modalScrollBody}>
       {serverError && (
         <div
           ref={errorBannerRef}
@@ -82,7 +84,8 @@ export const StudentRegistrationForm: React.FC<StudentRegistrationFormProps> = (
         onChange={updateSchedule}
         disabled={isSubmitting}
       />
-      <div className={modalStyles.actionsEnd}>
+      </div>
+      <div className={pageStyles.modalFooter} data-testid="add-student-footer">
         <Button variant="secondary" type="button" onClick={onCancel} disabled={isSubmitting}>Cancel</Button>
         <Button variant="primary" type="submit" isLoading={isSubmitting}>
           {persistedStudent ? 'Retry Saving Package / Schedule' : 'Create Student'}

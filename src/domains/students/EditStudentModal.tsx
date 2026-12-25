@@ -30,7 +30,7 @@ export const EditStudentModal: React.FC<EditStudentModalProps> = ({ student, onS
           ✕
         </button>
       </div>
-      <div className={styles.modalBody}>
+      <div className={styles.modalBodyFlush}>
         <EditStudentForm student={student} onSuccess={onSuccess} onCancel={onClose} />
       </div>
     </ModalPortal>

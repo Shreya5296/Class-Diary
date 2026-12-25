@@ -131,6 +131,7 @@ export const StudentBalanceTable: React.FC<StudentBalanceTableProps> = ({ record
 
   return (
     <div className={styles.balanceTableWrap}>
+      <div className={styles.mobileScrollHint} aria-hidden="true">Swipe left/right to view all columns →</div>
       <DataTable fixedLayout minWidth="840px" columns={columns} data={records} keyExtractor={(r) => r.student_id} />
     </div>
   );

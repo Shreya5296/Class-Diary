@@ -8,7 +8,12 @@ var _repSvcH = typeof Reports_getDashboardOverview === 'function' ? {
   Reports_getDashboardCombined: Reports_getDashboardCombined,
   Reports_getAppCombined: Reports_getAppCombined,
   Reports_getFinancesCombined: Reports_getFinancesCombined,
-  Reports_getStudentProfileCombined: Reports_getStudentProfileCombined
+  Reports_getStudentProfileCombined: Reports_getStudentProfileCombined,
+  Reports_getPageDashboard: typeof Reports_getPageDashboard === 'function' ? Reports_getPageDashboard : null,
+  Reports_getPageStudents: typeof Reports_getPageStudents === 'function' ? Reports_getPageStudents : null,
+  Reports_getPageFinances: typeof Reports_getPageFinances === 'function' ? Reports_getPageFinances : null,
+  Reports_getPageCalendar: typeof Reports_getPageCalendar === 'function' ? Reports_getPageCalendar : null,
+  Reports_getPageClasses: typeof Reports_getPageClasses === 'function' ? Reports_getPageClasses : null
 } : (typeof require !== 'undefined' ? require('./ReportService.gs') : null);
 
 function registerReportOperations(router) {
@@ -37,6 +42,26 @@ function registerReportOperations(router) {
 
   reg('studentProfile.combined', function(ctx) {
     return _repSvcH.Reports_getStudentProfileCombined(ctx.spreadsheet, ctx.payload);
+  });
+
+  reg('page.dashboard', function(ctx) {
+    return _repSvcH.Reports_getPageDashboard(ctx.spreadsheet, ctx.payload);
+  });
+
+  reg('page.students', function(ctx) {
+    return _repSvcH.Reports_getPageStudents(ctx.spreadsheet, ctx.payload);
+  });
+
+  reg('page.finances', function(ctx) {
+    return _repSvcH.Reports_getPageFinances(ctx.spreadsheet, ctx.payload);
+  });
+
+  reg('page.calendar', function(ctx) {
+    return _repSvcH.Reports_getPageCalendar(ctx.spreadsheet, ctx.payload);
+  });
+
+  reg('page.classes', function(ctx) {
+    return _repSvcH.Reports_getPageClasses(ctx.spreadsheet, ctx.payload);
   });
 }
 
