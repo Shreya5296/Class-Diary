@@ -36,12 +36,20 @@ function _countConsumedCredits(sessions, studentId) {
   return count;
 }
 
+function _isRstSyntheticPkgId(pkgId, studentId) {
+  if (!pkgId) return true;
+  var s = String(pkgId).trim();
+  if (!s || s === 'pkg_unknown') return true;
+  if (studentId && s === ('pkg_' + String(studentId).trim())) return true;
+  return false;
+}
+
 function _parseOldScheduleSlots(oldScheduleStr) {
   var oldSlots = {};
   if (!oldScheduleStr || typeof oldScheduleStr !== 'string' || oldScheduleStr.trim() === '') return oldSlots;
   var DAY_MAP = { SUNDAY: 0, MONDAY: 1, TUESDAY: 2, WEDNESDAY: 3, THURSDAY: 4, FRIDAY: 5, SATURDAY: 6 };
   var ABBR = { SUN: 0, MON: 1, TUE: 2, WED: 3, THU: 4, FRI: 5, SAT: 6 };
-  var tokens = oldScheduleStr.split(',');
+  var tokens = oldScheduleStr.split(/[,;]/);
   for (var t = 0; t < tokens.length; t++) {
     var tok = tokens[t].trim().toUpperCase(); if (!tok) continue;
     var dow = null;
@@ -51,6 +59,15 @@ function _parseOldScheduleSlots(oldScheduleStr) {
     var tm = tok.match(/(\d{1,2}):(\d{2})(?:\s*(AM|PM))?/i);
     if (tm) {
       var h = Number(tm[1]), m = Number(tm[2]), mer = tm[3] ? tm[3].toUpperCase() : '';
+      if (!mer) {
+        var tail = tok.slice(tok.indexOf(tm[0]) + tm[0].length);
+        var rm = tail.match(/^\s*[-–—]\s*(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+        if (rm) {
+          var endH = Number(rm[1]), endMer = rm[3].toUpperCase();
+          if (h === 12 || (h <= endH && endH < 12)) mer = endMer;
+          else mer = endMer === 'PM' ? 'AM' : 'PM';
+        }
+      }
       if (mer === 'PM' && h < 12) h += 12; else if (mer === 'AM' && h === 12) h = 0;
       oldSlots[dow + '@' + (h < 10 ? '0' + h : String(h)) + ':' + (m < 10 ? '0' + m : String(m))] = true;
     }
@@ -58,42 +75,43 @@ function _parseOldScheduleSlots(oldScheduleStr) {
   return oldSlots;
 }
 
-function _isSupersededByRenewal(session, studentId, effectiveStartDate, oldSlots, fmt) {
-  if (!session || session.student_id !== studentId || (session.session_status || session.status) !== 'SCHEDULED') return false;
-  var sDate = (fmt && fmt.normalizeDate ? fmt.normalizeDate(session.schedule_date || session.class_date) : '') || String(session.schedule_date || session.class_date || '').trim().replace(/^'/, '');
-  if (effectiveStartDate && sDate < effectiveStartDate) return false;
+function _isSupersededByRenewal(session, studentId, effectiveStartDate, oldSlots, fmt, oldPackageIds) {
+  if (!session || session.student_id !== studentId) return false;
+  var status = String(session.session_status || session.status || '').trim().toUpperCase();
+  if (status !== 'SCHEDULED') return false;
+  var sDate = (fmt && fmt.normalizeDate ? fmt.normalizeDate(session.schedule_date || session.class_date) : '') || String(session.schedule_date || session.class_date || '').trim().replace(/^'/, '').slice(0, 10);
+  var cleanStart = (fmt && fmt.normalizeDate ? fmt.normalizeDate(effectiveStartDate) : '') || _normEndDate(effectiveStartDate);
+  if (cleanStart && (!sDate || sDate < cleanStart)) return false;
+
+  var sPkg = session.package_id ? String(session.package_id).trim() : '';
+  var hasOldPkgIds = Boolean(oldPackageIds && Object.keys(oldPackageIds).length > 0);
+  if (hasOldPkgIds && sPkg && !_isRstSyntheticPkgId(sPkg, studentId)) {
+    return Boolean(oldPackageIds[sPkg]);
+  }
+
   var sNorm = (fmt && fmt.normalizeTime ? fmt.normalizeTime(session.schedule_time || session.start_time) : '') || String(session.schedule_time || session.start_time || '').trim().slice(0, 5);
   var sParts = sDate.split('-').map(Number);
   if (!sParts[0] || !sParts[1] || !sParts[2]) return false;
   var sDow = new Date(Date.UTC(sParts[0], sParts[1] - 1, sParts[2], 12, 0, 0)).getUTCDay();
-  return Boolean(oldSlots[sDow + '@' + sNorm]);
+  return Boolean(oldSlots && oldSlots[sDow + '@' + sNorm]);
 }
 
-function _cancelFutureSessionsOnRenewal(spreadsheet, sessions, studentId, effectiveStartDate, oldScheduleStr, targetSlots) {
+function _cancelFutureSessionsOnRenewal(spreadsheet, sessions, studentId, effectiveStartDate, oldScheduleStr, targetSlots, oldPackageIds) {
   var oldSlots = _parseOldScheduleSlots(oldScheduleStr);
-  if (Object.keys(oldSlots).length === 0) return;
+  var hasOldPkgIds = Boolean(oldPackageIds && Object.keys(oldPackageIds).length > 0);
+  if (Object.keys(oldSlots).length === 0 && !hasOldPkgIds) return;
 
-  var excludeMap = {};
   var fmt = _getRstFmt();
-  if (targetSlots && Array.isArray(targetSlots)) {
-    for (var x = 0; x < targetSlots.length; x++) {
-      var ts = targetSlots[x];
-      var tdRaw = ts.schedule_date || (typeof ts === 'string' ? ts.split('__')[1] : '');
-      var ttRaw = ts.schedule_time || (typeof ts === 'string' ? ts.split('__')[2] : '');
-      var td = (fmt && fmt.normalizeDate ? fmt.normalizeDate(tdRaw) : '') || tdRaw;
-      var tt = (fmt && fmt.normalizeTime ? fmt.normalizeTime(ttRaw) : '') || String(ttRaw || '').slice(0, 5);
-      if (td && tt) excludeMap[td + '__' + tt] = true;
-    }
-  }
 
   for (var i = 0; i < sessions.length; i++) {
     var s = sessions[i];
-    if (!_isSupersededByRenewal(s, studentId, effectiveStartDate, oldSlots, fmt)) continue;
+    if (!_isSupersededByRenewal(s, studentId, effectiveStartDate, oldSlots, fmt, oldPackageIds)) continue;
     var sDate = (fmt && fmt.normalizeDate ? fmt.normalizeDate(s.schedule_date || s.class_date) : '') || String(s.schedule_date || s.class_date || '').trim().replace(/^'/, '');
     var sNorm = (fmt && fmt.normalizeTime ? fmt.normalizeTime(s.schedule_time || s.start_time) : '') || String(s.schedule_time || s.start_time || '').trim().slice(0, 5);
-    if (excludeMap[sDate + '__' + sNorm]) continue;
     var sid = s.class_session_id || s.session_id || (studentId + '__' + sDate + '__' + sNorm);
-    _rstClsRepo.Classes_update(spreadsheet, sid, { session_status: 'CANCELLED', attendance_status: 'CANCELLED', cancellation_reason: 'Superseded by renewal schedule', deduct_class: false });
+    var cancelUpdates = { session_status: 'CANCELLED', attendance_status: 'CANCELLED', cancellation_reason: 'Superseded by renewal schedule', deduct_class: false };
+    if (s._rowIndex) { cancelUpdates._rowIndex = s._rowIndex; cancelUpdates.student_id = studentId; }
+    _rstClsRepo.Classes_update(spreadsheet, sid, cancelUpdates);
   }
 }
 
@@ -110,23 +128,23 @@ function _normEndDate(endDate) {
   return clean.slice(0, 10);
 }
 
-function _planRenewalSlots(existingSessions, studentId, schedules, startDate, count, endDate, oldScheduleStr) {
+function _planRenewalSlots(existingSessions, studentId, schedules, startDate, count, endDate, oldScheduleStr, oldPackageIds) {
   if (!schedules || !schedules.length || !startDate || count <= 0) return [];
   var DAY_MAP = {
     SUNDAY: 0, MONDAY: 1, TUESDAY: 2, WEDNESDAY: 3, THURSDAY: 4, FRIDAY: 5, SATURDAY: 6,
     SUN: 0, MON: 1, TUE: 2, WED: 3, THU: 4, FRI: 5, SAT: 6
   };
   var sortedScheds = schedules.slice().sort(function(a, b) { return String(a.start_time || '').localeCompare(String(b.start_time || '')); });
-  var cleanStart = _normEndDate(startDate);
-  var oldSlots = _parseOldScheduleSlots(oldScheduleStr);
-  var hasOldSlots = Object.keys(oldSlots).length > 0;
-  var occMap = {};
   var fmtP = _getRstFmt();
+  var cleanStart = (fmtP && fmtP.normalizeDate ? fmtP.normalizeDate(startDate) : '') || _normEndDate(startDate);
+  var oldSlots = _parseOldScheduleSlots(oldScheduleStr);
+  var hasOldScope = Object.keys(oldSlots).length > 0 || Boolean(oldPackageIds && Object.keys(oldPackageIds).length > 0);
+  var occMap = {};
   for (var i = 0; i < (existingSessions || []).length; i++) {
     var ex = existingSessions[i];
     if (ex && ex.student_id === studentId && (ex.session_status || ex.status) !== 'CANCELLED') {
-      // A slot scheduled under the old package that this renewal will supersede/replace is free, not occupied.
-      if (hasOldSlots && _isSupersededByRenewal(ex, studentId, cleanStart, oldSlots, fmtP)) continue;
+      // Any scheduled session on or after startDate belonging to the package being renewed frees its slot, whether or not its time matches.
+      if (hasOldScope && _isSupersededByRenewal(ex, studentId, cleanStart, oldSlots, fmtP, oldPackageIds)) continue;
       var ed = (fmtP && fmtP.normalizeDate ? fmtP.normalizeDate(ex.schedule_date || ex.class_date) : '') || String(ex.schedule_date || ex.class_date || '').trim().replace(/^'/, '');
       var et = (fmtP && fmtP.normalizeTime ? fmtP.normalizeTime(ex.schedule_time || ex.start_time) : '') || String(ex.schedule_time || ex.start_time || '').slice(0, 5);
       occMap[ed + '__' + et] = true;

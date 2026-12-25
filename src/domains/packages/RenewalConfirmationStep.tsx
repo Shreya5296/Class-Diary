@@ -24,7 +24,7 @@ export const RenewalConfirmationStep: React.FC<RenewalConfirmationStepProps> = (
   const displayRate = calculatePerClassRate(Number(data.package_price), newPurchased) || Number(data.per_class) || 0;
   const impact = previewRenewalImpact({
     sessions: summary.sessions, studentId: data.student?.student_id || summary.student.student_id,
-    oldScheduleStr: summary.package?.class_schedule, newSchedules: data.schedules,
+    oldScheduleStr: summary.package?.class_schedule, oldPackageId: summary.package?.package_id, newSchedules: data.schedules,
     startDate: data.start_date, endDate: data.end_date, newClassesPurchased: newPurchased,
   });
 

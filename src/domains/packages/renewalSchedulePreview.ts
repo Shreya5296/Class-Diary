@@ -23,10 +23,17 @@ function normTime(raw: unknown): string {
   return `${String(h).padStart(2, '0')}:${min}`;
 }
 
+function isSyntheticPkgId(pkgId: string, studentId?: string): boolean {
+  if (!pkgId) return true;
+  if (pkgId === 'pkg_unknown') return true;
+  if (studentId && pkgId === `pkg_${studentId}`) return true;
+  return false;
+}
+
 function parseOldSlotKeys(oldScheduleStr?: string | null): Set<string> {
   const keys = new Set<string>();
   if (!oldScheduleStr || !oldScheduleStr.trim()) return keys;
-  for (const tokRaw of oldScheduleStr.split(',')) {
+  for (const tokRaw of oldScheduleStr.split(/[,;]/)) {
     const tok = tokRaw.trim().toUpperCase();
     if (!tok) continue;
     let dow: number | null = null;
@@ -35,7 +42,21 @@ function parseOldSlotKeys(oldScheduleStr?: string | null): Set<string> {
     }
     if (dow === null) continue;
     const tm = tok.match(/(\d{1,2}):(\d{2})(?:\s*(AM|PM))?/i);
-    if (tm) keys.add(`${dow}@${normTime(tm[0])}`);
+    if (tm) {
+      let timeToken = tm[0];
+      if (!tm[3]) {
+        const tail = tok.slice(tok.indexOf(tm[0]) + tm[0].length);
+        const rm = tail.match(/^\s*[-–—]\s*(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+        if (rm) {
+          const h = Number(tm[1]);
+          const endH = Number(rm[1]);
+          const endMer = rm[3].toUpperCase();
+          const startMer = (h === 12 || (h <= endH && endH < 12)) ? endMer : (endMer === 'PM' ? 'AM' : 'PM');
+          timeToken = `${tm[1]}:${tm[2]} ${startMer}`;
+        }
+      }
+      keys.add(`${dow}@${normTime(timeToken)}`);
+    }
   }
   return keys;
 }
@@ -59,21 +80,29 @@ export function previewRenewalImpact(params: {
   sessions?: ClassSession[];
   studentId?: string;
   oldScheduleStr?: string | null;
+  oldPackageId?: string | null;
   newSchedules: WeeklyScheduleEntry[];
   startDate?: string;
   endDate?: string;
   newClassesPurchased: number;
 }): RenewalScheduleImpact {
-  const { sessions = [], studentId, oldScheduleStr, newSchedules, startDate, endDate, newClassesPurchased } = params;
+  const { sessions = [], studentId, oldScheduleStr, oldPackageId, newSchedules, startDate, endDate, newClassesPurchased } = params;
   const cleanStart = normDate(startDate);
   const cleanEnd = normDate(endDate);
 
   const oldSlotKeys = parseOldSlotKeys(oldScheduleStr);
+  const explicitOldPkgId = oldPackageId && !isSyntheticPkgId(String(oldPackageId).trim(), studentId)
+    ? String(oldPackageId).trim()
+    : '';
   const isSuperseded = (ex: ClassSession): boolean => {
-    if (oldSlotKeys.size === 0 || newSchedules.length === 0) return false;
+    if (newSchedules.length === 0 || (!explicitOldPkgId && oldSlotKeys.size === 0)) return false;
     if (String(ex.session_status || ex.status || '').toUpperCase() !== 'SCHEDULED') return false;
     const sd = normDate(ex.schedule_date || ex.class_date || ex.scheduled_start);
     if (!sd || (cleanStart && sd < cleanStart)) return false;
+    const sPkg = String((ex as any).package_id || '').trim();
+    if (explicitOldPkgId && sPkg && !isSyntheticPkgId(sPkg, studentId)) {
+      return sPkg === explicitOldPkgId;
+    }
     const st = normTime(ex.schedule_time || ex.start_time || ex.scheduled_start);
     const [sy, sm, sday] = sd.split('-').map(Number);
     if (!sy || !sm || !sday) return false;
@@ -121,13 +150,11 @@ export function previewRenewalImpact(params: {
     ? Math.max(0, newClassesPurchased - plannedSlots.length)
     : 0;
 
-  const exclude = new Set(plannedSlots.map((p) => `${p.schedule_date}__${p.schedule_time}`));
   const sessionsToCancel: Array<{ session_id: string; schedule_date: string; schedule_time: string }> = [];
   for (const s of sessions) {
     if (!s || (studentId && s.student_id !== studentId) || !isSuperseded(s)) continue;
     const sd = normDate(s.schedule_date || s.class_date || s.scheduled_start);
     const st = normTime(s.schedule_time || s.start_time || s.scheduled_start);
-    if (exclude.has(`${sd}__${st}`)) continue;
     sessionsToCancel.push({
       session_id: String(s.class_session_id || s.session_id || `${studentId || ''}__${sd}__${st}`),
       schedule_date: sd, schedule_time: st,

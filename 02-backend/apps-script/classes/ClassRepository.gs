@@ -503,36 +503,48 @@ function Classes_repoUpdate(spreadsheet, id, updates) {
       var stuIdx = map2['student_id'];
       var dateIdx = map2['schedule_date'];
       var timeIdx = map2['schedule_time'];
+      var statIdx = map2['session_status'] !== undefined ? map2['session_status'] : map2['status'];
 
+      var matchRowIdx = -1;
       for (var r = 1; r < rawData2.length; r++) {
         var rVal = rawData2[r];
         var rowDate = fmtU2 && fmtU2.normalizeDate ? fmtU2.normalizeDate(rVal[dateIdx]) : '';
         var rowTime = fmtU2 && fmtU2.normalizeTime ? fmtU2.normalizeTime(rVal[timeIdx]) : '';
         if (String(rVal[stuIdx] || '').trim() === String(sId).trim() && rowDate === sDate && rowTime === sTime) {
-          var currentRec = _clsMapper.rowToRecord(map2, rVal);
-          for (var key in updates) {
-            if (updates.hasOwnProperty(key) && key !== '_rowIndex' && key !== 'rowIndex' && key !== 'student_id') {
-              currentRec[key] = updates[key];
-            }
+          var rowStat = statIdx !== undefined ? String(rVal[statIdx] || '').trim().toUpperCase() : '';
+          if (rowStat !== 'CANCELLED') {
+            matchRowIdx = r;
+            break;
           }
-          var outRow = _clsMapper.recordToRow(map2, headerRow2, currentRec);
-          if (fmtU2 && fmtU2.formatClassSessionRowForSheet) {
-            fmtU2.formatClassSessionRowForSheet(map2, outRow);
-          }
-          var needsPlainText2 = Boolean(
-            updates.schedule_date !== undefined || updates.class_date !== undefined ||
-            updates.schedule_time !== undefined || updates.start_time !== undefined ||
-            updates.scheduled_start !== undefined
-          );
-          if (needsPlainText2 && _clsRowWriter && typeof _clsRowWriter.ensurePlainTextColumns === 'function') {
-            _clsRowWriter.ensurePlainTextColumns(sheet, map2, r + 1, 1);
-          }
-          sheet.getRange(r + 1, 1, 1, outRow.length).setValues([outRow]);
-          sheet._lastHeaderLength = headerRow2.length;
-          _clsSafeClear(sheet);
-          currentRec._rowIndex = r + 1;
-          return _enrichClassRecord(currentRec, Number(updates.duration_minutes) || _lookupStudentPkgDuration(spreadsheet, currentRec.student_id));
+          if (matchRowIdx === -1) matchRowIdx = r;
         }
+      }
+      if (matchRowIdx !== -1) {
+        var r = matchRowIdx;
+        var rVal = rawData2[r];
+        var currentRec = _clsMapper.rowToRecord(map2, rVal);
+        for (var key in updates) {
+          if (updates.hasOwnProperty(key) && key !== '_rowIndex' && key !== 'rowIndex' && key !== 'student_id') {
+            currentRec[key] = updates[key];
+          }
+        }
+        var outRow = _clsMapper.recordToRow(map2, headerRow2, currentRec);
+        if (fmtU2 && fmtU2.formatClassSessionRowForSheet) {
+          fmtU2.formatClassSessionRowForSheet(map2, outRow);
+        }
+        var needsPlainText2 = Boolean(
+          updates.schedule_date !== undefined || updates.class_date !== undefined ||
+          updates.schedule_time !== undefined || updates.start_time !== undefined ||
+          updates.scheduled_start !== undefined
+        );
+        if (needsPlainText2 && _clsRowWriter && typeof _clsRowWriter.ensurePlainTextColumns === 'function') {
+          _clsRowWriter.ensurePlainTextColumns(sheet, map2, r + 1, 1);
+        }
+        sheet.getRange(r + 1, 1, 1, outRow.length).setValues([outRow]);
+        sheet._lastHeaderLength = headerRow2.length;
+        _clsSafeClear(sheet);
+        currentRec._rowIndex = r + 1;
+        return _enrichClassRecord(currentRec, Number(updates.duration_minutes) || _lookupStudentPkgDuration(spreadsheet, currentRec.student_id));
       }
     }
   }
