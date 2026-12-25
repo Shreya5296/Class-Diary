@@ -53,8 +53,8 @@ const MonthCalendarViewComponent: React.FC<MonthCalendarViewProps> = ({
               const isToday = dateStr === todayStr;
               const dayNum = parseInt(dateStr.slice(8), 10);
               const bucket = chipsByDate.get(dateStr);
-              const ownCount = bucket?.ownCount || 0;
               const chips = bucket?.chips || [];
+              const totalCount = chips.length;
               const cellCls = `${styles.dayCell} ${isToday ? styles.dayCellToday : !isCurrentMonth ? styles.dayCellOther : ''}`.trim();
 
               return (
@@ -71,9 +71,9 @@ const MonthCalendarViewComponent: React.FC<MonthCalendarViewProps> = ({
                     <span className={`${styles.dayNum} ${isToday ? styles.dayNumToday : ''}`.trim()}>
                       {dayNum}
                     </span>
-                    {ownCount > 0 && (
+                    {totalCount > 0 && (
                       <span className={styles.dayCount}>
-                        {ownCount} {ownCount === 1 ? 'class' : 'classes'}
+                        {totalCount} {totalCount === 1 ? 'class' : 'classes'}
                       </span>
                     )}
                   </div>

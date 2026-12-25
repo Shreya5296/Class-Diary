@@ -1,6 +1,8 @@
 import React from 'react';
 import { Student } from '../students/studentTypes';
+import { Payment } from '../payments/paymentTypes';
 import { PaymentFormValues, PaymentFormErrors } from './paymentFormValidation';
+import { resolveStoredExchangeRateInfo } from './paymentIdempotencyState';
 import { SearchableStudentSelect } from './SearchableStudentSelect';
 import { DateField } from '../../components/forms/DateField';
 import { errorStyle } from './paymentModalStyles';
@@ -13,6 +15,7 @@ interface PaymentFormFieldsProps {
   values: PaymentFormValues;
   errors: PaymentFormErrors;
   students: Student[];
+  payments?: Payment[];
   studentSearch?: string;
   onStudentSearchChange?: (search: string) => void;
   onStudentChange: (studentId: string) => void;
@@ -24,11 +27,15 @@ export const PaymentFormFields: React.FC<PaymentFormFieldsProps> = ({
   values,
   errors,
   students,
+  payments = [],
   onStudentChange,
   onValuesChange,
   disabled = false,
 }) => {
-  const isForeign = values.currency.toUpperCase() !== 'INR';
+  const curUpper = values.currency.toUpperCase();
+  const isForeign = curUpper !== 'INR';
+  const rateInfo = isForeign ? resolveStoredExchangeRateInfo(values.student_id, curUpper, payments) : null;
+  const displayRate = rateInfo ? Math.round(rateInfo.rate * 100) / 100 : null;
 
   return (
     <div className={styles.modalForm}>
@@ -105,6 +112,14 @@ export const PaymentFormFields: React.FC<PaymentFormFieldsProps> = ({
           </div>
         )}
       </div>
+
+      {isForeign && (
+        <div role="note" className={styles.cellSub}>
+          {displayRate !== null
+            ? `${rateInfo?.source === 'student' ? 'Last rate for this student' : 'Last rate used'}: 1 ${curUpper} = ₹${displayRate} (editable)`
+            : `No previous ${curUpper} rate found — enter the INR equivalent manually.`}
+        </div>
+      )}
     </div>
   );
 };

@@ -59,16 +59,16 @@ export const AddPaymentModal: React.FC<AddPaymentModalProps> = ({
     if (!isValid) { setErrors(valErrors); return; }
 
     const numAmount = Number(values.amount);
+    const isForeign = values.currency.toUpperCase() !== 'INR';
+    const numInInr = isForeign ? Number(values.in_inr) : numAmount;
     if (!confirmedOverpay && values.student_id && numAmount > 0) {
-      const overpay = checkOverpayment(numAmount, values.currency, values.student_id, packages, payments);
+      const overpay = checkOverpayment(numAmount, values.currency, values.student_id, packages, payments, isForeign ? numInInr : undefined);
       if (overpay.isOverpayment) { setOverpaymentWarning(overpay.warningMessage); return; }
     }
     setOverpaymentWarning(null);
 
     const selStudent = students.find((s) => s.student_id === values.student_id);
     const studentName = selStudent ? selStudent.student_name : values.student_id;
-    const isForeign = values.currency.toUpperCase() !== 'INR';
-    const numInInr = isForeign ? Number(values.in_inr) : numAmount;
 
     setIsSubmitting(true);
     try {
@@ -131,7 +131,7 @@ export const AddPaymentModal: React.FC<AddPaymentModalProps> = ({
         )}
         <form onSubmit={(e) => { e.preventDefault(); handleExecuteSubmit(false); }} noValidate className={styles.modalForm}>
           <PaymentFormFields
-            values={values} errors={errors} students={students}
+            values={values} errors={errors} students={students} payments={payments}
             onStudentChange={(id) => { handleStudentChange(id); setOverpaymentWarning(null); setErrors((p) => ({ ...p, student_id: undefined })); }}
             onValuesChange={(vals) => { setValues(vals); setOverpaymentWarning(null); }} disabled={isSubmitting || isFrozen}
           />

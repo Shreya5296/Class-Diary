@@ -7,7 +7,7 @@ import { ConfirmDialog } from '../../components/overlays/ConfirmDialog';
 import { ModalPortal } from '../../components/overlays/ModalPortal';
 import { TimePicker12 } from '../../components/forms/TimePicker12';
 import { DateField } from '../../components/forms/DateField';
-import { Student, isBookableStudent } from '../students/studentTypes';
+import { Student } from '../students/studentTypes';
 import { Package } from '../packages/packageTypes';
 import { CLASS_DURATION_OPTIONS } from '../packages/packageDurations';
 import { ClassSession } from '../classes/classTypes';
@@ -24,7 +24,10 @@ interface ScheduleExtraClassModalProps {
 export const ScheduleExtraClassModal: React.FC<ScheduleExtraClassModalProps> = ({
   isOpen, onClose, onScheduled, students, packages, classes, initialDate, initialStudentId, token, activeTz = 'Asia/Kolkata',
 }) => {
-  const activeStudents = students.filter(isBookableStudent);
+  const formatOption = (s: Student) => {
+    const st = String(s.status || '').trim().toUpperCase();
+    return `${s.student_name || s.full_name} (${s.student_id})${st === 'INACTIVE' ? ' — Inactive' : st === 'ARCHIVED' ? ' — Archived' : ''}`;
+  };
   const [studentId, setStudentId] = useState(initialStudentId || '');
   const [date, setDate] = useState(initialDate || new Date().toISOString().slice(0, 10));
   const [startTime, setStartTime] = useState('17:00');
@@ -75,17 +78,11 @@ export const ScheduleExtraClassModal: React.FC<ScheduleExtraClassModalProps> = (
     : '';
   const endDateNote = resultingEndDate ? ` New package end date: ${formatDateDdMmYyyy(resultingEndDate)}.` : '';
   const bumpMsg = `All ${counts.totalRemaining} remaining credits are reserved by scheduled classes. Booking this extra class will remove the last scheduled class: ${lastClassDesc}.${endDateNote} Continue?`;
+  const portalProps = { isOpen, onClose, closeDisabled: isSubmitting, ariaLabelledBy: 'sec-title', backdropClassName: styles.backdrop, panelClassName: `${styles.dialog} ${viewStyles.extraDialog}` };
 
   return (
     <>
-      <ModalPortal
-        isOpen={isOpen}
-        onClose={onClose}
-        closeDisabled={isSubmitting}
-        ariaLabelledBy="sec-title"
-        backdropClassName={styles.backdrop}
-        panelClassName={`${styles.dialog} ${viewStyles.extraDialog}`}
-      >
+      <ModalPortal {...portalProps}>
         <h2 id="sec-title" className={styles.title}>Schedule Extra Class</h2>
           <p className={`${styles.body} ${viewStyles.extraBody}`}>Schedule a one-time dated session using a package credit. If all remaining credits are already reserved by scheduled classes, you will be asked to confirm removing the last scheduled class first.</p>
           {error && <div role="alert" className={viewStyles.extraError}>{error}</div>}
@@ -95,7 +92,7 @@ export const ScheduleExtraClassModal: React.FC<ScheduleExtraClassModalProps> = (
               <label className={formStyles.label} htmlFor="sec-student">Student</label>
               <select id="sec-student" className={formStyles.select} value={studentId} onChange={(e) => setStudentId(e.target.value)} disabled={isSubmitting}>
                 <option value="" disabled>Select a student…</option>
-                {activeStudents.map((s) => <option key={s.student_id} value={s.student_id}>{s.student_name || s.full_name} ({s.student_id})</option>)}
+                {students.map((s) => <option key={s.student_id} value={s.student_id}>{formatOption(s)}</option>)}
               </select>
             </div>
             {studentId ? (

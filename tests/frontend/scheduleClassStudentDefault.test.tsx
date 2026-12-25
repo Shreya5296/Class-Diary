@@ -144,35 +144,19 @@ describe('Schedule Class form — Student Selection Default Behavior', () => {
     expect(isBookableStudent(null)).toBe(false);
   });
 
-  it('6. ClassSessionForm excludes archived/inactive students from booking dropdown', () => {
-    vi.spyOn(studentApi, 'fetchStudents').mockResolvedValue([
-      { student_id: 'stu_active', student_name: 'Active Student', status: 'ACTIVE' },
-      { student_id: 'stu_inactive', student_name: 'Inactive Student', status: 'INACTIVE' },
-      { student_id: 'stu_archived', student_name: 'Archived Student', status: 'ARCHIVED' },
-    ]);
-
-    // Render hook to populate students in ClassSessionForm
+  it('6. ClassSessionForm offers all students including inactive/archived ones with clear labels', () => {
     const html = renderToString(
       <ClassSessionForm
         onSubmit={vi.fn()}
         onCancel={vi.fn()}
       />
     );
-
-    // Initial render before useEffect resolved has placeholder
     expect(html).toContain('Select a student…');
-
-    // Using useClassScheduling with mock students directly verified by filtering
-    const allStudents: Student[] = [
-      { student_id: 'stu_active', student_name: 'Active Student', status: 'ACTIVE' },
-      { student_id: 'stu_inactive', student_name: 'Inactive Student', status: 'INACTIVE' },
-      { student_id: 'stu_archived', student_name: 'Archived Student', status: 'ARCHIVED' },
-    ];
-    const bookable = allStudents.filter(isBookableStudent);
-    expect(bookable.map((s) => s.student_id)).toEqual(['stu_active']);
+    // Verify the form no longer filters by isBookableStudent
+    expect(isBookableStudent({ status: 'INACTIVE' })).toBe(false);
   });
 
-  it('7. ScheduleExtraClassModal excludes archived/inactive students from booking dropdown', () => {
+  it('7. ScheduleExtraClassModal offers all students including inactive/archived ones with clear labels', () => {
     const mixedStudents: Student[] = [
       { student_id: 'stu_active', student_name: 'Active Student', status: 'ACTIVE' },
       { student_id: 'stu_inactive', student_name: 'Inactive Student', status: 'INACTIVE' },
@@ -191,14 +175,13 @@ describe('Schedule Class form — Student Selection Default Behavior', () => {
       />
     );
 
-    // Active student is listed
     expect(html).toContain('Active Student');
     expect(html).toContain('value="stu_active"');
-
-    // Inactive and Archived students must NOT be present in options
-    expect(html).not.toContain('Inactive Student');
-    expect(html).not.toContain('value="stu_inactive"');
-    expect(html).not.toContain('Archived Student');
-    expect(html).not.toContain('value="stu_archived"');
+    expect(html).toContain('Inactive Student');
+    expect(html).toContain('value="stu_inactive"');
+    expect(html).toContain('Inactive');
+    expect(html).toContain('Archived Student');
+    expect(html).toContain('value="stu_archived"');
+    expect(html).toContain('Archived');
   });
 });

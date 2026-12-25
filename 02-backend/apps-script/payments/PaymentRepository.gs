@@ -3,7 +3,12 @@
  */
 
 var _payRowReader = typeof readAllRecords === 'function' ? { readAllRecords: readAllRecords, findRecordById: findRecordById } : (typeof require !== 'undefined' ? require('../sheets/RowReader.gs') : null);
-var _payRowWriter = typeof appendRecord === 'function' ? { appendRecord: appendRecord, updateRecordById: updateRecordById } : (typeof require !== 'undefined' ? require('../sheets/RowWriter.gs') : null);
+var _payRowWriter = typeof appendRecord === 'function' ? {
+  appendRecord: appendRecord,
+  updateRecordById: updateRecordById,
+  formatPaymentDateRow: typeof formatPaymentDateRow === 'function' ? formatPaymentDateRow : null,
+  ensurePaymentDateColumns: typeof ensurePaymentDateColumns === 'function' ? ensurePaymentDateColumns : null
+} : (typeof require !== 'undefined' ? require('../sheets/RowWriter.gs') : null);
 
 function _resolvePayRepoSheetNames() {
   if (typeof SHEET_NAMES !== 'undefined' && SHEET_NAMES) return SHEET_NAMES;
@@ -155,6 +160,12 @@ function Payments_update(spreadsheet, target, updates) {
   var record = _payMapper.rowToRecord(map, currentRow);
   var updatedRecord = Object.assign({}, record, updates);
   var newRowVals = _payMapper.recordToRow(map, headers, updatedRecord);
+  if (_payRowWriter && typeof _payRowWriter.formatPaymentDateRow === 'function') {
+    newRowVals = _payRowWriter.formatPaymentDateRow(map, newRowVals);
+  }
+  if (_payRowWriter && typeof _payRowWriter.ensurePaymentDateColumns === 'function') {
+    _payRowWriter.ensurePaymentDateColumns(sheet, map, targetRow, 1);
+  }
   sheet.getRange(targetRow, 1, 1, headers.length).setValues([newRowVals]);
   _paySafeClear(sheet);
   if (typeof sheet.setRow === 'function') {

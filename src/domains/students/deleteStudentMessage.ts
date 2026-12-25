@@ -1,3 +1,23 @@
+import { formatCurrency } from '../../lib/currencyFormat';
+import { Payment } from '../payments/paymentTypes';
+
+export function formatDeletePaymentsSummary(payments: Array<Pick<Payment, 'currency' | 'amount' | 'in_inr'>>): string {
+  if (!payments.length) return formatCurrency(0, true, 'INR');
+  let allHaveInr = true;
+  let totalInr = 0;
+  const byCur: Record<string, number> = {};
+  for (const p of payments) {
+    const cur = String(p.currency || 'INR').trim().toUpperCase();
+    const amt = Number(p.amount) || 0;
+    byCur[cur] = (byCur[cur] || 0) + amt;
+    if (cur === 'INR') totalInr += amt;
+    else if (Number(p.in_inr) > 0) totalInr += Number(p.in_inr);
+    else allHaveInr = false;
+  }
+  if (allHaveInr) return formatCurrency(Math.round(totalInr * 100) / 100, true, 'INR');
+  return Object.entries(byCur).map(([cur, amt]) => formatCurrency(Math.round(amt * 100) / 100, true, cur)).join(' + ');
+}
+
 interface ClassBreakdown {
   total: number;
   upcomingUnmarked: number;

@@ -7,11 +7,10 @@ import { fetchClasses } from '../classes/classApi';
 import { fetchPackages } from '../packages/packageApi';
 import { fetchPayments } from '../payments/paymentApi';
 import { deleteStudent } from './studentApi';
-import { formatDeleteResultMessage, classifyStudentClassesForDelete } from './deleteStudentMessage';
+import { formatDeleteResultMessage, classifyStudentClassesForDelete, formatDeletePaymentsSummary } from './deleteStudentMessage';
 import { invalidateAppData, useOptionalAppData } from '../../context/AppDataContext';
 import { Button } from '../../components/buttons/Button';
 import { ModalPortal } from '../../components/overlays/ModalPortal';
-import { formatCurrency } from '../../lib/currencyFormat';
 import { formatClassCount } from '../../lib/textFormat';
 import formStyles from '../../components/forms/forms.module.css';
 import styles from './studentsPage.module.css';
@@ -64,8 +63,7 @@ export const DeleteStudentModal: React.FC<DeleteStudentModalProps> = ({
   if (!isOpen) return null;
 
   const { upcomingUnmarked, attended, notAttended, cancelled } = classifyStudentClassesForDelete(classes);
-  const totalPaymentsAmount = payments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
-  const payCurrency = payments[0]?.currency || 'INR';
+  const paymentsSummary = formatDeletePaymentsSummary(payments);
   const isNameMatched = nameInput.trim() === studentName;
 
   const handleDelete = async () => {
@@ -117,7 +115,7 @@ export const DeleteStudentModal: React.FC<DeleteStudentModalProps> = ({
               <li>Student Profile: <strong>{studentName}</strong> ({student.student_id})</li>
               <li><strong>{formatClassCount(classes.length)}</strong> ({upcomingUnmarked} upcoming unmarked / {attended} attended / {notAttended} not attended / {cancelled} cancelled)</li>
               <li><strong>{packages.length}</strong> package record{packages.length === 1 ? '' : 's'}</li>
-              <li><strong>{payments.length}</strong> payment record{payments.length === 1 ? '' : 's'} ({formatCurrency(totalPaymentsAmount, true, payCurrency)})</li>
+              <li><strong>{payments.length}</strong> payment record{payments.length === 1 ? '' : 's'} ({paymentsSummary})</li>
             </ul>
           )}
         </div>

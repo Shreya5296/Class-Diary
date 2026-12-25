@@ -134,7 +134,7 @@ describe('External Calendar Frontend', () => {
     expect(html).not.toContain('Syncing...');
   });
 
-  it('merges month chips in time order and counts owner classes only', () => {
+  it('merges month chips in time order and counts every class shown for that day', () => {
     const html = renderToStaticMarkup(
       React.createElement(MonthCalendarView, {
         yearMonthStr: '2026-12',
@@ -148,7 +148,7 @@ describe('External Calendar Frontend', () => {
         activeTz: 'Asia/Kolkata',
       })
     );
-    expect(html).toContain('1 class<');
+    expect(html).toContain('2 classes<');
     expect(html).toContain('9:00 AM Zaeemah');
     expect(html).toContain('10:00 AM Riya');
     expect(html.indexOf('9:00 AM Zaeemah')).toBeLessThan(html.indexOf('10:00 AM Riya'));

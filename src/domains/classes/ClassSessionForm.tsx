@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { ClassSessionInput } from './classTypes';
-import { isBookableStudent } from '../students/studentTypes';
 import { FormField } from '../../components/forms/FormField';
 import { Button } from '../../components/buttons/Button';
 import { useAuth } from '../../auth/AuthProvider';
@@ -85,23 +84,21 @@ export const ClassSessionForm: React.FC<ClassSessionFormProps> = ({
     });
   };
 
-  const bookable = students.filter(isBookableStudent);
-  const hasSelectedOption = bookable.some((s) => s.student_id === selectedStudentId);
+  const hasSelectedOption = students.some((s) => s.student_id === selectedStudentId);
+  const fmtOpt = (s: { student_name?: string; full_name?: string; student_id: string; status?: string }) => {
+    const st = String(s.status || '').trim().toUpperCase();
+    return `${s.student_name || s.full_name || s.student_id}${st === 'INACTIVE' ? ' (Inactive)' : st === 'ARCHIVED' ? ' (Archived)' : ''}`;
+  };
 
   return (
     <form noValidate onSubmit={handleSubmit} className={modalStyles.formWrap}>
       {formError && <div className={modalStyles.formErr}>⚠️ {formError}</div>}
-
       <FormField label="Select Student" required>
         <select className={formStyles.select} value={selectedStudentId} onChange={(e) => setSelectedStudentId(e.target.value)} disabled={isLoading || lockStudent}>
           <option value="" disabled>Select a student…</option>
-          {lockStudent && selectedStudentId && !hasSelectedOption && (
-            <option value={selectedStudentId}>{fallbackStudentName || selectedStudentId}</option>
-          )}
-          {bookable.length === 0 && !lockStudent && <option value="" disabled>No students available</option>}
-          {bookable.map((s) => (
-            <option key={s.student_id} value={s.student_id}>{s.student_name || s.full_name || s.student_id}</option>
-          ))}
+          {lockStudent && selectedStudentId && !hasSelectedOption && <option value={selectedStudentId}>{fallbackStudentName || selectedStudentId}</option>}
+          {students.length === 0 && !lockStudent && <option value="" disabled>No students available</option>}
+          {students.map((s) => <option key={s.student_id} value={s.student_id}>{fmtOpt(s)}</option>)}
         </select>
       </FormField>
 

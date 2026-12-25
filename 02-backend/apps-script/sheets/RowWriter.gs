@@ -39,8 +39,8 @@ function _safeClearCache(sheet) {
 var _rwFmtCache = null;
 function _getRwFmt() {
   if (_rwFmtCache) return _rwFmtCache;
-  if (typeof formatClassSessionRowForSheet === 'function') {
-    _rwFmtCache = { formatClassSessionRowForSheet: formatClassSessionRowForSheet };
+  if (typeof formatClassSessionRowForSheet === 'function' && typeof formatDateForSheet === 'function') {
+    _rwFmtCache = { formatClassSessionRowForSheet: formatClassSessionRowForSheet, formatDateForSheet: formatDateForSheet };
   } else if (typeof require !== 'undefined') {
     _rwFmtCache = require('../shared/ClassDateTimeFormat.gs');
   }
@@ -57,6 +57,34 @@ function formatClassSessionRow(headerMap, rowValues) {
 
 var _PLAIN_TEXT_COLS = ['schedule_time', 'start_time', 'schedule_date', 'class_date'];
 var _PACKAGE_DATE_COLS = ['start_date', 'end_date', 'next_due_date'];
+var _PAYMENT_DATE_COLS = ['payment_date'];
+
+function _isPaymentsSheet(sheet) {
+  if (!sheet) return false;
+  var sName = typeof sheet.getName === 'function' ? sheet.getName() : (sheet.name || '');
+  return sName === 'Payments';
+}
+
+function formatPaymentDateRow(headerMap, rowValues) {
+  if (!headerMap || !rowValues) return rowValues;
+  var fmt = _getRwFmt();
+  if (!fmt || typeof fmt.formatDateForSheet !== 'function') return rowValues;
+  for (var i = 0; i < _PAYMENT_DATE_COLS.length; i++) {
+    var colName = _PAYMENT_DATE_COLS[i];
+    if (headerMap.hasOwnProperty(colName)) {
+      var idx = headerMap[colName];
+      if (idx >= 0 && idx < rowValues.length && rowValues[idx] !== '' && rowValues[idx] !== null && rowValues[idx] !== undefined) {
+        var formatted = fmt.formatDateForSheet(rowValues[idx]);
+        if (formatted) rowValues[idx] = formatted;
+      }
+    }
+  }
+  return rowValues;
+}
+
+function ensurePaymentDateColumns(sheet, headerMap, startRow, numRows) {
+  _applyFormatToCols(sheet, headerMap, _PAYMENT_DATE_COLS, '@', startRow, numRows);
+}
 
 function _isPackagesSheet(sheet) {
   if (!sheet) return false;
@@ -229,8 +257,10 @@ function appendRecord(sheet, headerMapper, headerList, record) {
   var map = headerMapper.createHeaderMap(headerRow);
   var targetHeaders = (headerRow && headerRow.length) ? headerRow : headerList;
   var isPkg = _isPackagesSheet(sheet);
+  var isPay = _isPaymentsSheet(sheet);
   var row = formatClassSessionRow(map, headerMapper.recordToRow(map, targetHeaders, record));
   if (isPkg) row = formatPackageDateRow(map, row);
+  if (isPay) row = formatPaymentDateRow(map, row);
 
   var nextRow = lastRow + 1;
   if (typeof sheet.getRange === 'function') {
@@ -239,6 +269,7 @@ function appendRecord(sheet, headerMapper, headerList, record) {
     }
     ensurePlainTextColumns(sheet, map, nextRow, 1);
     if (isPkg) ensurePackageDateColumns(sheet, map, nextRow, 1);
+    if (isPay) ensurePaymentDateColumns(sheet, map, nextRow, 1);
     sheet.getRange(nextRow, 1, 1, row.length).setValues([row]);
   } else {
     sheet.appendRow(row);
@@ -266,10 +297,12 @@ function appendRecords(sheet, headerMapper, headerList, records) {
   var targetHeaders = (headerRow && headerRow.length) ? headerRow : headerList;
 
   var isPkg = _isPackagesSheet(sheet);
+  var isPay = _isPaymentsSheet(sheet);
   var rows = [];
   for (var i = 0; i < records.length; i++) {
     var recRow = formatClassSessionRow(map, headerMapper.recordToRow(map, targetHeaders, records[i]));
     if (isPkg) recRow = formatPackageDateRow(map, recRow);
+    if (isPay) recRow = formatPaymentDateRow(map, recRow);
     rows.push(recRow);
   }
 
@@ -280,6 +313,7 @@ function appendRecords(sheet, headerMapper, headerList, records) {
     }
     ensurePlainTextColumns(sheet, map, nextRow, rows.length);
     if (isPkg) ensurePackageDateColumns(sheet, map, nextRow, rows.length);
+    if (isPay) ensurePaymentDateColumns(sheet, map, nextRow, rows.length);
     sheet.getRange(nextRow, 1, rows.length, targetHeaders.length).setValues(rows);
   } else {
     for (var j = 0; j < rows.length; j++) {
@@ -315,11 +349,14 @@ function updateRecordById(sheet, headerMapper, headerList, idField, idValue, upd
         }
       }
       var isPkg = _isPackagesSheet(sheet);
+      var isPay = _isPaymentsSheet(sheet);
       var targetHeaders = (headerRow && headerRow.length) ? headerRow : headerList;
       var updatedRow = formatClassSessionRow(map, headerMapper.recordToRow(map, targetHeaders, currentRecord));
       if (isPkg) updatedRow = formatPackageDateRow(map, updatedRow);
+      if (isPay) updatedRow = formatPaymentDateRow(map, updatedRow);
       ensurePlainTextColumns(sheet, map, i + 1, 1);
       if (isPkg) ensurePackageDateColumns(sheet, map, i + 1, 1);
+      if (isPay) ensurePaymentDateColumns(sheet, map, i + 1, 1);
       if (typeof sheet.setRow === 'function') {
         sheet.setRow(i, updatedRow); // Mock support
       } else if (typeof sheet.getRange === 'function') {
@@ -340,6 +377,8 @@ if (typeof module !== 'undefined' && module.exports) {
     formatClassSessionRow: formatClassSessionRow,
     formatPackageDateRow: formatPackageDateRow,
     ensurePackageDateColumns: ensurePackageDateColumns,
+    formatPaymentDateRow: formatPaymentDateRow,
+    ensurePaymentDateColumns: ensurePaymentDateColumns,
     appendRecord: appendRecord,
     appendRecords: appendRecords,
     updateRecordById: updateRecordById

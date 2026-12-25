@@ -67,26 +67,45 @@ export function pendingToFormValues(pending: PendingPayment): PaymentFormValues 
   };
 }
 
-/** Finds stored INR-per-unit exchange rate from the student's prior non-void foreign payments. */
+export interface StoredExchangeRateInfo {
+  rate: number;
+  source: 'student' | 'currency';
+}
+
+type RatePaymentLike = {
+  student_id?: string; currency?: string; amount?: number | string; in_inr?: number | string;
+  payment_date?: string; status?: string; payment_status?: string;
+};
+
+/** Finds most recent stored INR-per-unit rate (student's own first, then latest across that currency). */
+export function resolveStoredExchangeRateInfo(
+  studentId: string,
+  currency: string,
+  payments: RatePaymentLike[] = []
+): StoredExchangeRateInfo | null {
+  const cur = String(currency || 'INR').trim().toUpperCase();
+  if (!cur || cur === 'INR') return null;
+  const valid = payments
+    .filter((p) => {
+      if (!p) return false;
+      const st = String(p.status || p.payment_status || '').trim().toUpperCase();
+      if (st === 'VOID' || st === 'VOIDED' || st === 'CANCELLED') return false;
+      if (String(p.currency || '').trim().toUpperCase() !== cur) return false;
+      return Number.isFinite(Number(p.amount)) && Number(p.amount) > 0 && Number.isFinite(Number(p.in_inr)) && Number(p.in_inr) > 0;
+    })
+    .sort((a, b) => String(b.payment_date || '').localeCompare(String(a.payment_date || '')));
+  const stuMatch = studentId ? valid.find((p) => p.student_id === studentId) : undefined;
+  if (stuMatch) return { rate: Number(stuMatch.in_inr) / Number(stuMatch.amount), source: 'student' };
+  if (valid.length > 0) return { rate: Number(valid[0].in_inr) / Number(valid[0].amount), source: 'currency' };
+  return null;
+}
+
 export function resolveStoredExchangeRate(
   studentId: string,
   currency: string,
-  payments: Array<{ student_id?: string; currency?: string; amount?: number | string; in_inr?: number | string; status?: string; payment_status?: string }> = []
+  payments: RatePaymentLike[] = []
 ): number | null {
-  const cur = String(currency || 'INR').trim().toUpperCase();
-  if (!studentId || !cur || cur === 'INR') return null;
-  for (const p of payments) {
-    if (!p || p.student_id !== studentId) continue;
-    const st = String(p.status || p.payment_status || '').trim().toUpperCase();
-    if (st === 'VOID' || st === 'VOIDED' || st === 'CANCELLED') continue;
-    if (String(p.currency || '').trim().toUpperCase() !== cur) continue;
-    const amt = Number(p.amount);
-    const inr = Number(p.in_inr);
-    if (Number.isFinite(amt) && amt > 0 && Number.isFinite(inr) && inr > 0) {
-      return inr / amt;
-    }
-  }
-  return null;
+  return resolveStoredExchangeRateInfo(studentId, currency, payments)?.rate ?? null;
 }
 
 export function deriveInrFromForeignAmount(amountStr: string, rate: number | null): string {

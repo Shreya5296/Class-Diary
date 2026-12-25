@@ -94,7 +94,7 @@ export const PackageList: React.FC<PackageListProps> = ({ studentId, studentStat
       header: 'Rate per class',
       width: '15%',
       render: (p) => {
-        const d = getPackagePlanDetails(p);
+        const d = getPackagePlanDetails(p, undefined, sessions);
         return <span className={formCss.pkgTabularBold}>{d.ratePerClass > 0 ? formatRateAmount(d.ratePerClass, true, p.currency) : '—'}</span>;
       },
     },
