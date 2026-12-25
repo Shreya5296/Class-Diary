@@ -13,6 +13,8 @@ function isTransientNetworkError(err: unknown): boolean {
 interface ScopeRead<T> {
   data: T | null;
   loading: boolean;
+  /** True when refreshing in the background while existing data stays visible. */
+  updating: boolean;
   error: string | null;
   /** True when the data came from a completed fetch or a bootstrap,
    *  false when it was seeded from the saved (stale) copy. */
@@ -49,6 +51,7 @@ export function createScopeFetcher<T>(opts: {
 }): ScopeFetcher<T> {
   let data: T | null = null;
   let loading = false;
+  let updating = false;
   let error: string | null = null;
   let fetchedAt = 0;
   let fresh = false;
@@ -80,16 +83,21 @@ export function createScopeFetcher<T>(opts: {
       if (data && !force) {
         if (!fresh && !inFlight) {
           const reqEpoch = epoch;
-          inFlight = exec(reqEpoch, () => opts.fetcher(token)).finally(() => { inFlight = null; });
+          updating = true;
+          inFlight = exec(reqEpoch, () => opts.fetcher(token)).finally(() => {
+            if (reqEpoch === epoch) updating = false;
+            inFlight = null;
+          });
         }
         return data;
       }
       if (inFlight) return inFlight;
       const reqEpoch = epoch;
       loading = !data;
+      updating = Boolean(data);
       error = null;
       inFlight = exec(reqEpoch, () => opts.fetcher(token)).finally(() => {
-        if (reqEpoch === epoch) loading = false;
+        if (reqEpoch === epoch) { loading = false; updating = false; }
         inFlight = null;
       });
       return inFlight;
@@ -97,9 +105,10 @@ export function createScopeFetcher<T>(opts: {
     async runCustom(customFetcher) {
       const reqEpoch = epoch;
       loading = !data;
+      updating = Boolean(data);
       error = null;
       const p = exec(reqEpoch, customFetcher).finally(() => {
-        if (reqEpoch === epoch) loading = false;
+        if (reqEpoch === epoch) { loading = false; updating = false; }
         if (inFlight === p) inFlight = null;
       });
       inFlight = p;
@@ -109,6 +118,7 @@ export function createScopeFetcher<T>(opts: {
       data = freshData;
       error = null;
       loading = false;
+      updating = false;
       fresh = isFresh;
       fetchedAt = isFresh ? Date.now() : 0;
       if (persistData) opts.persist?.(freshData);
@@ -120,13 +130,14 @@ export function createScopeFetcher<T>(opts: {
       epoch += 1;
       data = null;
       loading = false;
+      updating = false;
       error = null;
       fetchedAt = 0;
       fresh = false;
       inFlight = null;
     },
     read() {
-      return { data, loading, error, fresh, fetchedAt };
+      return { data, loading, updating, error, fresh, fetchedAt };
     },
     isInFlight() {
       return inFlight !== null;

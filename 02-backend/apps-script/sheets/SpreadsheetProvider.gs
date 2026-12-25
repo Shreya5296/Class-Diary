@@ -14,14 +14,20 @@ function getSpreadsheet() {
   }
 
   if (typeof SpreadsheetApp !== 'undefined') {
+    var openStart = new Date().getTime();
+    var ss = null;
     if (typeof PropertiesService !== 'undefined') {
       var props = PropertiesService.getScriptProperties();
       var sheetId = props.getProperty('SPREADSHEET_ID');
       if (sheetId) {
-        return SpreadsheetApp.openById(sheetId);
+        ss = SpreadsheetApp.openById(sheetId);
       }
     }
-    return SpreadsheetApp.getActiveSpreadsheet();
+    if (!ss) ss = SpreadsheetApp.getActiveSpreadsheet();
+    if (typeof ServerTimings_markSpreadsheetOpen === 'function') {
+      ServerTimings_markSpreadsheetOpen(openStart, new Date().getTime());
+    }
+    return ss;
   }
 
   throw new Error('No spreadsheet provider configured and SpreadsheetApp is unavailable');

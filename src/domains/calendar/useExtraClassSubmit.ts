@@ -5,6 +5,9 @@ import { scheduleClass } from '../classes/classApi';
 import { upsertSessionInList } from '../classes/classCachePatch';
 import { makeIsoInTz } from '../dashboard/calendarEventGenerator';
 import { invalidateAppData, useOptionalAppData } from '../../context/AppDataContext';
+import { reportActionError } from '../../context/actionErrorToast';
+import { removeSessionById, replaceSessionById } from '../../context/optimisticPatches';
+import { ClassSession } from '../classes/classTypes';
 import { getStudentEntitlementCounts } from './bumpClassAccounting';
 
 interface UseExtraClassSubmitParams {
@@ -28,27 +31,48 @@ export function useExtraClassSubmit(params: UseExtraClassSubmitParams) {
 
   const executeSchedule = async (allowBump: boolean) => {
     if (inFlightRef.current) return;
-    inFlightRef.current = true;
-    setIsSubmitting(true);
     setError(null);
     setSuccessMsg(null);
+    const startIso = makeIsoInTz(date, startTime, activeTz);
+    const endMins = Number(startTime.slice(0, 2)) * 60 + Number(startTime.slice(3, 5)) + duration;
+    const endHH = String(Math.floor(endMins / 60)).padStart(2, '0');
+    const endMM = String(endMins % 60).padStart(2, '0');
+    const endIso = makeIsoInTz(date, `${endHH}:${endMM}`, activeTz);
+    const payload = {
+      student_id: studentId, student_name: studentName, package_id: activePkg?.package_id,
+      schedule_date: date, schedule_time: startTime, class_date: date, start_time: startTime,
+      scheduled_start: startIso, scheduled_end: endIso, duration_minutes: duration,
+      topic: `${selectedStu?.subject || 'Class'} (Extra Class)`,
+      class_title: `${selectedStu?.subject || 'Class'} (Extra Class)`,
+      allow_bump_last_reserved: allowBump,
+      ...(allowBump && counts.lastClass?.session_id ? { bump_session_id: counts.lastClass.session_id } : {}),
+    };
+
+    if (!allowBump && appData?.dashboardData) {
+      const tempId = `opt_extra_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const optSession: ClassSession = {
+        ...(payload as unknown as ClassSession),
+        session_id: tempId, session_status: 'SCHEDULED', status: 'SCHEDULED',
+        attendance_status: 'NOT_MARKED', deduct_class: false, class_credit_effect: 'PENDING',
+      };
+      appData.updateDashboardCache((prev) => (prev ? { ...prev, classes: upsertSessionInList(prev.classes || [], optSession) } : prev));
+      setSuccessMsg('Extra class scheduled.');
+      onClose();
+      scheduleClass(payload, token).then((created) => {
+        if (created && (created.session_id || created.schedule_date)) {
+          appData.updateDashboardCache((prev) => (prev ? { ...prev, classes: replaceSessionById(prev.classes || [], tempId, created) } : prev));
+        }
+      }).catch((err: unknown) => {
+        appData.updateDashboardCache((prev) => (prev ? { ...prev, classes: removeSessionById(prev.classes || [], tempId) } : prev));
+        reportActionError('Extra class not saved', (err as Error)?.message || 'Failed to schedule extra class. Changes were reverted.');
+      });
+      return;
+    }
+
+    inFlightRef.current = true;
+    setIsSubmitting(true);
     try {
-      const startIso = makeIsoInTz(date, startTime, activeTz);
-      const endMins = Number(startTime.slice(0, 2)) * 60 + Number(startTime.slice(3, 5)) + duration;
-      const endHH = String(Math.floor(endMins / 60)).padStart(2, '0');
-      const endMM = String(endMins % 60).padStart(2, '0');
-      const endIso = makeIsoInTz(date, `${endHH}:${endMM}`, activeTz);
-
-      const created = await scheduleClass({
-        student_id: studentId, student_name: studentName, package_id: activePkg?.package_id,
-        schedule_date: date, schedule_time: startTime, class_date: date, start_time: startTime,
-        scheduled_start: startIso, scheduled_end: endIso, duration_minutes: duration,
-        topic: `${selectedStu?.subject || 'Class'} (Extra Class)`,
-        class_title: `${selectedStu?.subject || 'Class'} (Extra Class)`,
-        allow_bump_last_reserved: allowBump,
-        ...(allowBump && counts.lastClass?.session_id ? { bump_session_id: counts.lastClass.session_id } : {}),
-      }, token);
-
+      const created = await scheduleClass(payload, token);
       setSuccessMsg('Extra class scheduled successfully.');
       if (!allowBump && appData?.dashboardData && created && (created.session_id || created.schedule_date)) {
         appData.updateDashboardCache((prev) => (prev ? { ...prev, classes: upsertSessionInList(prev.classes || [], created) } : prev));

@@ -8,6 +8,8 @@ export interface AppDataContextValue {
   financesData: FinancesCombinedData | null;
   dashboardLoading: boolean;
   financesLoading: boolean;
+  /** True when refreshing in the background while a snapshot is already shown. */
+  dashboardUpdating?: boolean;
   dashboardError: string | null;
   financesError: string | null;
   /** True when the data came from a completed fetch (not the saved copy). */

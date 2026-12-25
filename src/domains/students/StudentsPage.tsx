@@ -86,7 +86,8 @@ export const StudentsPage: React.FC = () => {
   const handleRenewalSuccess = async (res: RenewalResult, msg: string) => {
     setIsRenewing(false); setRenewingStudent(null);
     if (hasSharedStore && appData?.dashboardData && res?.student_id) {
-      appData.updateDashboardCache((prev) => prev ? { ...prev, packages: res.package ? [...(prev.packages || []), res.package as any] : (prev.packages || []), payments: res.payment ? [...(prev.payments || []), res.payment as any] : (prev.payments || []) } : prev);
+      const isOpt = String(res.package?.package_id || '').startsWith('opt_ren_');
+      if (!isOpt) appData.updateDashboardCache((prev) => prev ? { ...prev, packages: res.package ? [...(prev.packages || []), res.package as any] : (prev.packages || []), payments: res.payment ? [...(prev.payments || []), res.payment as any] : (prev.payments || []) } : prev);
       handleFeedback(msg, true); if (selectedStudent?.student_id === res.student_id) setSelectedStudent((p) => (p ? { ...p, status: res.status || 'ACTIVE' } : p)); return;
     }
     handleFeedback(msg); if (selectedStudent && !hasSharedStore) { const r = await fetchStudents({ query: selectedStudent.student_id }, token); if (r.length > 0) setSelectedStudent(r[0]); }

@@ -38,6 +38,11 @@ function ExtCalRepo_listCalendars(ss) {
   return _ecUtil.readRows(sheet, _ecRepoConst.CAL_HEADERS).map(_extToCalendarObj);
 }
 
+function _extClearCache(sheet) {
+  if (typeof SheetCache_clear === 'function') SheetCache_clear(sheet);
+  else if (sheet && sheet._cachedRows) delete sheet._cachedRows;
+}
+
 function ExtCalRepo_addCalendar(ss, cal) {
   var sheet = _ecUtil.ensureSheet(ss, _ecRepoConst.SHEETS.CALENDARS, _ecRepoConst.CAL_HEADERS);
   sheet.appendRow([
@@ -45,6 +50,7 @@ function ExtCalRepo_addCalendar(ss, cal) {
     cal.created_at, cal.last_synced_at || '', cal.last_sync_status || '',
     cal.last_sync_error || '', Number(cal.event_count) || 0
   ]);
+  _extClearCache(sheet);
   return cal;
 }
 
@@ -70,6 +76,7 @@ function ExtCalRepo_updateCalendar(ss, calendarId, patch) {
       next.calendar_id, next.name, next.colour_key, next.feed_url, next.enabled,
       next.created_at, next.last_synced_at, next.last_sync_status, next.last_sync_error, next.event_count
     ]]);
+    _extClearCache(sheet);
     return next;
   }
   return null;
@@ -105,6 +112,7 @@ function ExtCalRepo_replaceEventsBatch(ss, calendarId, events, syncedAt) {
   } else if (extraRows > 0 && typeof sheet.deleteRow === 'function') {
     for (var d = 0; d < extraRows; d++) sheet.deleteRow(2 + allRows.length);
   }
+  _extClearCache(sheet);
 }
 
 function ExtCalRepo_removeCalendar(ss, calendarId) {
@@ -117,6 +125,7 @@ function ExtCalRepo_removeCalendar(ss, calendarId) {
       found = true;
     }
   }
+  if (found) _extClearCache(sheet);
   ExtCalRepo_replaceEventsBatch(ss, calendarId, [], '');
   return found;
 }

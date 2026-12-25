@@ -12,23 +12,28 @@ function _getSheetRows(sheet) {
   if (typeof sheet.getData === 'function') {
     return sheet.getData();
   }
+  var readStart = new Date().getTime();
+  var sName = typeof sheet.getName === 'function' ? sheet.getName() : (sheet.name || 'sheet');
+  var result = [];
   try {
     if (typeof sheet.getDataRange === 'function') {
       var range = sheet.getDataRange();
       if (!range) return [];
       var values = range.getValues();
-      return Array.isArray(values) ? values : [];
-    }
-    if (typeof sheet.getLastRow === 'function' && typeof sheet.getLastColumn === 'function') {
+      result = Array.isArray(values) ? values : [];
+    } else if (typeof sheet.getLastRow === 'function' && typeof sheet.getLastColumn === 'function') {
       var lastRow = sheet.getLastRow();
       var lastCol = sheet.getLastColumn();
       if (lastRow < 1 || lastCol < 1) return [];
-      return sheet.getRange(1, 1, lastRow, lastCol).getValues();
+      result = sheet.getRange(1, 1, lastRow, lastCol).getValues();
     }
   } catch (err) {
-    return [];
+    result = [];
   }
-  return [];
+  if (typeof ServerTimings_addSheetRead === 'function') {
+    ServerTimings_addSheetRead(new Date().getTime() - readStart, sName);
+  }
+  return result;
 }
 
 function readAllRecords(sheet, headerMapper) {

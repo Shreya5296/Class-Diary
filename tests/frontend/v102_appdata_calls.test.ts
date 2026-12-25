@@ -167,10 +167,10 @@ describe('Single-call AppData controller (app.combined)', () => {
     expect(c.getSnapshot().dashboardFresh).toBe(true);
   });
 
-  it('a saved copy older than 30 minutes is ignored', () => {
+  it('a saved copy older than 7 days is ignored', () => {
     sessionStorageMock.setItem(
       appDataPersistKey('shreya@test.dev', 'app'),
-      JSON.stringify({ savedAt: Date.now() - 31 * 60 * 1000, data: appPayload })
+      JSON.stringify({ savedAt: Date.now() - (7 * 24 * 60 + 1) * 60 * 1000, data: appPayload })
     );
     const c = new AppDataController({ userKey: () => 'shreya@test.dev' });
     expect(c.seedFromPersisted()).toBe(false);

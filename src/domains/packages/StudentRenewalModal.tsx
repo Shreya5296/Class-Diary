@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../auth/AuthProvider';
+import { useOptionalAppData } from '../../context/AppDataContext';
+import { refreshAppDataStore } from '../../context/appDataState';
+import { startOptimisticRenewal } from '../students/studentOptimistic';
 import { Student } from '../students/studentTypes';
 import { RenewalResult } from './packageRenewalTypes';
 import { renewStudentPackage } from './renewalApi';
@@ -42,6 +45,7 @@ function clearActiveIdempKey(sid?: string) {
 
 export const StudentRenewalModal: React.FC<StudentRenewalModalProps> = ({ initialStudent, onSuccess, onClose }) => {
   const { token } = useAuth();
+  const appData = useOptionalAppData();
   const { student, selectStudent, step, setStep, loadingSummary, summary, formData, setFormData } = useStudentRenewalForm(initialStudent, token);
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -63,19 +67,24 @@ export const StudentRenewalModal: React.FC<StudentRenewalModalProps> = ({ initia
   const handleSubmit = async () => {
     if (submitting) return;
     if (!formData.confirmed) { setServerError('Please check the confirmation box to confirm the renewal.'); return; }
-    setSubmitting(true); setServerError(null);
+    setServerError(null);
     const effectiveKey = idempKey || getOrInitIdempKey(sid);
     setIdempKey(effectiveKey);
+    if (appData?.dashboardData && student) {
+      const opt = startOptimisticRenewal(appData, student, formData);
+      void onSuccess(opt.optResult, `Renewal applied for ${student.student_name || student.student_id} — saving…`);
+      onClose();
+      renewStudentPackage(formData, token, effectiveKey).then((res) => { clearActiveIdempKey(sid); opt.commit(res); void refreshAppDataStore(); }).catch(opt.rollback);
+      return;
+    }
+    setSubmitting(true);
     try {
       const res = await renewStudentPackage(formData, token, effectiveKey);
       clearActiveIdempKey(sid);
       await onSuccess(res, `Renewal confirmed for ${res.student_name}: ${res.new_classes_purchased} classes added. New available balance: ${res.new_available_balance} classes.`);
       onClose();
-    } catch (err: unknown) {
-      setServerError((err as Error).message || 'Renewal failed. Please check inputs and retry.');
-    } finally {
-      setSubmitting(false);
-    }
+    } catch (err: unknown) { setServerError((err as Error).message || 'Renewal failed. Please check inputs and retry.'); }
+    finally { setSubmitting(false); }
   };
 
   return (

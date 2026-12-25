@@ -22,7 +22,7 @@ function createSuccessResponse(requestId, data, meta) {
   return createJsonResponse(envelope);
 }
 
-function createErrorResponse(requestId, code, message, details, retryable) {
+function createErrorResponse(requestId, code, message, details, retryable, meta) {
   var safeCode = code || 'INTERNAL_ERROR';
   var safeMsg = message || 'An error occurred';
   var envelope = {
@@ -39,6 +39,7 @@ function createErrorResponse(requestId, code, message, details, retryable) {
       retryable: Boolean(retryable)
     }
   };
+  if (meta) envelope.meta = meta;
   return createJsonResponse(envelope);
 }
 

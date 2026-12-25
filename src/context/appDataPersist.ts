@@ -1,16 +1,28 @@
 import { DashboardCombinedData, FinancesCombinedData } from '../api/combinedApi';
 
 /**
- * sessionStorage-backed stale-while-revalidate snapshots for dashboard and
- * finances data. Keys include the user email. sessionStorage only: this
- * holds student and payment data, never localStorage.
+ * localStorage-backed stale-while-revalidate snapshots for the merged app state
+ * and each page scope. Keys include the user email so accounts stay isolated.
+ * Persisting in localStorage ensures closing and reopening the app paints immediately
+ * while fresh data loads silently in the background.
  */
 
-type AppDataPersistScope = 'app' | 'dashboard' | 'finances';
+export type AppDataPersistScope = 'app' | 'dashboard' | 'students' | 'calendar' | 'classes' | 'finances';
 
-const APP_DATA_PERSIST_MAX_AGE_MS = 30 * 60 * 1000; // 30 minutes
+const ALL_PERSIST_SCOPES: AppDataPersistScope[] = ['app', 'dashboard', 'students', 'calendar', 'classes', 'finances'];
+export const APP_DATA_PERSIST_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 function persistStorage(): Storage | null {
+  try {
+    if (typeof localStorage !== 'undefined') return localStorage;
+  } catch { /* unavailable */ }
+  try {
+    if (typeof sessionStorage !== 'undefined') return sessionStorage;
+  } catch { /* unavailable */ }
+  return null;
+}
+
+function legacySessionStorage(): Storage | null {
   try {
     if (typeof sessionStorage !== 'undefined') return sessionStorage;
   } catch { /* unavailable */ }
@@ -24,7 +36,7 @@ export function appDataPersistKey(userKey: string, scope: AppDataPersistScope): 
 export function savePersistedAppData(
   userKey: string,
   scope: AppDataPersistScope,
-  data: DashboardCombinedData | FinancesCombinedData | null
+  data: DashboardCombinedData | FinancesCombinedData | Partial<DashboardCombinedData> | null
 ): void {
   if (!data) return;
   const storage = persistStorage();
@@ -42,7 +54,12 @@ export function loadPersistedAppData<T>(
   const storage = persistStorage();
   if (!storage || !userKey) return null;
   try {
-    const raw = storage.getItem(appDataPersistKey(userKey, scope));
+    const key = appDataPersistKey(userKey, scope);
+    let raw = storage.getItem(key);
+    if (!raw) {
+      const legacy = legacySessionStorage();
+      raw = legacy && legacy !== storage ? legacy.getItem(key) : null;
+    }
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed.savedAt !== 'number' || !parsed.data) return null;
@@ -54,15 +71,16 @@ export function loadPersistedAppData<T>(
 }
 
 export function clearPersistedAppData(userKey: string, scope?: AppDataPersistScope): void {
-  const storage = persistStorage();
-  if (!storage || !userKey) return;
-  try {
-    if (scope) {
-      storage.removeItem(appDataPersistKey(userKey, scope));
-      return;
-    }
-    storage.removeItem(appDataPersistKey(userKey, 'app'));
-    storage.removeItem(appDataPersistKey(userKey, 'dashboard'));
-    storage.removeItem(appDataPersistKey(userKey, 'finances'));
-  } catch { /* ignore */ }
+  if (!userKey) return;
+  const storages: Storage[] = [];
+  const primary = persistStorage();
+  if (primary) storages.push(primary);
+  const legacy = legacySessionStorage();
+  if (legacy && legacy !== primary) storages.push(legacy);
+  const targets = scope ? [scope] : ALL_PERSIST_SCOPES;
+  for (const s of storages) {
+    try {
+      for (const sc of targets) s.removeItem(appDataPersistKey(userKey, sc));
+    } catch { /* ignore */ }
+  }
 }

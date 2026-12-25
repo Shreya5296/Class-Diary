@@ -3,6 +3,7 @@ import { Student, StudentInput } from './studentTypes';
 import { useAuth } from '../../auth/AuthProvider';
 import { useOptionalAppData } from '../../context/AppDataContext';
 import { applyStudentEditPatchToDashboard } from './studentCachePatch';
+import { applyOptimisticStudentEdit } from './studentOptimistic';
 import { validateStudentInput } from './studentValidation';
 import { calculateEndTime, isValidClassDuration } from '../classes/scheduleDurationCalculator';
 import { EditStudentPersonalSection } from './EditStudentPersonalSection';
@@ -77,30 +78,28 @@ export const EditStudentForm: React.FC<EditStudentFormProps> = ({ student, onSuc
     if (schedules.length > 0 && !isValidClassDuration(dur)) { setServerError('Please select a valid Class Duration (30, 40, or 60 min) in Package Details before saving schedules.'); return; }
     for (const s of schedules) {
       const calcEnd = s.end_time || calculateEndTime(s.start_time, dur || 60);
-      if (!s.start_time || !calcEnd || calcEnd <= s.start_time) {
-        setServerError(`Schedule entry on ${s.day_of_week}: End time must be after start time.`);
-        return;
-      }
+      if (!s.start_time || !calcEnd || calcEnd <= s.start_time) { setServerError(`Schedule entry on ${s.day_of_week}: End time must be after start time.`); return; }
     }
-    if (autoSchedule && !effectiveFirstClassDate) {
-      setServerError('Please select a First Class Date to automatically schedule sessions.');
-      return;
-    }
+    if (autoSchedule && !effectiveFirstClassDate) { setServerError('Please select a First Class Date to automatically schedule sessions.'); return; }
     if ((studentData.status === 'INACTIVE' || studentData.status === 'ARCHIVED') && schedules.length > 0) {
-      setServerError('Cannot set student to Inactive: Student has active recurring schedules. Please remove all recurring schedule entries in Section 4 before deactivating.');
-      return;
+      setServerError('Cannot set student to Inactive: Student has active recurring schedules. Please remove all recurring schedule entries in Section 4 before deactivating.'); return;
     }
 
+    if (appData?.dashboardData) {
+      const { optStu, rollback } = applyOptimisticStudentEdit(appData, student, studentData, meetingLink, packageData, existingPkg, schedules, effectiveFirstClassDate, dur);
+      void onSuccess(optStu, 'Student details saved.');
+      submitEditStudent({
+        student, studentData, meetingLink, packageData, existingPkg, schedules, initialSchedules, firstClassDate: effectiveFirstClassDate, autoSchedule, dur, token,
+        onPatchCache: (bundle) => { appData.updateDashboardCache((prev) => applyStudentEditPatchToDashboard(prev, bundle)); return true; },
+      }).catch(rollback);
+      return;
+    }
     setIsSubmitting(true);
     try {
-      const { updatedStudent, successMessage } = await submitEditStudent({
-        student, studentData, meetingLink, packageData, existingPkg, schedules, initialSchedules, firstClassDate: effectiveFirstClassDate, autoSchedule, dur, token,
-        onPatchCache: appData?.dashboardData ? (bundle) => { appData.updateDashboardCache((prev) => applyStudentEditPatchToDashboard(prev, bundle)); return true; } : undefined,
-      });
+      const { updatedStudent, successMessage } = await submitEditStudent({ student, studentData, meetingLink, packageData, existingPkg, schedules, initialSchedules, firstClassDate: effectiveFirstClassDate, autoSchedule, dur, token });
       await onSuccess(updatedStudent, successMessage);
-    } catch (err: unknown) {
-      setServerError((err as Error).message || 'Failed to update student details');
-    } finally { setIsSubmitting(false); }
+    } catch (err: unknown) { setServerError((err as Error).message || 'Failed to update student details'); }
+    finally { setIsSubmitting(false); }
   };
 
   if (loadingInitial) return <FormSkeleton />;

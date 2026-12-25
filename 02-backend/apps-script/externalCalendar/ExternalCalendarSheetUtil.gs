@@ -27,9 +27,20 @@ function extToBool(val) {
 }
 
 function extReadRows(sheet, headers) {
-  var lastRow = sheet.getLastRow();
-  if (lastRow <= 1) return [];
-  var values = sheet.getRange(1, 1, lastRow, headers.length).getValues();
+  var values = null;
+  if (typeof SheetCache_getRows === 'function') {
+    values = SheetCache_getRows(sheet);
+  } else {
+    var lastRow = sheet.getLastRow();
+    if (lastRow <= 1) return [];
+    var rStart = new Date().getTime();
+    values = sheet.getRange(1, 1, lastRow, headers.length).getValues();
+    if (typeof ServerTimings_addSheetRead === 'function') {
+      var sName = typeof sheet.getName === 'function' ? sheet.getName() : 'ExternalCalendar';
+      ServerTimings_addSheetRead(new Date().getTime() - rStart, sName);
+    }
+  }
+  if (!Array.isArray(values) || values.length <= 1) return [];
   var hdrs = values[0];
   var out = [];
   for (var r = 1; r < values.length; r++) {

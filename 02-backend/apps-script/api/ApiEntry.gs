@@ -16,9 +16,20 @@ var _handleLogin = typeof handleAuthLogin === 'function' ? handleAuthLogin : (ty
 var _getDashCombined = typeof Reports_getDashboardCombined === 'function' ? Reports_getDashboardCombined : (typeof require !== 'undefined' ? (function() { try { return require('../reports/ReportService.gs').Reports_getDashboardCombined; } catch (e) { return null; } })() : null);
 var _getAppCombined = typeof Reports_getAppCombined === 'function' ? Reports_getAppCombined : (typeof require !== 'undefined' ? (function() { try { return require('../reports/ReportService.gs').Reports_getAppCombined; } catch (e) { return null; } })() : null);
 var _cleanupWrongMakeupsIfNeeded = typeof cleanupWrongMakeupsIfNeeded === 'function' ? cleanupWrongMakeupsIfNeeded : (typeof require !== 'undefined' ? (function() { try { return require('../classes/CleanupWrongMakeups.gs').cleanupWrongMakeupsIfNeeded; } catch (e) { return null; } })() : null);
+var _timingsReset = typeof ServerTimings_reset === 'function' ? ServerTimings_reset : (typeof require !== 'undefined' ? (function() { try { return require('../shared/ServerTimings.gs').ServerTimings_reset; } catch (e) { return null; } })() : null);
+var _timingsFinalize = typeof ServerTimings_finalize === 'function' ? ServerTimings_finalize : (typeof require !== 'undefined' ? (function() { try { return require('../shared/ServerTimings.gs').ServerTimings_finalize; } catch (e) { return null; } })() : null);
+
+function _finishTimings(opName, opStartMs) {
+  var fin = _timingsFinalize ? _timingsFinalize(new Date().getTime()) : { totalMs: new Date().getTime() - opStartMs };
+  if (typeof Logger !== 'undefined' && Logger.log) {
+    Logger.log('[Apps Script Timing] ' + opName + ' ' + JSON.stringify(fin));
+  }
+  return fin;
+}
 
 function doPost(e) {
   var opStartMs = new Date().getTime();
+  if (_timingsReset) _timingsReset(opStartMs);
   if (typeof globalThis !== 'undefined') {
     globalThis.__execSheetRowsCache = {};
     globalThis.__execPkgIdColVerified = {};
@@ -128,24 +139,23 @@ function doPost(e) {
     };
 
     var result = _routeOp(context);
-    var durationMs = new Date().getTime() - opStartMs;
-    if (typeof Logger !== 'undefined' && Logger.log) {
-      Logger.log('[Apps Script Timing] ' + opName + ' completed in ' + durationMs + 'ms');
-    }
+    var timings = _finishTimings(opName, opStartMs);
+    var durationMs = timings ? timings.totalMs : (new Date().getTime() - opStartMs);
     if (!result.success) {
-      return _errRes(requestId, result.code, result.message, result.details, result.retryable);
+      return _errRes(requestId, result.code, result.message, result.details, result.retryable, { serverMs: durationMs, timings: timings });
     }
 
-    var resMeta = Object.assign({}, result.meta || {}, { serverMs: durationMs });
+    var resMeta = Object.assign({}, result.meta || {}, { serverMs: durationMs, timings: timings });
     if (result.warning) {
       resMeta.warning = result.warning;
     }
     return _succRes(requestId, result.data, resMeta);
   } catch (err) {
+    var errTimings = _finishTimings(opName, opStartMs);
     if (typeof Logger !== 'undefined' && Logger.log) {
-      Logger.log('[Apps Script Timing] ' + opName + ' failed in ' + (new Date().getTime() - opStartMs) + 'ms: ' + err);
+      Logger.log('[Apps Script Timing Error] ' + opName + ' ' + err);
     }
-    return _errRes(requestId, 'INTERNAL_ERROR', 'An unhandled server exception occurred', null, true);
+    return _errRes(requestId, 'INTERNAL_ERROR', 'An unhandled server exception occurred', null, true, { serverMs: errTimings ? errTimings.totalMs : 0, timings: errTimings });
   }
 }
 

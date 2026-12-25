@@ -8,6 +8,8 @@ import { isYearlyPackage } from '../packages/yearlyPackageCalculations';
 import { computeDefaultYearlyEndDate, formatRegistrationErrorMessage } from './yearlyRegistrationHelpers';
 import { useOptionalAppData } from '../../context/AppDataContext';
 import { applyRegistrationBundleToDashboard } from './studentCachePatch';
+import { buildOptimisticRegistrationBundle, removeTempStudentRecords } from './studentOptimistic';
+import { reportActionError } from '../../context/actionErrorToast';
 
 export function getFirstRegistrationError(errors: RegistrationErrors): string {
   const buckets = [errors.student, errors.parent, errors.pkg, errors.schedules];
@@ -82,6 +84,23 @@ export function useStudentRegistrationForm(
       return;
     }
     setErrors({});
+
+    if (!persistedStudent && appData?.dashboardData) {
+      const optBundle = buildOptimisticRegistrationBundle(formData);
+      const tempId = optBundle.student.student_id;
+      appData.updateDashboardCache((prev) => applyRegistrationBundleToDashboard(prev, optBundle));
+      void onSuccess(optBundle.student, `Student ${optBundle.student.student_name} added — saving…`);
+      submitRegistration(formData, null, token, undefined, (bundle) => {
+        appData.updateDashboardCache((prev) => applyRegistrationBundleToDashboard(removeTempStudentRecords(prev, tempId), bundle));
+        return true;
+      }).then((result) => {
+        appData.updateDashboardCache((prev) => applyRegistrationBundleToDashboard(removeTempStudentRecords(prev, tempId), { student: result.student }));
+      }).catch((err) => {
+        appData.updateDashboardCache((prev) => removeTempStudentRecords(prev, tempId));
+        reportActionError('Student not saved', formatRegistrationErrorMessage(err));
+      });
+      return;
+    }
 
     setIsSubmitting(true);
     let currentStudent = persistedStudent;

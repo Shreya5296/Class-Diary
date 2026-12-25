@@ -21,6 +21,7 @@ const mergeSlice = (prev: DashboardCombinedData | null, slice: Partial<Dashboard
 export interface AppDataSnapshot {
   dashboardData: DashboardCombinedData | null; financesData: FinancesCombinedData | null;
   dashboardLoading: boolean; financesLoading: boolean;
+  dashboardUpdating: boolean;
   dashboardError: string | null; financesError: string | null;
   dashboardFresh: boolean; financesFresh: boolean;
   externalRange: ExternalDateRange | null;
@@ -30,7 +31,7 @@ type Listener = (snapshot: AppDataSnapshot) => void;
 type Scope = 'dashboard' | 'finances' | 'all';
 interface AppDataControllerOptions { userKey: () => string; onReset?: () => void; }
 
-/** Per-page lazy loader backed by a single merged sessionStorage snapshot. */
+/** Per-page stale-while-revalidate loader backed by localStorage snapshots. */
 export class AppDataController {
   private app: ScopeFetcher<DashboardCombinedData>;
   private listeners = new Set<Listener>();
@@ -48,6 +49,7 @@ export class AppDataController {
         const scope = detectScope();
         const slice = await fetchPageData(scope, token, scope === 'calendar' ? (this.externalRange || undefined) : undefined);
         this.loadedScopes.add(scope);
+        savePersistedAppData(this.userKeyGetter(), scope, slice);
         return mergeSlice(this.app.read().data, slice);
       },
       persist: (data) => {
@@ -61,29 +63,37 @@ export class AppDataController {
   subscribe(listener: Listener): () => void { this.listeners.add(listener); listener(this.getSnapshot()); return () => { this.listeners.delete(listener); }; }
   getSnapshot(): AppDataSnapshot {
     const a = this.app.read();
-    return { dashboardData: a.data, financesData: deriveFinancesFromApp(a.data), dashboardLoading: a.loading, financesLoading: a.loading, dashboardError: a.error, financesError: a.error, dashboardFresh: a.fresh, financesFresh: a.fresh, externalRange: this.externalRange };
+    return { dashboardData: a.data, financesData: deriveFinancesFromApp(a.data), dashboardLoading: a.loading, financesLoading: a.loading, dashboardUpdating: a.updating, dashboardError: a.error, financesError: a.error, dashboardFresh: a.fresh, financesFresh: a.fresh, externalRange: this.externalRange };
   }
   private emit(): void { const s = this.getSnapshot(); this.listeners.forEach((l) => l(s)); }
   seedFromPersisted(): boolean {
     if (this.app.read().fresh && this.app.read().data) return false;
-    const saved = loadPersistedAppData<DashboardCombinedData>(this.userKeyGetter(), 'app');
-    if (!saved) return false;
-    this.externalRange = readRangeFromData(saved.data);
-    this.app.set(saved.data, false, false);
+    const uk = this.userKeyGetter();
+    const savedApp = loadPersistedAppData<DashboardCombinedData>(uk, 'app');
+    const savedScope = loadPersistedAppData<Partial<DashboardCombinedData>>(uk, detectScope());
+    if (!savedApp && !savedScope) return false;
+    const merged = savedApp && savedScope
+      ? mergeSlice(savedApp.data, savedScope.data)
+      : (savedApp?.data || (savedScope!.data as DashboardCombinedData));
+    this.externalRange = readRangeFromData(merged);
+    this.app.set(merged, false, false);
     this.emit();
     return true;
   }
   getDashboard(token?: string | null, force?: boolean): Promise<DashboardCombinedData | null> {
     const scope = detectScope();
-    if (!force && this.app.read().data && this.loadedScopes.size > 0 && !this.loadedScopes.has(scope)) {
-      return this.app.runCustom(async () => {
+    if (!force && this.app.read().data && !this.loadedScopes.has(scope)) {
+      const p = this.app.runCustom(async () => {
         const slice = await fetchPageData(scope, token, scope === 'calendar' ? (this.externalRange || undefined) : undefined);
         this.loadedScopes.add(scope);
+        savePersistedAppData(this.userKeyGetter(), scope, slice);
         return mergeSlice(this.app.read().data, slice);
       }).finally(() => this.emit());
+      this.emit();
+      return p;
     }
     const p = this.app.get(token ?? null, force);
-    if (this.app.read().loading) this.emit();
+    this.emit();
     return p.finally(() => this.emit());
   }
   async getFinances(token?: string | null, _params: { startDate?: string; endDate?: string } = {}, force?: boolean): Promise<FinancesCombinedData | null> { return deriveFinancesFromApp(await this.getDashboard(token ?? null, force)); }
@@ -99,9 +109,11 @@ export class AppDataController {
     const p = this.app.runCustom(async () => {
       const slice = await fetchPageData('calendar', token, nextRange);
       this.loadedScopes.add('calendar');
+      savePersistedAppData(this.userKeyGetter(), 'calendar', slice);
       return mergeSlice(this.app.read().data, slice);
     }).then((res) => { if (res) this.externalRange = readRangeFromData(res) || nextRange; return res; })
       .finally(() => { if (this.rangeInFlight?.promise === p) this.rangeInFlight = null; this.emit(); });
+    this.emit();
     this.rangeInFlight = { range: nextRange, promise: p };
     return p;
   }

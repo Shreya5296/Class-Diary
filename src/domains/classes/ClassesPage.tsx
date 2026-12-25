@@ -9,6 +9,9 @@ import { Student } from '../students/studentTypes';
 import { useAuth } from '../../auth/AuthProvider';
 import { useOptionalAppData, invalidateAppData } from '../../context/AppDataContext';
 import { upsertSessionInList } from './classCachePatch';
+import { reportActionError } from '../../context/actionErrorToast';
+import { removeSessionById, replaceSessionById } from '../../context/optimisticPatches';
+import { ClassSession } from './classTypes';
 import { Button } from '../../components/buttons/Button';
 import { PageHeader } from '../../layout/PageHeader';
 import { consumeClassesNavigationTarget } from './classesNavTarget';
@@ -37,17 +40,34 @@ export const ClassesPage: React.FC = () => {
   }, [appData, token]);
 
   const handleScheduleSubmit = async (input: ClassSessionInput) => {
-    setFormLoading(true);
     setScheduleError(null);
+    if (appData?.dashboardData) {
+      const tempId = `opt_cls_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const stu = students.find((s) => s.student_id === input.student_id);
+      const optSession: ClassSession = {
+        ...(input as unknown as ClassSession),
+        session_id: tempId,
+        student_name: input.student_name || stu?.student_name || input.student_id,
+        session_status: 'SCHEDULED', status: 'SCHEDULED', attendance_status: 'NOT_MARKED',
+        deduct_class: false, class_credit_effect: 'PENDING',
+      };
+      appData.updateDashboardCache((prev) => (prev ? { ...prev, classes: upsertSessionInList(prev.classes || [], optSession) } : prev));
+      setIsScheduleOpen(false);
+      setRefreshKey((k) => k + 1);
+      scheduleClass(input, token).then((created) => {
+        if (created && (created.session_id || created.schedule_date)) {
+          appData.updateDashboardCache((prev) => (prev ? { ...prev, classes: replaceSessionById(prev.classes || [], tempId, created) } : prev));
+        }
+      }).catch((err: unknown) => {
+        appData.updateDashboardCache((prev) => (prev ? { ...prev, classes: removeSessionById(prev.classes || [], tempId) } : prev));
+        reportActionError('Class not saved', (err as Error)?.message || 'Failed to schedule class session. Changes were reverted.');
+      });
+      return;
+    }
+    setFormLoading(true);
     try {
-      const created = await scheduleClass(input, token);
-      if (appData?.dashboardData && created && (created.session_id || created.schedule_date)) {
-        appData.updateDashboardCache((prev) => (prev ? { ...prev, classes: upsertSessionInList(prev.classes || [], created) } : prev));
-      } else if (appData?.refreshAppData) {
-        await appData.refreshAppData(token);
-      } else {
-        invalidateAppData('dashboard');
-      }
+      await scheduleClass(input, token);
+      invalidateAppData('dashboard');
       setIsScheduleOpen(false);
       setRefreshKey((k) => k + 1);
     } catch (err: unknown) {

@@ -3,6 +3,8 @@ import styles from './layout.module.css';
 import { Sidebar, NavSection } from './Sidebar';
 import { MenuIcon } from '../components/icons/ActionIcons';
 import { SchedulingProgressToast } from '../components/feedback/SchedulingProgressToast';
+import { UpdatingBadge } from '../components/feedback/UpdatingBadge';
+import { ActionErrorToast } from '../components/feedback/ActionErrorToast';
 import { GlowOrbs } from '../components/decor/GlowOrbs';
 import { useAuth } from '../auth/AuthProvider';
 import { getUserProfileIdentity } from '../auth/userProfileStorage';
@@ -51,6 +53,8 @@ export const AppShell: React.FC<AppShellProps> = ({
           <GlowOrbs activeKey={activeSection || 'not-found'} />
           <div className={styles.contentInner}>{children}</div>
         </main>
+        <UpdatingBadge />
+        <ActionErrorToast />
         <SchedulingProgressToast />
       </div>
     </div>

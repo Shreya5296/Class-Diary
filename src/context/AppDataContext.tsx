@@ -59,8 +59,13 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
         controller.refreshIfStale(tokenRef.current, APP_DATA_VISIBILITY_STALE_MS);
       }
     };
+    const onHash = () => { void controller.getDashboard(tokenRef.current, false); };
     document.addEventListener('visibilitychange', onVisible);
-    return () => document.removeEventListener('visibilitychange', onVisible);
+    window.addEventListener('hashchange', onHash);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('hashchange', onHash);
+    };
   }, [currentUserId, controller]);
 
   const getDashboard = useCallback(
@@ -91,6 +96,7 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const contextValue = useMemo<AppDataContextValue>(() => ({
     dashboardData: state.dashboardData, financesData: state.financesData,
     dashboardLoading: state.dashboardLoading, financesLoading: state.financesLoading,
+    dashboardUpdating: state.dashboardUpdating,
     dashboardError: state.dashboardError, financesError: state.financesError,
     dashboardFresh: state.dashboardFresh, financesFresh: state.financesFresh,
     externalRange: state.externalRange,

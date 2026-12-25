@@ -44,11 +44,11 @@ export const CLASS_TABLE_COLUMNS = {
 } as const;
 
 export const CLASS_PAST_WIDTHS: Record<ClassTableColumnKey, string> = {
-  student: '14%',
-  date: '12%',
-  classesConsumed: '10%',
-  classesRemaining: '11%',
-  attendance: '12%',
+  student: '11%',
+  date: '14%',
+  classesConsumed: '12%',
+  classesRemaining: '13%',
+  attendance: '9%',
   notes: '41%',
 };
 

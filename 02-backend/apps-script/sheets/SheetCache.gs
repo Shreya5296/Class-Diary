@@ -85,7 +85,13 @@ function SheetCache_getRows(sheet) {
 
   var sc = SheetCache_getScriptCache();
   var chunks = _chunkHelpers();
+  var _tHit = typeof ServerTimings_markCacheHit === 'function' ? ServerTimings_markCacheHit : null;
+  var _tMiss = typeof ServerTimings_markCacheMiss === 'function' ? ServerTimings_markCacheMiss : null;
+  var _tRead = typeof ServerTimings_addSheetRead === 'function' ? ServerTimings_addSheetRead : null;
+  var _tPut = typeof ServerTimings_markCachePut === 'function' ? ServerTimings_markCachePut : null;
+  var cacheGetStart = 0;
   if (sc) {
+    cacheGetStart = new Date().getTime();
     try {
       var singleKey = 'sheet_data_' + sName;
       var manifestKey = singleKey + '__n';
@@ -110,16 +116,21 @@ function SheetCache_getRows(sheet) {
             _recordExecMeta(sName, decoded);
             if (globalThis.__execClearedSheets) delete globalThis.__execClearedSheets[sName];
           }
+          if (_tHit) _tHit(sName, new Date().getTime() - cacheGetStart);
           return decoded;
         }
       }
     } catch (e) {}
+    if (_tMiss) _tMiss(sName, new Date().getTime() - cacheGetStart);
+  } else if (_tMiss && !isMockSheet) {
+    _tMiss(sName, 0);
   }
 
   var rows = [];
   if (isMockSheet) {
     rows = sheet.getData();
   } else {
+    var readStart = new Date().getTime();
     try {
       if (typeof sheet.getDataRange === 'function') {
         var range = sheet.getDataRange();
@@ -130,6 +141,7 @@ function SheetCache_getRows(sheet) {
         if (lr >= 1 && lc >= 1) rows = sheet.getRange(1, 1, lr, lc).getValues();
       }
     } catch (e) { rows = []; }
+    if (_tRead) _tRead(new Date().getTime() - readStart, sName);
   }
 
   if (Array.isArray(rows)) {
@@ -139,6 +151,8 @@ function SheetCache_getRows(sheet) {
       _recordExecMeta(sName, rows);
     }
     if (sc && rows.length > 0) {
+      var putStart = new Date().getTime();
+      var putErr = null;
       try {
         var jsonStr = JSON.stringify(_cacheEncodeRows(rows));
         if (chunks) {
@@ -152,7 +166,8 @@ function SheetCache_getRows(sheet) {
           sc.put('sheet_data_' + sName, jsonStr, 300);
         }
         if (execCache && globalThis.__execClearedSheets) delete globalThis.__execClearedSheets[sName];
-      } catch (e) {}
+      } catch (e) { putErr = e && e.message ? e.message : String(e); }
+      if (_tPut) _tPut(new Date().getTime() - putStart, putErr, sName);
     }
   }
   return rows || [];
