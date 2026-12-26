@@ -80,12 +80,6 @@
 .dayCardCancelled { background: var(--color-danger-bg); border: 1px solid var(--color-danger-border); border-left: 4px solid var(--color-danger); }
 .dayCardUnrecorded { background: #ffffff; border: 1px solid var(--color-border); border-left: 4px solid var(--color-border-strong); }
 .dayCardRecurring { border-style: dashed; border-left-style: dashed; }
-.makeupBadge {
-  display: inline-flex; align-items: center; margin-left: 4px; padding: 1px 5px;
-  border-radius: var(--radius-pill); background: var(--brand-ice);
-  border: 1px solid var(--color-info-border); color: var(--brand-blue);
-  font-size: 9.5px; font-weight: 700; vertical-align: middle; white-space: nowrap;
-}
 .dayTimeCol { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .dayStartTime { font-size: var(--font-size-md); font-weight: 700; color: var(--brand-navy); font-family: inherit; }
 .dayInfoCol { min-width: 0; display: flex; flex-direction: column; gap: 2px; }

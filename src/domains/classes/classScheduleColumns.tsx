@@ -37,7 +37,6 @@ export function buildClassScheduleColumns(params: {
       <div>
         <span className={styles.colPrimary} title={c.student_name || c.student_id}>
           {c.student_name || c.student_id}
-          {c.is_makeup && <span className={styles.makeupBadge}>Make-up</span>}
         </span>
         <span className={styles.colSub}>{formatSessionTimeRange(c)}</span>
       </div>
@@ -52,7 +51,7 @@ export function buildClassScheduleColumns(params: {
         const formatted = formatClassDate(c.schedule_date || c.class_date || c.scheduled_start);
         return (
           <div>
-            <span className={styles.colPrimary} title={formatted}>{formatted}{hideStudentColumn && c.is_makeup && <span className={styles.makeupBadge}>Make-up</span>}</span>
+            <span className={styles.colPrimary} title={formatted}>{formatted}</span>
             {hideStudentColumn && <span className={styles.colSub}>{formatSessionTimeRange(c)}</span>}
           </div>
         );

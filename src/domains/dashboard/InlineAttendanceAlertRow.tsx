@@ -76,8 +76,8 @@ export const InlineAttendanceAlertRow: React.FC<InlineAttendanceAlertRowProps> =
       const created = await scheduleClass({
         student_id: alert.studentId, student_name: alert.studentName, schedule_date: rescheduleDate,
         schedule_time: rescheduleTime, start_time: startDt.toISOString(), scheduled_start: startDt.toISOString(),
-        scheduled_end: endDt.toISOString(), duration_minutes: dur, topic: `${alert.studentName} - Make-up Class`,
-        class_title: `${alert.studentName} - Make-up Class`, deduct_class: false,
+        scheduled_end: endDt.toISOString(), duration_minutes: dur, topic: `${alert.studentName} - Session`,
+        class_title: `${alert.studentName} - Session`, deduct_class: false,
         session_notes: `${vNotes} (Moved from ${alert.formattedClassDate || (alert.classDate ? formatDateDdMmYyyy(alert.classDate) : 'previous session')})`,
       }, token);
       if (appData?.dashboardData) {

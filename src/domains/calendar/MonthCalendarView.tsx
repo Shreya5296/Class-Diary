@@ -119,7 +119,6 @@ const MonthCalendarViewComponent: React.FC<MonthCalendarViewProps> = ({
                       return (
                         <div key={sess.session_id || idx} title={titleText} className={`${styles.monthPill} ${toneCls} ${isPast && !isNotAttended ? styles.pillPast : ''}`.trim()}>
                           {baseText}
-                          {sess.is_makeup && <span className={styles.makeupBadge}>Make-up</span>}
                         </div>
                       );
                     })}

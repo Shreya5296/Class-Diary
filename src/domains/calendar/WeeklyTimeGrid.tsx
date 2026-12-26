@@ -106,7 +106,7 @@ const WeeklyTimeGridComponent: React.FC<WeeklyTimeGridProps> = ({ dayColumns, st
                           zIndex: evt.isRecurring ? 5 : 6,
                           cursor: onSelectEvent ? 'pointer' : undefined,
                         }}
-                        title={`${evt.studentName}${evt.isMakeup ? ' (Make-up)' : ''} — ${evt.subject} (${evt.timeRange12})`}
+                        title={`${evt.studentName} — ${evt.subject} (${evt.timeRange12})`}
                         onClick={onSelectEvent ? () => onSelectEvent(evt) : undefined}
                         role={onSelectEvent ? 'button' : undefined}
                         tabIndex={onSelectEvent ? 0 : undefined}
@@ -115,7 +115,7 @@ const WeeklyTimeGridComponent: React.FC<WeeklyTimeGridProps> = ({ dayColumns, st
                         {isCompact ? (
                           <div className={styles.compactRow}>
                             <div className={`${styles.compactInfo} ${useStackedCompact ? styles.compactInfoStacked : ''}`.trim()}>
-                              <span className={styles.eventStudent} title={`${evt.studentName}${evt.isMakeup ? ' (Make-up)' : ''}`}>{evt.studentName}{evt.isMakeup ? ' (Make-up)' : ''}</span>
+                              <span className={styles.eventStudent} title={evt.studentName}>{evt.studentName}</span>
                               <span className={styles.eventTime}>{evt.startTime12 || evt.timeRange12}</span>
                             </div>
                             <WeekEventJoinButton event={evt} dateKey={col.dateKey} todayKey={todayKey} compact />
@@ -123,7 +123,7 @@ const WeeklyTimeGridComponent: React.FC<WeeklyTimeGridProps> = ({ dayColumns, st
                         ) : (
                           <>
                             <div className={styles.eventHeader}>
-                              <span className={styles.eventStudent} title={`${evt.studentName}${evt.isMakeup ? ' · Make-up' : ''}`}>{evt.studentName}{evt.isMakeup ? ' · Make-up' : ''}</span>
+                              <span className={styles.eventStudent} title={evt.studentName}>{evt.studentName}</span>
                             </div>
                             <span className={styles.eventSubject} title={evt.subject}>{evt.subject}</span>
                             <span className={styles.eventTime}>{evt.timeRange12}</span>

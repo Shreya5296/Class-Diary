@@ -85,7 +85,7 @@ describe('Dec 22 Fix Round regression coverage', () => {
     expect(getAttendanceDisplayTone('CANCELLED', 'CANCELLED')).toBe('red');
   });
 
-  it('Fix 7 & 10: Mock NO_SHOW creates a make-up session flagged is_makeup and UI renders Make-up badge', () => {
+  it('Fix 7 & 10: Mock NO_SHOW creates a make-up session flagged is_makeup internally without rendering Make-up badge', () => {
     const tmpId = 'TMP_DEC22_NS';
     MOCK_PACKAGES.push({ package_id: 'PKG_DEC22', student_id: 'STU_DEC22', classes_purchased: 4, total_classes: 4, status: 'ACTIVE', class_duration: 60, class_schedule: 'Mon 17:00' } as any);
     MOCK_CLASSES.push({ session_id: tmpId, class_session_id: tmpId, student_id: 'STU_DEC22', student_name: 'Demo', schedule_date: '2026-12-21', schedule_time: '17:00', start_time: '17:00', duration_minutes: 60, status: 'SCHEDULED', session_status: 'SCHEDULED', attendance_status: 'NOT_MARKED', deduct_class: false } as any);
@@ -111,7 +111,7 @@ describe('Dec 22 Fix Round regression coverage', () => {
     const tblHtml = renderToStaticMarkup(
       <DataTable columns={cols} data={[{ session_id: 'm1', student_id: 'S1', student_name: 'Maya', schedule_date: '2026-12-28', schedule_time: '17:00', start_time: '17:00', duration_minutes: 60, status: 'SCHEDULED', is_makeup: true }]} keyExtractor={(c) => c.session_id} />
     );
-    expect(tblHtml).toContain('Make-up');
+    expect(tblHtml).not.toContain('Make-up');
 
     const dayHtml = renderToStaticMarkup(
       <DayCalendarView
@@ -119,7 +119,7 @@ describe('Dec 22 Fix Round regression coverage', () => {
         events={[{ id: 'm1', studentId: 'S1', studentName: 'Maya', topic: 'Math', subject: 'Math', startIso: '', endIso: '', startTime12: '5:00 PM', endTime12: '6:00 PM', timeRange12: '5:00 PM – 6:00 PM', durationMinutes: 60, startHour: 17, startMinute: 0, dateKey: '2026-12-28', isRecurring: false, status: 'SCHEDULED', isMakeup: true }]}
       />
     );
-    expect(dayHtml).toContain('Make-up');
+    expect(dayHtml).not.toContain('Make-up');
 
     const monthHtml = renderToStaticMarkup(
       <MonthCalendarView
@@ -129,7 +129,7 @@ describe('Dec 22 Fix Round regression coverage', () => {
         onSelectDate={() => {}}
       />
     );
-    expect(monthHtml).toContain('Make-up');
+    expect(monthHtml).not.toContain('Make-up');
   });
 
   it('Fix 9: TodayClassesSection displays last attended class note and omits when missing', () => {

@@ -72,10 +72,8 @@ export const ClassScheduleMobileList: React.FC<ClassScheduleMobileListProps> = (
               {!hideStudentColumn && (
                 <span className={styles.colPrimary}>
                   {c.student_name || c.student_id}
-                  {c.is_makeup && <span className={styles.makeupBadge}>Make-up</span>}
                 </span>
               )}
-              {hideStudentColumn && c.is_makeup && <span className={styles.makeupBadge}>Make-up</span>}
             </div>
             <div className={styles.mobileCardWhen}>
               <span className={styles.mobileCardDate}>{formatClassDate(c.schedule_date || c.class_date || c.scheduled_start)}</span>

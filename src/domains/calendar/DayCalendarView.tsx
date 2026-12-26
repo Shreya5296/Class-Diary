@@ -97,7 +97,6 @@ const DayCalendarViewComponent: React.FC<DayCalendarViewProps> = ({
                 <div className={styles.dayInfoCol}>
                   <span className={styles.dayStudent}>
                     {evt.studentName}
-                    {evt.isMakeup && <span className={styles.makeupBadge}>Make-up</span>}
                   </span>
                   <span className={styles.daySubject}>{evt.subject}</span>
                 </div>
