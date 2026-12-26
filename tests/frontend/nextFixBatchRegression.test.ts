@@ -5,7 +5,6 @@ import {
   calculateRescheduledProjectedDate,
   calculateYearlyClassCount,
 } from '../../src/domains/packages/packageCalculations';
-import { formatOutstandingBalance } from '../../src/lib/balanceFormat';
 import { generateProposedSessions } from '../../src/domains/classes/classGenerator';
 import {
   subscribeScheduleProgress,
@@ -40,36 +39,6 @@ describe('Next Fix Batch Regression Tests', () => {
       const count = calculateYearlyClassCount('2026-01-05', '2026-12-28', ['MONDAY'], 2026);
       expect(count).toBe(52);
       expect(count).not.toBe(48);
-    });
-  });
-
-  describe('12. Outstanding Balance & NIL Representation', () => {
-    it('displays NIL in neutral grey for zero outstanding balance', () => {
-      const res = formatOutstandingBalance(0);
-      expect(res.text).toBe('NIL');
-      expect(res.color).toBe('#64748b');
-      expect(res.isNil).toBe(true);
-      expect(res.isUnknown).toBe(false);
-    });
-
-    it('displays debt in red for positive outstanding balance', () => {
-      const res = formatOutstandingBalance(5000);
-      expect(res.text).toContain('5,000');
-      expect(res.color).toBe('#dc2626');
-      expect(res.isNil).toBe(false);
-      expect(res.isUnknown).toBe(false);
-    });
-
-    it('distinguishes unknown/missing balances from NIL', () => {
-      const resNull = formatOutstandingBalance(null);
-      expect(resNull.text).toBe('—');
-      expect(resNull.isNil).toBe(false);
-      expect(resNull.isUnknown).toBe(true);
-
-      const resUndef = formatOutstandingBalance(undefined);
-      expect(resUndef.text).toBe('—');
-      expect(resUndef.isNil).toBe(false);
-      expect(resUndef.isUnknown).toBe(true);
     });
   });
 

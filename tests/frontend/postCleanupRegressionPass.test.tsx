@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { EditStudentPersonalSection } from '../../src/domains/students/EditStudentPersonalSection';
-import { CancelClassModal } from '../../src/domains/classes/CancelClassModal';
 import { StudentBalanceTable } from '../../src/domains/finances/StudentBalanceTable';
 import { StudentExpandedDetails } from '../../src/domains/students/StudentExpandedDetails';
 import { handleMockRenewal } from '../../src/api/mockRenewalOperations';
@@ -125,22 +124,6 @@ describe('POST-CLEANUP REGRESSION PASS: 6 Targeted Bug Fixes', () => {
 
   // BUG 3: CLASS CANCELLATION REASON
   describe('BUG 3 — Class Cancellation Reason Workflow', () => {
-    it('renders CancelClassModal with reason input and requires non-empty reason', () => {
-      const html = renderToStaticMarkup(
-        <CancelClassModal
-          isOpen={true}
-          onConfirm={async () => {}}
-          onCancel={() => {}}
-        />
-      );
-
-      expect(html).toContain('Mark Class Not Attended');
-      expect(html).toContain('Reason');
-      expect(html).toContain('e.g. Student ill, Family emergency, Scheduling conflict...');
-      // By default with empty reason, confirm button is disabled
-      expect(html).toContain('disabled=""');
-    });
-
     it('saves actual cancellation reason to ClassSessions.cancellation_reason and preserves session notes', () => {
       const testSessionId = `test_ses_${Date.now()}`;
       (MOCK_CLASSES as any[]).push({

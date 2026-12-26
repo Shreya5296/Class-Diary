@@ -21,7 +21,6 @@ import { RenewalCurrentSummaryStep } from '../../src/domains/packages/RenewalCur
 import { RenewalPackageDetailsStep } from '../../src/domains/packages/RenewalPackageDetailsStep';
 import { RenewalConfirmationStep } from '../../src/domains/packages/RenewalConfirmationStep';
 import { AttendanceNotesModal } from '../../src/domains/classes/AttendanceNotesModal';
-import { CancelClassModal } from '../../src/domains/classes/CancelClassModal';
 import { STUDENT_TABLE_COLUMNS, STUDENT_TABLE_GRID_TEMPLATE } from '../../src/domains/students/studentTableLayout';
 
 describe('Dec 22 Follow-up Round (4 fixes)', () => {
@@ -152,13 +151,6 @@ describe('Dec 22 Follow-up Round (4 fixes)', () => {
     expect(attHtml).toContain('Mark Attendance: ');
     expect(attHtml).toContain('Not Attended');
     expect(attHtml).not.toMatch(/No-Show|Absent|Excused|Cancelled|Rescheduled/i);
-
-    const cancelHtml = renderToStaticMarkup(
-      <CancelClassModal isOpen onConfirm={async () => {}} onCancel={() => {}} />
-    );
-    expect(cancelHtml).toContain('Mark Class Not Attended');
-    expect(cancelHtml).toContain('Confirm Not Attended');
-    expect(cancelHtml).not.toMatch(/No-Show|Absent|Excused|Cancelled|Cancellation Reason|Rescheduled/i);
   });
 
   it('Fix 4: Students Classes columns total 31% and do not truncate credit/booked text', () => {

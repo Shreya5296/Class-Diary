@@ -13,7 +13,6 @@ import {
   isSessionOnDate,
 } from '../../src/domains/classes/sessionTimeNormalizer';
 import { TodayClassesSection } from '../../src/domains/dashboard/TodayClassesSection';
-import { DashboardCalendar } from '../../src/domains/dashboard/DashboardCalendar';
 import { buildDayColumns } from '../../src/domains/calendar/calendarGridBuilder';
 import { toInputDateFormat } from '../../src/lib/dateFormat';
 
@@ -88,25 +87,6 @@ describe('Global Google Sheets Data Consistency — Schedule Consistency Across 
     expect(html).toContain('10:30 AM');
     expect(html).not.toContain('3:30 PM');
     expect(html).not.toContain('03:30 PM');
-  });
-
-  it('renders exact 10:00 AM time in DashboardCalendar', () => {
-    const activeTz = 'Asia/Kolkata';
-    const todayStr = toInputDateFormat(new Date(), activeTz);
-    const session = createSheetsSession('10:00', 30, todayStr);
-    const pkg: Package = { student_id: 'STU_VERMA', class_duration: 30 } as Package;
-
-    const html = renderToString(
-      React.createElement(DashboardCalendar, {
-        classes: [session],
-        students: [sampleStudent],
-        packages: [pkg],
-      })
-    );
-
-    expect(html).toContain('10:00 AM');
-    expect(html).not.toContain('Invalid Date');
-    expect(html).not.toContain('—</span>');
   });
 
   it('renders exact 10:00 AM time in CalendarPage buildDayColumns', () => {

@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { Classes_complete, Classes_cancel } from '../../02-backend/apps-script/classes/ClassService.gs';
-import { getMonthSessionStyle } from '../../src/domains/calendar/monthEventStyle';
 import { buildClassScheduleColumns } from '../../src/domains/classes/classScheduleColumns';
 import { STUDENT_TABLE_COLUMNS } from '../../src/domains/students/studentTableLayout';
 import fs from 'fs';
@@ -144,25 +143,6 @@ describe('Fix Batch 3 — Attendance, Rescheduling, Student Details & Global Tab
   it('Fix 3: archived live-sync scripts directory has been removed as dead weight', () => {
     const archiveDir = path.resolve(__dirname, '../../scripts/archive');
     expect(fs.existsSync(archiveDir)).toBe(false);
-  });
-
-  it('Fix 5: month view fades past completed sessions and highlights upcoming sessions', () => {
-    const pastCompletedStyle = getMonthSessionStyle(
-      { session_id: 's1', student_id: 'st1', session_status: 'COMPLETED', attendance_status: 'PRESENT', start_time: '10:00', duration_minutes: 30, status: 'COMPLETED' },
-      true // isPast
-    );
-    expect(pastCompletedStyle.bg).toBe('#e5f4ea');
-    expect(pastCompletedStyle.border).toContain('#b7dfc4');
-    expect(pastCompletedStyle.color).toBe('#276749');
-    expect(pastCompletedStyle.opacity).toBeLessThan(1);
-
-    const upcomingStyle = getMonthSessionStyle(
-      { session_id: 's2', student_id: 'st1', session_status: 'SCHEDULED', attendance_status: 'NOT_MARKED', start_time: '10:00', duration_minutes: 30, status: 'SCHEDULED' },
-      false // isPast
-    );
-    expect(upcomingStyle.bg).toBe('#ffffff');
-    expect(upcomingStyle.border).toContain('#e2e8f0');
-    expect(upcomingStyle.opacity).toBe(1);
   });
 
   it('Fix 6: class schedule columns define consistent proportional widths summing to 100%', () => {

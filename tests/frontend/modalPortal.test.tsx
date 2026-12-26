@@ -12,7 +12,6 @@ const ALL_DIALOG_FILES = [
   'src/domains/calendar/ExternalEventPopup.tsx',
   'src/domains/calendar/ScheduleExtraClassModal.tsx',
   'src/domains/classes/AttendanceNotesModal.tsx',
-  'src/domains/classes/CancelClassModal.tsx',
   'src/domains/classes/EditSessionNotesModal.tsx',
   'src/domains/classes/GeneratePackageClassesModal.tsx',
   'src/domains/classes/ScheduleClassModal.tsx',

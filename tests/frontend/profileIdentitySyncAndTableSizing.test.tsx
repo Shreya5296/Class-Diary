@@ -2,7 +2,6 @@ import { describe, it, expect, vi } from 'vitest';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
 import { AppShell } from '../../src/layout/AppShell';
-import { TopBar } from '../../src/layout/TopBar';
 import { Sidebar } from '../../src/layout/Sidebar';
 import { getUserProfileIdentity } from '../../src/auth/userProfileStorage';
 import { STUDENT_TABLE_COLUMNS, STUDENT_TABLE_GRID_TEMPLATE } from '../../src/domains/students/studentTableLayout';
@@ -25,62 +24,19 @@ vi.mock('../../src/auth/AuthProvider', () => ({
 }));
 
 describe('Profile Identity Synchronization & Content-Aware Table Sizing', () => {
-  it('1. verifies TopBar and Sidebar render identical fallback initials when no avatar exists', () => {
+  it('1. verifies Sidebar renders fallback initials when no avatar exists', () => {
     const { displayName, initials } = getUserProfileIdentity(mockUser.name, mockUser.email);
     expect(initials).toBe('AS');
     expect(displayName).toBe('Ananya Sharma');
-
-    const topBarHtml = renderToString(
-      React.createElement(TopBar, {
-        activeSection: 'students',
-        initials,
-        displayName,
-        profileImage: null,
-      })
-    );
-
-    const sidebarHtml = renderToString(
-      React.createElement(Sidebar, {
-        activeSection: 'students',
-        onNavigate: () => {},
-        initials,
-        displayName,
-        profileImage: null,
-      })
-    );
-
-    // Both must contain the exact same initials 'AS'
-    expect(topBarHtml).toContain('>AS</span>');
+    const sidebarHtml = renderToString(React.createElement(Sidebar, { activeSection: 'students', onNavigate: () => {}, initials, displayName, profileImage: null }));
     expect(sidebarHtml).toContain('AS</div>');
-    // Sidebar must NOT contain single-character 'A'
     expect(sidebarHtml).not.toContain('>A</div>');
   });
 
-  it('2. verifies TopBar and Sidebar render identical image source when avatar exists', () => {
+  it('2. verifies Sidebar renders avatar image source when avatar exists', () => {
     const testAvatar = 'data:image/png;base64,mockAvatarImageData';
     const { displayName, initials } = getUserProfileIdentity(mockUser.name, mockUser.email);
-
-    const topBarHtml = renderToString(
-      React.createElement(TopBar, {
-        activeSection: 'students',
-        initials,
-        displayName,
-        profileImage: testAvatar,
-      })
-    );
-
-    const sidebarHtml = renderToString(
-      React.createElement(Sidebar, {
-        activeSection: 'students',
-        onNavigate: () => {},
-        initials,
-        displayName,
-        profileImage: testAvatar,
-      })
-    );
-
-    expect(topBarHtml).toContain(`src="${testAvatar}"`);
-    expect(topBarHtml).toContain(`alt="${displayName}"`);
+    const sidebarHtml = renderToString(React.createElement(Sidebar, { activeSection: 'students', onNavigate: () => {}, initials, displayName, profileImage: testAvatar }));
     expect(sidebarHtml).toContain(`src="${testAvatar}"`);
     expect(sidebarHtml).toContain(`alt="${displayName}"`);
   });

@@ -4,7 +4,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { buildDayColumns } from '../../src/domains/calendar/calendarGridBuilder';
 import { generateCalendarEvents, makeIsoInTz } from '../../src/domains/dashboard/calendarEventGenerator';
 import { classifyCalendarEvent, isEventPast } from '../../src/domains/calendar/calendarClassification';
-import { getMonthSessionStyle } from '../../src/domains/calendar/monthEventStyle';
 import { WeeklyTimeGrid } from '../../src/domains/calendar/WeeklyTimeGrid';
 import { DayCalendarView } from '../../src/domains/calendar/DayCalendarView';
 import { ClassSession } from '../../src/domains/classes/classTypes';
@@ -164,12 +163,6 @@ describe('Calendar Final Fix — Correct Time Slots and Consistent Event Colors'
         isPast: true,
       });
       expect(cat).toBe('PAST_COMPLETED');
-
-      const style = getMonthSessionStyle({ session_status: 'COMPLETED', attendance_status: 'PRESENT' } as ClassSession, true);
-      expect(style.bg).toBe('#e5f4ea');
-      expect(style.border).toContain('#b7dfc4');
-      expect(style.color).toBe('#276749');
-      expect(style.opacity).toBe(0.82);
     });
 
     it('Past CANCELLED event is classified as PAST_NO_SHOW (muted red)', () => {
@@ -181,12 +174,6 @@ describe('Calendar Final Fix — Correct Time Slots and Consistent Event Colors'
         isPast: true,
       });
       expect(cat).toBe('PAST_NO_SHOW');
-
-      const style = getMonthSessionStyle({ session_status: 'CANCELLED' } as ClassSession, true);
-      expect(style.bg).toBe('#fbe7e7');
-      expect(style.border).toContain('#eab4b4');
-      expect(style.color).toBe('#a63f3f');
-      expect(style.opacity).toBe(0.82);
     });
 
     it('Upcoming valid class is classified as UPCOMING (white)', () => {
@@ -198,12 +185,6 @@ describe('Calendar Final Fix — Correct Time Slots and Consistent Event Colors'
         isPast: false,
       });
       expect(cat).toBe('UPCOMING');
-
-      const style = getMonthSessionStyle({ session_status: 'SCHEDULED', attendance_status: 'NOT_MARKED' } as ClassSession, false);
-      expect(style.bg).toBe('#ffffff');
-      expect(style.color).toBe('#334155');
-      expect(style.border).toContain('#e2e8f0');
-      expect(style.opacity).toBe(1);
     });
 
     it('isEventPast accurately evaluates yesterday, future, and today around class end time', () => {
@@ -225,14 +206,6 @@ describe('Calendar Final Fix — Correct Time Slots and Consistent Event Colors'
 
   describe('3. Data Integrity & Deduplication', () => {
     it('Day, Week, and Month views use identical classification', () => {
-      const pastCompSess: ClassSession = { session_id: 'c1', session_status: 'COMPLETED', attendance_status: 'PRESENT' };
-      const cancSess: ClassSession = { session_id: 'c2', session_status: 'CANCELLED' };
-      const upcomingSess: ClassSession = { session_id: 'c3', session_status: 'SCHEDULED', attendance_status: 'NOT_MARKED' };
-
-      expect(getMonthSessionStyle(pastCompSess, true).color).toBe('#276749');
-      expect(getMonthSessionStyle(cancSess, true).color).toBe('#a63f3f');
-      expect(getMonthSessionStyle(upcomingSess, false).color).toBe('#334155');
-
       const catComp = classifyCalendarEvent({ sessionStatus: 'COMPLETED', attendanceStatus: 'PRESENT', isPast: true });
       const catCanc = classifyCalendarEvent({ sessionStatus: 'CANCELLED', isPast: true });
       const catUpc = classifyCalendarEvent({ sessionStatus: 'SCHEDULED', isPast: false });

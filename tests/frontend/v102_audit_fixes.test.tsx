@@ -14,7 +14,7 @@ import { generateAttentionAlerts } from '../../src/domains/dashboard/attentionAl
 import { getStudentClassBalance } from '../../src/domains/packages/studentClassBalance';
 import { ThingsThatNeedAttention } from '../../src/domains/dashboard/ThingsThatNeedAttention';
 import { ClassBalanceCell } from '../../src/domains/classes/ClassBalanceCell';
-import { HoverTooltip } from '../../src/components/overlays/HoverTooltip';
+// v102 Fix 8: CompactMeetingLink exposes full link on hover
 import { CompactMeetingLink } from '../../src/domains/meeting-links/CompactMeetingLink';
 import linkStyles from '../../src/domains/meeting-links/meetingLink.module.css';
 import { Student } from '../../src/domains/students/studentTypes';
@@ -334,24 +334,7 @@ describe('v102 Fix 5: no mono font on visible text, tabular-nums only where need
 });
 
 // ── Fix 8: full meeting link on hover ─────────────────────────────────────
-describe('v102 Fix 8: HoverTooltip shows the full link', () => {
-  const longUrl = 'https://zoom.us/j/1234567890?pwd=verylongpasswordstringthatiswaytoolongforthechip';
-
-  it('shows the full URL when open, nothing when closed', () => {
-    const open = renderToString(
-      <HoverTooltip content={longUrl} defaultOpen>
-        <span className="chip">zoom.us/j/123…</span>
-      </HoverTooltip>
-    );
-    expect(open).toContain(longUrl);
-    const closed = renderToString(
-      <HoverTooltip content={longUrl}>
-        <span className="chip">zoom.us/j/123…</span>
-      </HoverTooltip>
-    );
-    expect(closed).not.toContain(longUrl);
-  });
-
+describe('v102 Fix 8: CompactMeetingLink exposes the full link', () => {
   it('CompactMeetingLink keeps the chip classes and exposes the full link on hover', () => {
     const html = renderToString(
       <CompactMeetingLink

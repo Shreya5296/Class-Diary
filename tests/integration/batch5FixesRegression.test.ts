@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { buildDayColumns } from '../../src/domains/calendar/calendarGridBuilder';
-import { getMonthSessionStyle } from '../../src/domains/calendar/monthEventStyle';
 import { filterStudentsByTab, isStudentActive } from '../../src/domains/students/studentStatusClassifier';
 // @ts-ignore
 import ClassEntitlementService from '../../02-backend/apps-script/classes/ClassEntitlementService.gs';
@@ -26,14 +25,6 @@ describe('Fix Batch 5 — Calendar Status, Student Classification, Session Integ
     expect(cols[0].events[0].id).toBe('SESS_001');
     expect(cols[0].events[0].isPast).toBe(true);
     expect(cols[0].events[0].status).toBe('COMPLETED');
-  });
-
-  it('Fix 1: monthEventStyle applies muted faded green to past completed sessions', () => {
-    const sess: ClassSession = { session_id: 'S1', student_id: 'STU_004', session_status: 'COMPLETED', attendance_status: 'PRESENT' };
-    const style = getMonthSessionStyle(sess, true);
-    expect(style.bg).toBe('#e5f4ea');
-    expect(style.opacity).toBe(0.82);
-    expect(style.color).toBe('#276749');
   });
 
   it('Fix 2: student classification keeps canonical ACTIVE students active regardless of last class date', () => {

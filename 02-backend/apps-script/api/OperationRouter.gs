@@ -21,12 +21,6 @@ function _registerBuiltins() {
       data: { status: 'ok', apiVersion: '1', schemaVersion: '1.0.0', checkedAt: new Date().toISOString() }
     };
   });
-  registerOperation('auth.verifySession', function(context) {
-    return {
-      success: true,
-      data: { authenticated: true, displayIdentity: context.verifiedEmail, actorId: context.actorId, verifiedAt: new Date().toISOString() }
-    };
-  });
 }
 
 var _HANDLER_MODULES = [

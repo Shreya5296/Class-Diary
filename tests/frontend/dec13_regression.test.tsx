@@ -22,7 +22,6 @@ import SheetCache from '../../02-backend/apps-script/sheets/SheetCache.gs';
 // @ts-ignore
 import ClassEntitlementService from '../../02-backend/apps-script/classes/ClassEntitlementService.gs';
 const buildSessionProgressMap = ClassEntitlementService.buildSessionProgressMap;
-import { CancelClassModal } from '../../src/domains/classes/CancelClassModal';
 import { AttendanceControl } from '../../src/domains/classes/AttendanceControl';
 import { formatSessionNotesDisplay } from '../../src/domains/classes/sessionNotesFormat';
 import { Button } from '../../src/components/buttons/Button';
@@ -210,27 +209,7 @@ describe('Dec 13 Regression Suite (Items 3–18)', () => {
     expect(mapAfter.get('s_old_canc')?.remainingDisplay).toBe('Cancelled, not counted');
   });
 
-  it('cancel popup me student naam, date, time aur credit line + Button shows "Saving…"', () => {
-    const html = renderToStaticMarkup(
-      <CancelClassModal
-        isOpen={true}
-        isLoading={false}
-        session={{
-          student_id: 'STU_006',
-          student_name: 'Saieesh',
-          schedule_date: '2026-12-11',
-          schedule_time: '16:00',
-          duration_minutes: 60,
-        }}
-        onConfirm={async () => {}}
-        onCancel={() => {}}
-      />
-    );
-    expect(html).toContain('Saieesh');
-    expect(html).toContain('11/12/2026');
-    expect(html).toContain('4:00 PM');
-    expect(html).toContain('No class credit will be cut. A make-up class will be added to the schedule.');
-
+  it('Button shows "Saving…" when loading', () => {
     const savingBtn = renderToStaticMarkup(<Button isLoading={true}>Create Student</Button>);
     expect(savingBtn).toContain('Saving…');
     expect(savingBtn).not.toContain('Processing…');

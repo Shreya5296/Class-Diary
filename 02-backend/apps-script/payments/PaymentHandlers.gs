@@ -2,7 +2,7 @@
  * PaymentHandlers: Adapts API requests to PaymentService calls and registers operations.
  */
 
-var _paySvcH = typeof Payments_record === 'function' ? { Payments_record: Payments_record, Payments_void: Payments_void } : (typeof require !== 'undefined' ? require('./PaymentService.gs') : null);
+var _paySvcH = typeof Payments_record === 'function' ? { Payments_record: Payments_record } : (typeof require !== 'undefined' ? require('./PaymentService.gs') : null);
 var _payRepoH = typeof Payments_getAll === 'function' ? { Payments_getAll: Payments_getAll } : (typeof require !== 'undefined' ? require('./PaymentRepository.gs') : null);
 
 function registerPaymentOperations(router) {
@@ -32,17 +32,6 @@ function registerPaymentOperations(router) {
     var p = Object.assign({}, ctx.payload);
     p.transaction_reference = p.transaction_reference || p.reference_number || p.referenceNumber;
     return _paySvcH.Payments_record(ctx.spreadsheet, p, {
-      actorId: ctx.actorId,
-      email: ctx.verifiedEmail,
-      requestId: ctx.requestId
-    });
-  });
-
-  reg('payments.void', function(ctx) {
-    var p = Object.assign({}, ctx.payload);
-    p.payment_id = p.payment_id || p.paymentId;
-    p.void_reason = p.void_reason || p.reason || 'Voided by administrator';
-    return _paySvcH.Payments_void(ctx.spreadsheet, p, {
       actorId: ctx.actorId,
       email: ctx.verifiedEmail,
       requestId: ctx.requestId

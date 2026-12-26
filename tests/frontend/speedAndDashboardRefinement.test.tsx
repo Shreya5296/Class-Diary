@@ -5,7 +5,6 @@ import path from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { TodayClassesSection } from '../../src/domains/dashboard/TodayClassesSection';
 import { ExternalCalendarPanel } from '../../src/domains/calendar/ExternalCalendarPanel';
-import { shouldFetchCalendarData } from '../../src/domains/calendar/calendarCachePolicy';
 import {
   applyAttendancePatchToDashboard,
   applySessionsPatchToDashboard,
@@ -82,15 +81,6 @@ describe('Part A: Dashboard rows without left time gutter', () => {
 });
 
 describe('Part B: Loading speed & cache patching', () => {
-  it('calendar cache policy skips refetching whenever shared app store is mounted', () => {
-    const dash: any = { classes: [], schedules: [], students: [], packages: [], payments: [], fees: [] };
-    expect(shouldFetchCalendarData({ dashboardData: dash, dashboardFresh: true, dashboardLoading: false })).toBe(false);
-    expect(shouldFetchCalendarData({ dashboardData: null, dashboardFresh: false, dashboardLoading: true })).toBe(false);
-    expect(shouldFetchCalendarData({ dashboardData: dash, dashboardFresh: false, dashboardLoading: false })).toBe(false);
-    expect(shouldFetchCalendarData({ dashboardData: null, dashboardFresh: false, dashboardLoading: false })).toBe(false);
-    expect(shouldFetchCalendarData(null)).toBe(true);
-  });
-
   it('external calendar panel shows Sync now button and sends force:true on manual sync', async () => {
     const html = renderToStaticMarkup(
       <ExternalCalendarPanel

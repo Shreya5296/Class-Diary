@@ -6,7 +6,6 @@ import { classifyCalendarEvent } from '../../src/domains/calendar/calendarClassi
 import { classifySessionStatus } from '../../src/domains/classes/sessionStatusStyles';
 import { buildDayColumns } from '../../src/domains/calendar/calendarGridBuilder';
 import { DayCalendarView } from '../../src/domains/calendar/DayCalendarView';
-import { DashboardCalendar } from '../../src/domains/dashboard/DashboardCalendar';
 
 // ── normalizeAttendanceStatus ──────────────────────────────────────────────
 describe('normalizeAttendanceStatus', () => {
@@ -154,27 +153,5 @@ describe('DayCalendarView — PAST_NO_SHOW red card no badge, PAST_ABSENT amber 
     expect(html).toContain('Not Attended');
     expect(html).not.toContain('Absent');
     expect(html).not.toContain('Present');
-  });
-});
-
-// ── DashboardCalendar past label ───────────────────────────────────────────
-describe('DashboardCalendar — COMPLETED + ABSENT shows Not Attended, not Attended', () => {
-  // Use yesterday (within current week) so DashboardCalendar renders it
-  const d = new Date();
-  d.setDate(d.getDate() - 1);
-  const pastDate = d.toISOString().slice(0, 10);
-  const session = {
-    session_id: 'sess_ns', student_id: 'S1', student_name: 'Test',
-    schedule_date: pastDate, schedule_time: '10:00', start_time: '10:00',
-    duration_minutes: 60, status: 'COMPLETED', session_status: 'COMPLETED',
-    attendance_status: 'ABSENT',
-  };
-
-  it('renders "Not Attended" pill, not "Attended"', () => {
-    const html = renderToStaticMarkup(
-      React.createElement(DashboardCalendar, { classes: [session as any], schedules: [], students: [], packages: [] })
-    );
-    expect(html).toContain('Not Attended');
-    expect(html).not.toMatch(/statusAttended[^>]*>Attended/);
   });
 });

@@ -11,18 +11,10 @@ import {
   getPaymentDateInTz,
 } from '../../src/domains/finances/financialCalculations';
 import { FinanceSummaryCards } from '../../src/domains/finances/FinanceSummaryCards';
-import { TopBar } from '../../src/layout/TopBar';
 import { ClassesPage } from '../../src/domains/classes/ClassesPage';
 import { AuthProvider } from '../../src/auth/AuthProvider';
 
 describe('Profile, Finances & Class Schedule Refinements Regression', () => {
-  it('verifies avatar edit availability by location: TopBar is display-only, no edit button', () => {
-    const html = renderToString(React.createElement(AuthProvider, null, React.createElement(TopBar, { activeSection: 'classes' })));
-    expect(html).toContain('avatarCircle');
-    expect(html).not.toContain('avatarEditBtn');
-    expect(html).not.toContain('Edit profile picture');
-  });
-
   it('verifies Class Schedule filter toolbar has no label and controls are right-aligned', () => {
     const html = renderToString(React.createElement(AuthProvider, null, React.createElement(ClassesPage)));
     expect(html).not.toContain('Filter by Student:');

@@ -21,7 +21,6 @@ import { DayCalendarView } from '../../src/domains/calendar/DayCalendarView';
 import { MonthCalendarView } from '../../src/domains/calendar/MonthCalendarView';
 import { TodayClassesSection } from '../../src/domains/dashboard/TodayClassesSection';
 import { classifyStudentClassesForDelete } from '../../src/domains/students/deleteStudentMessage';
-import { HoverTooltip } from '../../src/components/overlays/HoverTooltip';
 import { DateField, formatIsoToDmy } from '../../src/components/forms/DateField';
 import { handleMockClassRecordAttendance } from '../../src/api/mockClassOperations';
 import { MOCK_CLASSES, MOCK_PACKAGES } from '../../src/api/mockDataInitial';
@@ -167,12 +166,5 @@ describe('Dec 22 Fix Round regression coverage', () => {
     expect(formatIsoToDmy('2026-12-18')).toBe('18/12/2026');
     const dateHtml = renderToStaticMarkup(<DateField value="2026-12-18" onChange={() => {}} />);
     expect(dateHtml).toContain('value="18/12/2026"');
-
-    const tipHtml = renderToStaticMarkup(
-      <HoverTooltip content="https://meet.google.com/abc" defaultOpen>
-        <a href="https://meet.google.com/abc">meet.google.com/abc</a>
-      </HoverTooltip>
-    );
-    expect(tipHtml).toContain('pointer-events:none');
   });
 });
