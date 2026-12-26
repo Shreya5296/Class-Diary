@@ -232,7 +232,7 @@ describe('Finalized 6-Table End-to-End User Workflows Verification', () => {
     expect(voidRes.success).toBe(true);
 
     // Header row is preserved, and remaining payment row exists
-    expect(paySheet.rows[0]).toEqual(['student_id', 'student_name', 'payment_date', 'amount', 'currency', 'in_inr']);
+    expect(paySheet.rows[0]).toEqual(['student_id', 'student_name', 'payment_date', 'amount', 'currency', 'in_inr', 'payment_id']);
   });
 
   // Workflow 4 & 5: Class Scheduling, Attendance Marking & Deduction Rules Matrix

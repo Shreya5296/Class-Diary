@@ -37,9 +37,9 @@ SHEET_SCHEMAS[SHEET_NAMES.FEE_OBLIGATIONS] = [
   'created_at', 'updated_at', 'voided_at', 'void_reason'
 ];
 
-// Table 3: Payment Details (6 columns)
+// Table 3: Payment Details (7 columns)
 SHEET_SCHEMAS[SHEET_NAMES.PAYMENTS] = [
-  'student_id', 'student_name', 'payment_date', 'amount', 'currency', 'in_inr'
+  'student_id', 'student_name', 'payment_date', 'amount', 'currency', 'in_inr', 'payment_id'
 ];
 
 // Table 4: Class Sessions (9 columns)

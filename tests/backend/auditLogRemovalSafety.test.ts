@@ -427,16 +427,18 @@ describe('AuditLog Removal Safety & Architecture Verification', () => {
     expect(auditLogQueried).toBe(false);
   });
 
-  it('9. Payment idempotency fails closed if durable intent persistence fails before insertion', () => {
+  it('9. Payment idempotency does not depend on Script Properties when inserting new rows', () => {
     const stu = StudentService.Students_create(spreadsheet, {
-      student_name: 'Intent Fail Student', parent_name: 'P IF', parent_phone: '+91 9999000009', status: 'ACTIVE', subject: 'Math'
+      student_name: 'No Prop Student', parent_name: 'P NP', parent_phone: '+91 9999000009', status: 'ACTIVE', subject: 'Math'
     }, adminActor);
     const sid = stu.data.student_id;
 
     const durableStore = PaymentService._getPayDurableStore();
     const origSet = durableStore.setProperty;
+    let writeCount = 0;
     durableStore.setProperty = () => {
-      throw new Error('Durable intent write simulated failure');
+      writeCount++;
+      throw new Error('Script Properties should not be written for payment recording');
     };
 
     try {
@@ -444,62 +446,58 @@ describe('AuditLog Removal Safety & Architecture Verification', () => {
         student_id: sid,
         amount: 4500,
         currency: 'INR',
-        idempotency_key: 'idemp_intent_fail_001'
+        idempotency_key: 'idemp_no_prop_001'
       }, adminActor);
 
-      expect(res.success).toBe(false);
-      expect(res.code).toBe('DURABLE_INTENT_FAILED');
+      expect(res.success).toBe(true);
+      expect(writeCount).toBe(0);
+      expect(res.data.payment_id).toBe('pay_k_idemp_no_prop_001');
 
-      // Crucial assertion: 0 rows inserted into Payments sheet
-      const sheet = spreadsheet.getSheetByName('Payments');
-      const rows = sheet.getData ? sheet.getData() : sheet.getDataRange().getValues();
-      const studentPayments = rows.slice(1).filter((r: any[]) => r[0] === sid);
-      expect(studentPayments.length).toBe(0);
-    } finally {
-      durableStore.setProperty = origSet;
-    }
-  });
-
-  it('10. Payment row written followed by durable completion failure returns DURABLE_PERSIST_FAILED', () => {
-    const stu = StudentService.Students_create(spreadsheet, {
-      student_name: 'Completion Fail Student', parent_name: 'P CF', parent_phone: '+91 9999000010', status: 'ACTIVE', subject: 'Math'
-    }, adminActor);
-    const sid = stu.data.student_id;
-
-    const durableStore = PaymentService._getPayDurableStore();
-    const origSet = durableStore.setProperty;
-    let callCount = 0;
-    durableStore.setProperty = (k: string, v: string) => {
-      callCount++;
-      if (callCount === 1) {
-        return origSet.call(durableStore, k, v); // Intent succeeds
-      }
-      throw new Error('Durable completion write simulated failure'); // Completion fails
-    };
-
-    try {
-      const res = PaymentService.Payments_record(spreadsheet, {
-        student_id: sid,
-        amount: 6000,
-        currency: 'INR',
-        idempotency_key: 'idemp_completion_fail_001'
-      }, adminActor);
-
-      expect(res.success).toBe(false);
-      expect(res.code).toBe('DURABLE_PERSIST_FAILED');
-
-      // Row WAS written to sheet
       const sheet = spreadsheet.getSheetByName('Payments');
       const rows = sheet.getData ? sheet.getData() : sheet.getDataRange().getValues();
       const studentPayments = rows.slice(1).filter((r: any[]) => r[0] === sid);
       expect(studentPayments.length).toBe(1);
-      expect(Number(studentPayments[0][3])).toBe(6000);
+      expect(studentPayments[0][6]).toBe('pay_k_idemp_no_prop_001');
     } finally {
       durableStore.setProperty = origSet;
     }
   });
 
-  it('11. Cold restart followed by retry locates existing payment in sheet and succeeds without duplicate insert', () => {
+  it('10. Payment retry with same idempotency_key deduplicates strictly by payment_id in Payments tab', () => {
+    const stu = StudentService.Students_create(spreadsheet, {
+      student_name: 'Sheet Dedupe Student', parent_name: 'P SD', parent_phone: '+91 9999000010', status: 'ACTIVE', subject: 'Math'
+    }, adminActor);
+    const sid = stu.data.student_id;
+
+    const payload = {
+      student_id: sid,
+      amount: 6000,
+      currency: 'INR',
+      payment_date: '2026-11-14',
+      idempotency_key: 'idemp_sheet_dedupe_001'
+    };
+
+    const res1 = PaymentService.Payments_record(spreadsheet, payload, adminActor);
+    expect(res1.success).toBe(true);
+    expect(res1.data.payment_id).toBe('pay_k_idemp_sheet_dedupe_001');
+
+    // Simulate cold restart (clear memory cache) and retry exact same request
+    // @ts-ignore
+    globalThis.__paymentMemoryCache = {};
+    const res2 = PaymentService.Payments_record(spreadsheet, payload, adminActor);
+    expect(res2.success).toBe(true);
+    expect(res2.meta?.idempotentRetry).toBe(true);
+    expect(res2.data.payment_id).toBe('pay_k_idemp_sheet_dedupe_001');
+
+    // Strictly 1 row in Payments sheet
+    const sheet = spreadsheet.getSheetByName('Payments');
+    const rows = sheet.getData ? sheet.getData() : sheet.getDataRange().getValues();
+    const studentPayments = rows.slice(1).filter((r: any[]) => r[0] === sid);
+    expect(studentPayments.length).toBe(1);
+    expect(Number(studentPayments[0][3])).toBe(6000);
+  });
+
+  it('11. Cold restart followed by retry locates existing payment by payment_id (and legacy STARTED marker)', () => {
     const stu = StudentService.Students_create(spreadsheet, {
       student_name: 'Recovery Student', parent_name: 'P Rec', parent_phone: '+91 9999000011', status: 'ACTIVE', subject: 'Math'
     }, adminActor);
@@ -513,29 +511,19 @@ describe('AuditLog Removal Safety & Architecture Verification', () => {
       payment_date: '2026-11-14'
     };
 
-    // First attempt: intent succeeds, row written, completion fails
-    const durableStore = PaymentService._getPayDurableStore();
-    const origSet = durableStore.setProperty;
-    let callCount = 0;
-    durableStore.setProperty = (k: string, v: string) => {
-      callCount++;
-      if (callCount === 1) return origSet.call(durableStore, k, v);
-      throw new Error('Durable completion write failed');
-    };
+    // First attempt succeeds and writes payment_id into the Payments sheet
+    const res1 = PaymentService.Payments_record(spreadsheet, payload, adminActor);
+    expect(res1.success).toBe(true);
 
-    try {
-      const res1 = PaymentService.Payments_record(spreadsheet, payload, adminActor);
-      expect(res1.success).toBe(false);
-      expect(res1.code).toBe('DURABLE_PERSIST_FAILED');
-    } finally {
-      durableStore.setProperty = origSet;
-    }
+    // Verify no payment_idemp_* marker was written to Script Properties
+    const durableStore = PaymentService._getPayDurableStore();
+    expect(durableStore.getProperty('payment_idemp_' + key)).toBeNull();
 
     // Cold restart: wipe all in-memory caches
     // @ts-ignore
     globalThis.__paymentMemoryCache = {};
 
-    // Second attempt: retry with same payload
+    // Second attempt: retry with same payload locates payment_id in Payments tab
     const res2 = PaymentService.Payments_record(spreadsheet, payload, adminActor);
     expect(res2.success).toBe(true);
     expect(res2.meta?.idempotentRetry).toBe(true);
@@ -712,42 +700,12 @@ describe('AuditLog Removal Safety & Architecture Verification', () => {
       idempotency_key: 'pay_key_beta'
     };
 
-    const durableStore = PaymentService._getPayDurableStore();
-    const origSet = durableStore.setProperty;
+    const resAlpha1 = PaymentService.Payments_record(spreadsheet, payloadAlpha, adminActor);
+    expect(resAlpha1.success).toBe(true);
+    const resBeta1 = PaymentService.Payments_record(spreadsheet, payloadBeta, adminActor);
+    expect(resBeta1.success).toBe(true);
 
-    // Transaction 1 (Alpha): Intent succeeds, row inserted, completion save fails
-    let callCount = 0;
-    durableStore.setProperty = (k: string, v: string) => {
-      callCount++;
-      if (callCount === 1) return origSet.call(durableStore, k, v);
-      throw new Error('Durable completion write failure for Alpha');
-    };
-
-    try {
-      const resAlpha1 = PaymentService.Payments_record(spreadsheet, payloadAlpha, adminActor);
-      expect(resAlpha1.success).toBe(false);
-      expect(resAlpha1.code).toBe('DURABLE_PERSIST_FAILED');
-    } finally {
-      durableStore.setProperty = origSet;
-    }
-
-    // Transaction 2 (Beta): Intent succeeds, row inserted, completion save fails
-    callCount = 0;
-    durableStore.setProperty = (k: string, v: string) => {
-      callCount++;
-      if (callCount === 1) return origSet.call(durableStore, k, v);
-      throw new Error('Durable completion write failure for Beta');
-    };
-
-    try {
-      const resBeta1 = PaymentService.Payments_record(spreadsheet, payloadBeta, adminActor);
-      expect(resBeta1.success).toBe(false);
-      expect(resBeta1.code).toBe('DURABLE_PERSIST_FAILED');
-    } finally {
-      durableStore.setProperty = origSet;
-    }
-
-    // At this point, exactly 2 rows have been inserted into Payments sheet
+    // At this point, exactly 2 rows have been inserted into Payments sheet with distinct payment_ids
     const sheet = spreadsheet.getSheetByName('Payments');
     const rows = sheet.getData ? sheet.getData() : sheet.getDataRange().getValues();
     const stuRows = rows.slice(1).filter((r: any[]) => r[0] === sid);
@@ -761,8 +719,6 @@ describe('AuditLog Removal Safety & Architecture Verification', () => {
     const retryAlpha = PaymentService.Payments_record(spreadsheet, payloadAlpha, adminActor);
     expect(retryAlpha.success).toBe(true);
     expect(retryAlpha.meta?.idempotentRetry).toBe(true);
-    expect(retryAlpha.data.pre_insert_count).toBe(0);
-    expect(retryAlpha.data.claimed_match_index).toBe(0);
 
     // Simulate cold restart: clear all in-memory caches
     // @ts-ignore
@@ -772,8 +728,6 @@ describe('AuditLog Removal Safety & Architecture Verification', () => {
     const retryBeta = PaymentService.Payments_record(spreadsheet, payloadBeta, adminActor);
     expect(retryBeta.success).toBe(true);
     expect(retryBeta.meta?.idempotentRetry).toBe(true);
-    expect(retryBeta.data.pre_insert_count).toBe(1);
-    expect(retryBeta.data.claimed_match_index).toBe(1);
 
     // CRUCIAL ASSERTION: Payments sheet has EXACTLY 2 rows (neither retry created a duplicate)
     const finalRows = (sheet.getData ? sheet.getData() : sheet.getDataRange().getValues()).slice(1).filter((r: any[]) => r[0] === sid);
@@ -984,7 +938,7 @@ describe('AuditLog Removal Safety & Architecture Verification', () => {
     expect(resA.data.payment_id).not.toBe(resB.data.payment_id);
   });
 
-  it('20. Row deletion: out-of-band deletion makes recovery ambiguous and fails closed', () => {
+  it('20. Legacy STARTED marker recovery still fails closed on out-of-band row deletion', () => {
     const stu = StudentService.Students_create(spreadsheet, {
       student_name: 'Delete Ambiguity Student', parent_name: 'P DA', parent_phone: '+91 9999000020', status: 'ACTIVE', subject: 'Math'
     }, adminActor);
@@ -993,48 +947,34 @@ describe('AuditLog Removal Safety & Architecture Verification', () => {
     const amount = 2200;
 
     const payloadAlpha = { student_id: sid, amount, currency: 'INR', payment_date: paymentDate, idempotency_key: 'del_alpha' };
-    const payloadBeta = { student_id: sid, amount, currency: 'INR', payment_date: paymentDate, idempotency_key: 'del_beta' };
 
+    // Simulate pre-migration legacy STARTED markers where two rows were expected but only 1 exists
     const durableStore = PaymentService._getPayDurableStore();
-    const origSet = durableStore.setProperty;
+    durableStore.setProperty('payment_idemp_del_alpha', JSON.stringify({
+      student_id: sid,
+      amount,
+      currency: 'INR',
+      payment_date: paymentDate,
+      status: 'STARTED',
+      pre_insert_count: 0
+    }));
+    durableStore.setProperty('payment_idemp_del_beta', JSON.stringify({
+      student_id: sid,
+      amount,
+      currency: 'INR',
+      payment_date: paymentDate,
+      status: 'STARTED',
+      pre_insert_count: 1
+    }));
 
-    // Alpha inserts, completion fails
-    let count = 0;
-    durableStore.setProperty = (k: string, v: string) => {
-      count++;
-      if (count === 1) return origSet.call(durableStore, k, v);
-      throw new Error('Alpha completion failed');
-    };
-    try {
-      PaymentService.Payments_record(spreadsheet, payloadAlpha, adminActor);
-    } finally {
-      durableStore.setProperty = origSet;
-    }
-
-    // Beta inserts, completion fails
-    count = 0;
-    durableStore.setProperty = (k: string, v: string) => {
-      count++;
-      if (count === 1) return origSet.call(durableStore, k, v);
-      throw new Error('Beta completion failed');
-    };
-    try {
-      PaymentService.Payments_record(spreadsheet, payloadBeta, adminActor);
-    } finally {
-      durableStore.setProperty = origSet;
-    }
-
-    // Out-of-band mutation: Administrator deletes one of the matching rows directly in the sheet!
     const sheet = spreadsheet.getSheetByName('Payments');
-    if (typeof sheet.deleteRow === 'function') {
-      sheet.deleteRow(sheet.rows ? sheet.rows.length : 2);
-    }
+    sheet.appendRow([sid, 'Delete Ambiguity Student', paymentDate, amount, 'INR', amount, '']);
 
     // Simulate cold restart
     // @ts-ignore
     globalThis.__paymentMemoryCache = {};
 
-    // When retry occurs, the system detects fewer rows than registered transactions for this tuple
+    // When retry occurs, the system detects fewer rows than registered legacy markers for this tuple
     // It MUST FAIL CLOSED with AMBIGUOUS_RECOVERY to prevent falsely claiming another payment!
     const resA = PaymentService.Payments_record(spreadsheet, payloadAlpha, adminActor);
     expect(resA.success).toBe(false);

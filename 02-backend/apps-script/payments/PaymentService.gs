@@ -1,5 +1,5 @@
 /**
- * PaymentService: Business rules for Payment Details (6-column schema: student_id, student_name, payment_date, amount, currency, in_inr).
+ * PaymentService: Business rules for Payment Details (7-column schema: student_id, student_name, payment_date, amount, currency, in_inr, payment_id).
  */
 
 var _payIdGen = typeof generatePaymentId === 'function' ? { generatePaymentId: generatePaymentId } : (typeof require !== 'undefined' ? require('../shared/IdGenerator.gs') : null);
@@ -29,13 +29,46 @@ var _payColorSvc = typeof recolorPaymentsForStudent === 'function' ? { recolorPa
 
 var _payCacheGetRows = typeof SheetCache_getRows === 'function' ? SheetCache_getRows : (typeof require !== 'undefined' ? (function() { try { return require('../sheets/SheetCache.gs').SheetCache_getRows; } catch(e) { return null; } })() : null);
 
-function _payGetSheetRows(sheet) {
+function _payGetSheetRows(sheet, bypassCache) {
   if (!sheet) return [];
-  var fn = typeof SheetCache_getRows === 'function' ? SheetCache_getRows : _payCacheGetRows;
-  if (fn) return fn(sheet);
-  if (sheet.getDataRange) return sheet.getDataRange().getValues();
+  if (!bypassCache) {
+    var fn = typeof SheetCache_getRows === 'function' ? SheetCache_getRows : _payCacheGetRows;
+    if (fn) return fn(sheet);
+  }
+  if (typeof sheet.getDataRange === 'function') {
+    var rng = sheet.getDataRange();
+    if (rng && typeof rng.getValues === 'function') return rng.getValues();
+  }
+  if (typeof sheet.getLastRow === 'function' && typeof sheet.getLastColumn === 'function' && typeof sheet.getRange === 'function') {
+    var lr = sheet.getLastRow();
+    var lc = sheet.getLastColumn();
+    if (lr > 0 && lc > 0) return sheet.getRange(1, 1, lr, lc).getValues();
+  }
   if (sheet.getData) return sheet.getData();
   return [];
+}
+
+function _payHeaderIndices(headerRow) {
+  var hdrs = (headerRow || []).map(function(h) { return String(h || '').trim().toLowerCase(); });
+  return {
+    student_id: hdrs.indexOf('student_id'),
+    student_name: hdrs.indexOf('student_name'),
+    payment_date: hdrs.indexOf('payment_date'),
+    amount: hdrs.indexOf('amount'),
+    currency: hdrs.indexOf('currency'),
+    in_inr: hdrs.indexOf('in_inr'),
+    payment_id: hdrs.indexOf('payment_id')
+  };
+}
+
+function _derivePaymentId(data) {
+  if (data && data.payment_id && String(data.payment_id).trim()) {
+    return String(data.payment_id).trim();
+  }
+  if (data && data.idempotency_key && String(data.idempotency_key).trim()) {
+    return 'pay_k_' + String(data.idempotency_key).trim();
+  }
+  return _payIdGen ? _payIdGen.generatePaymentId() : ('pay_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6));
 }
 
 function _payRecolorAfterWrite(spreadsheet, studentId, preloadedPayRows) {
@@ -116,24 +149,35 @@ function _getMatchingPaymentRows(spreadsheet, studentId, paymentDate, amount, pr
   if (!spreadsheet || typeof spreadsheet.getSheetByName !== 'function') return [];
   var sheet = spreadsheet.getSheetByName(_payReg.SHEET_NAMES.PAYMENTS);
   if (!sheet) return [];
-  var rows = Array.isArray(preloadedRows) ? preloadedRows : _payGetSheetRows(sheet);
+  var rows = Array.isArray(preloadedRows) ? preloadedRows : _payGetSheetRows(sheet, false);
+  if (!rows || rows.length <= 1) return [];
+  var idx = _payHeaderIndices(rows[0]);
+  var stuIdx = idx.student_id !== -1 ? idx.student_id : 0;
+  var nameIdx = idx.student_name !== -1 ? idx.student_name : 1;
+  var dateIdx = idx.payment_date !== -1 ? idx.payment_date : 2;
+  var amtIdx = idx.amount !== -1 ? idx.amount : 3;
+  var curIdx = idx.currency !== -1 ? idx.currency : 4;
+  var inrIdx = idx.in_inr !== -1 ? idx.in_inr : 5;
+  var idIdx = idx.payment_id;
   var matches = [];
   var normPaymentDate = _normalizePaymentDate(paymentDate);
   for (var r = 1; r < rows.length; r++) {
     var row = rows[r];
-    var rStu = String(row[0] || '').trim();
-    var rDate = _normalizePaymentDate(row[2]);
-    var rAmt = Number(row[3]);
+    var rStu = String(row[stuIdx] || '').trim();
+    var rDate = _normalizePaymentDate(row[dateIdx]);
+    var rAmt = Number(row[amtIdx]);
+    var rCur = String(row[curIdx] || 'INR').trim().toUpperCase();
     if (rStu === studentId && (!normPaymentDate || rDate === normPaymentDate) && Math.abs(rAmt - amount) < 0.001) {
       matches.push({
         matchIndex: matches.length,
         sheetRow: r + 1,
+        payment_id: idIdx !== -1 ? String(row[idIdx] || '').trim() : '',
         student_id: rStu,
-        student_name: String(row[1] || ''),
+        student_name: String(row[nameIdx] || ''),
         payment_date: rDate,
         amount: rAmt,
-        currency: String(row[4] || 'INR').trim().toUpperCase(),
-        in_inr: (row[5] !== undefined && row[5] !== null && String(row[5]).trim() !== '') ? Number(row[5]) : (String(row[4] || 'INR').trim().toUpperCase() === 'INR' ? rAmt : ''),
+        currency: rCur,
+        in_inr: (row[inrIdx] !== undefined && row[inrIdx] !== null && String(row[inrIdx]).trim() !== '') ? Number(row[inrIdx]) : (rCur === 'INR' ? rAmt : ''),
         status: 'RECORDED',
         payment_status: 'RECORDED'
       });
@@ -142,7 +186,41 @@ function _getMatchingPaymentRows(spreadsheet, studentId, paymentDate, amount, pr
   return matches;
 }
 
-function _checkIdempotencyAcrossExecutions(spreadsheet, key, studentId, amount, paymentDate) {
+function _findPaymentByIdInRows(rows, paymentId) {
+  if (!rows || rows.length <= 1 || !paymentId) return null;
+  var targetId = String(paymentId).trim();
+  if (!targetId) return null;
+  var idx = _payHeaderIndices(rows[0]);
+  if (idx.payment_id === -1) return null;
+  var stuIdx = idx.student_id !== -1 ? idx.student_id : 0;
+  var nameIdx = idx.student_name !== -1 ? idx.student_name : 1;
+  var dateIdx = idx.payment_date !== -1 ? idx.payment_date : 2;
+  var amtIdx = idx.amount !== -1 ? idx.amount : 3;
+  var curIdx = idx.currency !== -1 ? idx.currency : 4;
+  var inrIdx = idx.in_inr !== -1 ? idx.in_inr : 5;
+  for (var r = 1; r < rows.length; r++) {
+    var row = rows[r];
+    if (String(row[idx.payment_id] || '').trim() === targetId) {
+      var rAmt = Number(row[amtIdx]);
+      var rCur = String(row[curIdx] || 'INR').trim().toUpperCase();
+      return {
+        sheetRow: r + 1,
+        payment_id: targetId,
+        student_id: String(row[stuIdx] || '').trim(),
+        student_name: String(row[nameIdx] || ''),
+        payment_date: _normalizePaymentDate(row[dateIdx]),
+        amount: rAmt,
+        currency: rCur,
+        in_inr: (row[inrIdx] !== undefined && row[inrIdx] !== null && String(row[inrIdx]).trim() !== '') ? Number(row[inrIdx]) : (rCur === 'INR' ? rAmt : ''),
+        status: 'RECORDED',
+        payment_status: 'RECORDED'
+      };
+    }
+  }
+  return null;
+}
+
+function _checkIdempotencyAcrossExecutions(spreadsheet, key, studentId, amount, paymentDate, preloadedRows) {
   if (!key) return null;
   var durableStore = _getPayDurableStore();
   if (!durableStore || typeof durableStore.getProperty !== 'function') {
@@ -180,7 +258,7 @@ function _checkIdempotencyAcrossExecutions(spreadsheet, key, studentId, amount, 
   if (durableRecord.status === 'STARTED') {
     var targetDate = paymentDate || durableRecord.payment_date || '';
     var preCount = (typeof durableRecord.pre_insert_count === 'number') ? durableRecord.pre_insert_count : null;
-    var matches = _getMatchingPaymentRows(spreadsheet, studentId, targetDate, amount);
+    var matches = _getMatchingPaymentRows(spreadsheet, studentId, targetDate, amount, preloadedRows);
 
     // Cross-verify with all registered transactions in durable store for this student/date/amount
     var allProps = (durableStore && typeof durableStore.getProperties === 'function') ? durableStore.getProperties() : {};
@@ -310,27 +388,58 @@ function _executePaymentRecordCore(spreadsheet, data, actor) {
   var payAmount = Math.round(Number(data.amount) * 100) / 100;
   var paymentDate = data.payment_date || now.split('T')[0];
   var stuId = String(data.student_id).trim();
+  var currency = data.currency ? String(data.currency).trim().toUpperCase() : 'INR';
+  var paymentId = _derivePaymentId(data);
 
-  // 1. Idempotency check (durable store first, never unbacked cache)
-  if (data.idempotency_key) {
-    var cached = _checkIdempotencyAcrossExecutions(spreadsheet, data.idempotency_key, stuId, payAmount, paymentDate);
-    if (cached && cached.error) {
-      var errCode = cached.error === 'AMBIGUOUS_RECOVERY' ? 'AMBIGUOUS_RECOVERY' : 'DURABLE_STORE_FAILED';
-      return { success: false, code: errCode, message: 'Payment idempotency check failed: ' + (cached.message || cached.error) };
-    }
-    if (cached) {
-      var sameStu = cached.student_id === stuId;
-      var sameAmt = Math.abs(Number(cached.amount) - payAmount) < 0.001;
-      var sameCur = String(cached.currency || 'INR').trim().toUpperCase() === String(data.currency || 'INR').trim().toUpperCase();
-      var sameDate = !cached.payment_date || cached.payment_date === paymentDate;
-      if (sameStu && sameAmt && sameCur && sameDate) {
-        return { success: true, data: cached, meta: { idempotentRetry: true, tombstone: Boolean(cached.tombstone) } };
+  // Read live Payments rows fresh inside the script lock (single source of truth for dedupe)
+  var paySheetForCount = (spreadsheet && typeof spreadsheet.getSheetByName === 'function')
+    ? spreadsheet.getSheetByName(_payReg.SHEET_NAMES.PAYMENTS)
+    : null;
+  var payRowsBefore = paySheetForCount ? _payGetSheetRows(paySheetForCount, true) : [];
+
+  // 1. Primary idempotency check: look for payment_id directly in the Payments tab
+  if (data.idempotency_key || data.payment_id) {
+    var existingById = _findPaymentByIdInRows(payRowsBefore, paymentId);
+    if (existingById) {
+      var sameStuId = existingById.student_id === stuId;
+      var sameAmtId = Math.abs(Number(existingById.amount) - payAmount) < 0.001;
+      var sameCurId = String(existingById.currency || 'INR').trim().toUpperCase() === currency;
+      var sameDateId = !existingById.payment_date || existingById.payment_date === _normalizePaymentDate(paymentDate);
+      if (sameStuId && sameAmtId && sameCurId && sameDateId) {
+        return {
+          success: true,
+          data: Object.assign({}, existingById, { idempotency_key: data.idempotency_key || '' }),
+          meta: { idempotentRetry: true }
+        };
       }
       return {
         success: false,
         code: 'IDEMPOTENCY_CONFLICT',
         message: 'Idempotency key has already been used for a materially different payment request'
       };
+    }
+
+    // Legacy read-only fallback for any pre-migration payment_idemp_* marker (never writes new properties)
+    if (data.idempotency_key) {
+      var cached = _checkIdempotencyAcrossExecutions(spreadsheet, data.idempotency_key, stuId, payAmount, paymentDate, payRowsBefore);
+      if (cached && cached.error) {
+        var errCode = cached.error === 'AMBIGUOUS_RECOVERY' ? 'AMBIGUOUS_RECOVERY' : 'DURABLE_STORE_FAILED';
+        return { success: false, code: errCode, message: 'Payment idempotency check failed: ' + (cached.message || cached.error) };
+      }
+      if (cached) {
+        var sameStu = cached.student_id === stuId;
+        var sameAmt = Math.abs(Number(cached.amount) - payAmount) < 0.001;
+        var sameCur = String(cached.currency || 'INR').trim().toUpperCase() === currency;
+        var sameDate = !cached.payment_date || cached.payment_date === paymentDate;
+        if (sameStu && sameAmt && sameCur && sameDate) {
+          return { success: true, data: cached, meta: { idempotentRetry: true, tombstone: Boolean(cached.tombstone) } };
+        }
+        return {
+          success: false,
+          code: 'IDEMPOTENCY_CONFLICT',
+          message: 'Idempotency key has already been used for a materially different payment request'
+        };
+      }
     }
   }
 
@@ -362,7 +471,6 @@ function _executePaymentRecordCore(spreadsheet, data, actor) {
     }
   }
 
-  var currency = data.currency ? String(data.currency).trim().toUpperCase() : 'INR';
   var inInr = '';
   if (currency === 'INR') {
     inInr = payAmount;
@@ -377,40 +485,7 @@ function _executePaymentRecordCore(spreadsheet, data, actor) {
     inInr = (!isNaN(xRate) && xRate > 0) ? Math.round(payAmount * xRate * 100) / 100 : '';
   }
 
-  // Count existing identical rows for exact sequence recovery disambiguation
-  var paySheetForCount = (spreadsheet && typeof spreadsheet.getSheetByName === 'function')
-    ? spreadsheet.getSheetByName(_payReg.SHEET_NAMES.PAYMENTS)
-    : null;
-  var payRowsBefore = paySheetForCount ? _payGetSheetRows(paySheetForCount) : [];
   var preInsertCount = _getMatchingPaymentRows(spreadsheet, stuId, paymentDate, payAmount, payRowsBefore).length;
-  var paymentId = _payIdGen ? _payIdGen.generatePaymentId() : ('pay_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6));
-
-  // Durable intent save before payment row insertion
-  var durableStore = _getPayDurableStore();
-  if (data.idempotency_key) {
-    if (!durableStore || typeof durableStore.setProperty !== 'function') {
-      return { success: false, code: 'DURABLE_INTENT_FAILED', message: 'Durable payment store unavailable' };
-    }
-    var intentRecord = {
-      payment_id: paymentId,
-      student_id: stuId,
-      amount: payAmount,
-      currency: currency,
-      payment_date: paymentDate,
-      status: 'STARTED',
-      created_at: now,
-      pre_insert_count: preInsertCount
-    };
-    try {
-      durableStore.setProperty('payment_idemp_' + data.idempotency_key, JSON.stringify(intentRecord));
-    } catch (err) {
-      return {
-        success: false,
-        code: 'DURABLE_INTENT_FAILED',
-        message: 'Failed persisting durable payment intent before insertion: ' + (err.message || String(err))
-      };
-    }
-  }
 
   var record = {
     student_id: stuId,
@@ -418,16 +493,20 @@ function _executePaymentRecordCore(spreadsheet, data, actor) {
     payment_date: paymentDate,
     amount: payAmount,
     currency: currency,
-    in_inr: inInr
+    in_inr: inInr,
+    payment_id: paymentId
   };
 
   _payRepo.Payments_insert(spreadsheet, record);
+  _paySvcSafeClear(paySheetForCount);
   var preloadedPayAfter = null;
   if (payRowsBefore && payRowsBefore.length > 0 && _payMap) {
-    var pHdr = payRowsBefore[0];
+    var pHdr = payRowsBefore[0].slice();
+    var pHasId = pHdr.some(function(h) { return String(h || '').trim().toLowerCase() === 'payment_id'; });
+    if (!pHasId) pHdr.push('payment_id');
     var pMap = _payMap.createHeaderMap(pHdr);
     var appendedRow = _payMap.recordToRow(pMap, pHdr, record);
-    preloadedPayAfter = payRowsBefore.concat([appendedRow]);
+    preloadedPayAfter = [pHdr].concat(payRowsBefore.slice(1)).concat([appendedRow]);
   }
   _payRecolorAfterWrite(spreadsheet, stuId, preloadedPayAfter);
 
@@ -452,17 +531,6 @@ function _executePaymentRecordCore(spreadsheet, data, actor) {
   if (_payRepo && _payRepo.Payments_cacheRecord) {
     _payRepo.Payments_cacheRecord(paymentId, returnRecord);
     _payRepo.Payments_cacheRecord(record.student_id + '_' + record.payment_date + '_' + payAmount, returnRecord);
-  }
-
-  if (data.idempotency_key) {
-    var saveRes = _saveIdempotencyAcrossExecutions(data.idempotency_key, returnRecord);
-    if (!saveRes || !saveRes.success) {
-      return {
-        success: false,
-        code: 'DURABLE_PERSIST_FAILED',
-        message: 'Payment recorded in sheet but durable completion persistence failed: ' + (saveRes ? saveRes.message : 'Unknown error')
-      };
-    }
   }
 
   return { success: true, data: returnRecord };
@@ -510,80 +578,99 @@ function Payments_void(spreadsheet, data, actor) {
       };
     }
   }
-  var payRecord = _paymentIdMap[payId];
-
-  var targetStudentId = data.student_id ? String(data.student_id).trim() : (payRecord ? payRecord.student_id : '');
-  var targetAmount = (data.amount !== undefined && data.amount !== null && data.amount !== '') ? Number(data.amount) : (payRecord ? Number(payRecord.amount) : null);
-  var targetDate = data.payment_date || (payRecord ? payRecord.payment_date : '');
-
-  // If payId has format stuId_date_amount (parse from the right):
-  if (payId && typeof payId === 'string' && payId.indexOf('_') !== -1) {
-    var parts = payId.split('_');
-    if (parts.length >= 3) {
-      var parsedAmt = Number(parts[parts.length - 1]);
-      var parsedDt = parts[parts.length - 2];
-      var parsedStu = parts.slice(0, parts.length - 2).join('_').trim();
-
-      if (isNaN(parsedAmt) || !parsedStu) {
-        return {
-          success: false,
-          code: 'VALIDATION_ERROR',
-          message: 'Invalid payment ID format: unable to extract valid student ID and amount'
-        };
-      }
-
-      targetStudentId = targetStudentId || parsedStu;
-      targetDate = targetDate || parsedDt;
-      if (targetAmount === null || isNaN(targetAmount)) {
-        targetAmount = parsedAmt;
-      }
-    } else if (!targetStudentId || targetAmount === null) {
-      return {
-        success: false,
-        code: 'VALIDATION_ERROR',
-        message: 'Invalid payment ID format: unable to extract valid student ID and amount'
-      };
-    }
-  } else if (payId && (!targetStudentId || targetAmount === null)) {
-    return {
-      success: false,
-      code: 'VALIDATION_ERROR',
-      message: 'Invalid payment ID format: unable to extract valid student ID and amount'
-    };
-  }
-
-  if (!targetStudentId || targetAmount === null || isNaN(targetAmount)) {
-    return {
-      success: false,
-      code: 'VALIDATION_ERROR',
-      message: 'Payment ID or (student_id and valid amount) is required to void payment'
-    };
-  }
-
-  var normTargetDate = _normalizePaymentDate(targetDate);
 
   var sheet = spreadsheet.getSheetByName(_payReg.SHEET_NAMES.PAYMENTS);
   if (!sheet) {
     return { success: false, code: 'SHEET_NOT_FOUND', message: 'Payments sheet not found' };
   }
 
-  var allRows = _payGetSheetRows(sheet);
+  var allRows = _payGetSheetRows(sheet, true);
+  var idx = _payHeaderIndices(allRows[0] || []);
+  var stuIdx = idx.student_id !== -1 ? idx.student_id : 0;
+  var dateIdx = idx.payment_date !== -1 ? idx.payment_date : 2;
+  var amtIdx = idx.amount !== -1 ? idx.amount : 3;
+  var idIdx = idx.payment_id;
   var matchingIndices = [];
+  var matchedStudentId = '';
 
-  // Search data rows only (r >= 1; row 0 is header row 1)
-  for (var r = 1; r < allRows.length; r++) {
-    var row = allRows[r];
-    var rowStu = String(row[0] || '').trim();
-    var rowDate = _normalizePaymentDate(row[2]);
-    var rowAmt = Number(row[3]);
+  // 1. Exact match by payment_id column when available
+  if (payId && idIdx !== -1) {
+    var cleanPayId = String(payId).trim();
+    for (var pr = 1; pr < allRows.length; pr++) {
+      if (String(allRows[pr][idIdx] || '').trim() === cleanPayId) {
+        matchingIndices.push(pr + 1);
+        matchedStudentId = String(allRows[pr][stuIdx] || '').trim();
+      }
+    }
+  }
 
-    var stuMatch = (!targetStudentId || rowStu === targetStudentId);
-    var amtMatch = (targetAmount === null || isNaN(targetAmount) || Math.abs(rowAmt - targetAmount) < 0.001);
-    var dateMatch = (!normTargetDate || rowDate === normTargetDate);
+  var payRecord = _paymentIdMap[payId];
+  var targetStudentId = matchedStudentId || (data.student_id ? String(data.student_id).trim() : (payRecord ? payRecord.student_id : ''));
+  var targetAmount = (data.amount !== undefined && data.amount !== null && data.amount !== '') ? Number(data.amount) : (payRecord ? Number(payRecord.amount) : null);
+  var targetDate = data.payment_date || (payRecord ? payRecord.payment_date : '');
 
-    if (stuMatch && amtMatch && dateMatch) {
-      // In Google Apps Script, deleteRow is 1-based: row index r in 0-based array is sheet row r + 1
-      matchingIndices.push(r + 1);
+  if (matchingIndices.length === 0) {
+    // 2. Fallback for legacy rows without payment_id (parse stuId_date_amount from right)
+    if (payId && typeof payId === 'string' && payId.indexOf('_') !== -1 && (!targetStudentId || targetAmount === null)) {
+      var parts = payId.split('_');
+      if (parts.length >= 3) {
+        var parsedAmt = Number(parts[parts.length - 1]);
+        var parsedDt = parts[parts.length - 2];
+        var parsedStu = parts.slice(0, parts.length - 2).join('_').trim();
+
+        if (isNaN(parsedAmt) || !parsedStu) {
+          return {
+            success: false,
+            code: 'VALIDATION_ERROR',
+            message: 'Invalid payment ID format: unable to extract valid student ID and amount'
+          };
+        }
+
+        targetStudentId = targetStudentId || parsedStu;
+        targetDate = targetDate || parsedDt;
+        if (targetAmount === null || isNaN(targetAmount)) {
+          targetAmount = parsedAmt;
+        }
+      } else if (!targetStudentId || targetAmount === null) {
+        return {
+          success: false,
+          code: 'VALIDATION_ERROR',
+          message: 'Invalid payment ID format: unable to extract valid student ID and amount'
+        };
+      }
+    } else if (payId && (!targetStudentId || targetAmount === null)) {
+      return {
+        success: false,
+        code: 'VALIDATION_ERROR',
+        message: 'Invalid payment ID format: unable to extract valid student ID and amount'
+      };
+    }
+
+    if (!targetStudentId || targetAmount === null || isNaN(targetAmount)) {
+      return {
+        success: false,
+        code: 'VALIDATION_ERROR',
+        message: 'Payment ID or (student_id and valid amount) is required to void payment'
+      };
+    }
+
+    var normTargetDate = _normalizePaymentDate(targetDate);
+
+    // Search data rows only (r >= 1; row 0 is header row 1)
+    for (var r = 1; r < allRows.length; r++) {
+      var row = allRows[r];
+      var rowStu = String(row[stuIdx] || '').trim();
+      var rowDate = _normalizePaymentDate(row[dateIdx]);
+      var rowAmt = Number(row[amtIdx]);
+
+      var stuMatch = (!targetStudentId || rowStu === targetStudentId);
+      var amtMatch = (targetAmount === null || isNaN(targetAmount) || Math.abs(rowAmt - targetAmount) < 0.001);
+      var dateMatch = (!normTargetDate || rowDate === normTargetDate);
+
+      if (stuMatch && amtMatch && dateMatch) {
+        // In Google Apps Script, deleteRow is 1-based: row index r in 0-based array is sheet row r + 1
+        matchingIndices.push(r + 1);
+      }
     }
   }
 
@@ -595,7 +682,7 @@ function Payments_void(spreadsheet, data, actor) {
     return {
       success: false,
       code: 'AMBIGUOUS_RECORD',
-      message: 'Cannot safely void payment: multiple identical payment records exist without a unique identifier in the 6-column schema. Operation rejected to prevent deleting the wrong payment.'
+      message: 'Cannot safely void payment: multiple identical payment records exist without a unique payment_id. Operation rejected to prevent deleting the wrong payment.'
     };
   }
 
@@ -643,12 +730,179 @@ function Payments_void(spreadsheet, data, actor) {
   };
 }
 
+function migratePaymentIdsToSheet(spreadsheet) {
+  var ss = spreadsheet || (typeof SpreadsheetApp !== 'undefined' ? SpreadsheetApp.getActiveSpreadsheet() : null);
+  if (!ss) return { success: false, code: 'UNAVAILABLE', message: 'Spreadsheet unavailable' };
+
+  var sheet = ss.getSheetByName(_payReg.SHEET_NAMES.PAYMENTS);
+  if (!sheet) return { success: false, code: 'SHEET_NOT_FOUND', message: 'Payments sheet not found' };
+
+  var lastRow = sheet.getLastRow();
+  var lastCol = sheet.getLastColumn();
+  if (lastRow < 1 || lastCol < 1) {
+    return { success: false, code: 'EMPTY_SHEET', message: 'Payments sheet has no headers' };
+  }
+
+  var headerBefore = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function(h) { return String(h || '').trim(); });
+  var headerAfter = headerBefore.slice();
+  var idColIdx = -1;
+  for (var h = 0; h < headerAfter.length; h++) {
+    if (headerAfter[h].toLowerCase() === 'payment_id') {
+      idColIdx = h;
+      break;
+    }
+  }
+  if (idColIdx === -1) {
+    idColIdx = headerAfter.length;
+    sheet.getRange(1, idColIdx + 1, 1, 1).setValues([['payment_id']]);
+    headerAfter.push('payment_id');
+    _paySvcSafeClear(sheet);
+  }
+
+  var numDataRows = Math.max(0, lastRow - 1);
+  var rows = numDataRows > 0 ? sheet.getRange(2, 1, numDataRows, headerAfter.length).getValues() : [];
+  var idx = _payHeaderIndices(headerAfter);
+  var stuIdx = idx.student_id;
+  var nameIdx = idx.student_name;
+  var dateIdx = idx.payment_date;
+  var amtIdx = idx.amount;
+  var curIdx = idx.currency;
+
+  var idColVals = [];
+  for (var ri = 0; ri < numDataRows; ri++) {
+    idColVals.push([String(rows[ri][idColIdx] || '').trim()]);
+  }
+
+  var durableStore = _getPayDurableStore();
+  var allProps = (durableStore && typeof durableStore.getProperties === 'function')
+    ? (durableStore.getProperties() || {})
+    : {};
+
+  var migratedCount = 0;
+  var alreadySetCount = 0;
+  var unmatchedMarkers = [];
+  var ambiguousMarkers = [];
+  var skippedMarkers = [];
+  var conflictMarkers = [];
+  var keysToDelete = [];
+
+  for (var propKey in allProps) {
+    if (!allProps.hasOwnProperty(propKey)) continue;
+    if (propKey.indexOf('payment_idemp_') !== 0) continue;
+    keysToDelete.push(propKey);
+
+    var rec = null;
+    try {
+      rec = JSON.parse(allProps[propKey]);
+    } catch (e) {
+      skippedMarkers.push({ key: propKey, reason: 'INVALID_JSON' });
+      continue;
+    }
+    if (!rec || typeof rec !== 'object') {
+      skippedMarkers.push({ key: propKey, reason: 'EMPTY_MARKER' });
+      continue;
+    }
+    if (rec.tombstone) {
+      skippedMarkers.push({ key: propKey, reason: 'TOMBSTONE', student_id: rec.student_id || '', student_name: rec.student_name || '' });
+      continue;
+    }
+    var outcome = String(rec.outcome || '').trim().toUpperCase();
+    if (outcome !== 'SUCCESS') {
+      skippedMarkers.push({ key: propKey, reason: 'OUTCOME_' + (outcome || rec.status || 'UNKNOWN'), student_id: rec.student_id || '', student_name: rec.student_name || '' });
+      continue;
+    }
+    var mName = String(rec.student_name || '').trim();
+    if (mName.toUpperCase().indexOf('ZZ') === 0) {
+      skippedMarkers.push({ key: propKey, reason: 'ZZ_TEST_STUDENT', student_id: rec.student_id || '', student_name: mName });
+      continue;
+    }
+    var payIdVal = String(rec.payment_id || '').trim();
+    if (!payIdVal) {
+      skippedMarkers.push({ key: propKey, reason: 'MISSING_PAYMENT_ID', student_id: rec.student_id || '', student_name: mName });
+      continue;
+    }
+
+    var mStu = String(rec.student_id || '').trim();
+    var mDate = _normalizePaymentDate(rec.payment_date);
+    var mAmt = Number(rec.amount);
+    var mCur = String(rec.currency || 'INR').trim().toUpperCase();
+
+    var matches = [];
+    for (var r = 0; r < numDataRows; r++) {
+      var rStu = stuIdx !== -1 ? String(rows[r][stuIdx] || '').trim() : '';
+      var rDate = dateIdx !== -1 ? _normalizePaymentDate(rows[r][dateIdx]) : '';
+      var rAmt = amtIdx !== -1 ? Number(rows[r][amtIdx]) : NaN;
+      var rCur = curIdx !== -1 ? String(rows[r][curIdx] || 'INR').trim().toUpperCase() : 'INR';
+      if (rStu === mStu && rDate === mDate && !isNaN(mAmt) && Math.abs(rAmt - mAmt) < 0.001 && rCur === mCur) {
+        matches.push(r);
+      }
+    }
+
+    if (matches.length === 0) {
+      unmatchedMarkers.push({ key: propKey, payment_id: payIdVal, student_id: mStu, student_name: mName, payment_date: mDate, amount: mAmt, currency: mCur });
+    } else if (matches.length > 1) {
+      ambiguousMarkers.push({ key: propKey, payment_id: payIdVal, student_id: mStu, student_name: mName, payment_date: mDate, amount: mAmt, currency: mCur, matchRows: matches.map(function(i) { return i + 2; }) });
+    } else {
+      var targetIdx = matches[0];
+      var rowName = nameIdx !== -1 ? String(rows[targetIdx][nameIdx] || '').trim() : '';
+      if (rowName.toUpperCase().indexOf('ZZ') === 0) {
+        skippedMarkers.push({ key: propKey, reason: 'ZZ_TEST_STUDENT_ROW', student_id: mStu, student_name: rowName });
+      } else if (idColVals[targetIdx][0] === payIdVal) {
+        alreadySetCount++;
+      } else if (idColVals[targetIdx][0] !== '') {
+        conflictMarkers.push({ key: propKey, rowNumber: targetIdx + 2, existingPaymentId: idColVals[targetIdx][0], markerPaymentId: payIdVal });
+      } else {
+        idColVals[targetIdx][0] = payIdVal;
+        migratedCount++;
+      }
+    }
+  }
+
+  if (numDataRows > 0 && migratedCount > 0) {
+    sheet.getRange(2, idColIdx + 1, numDataRows, 1).setValues(idColVals);
+  }
+  _paySvcSafeClear(sheet);
+
+  // Delete ONLY payment_idemp_* properties — touch nothing else!
+  keysToDelete.sort();
+  for (var k = 0; k < keysToDelete.length; k++) {
+    if (durableStore && typeof durableStore.deleteProperty === 'function') {
+      durableStore.deleteProperty(keysToDelete[k]);
+    }
+  }
+
+  var remainingProps = (durableStore && typeof durableStore.getProperties === 'function')
+    ? (durableStore.getProperties() || {})
+    : {};
+  var remainingKeys = Object.keys(remainingProps).sort();
+
+  return {
+    success: true,
+    data: {
+      headerBefore: headerBefore,
+      headerAfter: headerAfter,
+      totalPaymentRows: numDataRows,
+      migratedCount: migratedCount,
+      alreadySetCount: alreadySetCount,
+      unmatchedMarkers: unmatchedMarkers,
+      ambiguousMarkers: ambiguousMarkers,
+      conflictMarkers: conflictMarkers,
+      skippedMarkers: skippedMarkers,
+      deletedPropertiesCount: keysToDelete.length,
+      deletedProperties: keysToDelete,
+      remainingPropertyKeys: remainingKeys
+    }
+  };
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     Payments_record: Payments_record,
     Payments_void: Payments_void,
     Payments_isVoid: Payments_isVoid,
+    migratePaymentIdsToSheet: migratePaymentIdsToSheet,
     _getPayDurableStore: _getPayDurableStore,
-    _getMatchingPaymentRows: _getMatchingPaymentRows
+    _getMatchingPaymentRows: _getMatchingPaymentRows,
+    _derivePaymentId: _derivePaymentId
   };
 }

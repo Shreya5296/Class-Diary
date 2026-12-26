@@ -162,6 +162,34 @@ function registerSystemOperations(router) {
     return fn(ss, cutoff);
   });
 
+  reg('system.migratePaymentIdsToSheet', function(ctx) {
+    var ss = ctx.spreadsheet;
+    if (!ss) return { success: false, code: 'UNAVAILABLE', message: 'Spreadsheet unavailable' };
+    var fn = typeof migratePaymentIdsToSheet === 'function'
+      ? migratePaymentIdsToSheet
+      : (typeof require !== 'undefined' ? require('../payments/PaymentService.gs').migratePaymentIdsToSheet : null);
+    if (!fn) return { success: false, code: 'NOT_FOUND', message: 'migratePaymentIdsToSheet function not found' };
+    return fn(ss);
+  });
+
+  reg('system.inspectScriptPropertiesKeys', function(ctx) {
+    var props = (typeof PropertiesService !== 'undefined' && PropertiesService.getScriptProperties)
+      ? PropertiesService.getScriptProperties()
+      : null;
+    if (!props || typeof props.getProperties !== 'function') {
+      return { success: false, code: 'UNAVAILABLE', message: 'ScriptProperties unavailable' };
+    }
+    var all = props.getProperties() || {};
+    var keys = Object.keys(all).sort();
+    return {
+      success: true,
+      data: {
+        count: keys.length,
+        keys: keys
+      }
+    };
+  });
+
   var standardizeClassSessionsHandler = function(ctx) {
     var ss = ctx.spreadsheet;
     if (!ss) return { success: false, code: 'UNAVAILABLE', message: 'Spreadsheet unavailable' };

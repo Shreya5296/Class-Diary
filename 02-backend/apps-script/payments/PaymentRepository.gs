@@ -78,8 +78,21 @@ function Payments_findByIdempotencyKey(spreadsheet, key) {
   return null;
 }
 
+function _ensurePaymentsIdHeader(sheet) {
+  if (!sheet || typeof sheet.getLastColumn !== 'function' || typeof sheet.getRange !== 'function') return;
+  var lastCol = sheet.getLastColumn();
+  if (lastCol <= 0) return;
+  var headerRow = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+  for (var i = 0; i < headerRow.length; i++) {
+    if (String(headerRow[i] || '').trim().toLowerCase() === 'payment_id') return;
+  }
+  sheet.getRange(1, lastCol + 1, 1, 1).setValues([['payment_id']]);
+  _paySafeClear(sheet);
+}
+
 function Payments_insert(spreadsheet, record) {
   var sheet = spreadsheet.getSheetByName(_payRegistry.SHEET_NAMES.PAYMENTS);
+  _ensurePaymentsIdHeader(sheet);
   var headers = _payRegistry.getExpectedHeaders(_payRegistry.SHEET_NAMES.PAYMENTS);
   return _payRowWriter.appendRecord(sheet, _payMapper, headers, record);
 }
@@ -129,13 +142,25 @@ function Payments_update(spreadsheet, target, updates) {
     }
   }
 
+  var headerRow = allRows[0];
+  var map = _payMapper.createHeaderMap(headerRow);
+  var stuIdx = map.hasOwnProperty('student_id') ? map['student_id'] : 0;
+  var dateIdx = map.hasOwnProperty('payment_date') ? map['payment_date'] : 2;
+  var amtIdx = map.hasOwnProperty('amount') ? map['amount'] : 3;
+  var idIdx = map.hasOwnProperty('payment_id') ? map['payment_id'] : -1;
+  var targetPayId = (typeof target === 'object' && target && target.payment_id) ? String(target.payment_id).trim() : null;
+
   var normTargetDate = _normalizeRepoPaymentDate(targetDate);
   var matches = [];
   for (var r = 1; r < allRows.length; r++) {
     var row = allRows[r];
-    var sMatch = (row[0] === targetStuId);
-    var aMatch = (targetAmt === null || isNaN(targetAmt) || Number(row[3]) === targetAmt);
-    var dMatch = (!normTargetDate || _normalizeRepoPaymentDate(row[2]) === normTargetDate);
+    if (targetPayId && idIdx !== -1 && String(row[idIdx] || '').trim() === targetPayId) {
+      matches = [r + 1];
+      break;
+    }
+    var sMatch = (String(row[stuIdx] || '').trim() === String(targetStuId || '').trim());
+    var aMatch = (targetAmt === null || isNaN(targetAmt) || Number(row[amtIdx]) === targetAmt);
+    var dMatch = (!normTargetDate || _normalizeRepoPaymentDate(row[dateIdx]) === normTargetDate);
     if (sMatch && aMatch && dMatch) {
       matches.push(r + 1);
     }
@@ -146,7 +171,7 @@ function Payments_update(spreadsheet, target, updates) {
   }
 
   if (matches.length > 1) {
-    throw new Error('Ambiguous payment update rejected: multiple payments match criteria without a unique identifier in the 6-column schema.');
+    throw new Error('Ambiguous payment update rejected: multiple payments match criteria without a unique payment_id.');
   }
 
   var targetRow = matches[0];
@@ -154,8 +179,6 @@ function Payments_update(spreadsheet, target, updates) {
     throw new Error('Safety guard: attempted to update header row');
   }
 
-  var headerRow = allRows[0];
-  var map = _payMapper.createHeaderMap(headerRow);
   var currentRow = allRows[targetRow - 1];
   var record = _payMapper.rowToRecord(map, currentRow);
   var updatedRecord = Object.assign({}, record, updates);
@@ -193,6 +216,7 @@ if (typeof module !== 'undefined' && module.exports) {
     Payments_findByIdempotencyKey: Payments_findByIdempotencyKey,
     Payments_insert: Payments_insert,
     Payments_update: Payments_update,
-    Payments_cacheRecord: Payments_cacheRecord
+    Payments_cacheRecord: Payments_cacheRecord,
+    _ensurePaymentsIdHeader: _ensurePaymentsIdHeader
   };
 }

@@ -1,5 +1,5 @@
 /**
- * PaymentValidation: Validates payment recording for Payment Details (6-column schema).
+ * PaymentValidation: Validates payment recording for Payment Details (7-column schema).
  */
 
 function validatePaymentRecordInput(data) {

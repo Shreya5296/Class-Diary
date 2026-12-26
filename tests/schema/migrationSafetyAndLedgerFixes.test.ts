@@ -51,7 +51,7 @@ describe('Audit Findings Fixes: Migration Safety, Payment Ops, Notes & Class Ded
       expect(canonicalNames).toEqual(['Students', 'Packages', 'Payments', 'ClassSessions']);
 
       const payHeaders = SheetRegistry.getExpectedHeaders('Payments');
-      expect(payHeaders).toEqual(['student_id', 'student_name', 'payment_date', 'amount', 'currency', 'in_inr']);
+      expect(payHeaders).toEqual(['student_id', 'student_name', 'payment_date', 'amount', 'currency', 'in_inr', 'payment_id']);
 
       const pkgHeaders = SheetRegistry.getExpectedHeaders('Packages');
       expect(pkgHeaders).toContain('class_schedule');
@@ -78,8 +78,8 @@ describe('Audit Findings Fixes: Migration Safety, Payment Ops, Notes & Class Ded
     it('voiding a payment never deletes row 1 (the header row)', () => {
       const paySheet = spreadsheet.getSheetByName('Payments')!;
       paySheet.rows = [
-        ['student_id', 'student_name', 'payment_date', 'amount', 'currency', 'in_inr'],
-        ['stu_safe_01', 'Test Student', '2026-03-10', 4000, 'INR', 4000]
+        ['student_id', 'student_name', 'payment_date', 'amount', 'currency', 'in_inr', 'payment_id'],
+        ['stu_safe_01', 'Test Student', '2026-03-10', 4000, 'INR', 4000, 'pay_safe_01']
       ];
 
       const res = PaymentService.Payments_void(spreadsheet, {
