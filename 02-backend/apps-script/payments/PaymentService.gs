@@ -536,6 +536,17 @@ function _executePaymentRecordCore(spreadsheet, data, actor) {
   return { success: true, data: returnRecord };
 }
 
+function _getVoidMarkerStore(spreadsheet) {
+  if (typeof _getDurableStore === 'function') return _getDurableStore(spreadsheet);
+  if (typeof require !== 'undefined') {
+    try {
+      var ri = require('../packages/RenewalIdempotency.gs');
+      if (ri && typeof ri._getDurableStore === 'function') return ri._getDurableStore(spreadsheet);
+    } catch (e) {}
+  }
+  return _getPayDurableStore();
+}
+
 function Payments_void(spreadsheet, data, actor) {
   var v = _payVal.validatePaymentVoidInput(data);
   if (!v.valid) {
@@ -543,13 +554,13 @@ function Payments_void(spreadsheet, data, actor) {
   }
 
   var payId = data.payment_id || data.paymentId;
-  var durableStore = _getPayDurableStore();
+  var voidStore = _getVoidMarkerStore(spreadsheet);
 
-  // Check if already voided in durable store or memory
+  // Check if already voided in IdempotencyMarkers sheet tab or memory
   if (payId) {
-    if (durableStore && typeof durableStore.getProperty === 'function') {
+    if (voidStore && typeof voidStore.getProperty === 'function') {
       try {
-        var voidProp = durableStore.getProperty('payment_void_' + payId);
+        var voidProp = voidStore.getProperty('payment_void_' + payId);
         if (voidProp) {
           var parsedVoid = JSON.parse(voidProp);
           return {
@@ -708,9 +719,9 @@ function Payments_void(spreadsheet, data, actor) {
     _voidedPaymentIds[payId] = true;
     delete _paymentIdMap[payId];
 
-    if (durableStore && typeof durableStore.setProperty === 'function') {
+    if (voidStore && typeof voidStore.setProperty === 'function') {
       try {
-        durableStore.setProperty('payment_void_' + payId, JSON.stringify({
+        voidStore.setProperty('payment_void_' + payId, JSON.stringify({
           status: 'VOID',
           void_reason: data.void_reason || '',
           voided_at: new Date().toISOString()
@@ -895,12 +906,62 @@ function migratePaymentIdsToSheet(spreadsheet) {
   };
 }
 
+function migratePaymentVoidMarkersToSheet(spreadsheet) {
+  var ss = spreadsheet || (typeof SpreadsheetApp !== 'undefined' ? SpreadsheetApp.getActiveSpreadsheet() : null);
+  if (!ss) return { success: false, code: 'UNAVAILABLE', message: 'Spreadsheet unavailable' };
+  var props = (typeof PropertiesService !== 'undefined' && PropertiesService.getScriptProperties)
+    ? PropertiesService.getScriptProperties()
+    : null;
+  if (!props || typeof props.getProperties !== 'function') {
+    return { success: false, code: 'UNAVAILABLE', message: 'ScriptProperties unavailable' };
+  }
+  var allProps = props.getProperties() || {};
+  var keysToMigrate = Object.keys(allProps).filter(function(k) {
+    return k.indexOf('payment_void_') === 0;
+  }).sort();
+
+  var voidStore = _getVoidMarkerStore(ss);
+  var migrated = 0;
+  for (var i = 0; i < keysToMigrate.length; i++) {
+    voidStore.setProperty(keysToMigrate[i], allProps[keysToMigrate[i]]);
+    migrated++;
+  }
+
+  var storedMap = typeof voidStore.getProperties === 'function' ? (voidStore.getProperties() || {}) : {};
+  var verified = 0;
+  for (var v = 0; v < keysToMigrate.length; v++) {
+    if (Object.prototype.hasOwnProperty.call(storedMap, keysToMigrate[v])) verified++;
+  }
+  if (verified !== migrated) {
+    return {
+      success: false,
+      code: 'MIGRATION_VERIFY_FAILED',
+      message: 'Verified ' + verified + ' of ' + migrated + ' payment_void_* markers in IdempotencyMarkers; properties NOT deleted.'
+    };
+  }
+  for (var d = 0; d < keysToMigrate.length; d++) {
+    props.deleteProperty(keysToMigrate[d]);
+  }
+  var remaining = Object.keys(props.getProperties() || {}).sort();
+  return {
+    success: true,
+    data: {
+      migratedCount: migrated,
+      verifiedCount: verified,
+      deletedPropertiesCount: keysToMigrate.length,
+      deletedProperties: keysToMigrate,
+      remainingPropertyKeys: remaining
+    }
+  };
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     Payments_record: Payments_record,
     Payments_void: Payments_void,
     Payments_isVoid: Payments_isVoid,
     migratePaymentIdsToSheet: migratePaymentIdsToSheet,
+    migratePaymentVoidMarkersToSheet: migratePaymentVoidMarkersToSheet,
     _getPayDurableStore: _getPayDurableStore,
     _getMatchingPaymentRows: _getMatchingPaymentRows,
     _derivePaymentId: _derivePaymentId

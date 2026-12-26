@@ -4,7 +4,7 @@
  * There is no FeeObligations sheet.
  */
 
-var _repRowReader = typeof readAllRecords === 'function' ? { readAllRecords: readAllRecords } : (typeof require !== 'undefined' ? require('../sheets/RowReader.gs') : null);
+var _repRowReader = typeof readAllRecords === 'function' ? { readAllRecords: readAllRecords, readRecordsByDateWindow: typeof readRecordsByDateWindow === 'function' ? readRecordsByDateWindow : null } : (typeof require !== 'undefined' ? require('../sheets/RowReader.gs') : null);
 var _repReg = {
   get SHEET_NAMES() {
     return (typeof SHEET_NAMES !== 'undefined' && SHEET_NAMES) || (typeof require !== 'undefined' ? require('../sheets/SheetRegistry.gs').SHEET_NAMES : {});
@@ -883,7 +883,14 @@ function Reports_getPageCalendar(spreadsheet, payload) {
   var pkgSheet = spreadsheet.getSheetByName(_repReg.SHEET_NAMES.PACKAGES);
   var packages = pkgSheet ? _repRowReader.readAllRecords(pkgSheet, _repMap) : [];
   var clsSheet = spreadsheet.getSheetByName(_repReg.SHEET_NAMES.CLASS_SESSIONS);
-  var rawClasses = clsSheet ? _repRowReader.readAllRecords(clsSheet, _repMap) : [];
+  var rawClasses = [];
+  if (clsSheet) {
+    if (_repRowReader && typeof _repRowReader.readRecordsByDateWindow === 'function') {
+      rawClasses = _repRowReader.readRecordsByDateWindow(clsSheet, _repMap, 'schedule_date', from, to).records || [];
+    } else {
+      rawClasses = _repRowReader.readAllRecords(clsSheet, _repMap);
+    }
+  }
   var durMap = _buildPkgDurationMap(packages);
   var repFmtCal = _getRepFmt();
   var classes = [];

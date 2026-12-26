@@ -199,6 +199,16 @@ function registerSystemOperations(router) {
     };
   });
 
+  reg('system.migratePaymentVoidMarkersToSheet', function(ctx) {
+    var ss = ctx.spreadsheet;
+    if (!ss) return { success: false, code: 'UNAVAILABLE', message: 'Spreadsheet unavailable' };
+    var fn = typeof migratePaymentVoidMarkersToSheet === 'function'
+      ? migratePaymentVoidMarkersToSheet
+      : (typeof require !== 'undefined' ? require('../payments/PaymentService.gs').migratePaymentVoidMarkersToSheet : null);
+    if (!fn) return { success: false, code: 'NOT_FOUND', message: 'migratePaymentVoidMarkersToSheet not found' };
+    return fn(ss);
+  });
+
   reg('system.runRetentionCheck', function(ctx) {
     var p = ctx.payload || {};
     var runFn = typeof runDailyIdempotencyRetention === 'function'

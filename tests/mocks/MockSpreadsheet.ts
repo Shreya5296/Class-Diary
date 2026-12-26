@@ -137,6 +137,22 @@ export class MockSheet {
     this.rows.push([...row]);
   }
 
+  insertRowBefore(rowPosition: number): void {
+    delete (this as any)._cachedRows;
+    const idx = Math.max(0, Math.min(this.rows.length, rowPosition - 1));
+    this.rows.splice(idx, 0, []);
+    const bgMap = (this as any).backgrounds as Record<string, string> | undefined;
+    if (bgMap) {
+      const shifted: Record<string, string> = {};
+      for (const [key, val] of Object.entries(bgMap)) {
+        const [rStr, cStr] = key.split(':');
+        const rNum = Number(rStr);
+        shifted[rNum >= rowPosition ? `${rNum + 1}:${cStr}` : key] = val;
+      }
+      (this as any).backgrounds = shifted;
+    }
+  }
+
   getData(): any[][] {
     return this.rows.map((r) => [...r]);
   }

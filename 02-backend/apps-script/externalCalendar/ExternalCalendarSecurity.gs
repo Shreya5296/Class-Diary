@@ -109,17 +109,39 @@ function _extUtf8ByteLength(str) {
   return bytes;
 }
 
-function extFetchFeedBody(url, safeUrl) {
+function _extReadHeaderCI(headers, name) {
+  if (!headers || typeof headers !== 'object') return '';
+  var target = String(name || '').toLowerCase();
+  for (var k in headers) {
+    if (Object.prototype.hasOwnProperty.call(headers, k) && String(k).toLowerCase() === target) {
+      return headers[k] ? String(headers[k]).trim() : '';
+    }
+  }
+  return '';
+}
+
+function extFetchFeedBody(url, safeUrl, conditional) {
   if (typeof UrlFetchApp === 'undefined' || typeof UrlFetchApp.fetch !== 'function') {
     return { ok: false, code: 'FETCH_UNAVAILABLE', message: 'Unable to fetch ' + safeUrl + ' in this environment.' };
   }
+  var reqHeaders = {};
+  if (conditional && conditional.etag) reqHeaders['If-None-Match'] = String(conditional.etag);
+  if (conditional && conditional.lastModified) reqHeaders['If-Modified-Since'] = String(conditional.lastModified);
+  var fetchOpts = { method: 'get', muteHttpExceptions: true, followRedirects: false };
+  if (Object.keys(reqHeaders).length > 0) fetchOpts.headers = reqHeaders;
   var resp;
   try {
-    resp = UrlFetchApp.fetch(url, { method: 'get', muteHttpExceptions: true, followRedirects: false });
+    resp = UrlFetchApp.fetch(url, fetchOpts);
   } catch (e) {
     return { ok: false, code: 'FETCH_FAILED', message: 'Could not reach ' + safeUrl + '.' };
   }
   var status = resp && typeof resp.getResponseCode === 'function' ? resp.getResponseCode() : 0;
+  var respHeaders = (resp && typeof resp.getHeaders === 'function') ? (resp.getHeaders() || {}) : {};
+  var etag = _extReadHeaderCI(respHeaders, 'etag');
+  var lastModified = _extReadHeaderCI(respHeaders, 'last-modified');
+  if (status === 304) {
+    return { ok: true, notModified: true, etag: etag || (conditional && conditional.etag) || '', lastModified: lastModified || (conditional && conditional.lastModified) || '' };
+  }
   if (status !== 200) {
     return {
       ok: false,
@@ -134,7 +156,7 @@ function extFetchFeedBody(url, safeUrl) {
   if (body.trim().indexOf('BEGIN:VCALENDAR') !== 0) {
     return { ok: false, code: 'INVALID_ICS', message: 'Feed ' + safeUrl + ' is not a valid iCalendar (.ics) file.' };
   }
-  return { ok: true, body: body };
+  return { ok: true, body: body, etag: etag, lastModified: lastModified };
 }
 
 if (typeof module !== 'undefined' && module.exports) {

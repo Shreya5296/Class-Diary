@@ -84,12 +84,7 @@ function ExtCalRepo_updateCalendar(ss, calendarId, patch) {
 
 function ExtCalRepo_replaceEventsBatch(ss, calendarId, events, syncedAt) {
   var sheet = _ecUtil.ensureSheet(ss, _ecRepoConst.SHEETS.EVENTS, _ecRepoConst.EVT_HEADERS);
-  var existing = _ecUtil.readRows(sheet, _ecRepoConst.EVT_HEADERS);
-  var kept = [];
-  for (var i = 0; i < existing.length; i++) {
-    if (_ecUtil.normCell(existing[i].calendar_id) === calendarId) continue;
-    kept.push(_ecRepoConst.EVT_HEADERS.map(function(h) { return existing[i][h] !== undefined ? existing[i][h] : ''; }));
-  }
+  var numCols = _ecRepoConst.EVT_HEADERS.length;
   var added = (events || []).map(function(ev) {
     return [
       calendarId, ev.uid, ev.summary, ev.description, ev.start_utc, ev.end_utc,
@@ -97,22 +92,73 @@ function ExtCalRepo_replaceEventsBatch(ss, calendarId, events, syncedAt) {
       ev.end_time ? "'" + ev.end_time : '', Number(ev.duration_minutes) || 0, syncedAt
     ];
   });
-  var allRows = kept.concat(added);
   var prevLastRow = sheet.getLastRow();
-  if (allRows.length > 0) {
-    var range = sheet.getRange(2, 1, allRows.length, _ecRepoConst.EVT_HEADERS.length);
-    if (range && typeof range.setNumberFormat === 'function') {
-      sheet.getRange(2, 8, allRows.length, 3).setNumberFormat('@');
+  var numData = Math.max(0, prevLastRow - 1);
+  if (numData === 0) {
+    if (added.length > 0) {
+      var initRange = sheet.getRange(2, 1, added.length, numCols);
+      if (initRange && typeof initRange.setNumberFormat === 'function') sheet.getRange(2, 8, added.length, 3).setNumberFormat('@');
+      initRange.setValues(added);
     }
-    range.setValues(allRows);
+    _extClearCache(sheet);
+    return { rowsWritten: added.length, totalRowsBefore: 0, totalRowsAfter: added.length, otherRowsTouched: 0 };
   }
-  var extraRows = prevLastRow - (1 + allRows.length);
-  if (extraRows > 0 && typeof sheet.deleteRows === 'function') {
-    sheet.deleteRows(2 + allRows.length, extraRows);
-  } else if (extraRows > 0 && typeof sheet.deleteRow === 'function') {
-    for (var d = 0; d < extraRows; d++) sheet.deleteRow(2 + allRows.length);
+
+  // Read ONLY column 1 (calendar_id) to find this calendar's rows without touching other calendars.
+  var calColVals = sheet.getRange(2, 1, numData, 1).getValues();
+  var blockRanges = [];
+  var runStart = -1;
+  for (var i = 0; i < calColVals.length; i++) {
+    var match = _ecUtil.normCell(calColVals[i][0]) === calendarId;
+    if (match && runStart === -1) runStart = i + 2;
+    else if (!match && runStart !== -1) { blockRanges.push({ start: runStart, end: i + 1 }); runStart = -1; }
+  }
+  if (runStart !== -1) blockRanges.push({ start: runStart, end: calColVals.length + 1 });
+
+  var totalOldRows = 0;
+  for (var b = 0; b < blockRanges.length; b++) totalOldRows += (blockRanges[b].end - blockRanges[b].start + 1);
+
+  if (blockRanges.length === 1) {
+    // Fast scoped path: only touch this calendar's contiguous block.
+    var blk = blockRanges[0];
+    var delta = added.length - totalOldRows;
+    if (delta > 0 && typeof sheet.insertRowsAfter === 'function') {
+      sheet.insertRowsAfter(blk.end, delta);
+    } else if (delta > 0 && typeof sheet.insertRowBefore === 'function') {
+      for (var ins = 0; ins < delta; ins++) sheet.insertRowBefore(blk.end + 1);
+    } else if (delta < 0) {
+      var delCount = -delta;
+      if (typeof sheet.deleteRows === 'function') sheet.deleteRows(blk.start + added.length, delCount);
+      else if (typeof sheet.deleteRow === 'function') {
+        for (var del = 0; del < delCount; del++) sheet.deleteRow(blk.start + added.length);
+      }
+    }
+    if (added.length > 0) {
+      var writeRng = sheet.getRange(blk.start, 1, added.length, numCols);
+      if (writeRng && typeof writeRng.setNumberFormat === 'function') sheet.getRange(blk.start, 8, added.length, 3).setNumberFormat('@');
+      writeRng.setValues(added);
+    }
+    _extClearCache(sheet);
+    return { rowsWritten: added.length, totalRowsBefore: numData, totalRowsAfter: numData + delta, otherRowsTouched: 0 };
+  }
+
+  // Delete scattered old runs bottom-to-top (never rewriting kept calendars' cells), then append new block.
+  for (var r = blockRanges.length - 1; r >= 0; r--) {
+    var rr = blockRanges[r];
+    var cnt = rr.end - rr.start + 1;
+    if (typeof sheet.deleteRows === 'function') sheet.deleteRows(rr.start, cnt);
+    else if (typeof sheet.deleteRow === 'function') {
+      for (var d2 = 0; d2 < cnt; d2++) sheet.deleteRow(rr.start);
+    }
+  }
+  if (added.length > 0) {
+    var appendStart = Math.max(2, sheet.getLastRow() + 1);
+    var appRng = sheet.getRange(appendStart, 1, added.length, numCols);
+    if (appRng && typeof appRng.setNumberFormat === 'function') sheet.getRange(appendStart, 8, added.length, 3).setNumberFormat('@');
+    appRng.setValues(added);
   }
   _extClearCache(sheet);
+  return { rowsWritten: added.length, totalRowsBefore: numData, totalRowsAfter: numData - totalOldRows + added.length, otherRowsTouched: 0 };
 }
 
 function ExtCalRepo_removeCalendar(ss, calendarId) {

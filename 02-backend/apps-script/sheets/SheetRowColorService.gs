@@ -245,6 +245,18 @@ function recolorClassSessionsSheet(sheet) {
   return recolorClassSessionsRange(sheet, 2, lastRow - 1);
 }
 
+function _clearSheetCacheAfterColor(sheet) {
+  if (!sheet) return;
+  if (typeof SheetCache_clear === 'function') {
+    SheetCache_clear(sheet);
+  } else if (typeof require !== 'undefined') {
+    try {
+      var sc = require('./SheetCache.gs');
+      if (sc && typeof sc.SheetCache_clear === 'function') sc.SheetCache_clear(sheet);
+    } catch (e) {}
+  }
+}
+
 function recolorPaymentsForStudent(spreadsheet, studentId, preloadedPayRows) {
   if (!spreadsheet || !studentId) return 0;
   var targetSid = String(studentId).trim();
@@ -254,7 +266,8 @@ function recolorPaymentsForStudent(spreadsheet, studentId, preloadedPayRows) {
   if (!sheet) return 0;
 
   var hasPreloaded = Array.isArray(preloadedPayRows) && preloadedPayRows.length > 0;
-  var allPayRows = hasPreloaded ? preloadedPayRows : _getRowsForRecolor(sheet, true);
+  // Read through cache instead of bypassing it, and invalidate after writing.
+  var allPayRows = hasPreloaded ? preloadedPayRows : _getRowsForRecolor(sheet, false);
   if (!allPayRows || allPayRows.length <= 1) return 0;
 
   var lastCol = allPayRows[0].length || (typeof sheet.getLastColumn === 'function' ? sheet.getLastColumn() : 0);
@@ -282,14 +295,43 @@ function recolorPaymentsForStudent(spreadsheet, studentId, preloadedPayRows) {
 
   if (targetRows.length === 0) return 0;
 
-  var pkgMap = _buildStudentPkgPriceMap(spreadsheet, targetSid, true);
+  var pkgMap = _buildStudentPkgPriceMap(spreadsheet, targetSid, false);
   var studentPkgByCur = pkgMap[targetSid] || {};
 
-  for (var i = 0; i < targetRows.length; i++) {
-    var entry = targetRows[i];
-    var rowColor = _getPaymentRowColor(totalPaidByCurrency[entry.currency] || 0, studentPkgByCur[entry.currency] || 0);
-    sheet.getRange(entry.rowNumber, 1, 1, lastCol).setBackground(rowColor);
+  // Batch into ONE setBackgrounds call across the student's min..max row block.
+  var minRow = targetRows[0].rowNumber;
+  var maxRow = targetRows[targetRows.length - 1].rowNumber;
+  var span = maxRow - minRow + 1;
+  var blockRange = sheet.getRange(minRow, 1, span, lastCol);
+  var blockColors = [];
+  if (span === targetRows.length) {
+    for (var i = 0; i < targetRows.length; i++) {
+      var c1 = _getPaymentRowColor(totalPaidByCurrency[targetRows[i].currency] || 0, studentPkgByCur[targetRows[i].currency] || 0);
+      var rowArr = [];
+      for (var k = 0; k < lastCol; k++) rowArr.push(c1);
+      blockColors.push(rowArr);
+    }
+  } else {
+    var existing = (blockRange && typeof blockRange.getBackgrounds === 'function')
+      ? blockRange.getBackgrounds()
+      : null;
+    for (var s = 0; s < span; s++) {
+      blockColors.push(existing && existing[s] ? existing[s].slice(0, lastCol) : (function() {
+        var defRow = [];
+        for (var d = 0; d < lastCol; d++) defRow.push(COLOR_WHITE);
+        return defRow;
+      })());
+    }
+    for (var j = 0; j < targetRows.length; j++) {
+      var tr = targetRows[j];
+      var colVal = _getPaymentRowColor(totalPaidByCurrency[tr.currency] || 0, studentPkgByCur[tr.currency] || 0);
+      var targetArr = [];
+      for (var m = 0; m < lastCol; m++) targetArr.push(colVal);
+      blockColors[tr.rowNumber - minRow] = targetArr;
+    }
   }
+  blockRange.setBackgrounds(blockColors);
+  _clearSheetCacheAfterColor(sheet);
 
   return targetRows.length;
 }

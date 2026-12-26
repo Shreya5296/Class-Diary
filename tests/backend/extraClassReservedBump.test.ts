@@ -242,12 +242,13 @@ describe('Backend Extra-Class Entitlement — Reserved Slot Bump Logic', () => {
     expect(res.success).toBe(true);
 
     const rowsAfter = ClassRepository.Classes_getAll(env.spreadsheet);
-    // Lower _rowIndex remains SCHEDULED
-    const lowerRow = rowsAfter.find((r: any) => r._rowIndex === rowsTied[0]._rowIndex);
+    // Inserting 2026-12-05 sorted shifts both tied 2026-12-10 rows down by 1 rowIndex.
+    // Lower session remains SCHEDULED
+    const lowerRow = rowsAfter.find((r: any) => r._rowIndex === rowsTied[0]._rowIndex + 1);
     expect(lowerRow.session_status).toBe('SCHEDULED');
 
-    // Higher _rowIndex is CANCELLED (lost its slot)
-    const higherRow = rowsAfter.find((r: any) => r._rowIndex === rowsTied[1]._rowIndex);
+    // Higher session (later _rowIndex) is CANCELLED (lost its slot)
+    const higherRow = rowsAfter.find((r: any) => r._rowIndex === rowsTied[1]._rowIndex + 1);
     expect(higherRow.session_status).toBe('CANCELLED');
     expect(higherRow.deduct_class).toBe(false);
   });

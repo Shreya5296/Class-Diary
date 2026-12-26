@@ -58,23 +58,24 @@ describe('ClassDiary v81', () => {
       const csSheet = spreadsheet.getSheetByName(SheetRegistry.SHEET_NAMES.CLASS_SESSIONS);
 
       const sUpcoming = api.call('classes.create', { student_id: stu.student_id, schedule_date: '2026-12-20', schedule_time: '17:00' });
-      expect(csSheet.getRange(2, 1, 1, 1).getBackgrounds()[0][0]).toBe('#ffffff');
+      const rowOf = (sid: string) => ClassRepository.Classes_getAll(spreadsheet).find((r: any) => r.session_id === sid)._rowIndex;
+      expect(csSheet.getRange(rowOf(sUpcoming.data.session_id), 1, 1, 1).getBackgrounds()[0][0]).toBe('#ffffff');
 
       const sAttend = api.call('classes.create', { student_id: stu.student_id, schedule_date: '2026-01-10', schedule_time: '10:00' });
       api.call('classes.complete', { class_session_id: sAttend.data.session_id, attendance_status: 'PRESENT', session_notes: 'Done' });
-      expect(csSheet.getRange(3, 1, 1, 1).getBackgrounds()[0][0]).toBe('#dcfce7');
+      expect(csSheet.getRange(rowOf(sAttend.data.session_id), 1, 1, 1).getBackgrounds()[0][0]).toBe('#dcfce7');
 
       const sNoShow = api.call('classes.create', { student_id: stu.student_id, schedule_date: '2026-01-11', schedule_time: '10:00' });
       api.call('classes.complete', { class_session_id: sNoShow.data.session_id, attendance_status: 'NO_SHOW', session_notes: 'Absent' });
-      expect(csSheet.getRange(4, 1, 1, 1).getBackgrounds()[0][0]).toBe('#fee2e2');
+      expect(csSheet.getRange(rowOf(sNoShow.data.session_id), 1, 1, 1).getBackgrounds()[0][0]).toBe('#fee2e2');
 
       const sAbsent = api.call('classes.create', { student_id: stu.student_id, schedule_date: '2026-01-12', schedule_time: '10:00' });
       api.call('classes.complete', { class_session_id: sAbsent.data.session_id, attendance_status: 'ABSENT', session_notes: 'Sick' });
-      expect(csSheet.getRange(5, 1, 1, 1).getBackgrounds()[0][0]).toBe('#fee2e2');
+      expect(csSheet.getRange(rowOf(sAbsent.data.session_id), 1, 1, 1).getBackgrounds()[0][0]).toBe('#fee2e2');
 
       const sCancel = api.call('classes.create', { student_id: stu.student_id, schedule_date: '2026-12-25', schedule_time: '17:00' });
       api.call('classes.cancel', { session_id: sCancel.data.session_id, cancellation_reason: 'Holiday' });
-      expect(csSheet.getRange(6, 1, 1, 1).getBackgrounds()[0][0]).toBe('#fee2e2');
+      expect(csSheet.getRange(rowOf(sCancel.data.session_id), 1, 1, 1).getBackgrounds()[0][0]).toBe('#fee2e2');
 
       expect(sUpcoming.data.session_status).toBe('SCHEDULED');
     });

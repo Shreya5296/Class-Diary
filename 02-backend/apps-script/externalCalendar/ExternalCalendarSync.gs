@@ -45,15 +45,41 @@ function _extClearLastFailAt(calId) {
   }
 }
 
-function ExtCalSync_fetchAndParse(feedUrl) {
+var _extFeedValidatorsMem = {};
+
+function _extValidatorKey(calId) { return 'extcal_val_' + calId; }
+
+function _extGetValidators(calId) {
+  var key = _extValidatorKey(calId);
+  if (typeof CacheService !== 'undefined' && CacheService.getScriptCache) {
+    try {
+      var raw = CacheService.getScriptCache().get(key);
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+  }
+  return _extFeedValidatorsMem[key] || null;
+}
+
+function _extSaveValidators(calId, etag, lastModified) {
+  if (!etag && !lastModified) return;
+  var key = _extValidatorKey(calId);
+  var val = { etag: etag || '', lastModified: lastModified || '' };
+  _extFeedValidatorsMem[key] = val;
+  if (typeof CacheService !== 'undefined' && CacheService.getScriptCache) {
+    try { CacheService.getScriptCache().put(key, JSON.stringify(val), 21600); } catch (e) {}
+  }
+}
+
+function ExtCalSync_fetchAndParse(feedUrl, conditional) {
   var val = _ecSyncSec.extValidateFeedUrl(feedUrl);
   if (!val.valid) return { ok: false, code: val.code, message: val.message };
-  var fetched = _ecSyncSec.extFetchFeedBody(val.url, val.safeUrl);
+  var fetched = _ecSyncSec.extFetchFeedBody(val.url, val.safeUrl, conditional);
   if (!fetched.ok) return { ok: false, code: fetched.code, message: fetched.message };
+  if (fetched.notModified) return { ok: true, notModified: true, etag: fetched.etag || '', lastModified: fetched.lastModified || '', safeUrl: val.safeUrl };
   var parsed = _ecSyncParser.parseIcsCalendar(fetched.body);
   if (!parsed.ok) return { ok: false, code: parsed.code, message: parsed.message };
   if (parsed.rawCount === 0) return { ok: false, code: 'EMPTY_FEED', message: 'Feed ' + val.safeUrl + ' returned zero events.' };
-  return { ok: true, events: parsed.events, skipped: parsed.skipped, rawCount: parsed.rawCount, safeUrl: val.safeUrl };
+  return { ok: true, events: parsed.events, skipped: parsed.skipped, rawCount: parsed.rawCount, safeUrl: val.safeUrl, etag: fetched.etag || '', lastModified: fetched.lastModified || '' };
 }
 
 function ExtCalSync_isFresh(cal, nowMs) {
@@ -144,19 +170,26 @@ function ExtCalSync_syncOne(ss, cal, force) {
   if (!force && ExtCalSync_isInFailureBackoff(cal, nowMs)) {
     return { synced: false, ok: false, stale: true, skipped_backoff: true, error: cal.last_sync_error || 'Sync failed' };
   }
-  var res = ExtCalSync_fetchAndParse(cal.feed_url);
+  var prevValidators = !force ? _extGetValidators(cal.calendar_id) : null;
+  var res = ExtCalSync_fetchAndParse(cal.feed_url, prevValidators);
   if (!res.ok) {
     _extSetLastFailAt(cal.calendar_id, new Date(nowMs).toISOString());
     _ecSyncRepo.updateCalendar(ss, cal.calendar_id, { last_sync_status: 'FAILED', last_sync_error: res.message });
     return { synced: true, ok: false, stale: true, error: res.message, code: res.code };
   }
   var syncedAt = new Date(nowMs).toISOString();
+  _extClearLastFailAt(cal.calendar_id);
+  if (res.notModified) {
+    _extSaveValidators(cal.calendar_id, res.etag, res.lastModified);
+    _ecSyncRepo.updateCalendar(ss, cal.calendar_id, { last_synced_at: syncedAt, last_sync_status: 'OK', last_sync_error: '' });
+    return { synced: true, ok: true, stale: false, notModified: true, rowsWritten: 0, error: '', last_synced_at: syncedAt };
+  }
   var weekStartKey = ExtCalSync_getWeekStartDateKey(nowMs);
   var filteredEvents = ExtCalSync_filterFromDate(res.events, weekStartKey);
-  _extClearLastFailAt(cal.calendar_id);
-  _ecSyncRepo.replaceEventsBatch(ss, cal.calendar_id, filteredEvents, syncedAt);
+  var writeInfo = _ecSyncRepo.replaceEventsBatch(ss, cal.calendar_id, filteredEvents, syncedAt);
+  _extSaveValidators(cal.calendar_id, res.etag, res.lastModified);
   _ecSyncRepo.updateCalendar(ss, cal.calendar_id, { last_synced_at: syncedAt, last_sync_status: 'OK', last_sync_error: '', event_count: filteredEvents.length });
-  return { synced: true, ok: true, stale: false, error: '', last_synced_at: syncedAt, event_count: filteredEvents.length, skipped: res.skipped, cutoff_date: weekStartKey };
+  return { synced: true, ok: true, stale: false, error: '', last_synced_at: syncedAt, event_count: filteredEvents.length, rowsWritten: writeInfo && typeof writeInfo.rowsWritten === 'number' ? writeInfo.rowsWritten : filteredEvents.length, skipped: res.skipped, cutoff_date: weekStartKey };
 }
 
 function ExtCalSync_listEventsForCalendars(ss, calendars, from, to) {

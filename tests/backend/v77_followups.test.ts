@@ -242,6 +242,7 @@ describe('v77 Follow-ups', () => {
       // 3. Payments record crossing package price & void
       const pkgSheet = spreadsheet.getSheetByName('Packages');
       pkgSheet.appendRow([sid, 'Color Stu', 'Per Class', 'INR', 1000, 100, 10, '2026-11-01', '', '', 60, '']);
+      SheetCache_clear(pkgSheet);
       const paySheet = spreadsheet.getSheetByName('Payments');
       const p1 = PaymentService.Payments_record(spreadsheet, {
         student_id: sid,
