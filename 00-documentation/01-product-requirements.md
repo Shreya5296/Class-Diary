@@ -2,7 +2,7 @@
 
 ## 1. Document Control
 
-- **Product:** Personal Dashboard (Student Management Dashboard)
+- **Product:** Class Diary
 - **Document ID:** 01
 - **Status:** Authoritative Product Specification
 - **Version:** 5.0.0 (Canonical Four-Table Datastore & Unified Workflows)
@@ -14,7 +14,7 @@
 
 ## 2. Purpose & Problem Statement
 
-The Personal Dashboard is a private, single-administrator management system for private online tutoring operations.
+The Class Diary is a private, single-administrator management system for private online tutoring operations.
 
 Before this dashboard, student records, payments, class counts, and meeting links were scattered across disparate spreadsheets or manual notes. This led to administrative overhead:
 - Finding current student contacts and specific meeting links was slow.

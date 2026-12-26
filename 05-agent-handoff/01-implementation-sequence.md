@@ -2,7 +2,7 @@
 
 ## 1. Document Control
 
-- **Product:** Personal Dashboard (Student Management Dashboard)
+- **Product:** Class Diary
 - **Document ID:** Handoff-01
 - **Status:** Authoritative Milestone Implementation Sequence
 - **Version:** 5.0.0 (Post-Audit Canonical Four-Table Architecture)

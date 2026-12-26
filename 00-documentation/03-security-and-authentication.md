@@ -2,7 +2,7 @@
 
 ## 1. Document Control
 
-- **Product:** Personal Dashboard (Student Management Dashboard)
+- **Product:** Class Diary
 - **Document ID:** 03
 - **Status:** Authoritative Security Specification
 - **Version:** 4.0.0
@@ -30,7 +30,7 @@ The payload contains:
 - `email`: Authenticated administrator email.
 - `iat`: Issued-at epoch timestamp (seconds).
 - `exp`: Expiry epoch timestamp (seconds).
-- `iss`: Issuer identifier (`personal-dashboard-backend`).
+- `iss`: Issuer identifier (`class-diary-backend`).
 
 ### 3.2 Verification Flow (`IdentityVerifier.gs`)
 Every protected operation received by `doPost(e)` must pass through `verifyIdentityToken(token)`:

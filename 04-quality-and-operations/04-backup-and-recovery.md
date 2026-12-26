@@ -2,7 +2,7 @@
 
 ## 1. Document Control & Purpose
 
-- **Product:** Personal Dashboard (Student Management Dashboard)
+- **Product:** Class Diary
 - **Document ID:** 04-04
 - **Status:** Authoritative Backup and Recovery Specification
 - **Version:** 5.0.0

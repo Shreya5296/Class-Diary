@@ -1,4 +1,4 @@
-# Consolidated Post-Deployment Audit — Personal Dashboard
+# Consolidated Post-Deployment Audit — Class Diary
 
 > [!NOTE]
 > **HISTORICAL / ARCHIVED RECORD**

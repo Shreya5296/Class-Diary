@@ -1,4 +1,4 @@
-# Personal Dashboard — Requirements-First Field & Schema Reconciliation
+# Class Diary — Requirements-First Field & Schema Reconciliation
 
 > [!NOTE]
 > **HISTORICAL / ARCHIVED RECORD**
@@ -19,7 +19,7 @@
 
 ## 1. Executive Summary & Purpose
 
-This document provides the resolved, internally consistent schema and field mapping proposal for the Personal Dashboard. It reconciles the application with the **owner's original business requirements as the sole source of truth**, eliminates contradictions from earlier technical drafts, and defines the simplest practical data model for a private tutor.
+This document provides the resolved, internally consistent schema and field mapping proposal for the Class Diary. It reconciles the application with the **owner's original business requirements as the sole source of truth**, eliminates contradictions from earlier technical drafts, and defines the simplest practical data model for a private tutor.
 
 ### Key Corrections in Version 2.0.0
 1. **Resolved the Overpayment Contradiction:** Demonstrates with concrete numbers why simply capping a fee balance or relying on frontend calculations fails accounting rules. Proposes the exact, minimal schema addition (`credit_applied` on `FeeObligations`) to allow overpayments and forward credits without double-counting cash receipts and without requiring an enterprise `PaymentAllocations` junction table.

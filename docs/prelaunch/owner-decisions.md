@@ -12,7 +12,7 @@
 **Document Version:** 1.0.0  
 **Status:** Pending Project Owner Decisions  
 **Date:** October 21, 2026  
-**Canonical Scope:** Personal Dashboard (Zero-GCP, Google Sheets + Google Apps Script + React/Vite)
+**Canonical Scope:** Class Diary (Zero-GCP, Google Sheets + Google Apps Script + React/Vite)
 
 ---
 

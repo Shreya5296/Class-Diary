@@ -2,7 +2,7 @@
 
 ## 1. Document Control
 
-- **Product:** Personal Dashboard (Student Management Dashboard)
+- **Product:** Class Diary
 - **Document ID:** 12
 - **Status:** Authoritative AI Coding Agent Instructions
 - **Version:** 5.0.0 (Canonical Four-Table Architecture)

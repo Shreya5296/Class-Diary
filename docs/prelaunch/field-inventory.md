@@ -12,13 +12,13 @@
 **Document Version:** 1.0.0  
 **Status:** Complete Read-Only Baseline  
 **Date:** October 21, 2026  
-**Canonical Scope:** Personal Dashboard (Zero-GCP, Google Sheets + Apps Script + React/Vite)
+**Canonical Scope:** Class Diary (Zero-GCP, Google Sheets + Apps Script + React/Vite)
 
 ---
 
 ## 1. Executive Summary
 
-This inventory documents every user-facing screen, modal, form input, internal field, and database column across the Personal Dashboard. It traces the lifecycle of student data from initial registration through enrollment, fee billing, payment ledger recording, class scheduling, attendance tracking, note recording, meeting links, and archival.
+This inventory documents every user-facing screen, modal, form input, internal field, and database column across the Class Diary. It traces the lifecycle of student data from initial registration through enrollment, fee billing, payment ledger recording, class scheduling, attendance tracking, note recording, meeting links, and archival.
 
 Each field is cataloged with its source of truth, data validation rules, storage tab, display points, duplication status, and a pre-launch recommendation (Keep, Rename, Combine, Remove, or Make Configurable).
 

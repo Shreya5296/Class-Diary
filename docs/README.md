@@ -1,4 +1,4 @@
-# Project Documentation Reference — Personal Dashboard
+# Project Documentation Reference — Class Diary
 
 - **Last Verified Date:** 2026-11-17
 - **Status:** Authoritative Documentation Index
@@ -8,7 +8,7 @@
 
 ## 1. Primary Documentation System
 
-The authoritative, canonical documentation system for the Personal Dashboard is organized into the numbered root directories:
+The authoritative, canonical documentation system for the Class Diary is organized into the numbered root directories:
 
 - **[`00-documentation/`](../00-documentation/)**: Core system architecture, product requirements, canonical 4-table Google Sheets data model, business rules, API reference, security, testing, deployment, and AI coding agent instructions.
   - [`00-document-index.md`](../00-documentation/00-document-index.md): Complete document register and classification.

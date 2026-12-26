@@ -2,7 +2,7 @@
 
 ## 1. Project Identification
 
-- **Product:** Personal Dashboard (Student Management Dashboard)
+- **Product:** Class Diary
 - **Document set version:** 5.0.0 (Canonical Four-Table Realignment)
 - **Status:** Authoritative documentation matching verified implementation on `main`
 - **Last Verified Date:** 2026-11-17
@@ -19,7 +19,7 @@
 ## 2. Documentation Architecture & Directory Map
 
 ```text
-Personal Dashboard/
+Class Diary/
 ├── README.md                                    # Root project guide, architecture overview, and quickstart
 ├── running.txt                                  # Concise current project control document
 ├── 00-documentation/                            # Canonical system specifications

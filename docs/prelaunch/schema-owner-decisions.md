@@ -19,7 +19,7 @@
 
 ## 1. Executive Summary
 
-This document presents a comprehensive review of the proposed 6-tab Google Sheets data model for the Personal Dashboard. It details:
+This document presents a comprehensive review of the proposed 6-tab Google Sheets data model for the Class Diary. It details:
 1. Complete live spreadsheet baseline and reconciliation with the proposed schema.
 2. Verification of all existing application workflows and all 4 tutoring billing models.
 3. Explicit attendance and credit deduction business rules.
@@ -113,7 +113,7 @@ How post-paid per-class charges become fee obligations and receive payments:
 sequenceDiagram
     autonumber
     actor Teacher
-    participant App as Personal Dashboard
+    participant App as Class Diary
     participant DB as Google Sheets (ClassSessions, FeeObligations, Payments)
     actor Parent
 

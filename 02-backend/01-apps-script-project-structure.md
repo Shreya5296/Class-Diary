@@ -2,7 +2,7 @@
 
 ## 1. Document Control
 
-- **Product:** Personal Dashboard (Student Management Dashboard)
+- **Product:** Class Diary
 - **Document ID:** Backend-01
 - **Status:** Authoritative Backend Code Structure Specification
 - **Version:** 5.0.0 (Strict Four-Table Architecture)

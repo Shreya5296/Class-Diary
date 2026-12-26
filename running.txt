@@ -8,7 +8,7 @@
 ---
 
 ## 1. Product Identification
-- **Product Name:** Personal Dashboard (Student Management Dashboard)
+- **Product Name:** Class Diary
 - **Primary User:** Single authorized administrator (`ashreya0502@gmail.com`)
 - **System Purpose:** Private, admin-only tutoring management system for student directory, multi-currency package billing, class scheduling, attendance tracking, and financial reconciliation.
 
@@ -95,7 +95,7 @@ The active application datastore consists of **strictly four physical Google She
 ---
 
 ## 6. Git Workflow and Branch Rules
-- **Repository:** `Personal-Dashboard` (`git@github.com:Shreya5296/Personal-Dashboard.git`)
+- **Repository:** `Class-Diary` (`git@github.com:Shreya5296/Class-Diary.git`)
 - **Default Branch:** `main` (synchronized with `origin/main`).
 - **Feature/Task Branches:** Create branch from latest `main`, complete verification, and merge via non-fast-forward merge (`--no-ff`).
 - **Safety Gate:** Never commit directly to `main` without explicit authorization. Never force push (`git push -f`) or force delete (`git branch -D`).

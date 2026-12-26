@@ -8,7 +8,7 @@
 
 ## 1. Historical Purpose
 
-This document recorded the initial audit and column reconciliation across multiple legacy student spreadsheets prior to the deployment of the Personal Dashboard.
+This document recorded the initial audit and column reconciliation across multiple legacy student spreadsheets prior to the deployment of the Class Diary.
 
 ## 2. Legacy Spreadsheets Audited
 - Individual student spreadsheets (`Aarav Sharma`, `Diya Patel`, `Rohan Verma`, `Ananya Roy`, etc.).

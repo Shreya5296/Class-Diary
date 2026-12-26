@@ -12,6 +12,12 @@
  *    storage in isolated browser sessionStorage (cleared upon tab close or sign-out).
  */
 
+var TOKEN_ISSUER = 'class-diary-backend';
+var ACCEPTED_TOKEN_ISSUERS = [
+  TOKEN_ISSUER,
+  'personal-dashboard-backend'
+];
+
 function computeHmacSignature(value, secretKey) {
   if (!value || !secretKey) return '';
   if (typeof Utilities !== 'undefined' && typeof Utilities.computeHmacSha256Signature === 'function') {
@@ -63,7 +69,7 @@ function createHmacSessionToken(email, secretKey, ttlSeconds) {
   var payload = {
     email: email.toLowerCase().trim(),
     actorId: 'usr_' + email.toLowerCase().trim(),
-    iss: 'personal-dashboard-backend',
+    iss: TOKEN_ISSUER,
     iat: nowSec,
     exp: nowSec + ttl,
     nonce: nonce
@@ -114,7 +120,7 @@ function validateHmacSessionToken(token, secretKey, allowlist) {
     return { valid: false, code: 'UNAUTHORIZED', message: 'Corrupt token payload' };
   }
 
-  if (payload.iss !== 'personal-dashboard-backend') {
+  if (ACCEPTED_TOKEN_ISSUERS.indexOf(payload.iss) === -1) {
     return { valid: false, code: 'UNAUTHORIZED', message: 'Invalid token issuer' };
   }
 
@@ -143,6 +149,8 @@ function validateHmacSessionToken(token, secretKey, allowlist) {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
+    TOKEN_ISSUER: TOKEN_ISSUER,
+    ACCEPTED_TOKEN_ISSUERS: ACCEPTED_TOKEN_ISSUERS,
     createHmacSessionToken: createHmacSessionToken,
     validateHmacSessionToken: validateHmacSessionToken,
     computeHmacSignature: computeHmacSignature

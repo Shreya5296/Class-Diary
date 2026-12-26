@@ -2,7 +2,7 @@
 
 ## 1. Document Control
 
-- **Product:** Personal Dashboard (Student Management Dashboard)
+- **Product:** Class Diary
 - **Document ID:** Frontend-01
 - **Status:** Authoritative Frontend Requirements Specification
 - **Version:** 4.0.0
@@ -12,7 +12,7 @@
 
 ## 2. Product Context & Technical Scope
 
-The Personal Dashboard frontend is a responsive single-page web application (SPA) built with React 18, TypeScript, and Vite.
+The Class Diary frontend is a responsive single-page web application (SPA) built with React 18, TypeScript, and Vite.
 It communicates exclusively with the Google Apps Script Web App backend via HTTP POST requests and never connects directly to Google Sheets.
 
 ### 2.1 Supported Browsers & Devices

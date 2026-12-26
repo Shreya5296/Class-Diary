@@ -18,7 +18,7 @@
 
 ## 1. Executive Summary & Objective
 
-The objective of this schema redesign is to streamline the Personal Dashboard's Google Sheets data model into **6 clean working tabs** while maintaining strict auditability, zero data drift, and complete support for private tutoring operations:
+The objective of this schema redesign is to streamline the Class Diary's Google Sheets data model into **6 clean working tabs** while maintaining strict auditability, zero data drift, and complete support for private tutoring operations:
 1. **Student & Parent Directory** with primary contact channels and subjects.
 2. **Multiple Fee & Package Models**: Monthly subscriptions, yearly subscriptions, per-class billing, and prepaid class packages.
 3. **Rigorous Credit Calculation**: Consumed and remaining class credits dynamically derived from authoritative attendance records, preventing balance drift from manual sheet edits.

@@ -2,7 +2,7 @@
 
 ## 1. Document Control
 
-- **Product:** Personal Dashboard (Student Management Dashboard)
+- **Product:** Class Diary
 - **Document ID:** Handoff-00
 - **Status:** Authoritative Agent Handoff & Project Run State
 - **Version:** 5.0.0 (Post-Audit Canonical Four-Table Architecture)
@@ -15,7 +15,7 @@
 
 | Field | Current Verified Value |
 |---|---|
-| Project Name | Personal Dashboard (Student Management Dashboard) |
+| Project Name | Class Diary |
 | Active Git Branch | `docs/reconcile-project-documentation` |
 | Base Branch & Status | `main` (Synchronized with `origin/main` at commit `620aaf7`) |
 | Current HEAD Commit on `main` | `620aaf75bffc5bb7221260d6db57dad1b544642a` (`merge: complete student, schedule, renewal, and payment workflows`) |

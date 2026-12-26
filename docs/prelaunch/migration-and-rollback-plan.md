@@ -33,7 +33,7 @@ Before initiating migration:
 - [ ] Run full regression suite (`npm test`, `npm run typecheck`, `npm run build`, `npm run check:lines`).
 - [ ] Take a manual backup of the Google Sheet:
   * Open Google Sheet $\rightarrow$ **File** $\rightarrow$ **Make a copy**.
-  * Name: `Personal Dashboard — Master Backup (Pre-Schema Redesign YYYY-MM-DD)`.
+  * Name: `Class Diary — Master Backup (Pre-Schema Redesign YYYY-MM-DD)`.
 - [ ] Record current row counts:
   * `Students`: 54 rows
   * `Packages`: 5 rows

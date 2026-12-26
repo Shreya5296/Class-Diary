@@ -43,7 +43,7 @@ WORKING RULES
 12. Commit each completed documentation file with a descriptive message. A local commit is not a GitHub push; never claim a push unless a remote is configured and the push succeeds.
 13. When writing Markdown that may be embedded in another interface, write the literal phrase TRIPLE BACKTICK instead of a triple-backtick fence.
 14. Keep this file updated when project stage, key decisions, blockers, or next actions change.
-15. Before adding any new business data field or sheet, verify that it is required by the approved Personal Dashboard requirements. Do not introduce generic CRM fields, duplicate name fields, redundant tables, or speculative columns.
+15. Before adding any new business data field or sheet, verify that it is required by the approved Class Diary requirements. Do not introduce generic CRM fields, duplicate name fields, redundant tables, or speculative columns.
 
 DOCUMENTATION WORKFLOW
 1. Check the repository status and existing files before editing.
@@ -218,7 +218,7 @@ NEXT ACTION
   * 5. Unambiguous Billing Terminology Formulated: Concrete mathematical definitions provided for Package price, Per-class rate, Currency, INR equivalent, Classes purchased, Classes consumed, Classes remaining, Fee amount due, Payment received, Amount applied, Unapplied credit, Outstanding balance, and Next payment due date.
   * 6. Owner-Facing Workflows & Forms Detailed: Short, practical forms designed for student entry, package setup, class scheduling, 1-click attendance, monthly invoicing preview, and payment recording.
   * 7. Invariants Preserved: Zero live rows, columns, headers, or tabs modified; zero code regressions; 103/103 tests passing; clean production build.
-- Antigravity Master Implementation — Clean Up The Personal Dashboard Everywhere completed:
+- Antigravity Master Implementation — Clean Up The Class Diary Everywhere completed:
   * 1. Authoritative Target Schemas Implemented:
     - Students: student_id, student_name, parent_name, parent_phone, student_phone, parent_email, student_email, subject, status, notes, created_at, updated_at, archived_at. Single student_name replaces first_name/last_name. Strictly separate student_email. Physical subject column. Dropped all CRM fluff (preferred_name, dob, etc.).
     - Packages: package_id, student_id, student_name, plan_name, plan_type, currency, package_price, per_class, classes_purchased, start_date, expiry_date, next_due_date, package_status, notes, created_at, updated_at. Dropped enrollment_id and in_INR. Classes consumed/remaining derived dynamically.
@@ -434,7 +434,7 @@ NEXT ACTION
 - Apps Script Deployment Update (@25) & Live API Verification completed:
   * 1. Deployment Execution:
     - Pushed all 65 Apps Script files via clasp.
-    - Created Version 24 and Version 25 (`Personal Dashboard earnings calculation fix @25`).
+    - Created Version 24 and Version 25 (`Class Diary earnings calculation fix @25`).
     - Redeployed deployment `AKfycbx4d_VG4CsZIEAomX_OjNMuej06ktTYmKLME5ennLsI7mx3Fn5b-YBu9CRqe7NwrUVH3w` in-place to Version @25. Deployment ID, URL, execution policy (executeAs: USER_DEPLOYING, access: ANYONE_ANONYMOUS), and script properties preserved 100%. Zero new deployments created.
   * 2. Live Sheet Discrepancy Diagnosis & Fix:
     - Shared package_id: Both Rehaan and Viwaan had package_id PKG_001 in the canonical spreadsheet. Initial package deduplication indexed by package_id alone, causing Viwaan to overwrite Rehaan (billing 116,800 instead of 216,800). Fixed by scoping deduplication per student (`studentKey + '_' + package_id`).

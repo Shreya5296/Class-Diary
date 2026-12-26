@@ -2,7 +2,7 @@
 
 ## 1. Document Control
 
-- **Product:** Personal Dashboard (Student Management Dashboard)
+- **Product:** Class Diary
 - **Document ID:** 07
 - **Status:** Authoritative Frontend UI Specification
 - **Version:** 5.0.0 (Canonical Four-Table Datastore & Unified Workflows)
@@ -15,7 +15,7 @@
 
 The application uses a persistent two-panel shell (`AppShell.tsx`):
 1. **Left Sidebar (`Sidebar.tsx`):**
-   - Brand title: `Student Manager` / `Personal Dashboard`.
+   - Brand title: `Student Manager` / `Class Diary`.
    - Navigation Items:
      - 📊 **Dashboard** (`dashboard`)
      - 📅 **Calendar** (`calendar`)

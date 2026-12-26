@@ -12,7 +12,7 @@
 **Document Version:** 1.0.0  
 **Status:** Proposal for Owner Review  
 **Date:** October 21, 2026  
-**Canonical Scope:** Personal Dashboard (Google Sheets Datastore + Google Apps Script + React/Vite)
+**Canonical Scope:** Class Diary (Google Sheets Datastore + Google Apps Script + React/Vite)
 
 ---
 

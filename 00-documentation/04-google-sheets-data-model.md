@@ -2,7 +2,7 @@
 
 ## 1. Document Control
 
-- **Product:** Personal Dashboard (Student Management Dashboard)
+- **Product:** Class Diary
 - **Document ID:** 04
 - **Status:** Authoritative Datastore Specification
 - **Version:** 5.0.0 (Strict Four-Table Canonical Architecture)

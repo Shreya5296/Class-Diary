@@ -2,7 +2,7 @@
 
 ## 1. Document Control & Purpose
 
-- **Product:** Personal Dashboard (Student Management Dashboard)
+- **Product:** Class Diary
 - **Document ID:** 05-07
 - **Status:** Authoritative Owner Setup & Inputs Specification
 - **Version:** 5.0.0

@@ -11,7 +11,7 @@
 
 ## 1. Context and Objective
 
-The Personal Dashboard manages live learning for individual students. Students frequently attend recurring weekly classes on one or more days of the week, with identical or varying start/end times.
+The Class Diary manages live learning for individual students. Students frequently attend recurring weekly classes on one or more days of the week, with identical or varying start/end times.
 
 In compliance with project architecture rules:
 - Recurring weekly schedule templates are strictly separated from actual dated class session occurrences.

@@ -2,7 +2,7 @@
 
 ## 1. Document Control
 
-- **Product:** Personal Dashboard (Student Management Dashboard)
+- **Product:** Class Diary
 - **Document ID:** Data-03
 - **Status:** Authoritative Calculations Specification
 - **Version:** 5.0.0 (Strict Four-Table Architecture)

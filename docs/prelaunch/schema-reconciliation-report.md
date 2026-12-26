@@ -1,4 +1,4 @@
-# Personal Dashboard — Read-Only Schema Reconciliation Report
+# Class Diary — Read-Only Schema Reconciliation Report
 
 **Document Version:** 1.0.0  
 **Status:** Complete Read-Only Audit (No Live Data, Schema, or Visibility Settings Modified)  
@@ -10,7 +10,7 @@
 
 ## 1. Executive Summary & Objective
 
-This audit reconciles the Personal Dashboard across all four operational layers:
+This audit reconciles the Class Diary across all four operational layers:
 1. **Original Business Requirements:** Tutoring student directory, package details, meeting links, payment details, calendar scheduling, attendance tracking, credit deduction rules, and multi-model billing (prepaid, monthly, yearly, per-class).
 2. **Approved Schema Decisions:** The 6 working tabs architecture (`Students`, `Packages`, `ClassSessions`, `FeeObligations`, `Payments`, `MeetingLinks`), hidden operational tabs, preserved `Enrollments`, unapplied overpayment credits, and late-cancellation waivers documented in `docs/prelaunch/`.
 3. **Actual Live Google Sheets Structure:** Exact tab names, column headers, header order, and column counts verified directly from the canonical spreadsheet.

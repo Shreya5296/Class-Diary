@@ -1,4 +1,4 @@
-# Personal Dashboard (Student Management Dashboard)
+# Class Diary
 
 Private, single-administrator management dashboard for managing online tutoring students, packages, payments, class scheduling, attendance tracking, and financial reconciliation.
 

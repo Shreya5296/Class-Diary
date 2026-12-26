@@ -44,7 +44,7 @@ test.describe('Visual Screenshot Inspection — UI Refinements', () => {
         localStorage.clear();
       });
       await page.goto('/');
-      await expect(page.locator('h1:has-text("Personal Dashboard")')).toBeVisible({ timeout: 10000 });
+      await expect(page.locator('h1:has-text("Class Diary")')).toBeVisible({ timeout: 10000 });
       await page.waitForTimeout(300);
       await page.screenshot({
         path: path.join(ARTIFACT_DIR, `login-${vp.name}.png`),

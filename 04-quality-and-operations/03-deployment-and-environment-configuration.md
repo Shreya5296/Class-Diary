@@ -2,7 +2,7 @@
 
 ## 1. Document Control & Purpose
 
-- **Product:** Personal Dashboard (Student Management Dashboard)
+- **Product:** Class Diary
 - **Document ID:** 04-03
 - **Status:** Authoritative Deployment & Operations Guide
 - **Version:** 5.0.0

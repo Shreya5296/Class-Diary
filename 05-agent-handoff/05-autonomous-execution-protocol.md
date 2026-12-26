@@ -2,7 +2,7 @@
 
 ## 1. Document Control & Purpose
 
-- **Product:** Personal Dashboard (Student Management Dashboard)
+- **Product:** Class Diary
 - **Document ID:** 05-05
 - **Status:** Authoritative Agent Execution Protocol
 - **Version:** 5.0.0

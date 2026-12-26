@@ -2,7 +2,7 @@
 
 ## 1. Document Control
 
-- **Product:** Personal Dashboard (Student Management Dashboard)
+- **Product:** Class Diary
 - **Document ID:** 08
 - **Status:** Authoritative Frontend Code Architecture Specification
 - **Version:** 5.0.0

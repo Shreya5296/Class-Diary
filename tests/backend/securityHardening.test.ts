@@ -126,13 +126,42 @@ describe('Zero-GCP Backend Security Hardening & Session Authentication', () => {
     // Tamper with payload (elevate privileges or change email)
     const forgedPayload = Buffer.from(JSON.stringify({
       email: 'attacker@evil.com',
-      iss: 'personal-dashboard-backend',
+      iss: 'class-diary-backend',
       exp: Math.floor(Date.now() / 1000) + 3600,
     })).toString('base64');
     const forgedToken = `${forgedPayload}.${sig}`;
     const res2 = TokenValidation.validateHmacSessionToken(forgedToken, testSecretKey, [adminEmail]);
     expect(res2.valid).toBe(false);
     expect(res2.code).toBe('UNAUTHORIZED');
+  });
+
+  it('issues tokens with class-diary-backend, accepts legacy personal-dashboard-backend, and rejects other issuers', () => {
+    const newToken = TokenValidation.createHmacSessionToken(adminEmail, testSecretKey);
+    const decoded = JSON.parse(Buffer.from(newToken.split('.')[0], 'base64').toString('utf-8'));
+    expect(decoded.iss).toBe('class-diary-backend');
+    expect(TokenValidation.validateHmacSessionToken(newToken, testSecretKey, [adminEmail]).valid).toBe(true);
+
+    const makeSignedWithIssuer = (iss: string) => {
+      const payloadB64 = Buffer.from(JSON.stringify({
+        email: adminEmail,
+        actorId: 'usr_' + adminEmail,
+        iss,
+        iat: Math.floor(Date.now() / 1000),
+        exp: Math.floor(Date.now() / 1000) + 3600,
+        nonce: 'test-nonce',
+      })).toString('base64');
+      const sig = TokenValidation.computeHmacSignature(payloadB64, testSecretKey);
+      return `${payloadB64}.${sig}`;
+    };
+
+    const legacyRes = TokenValidation.validateHmacSessionToken(makeSignedWithIssuer('personal-dashboard-backend'), testSecretKey, [adminEmail]);
+    expect(legacyRes.valid).toBe(true);
+    expect(legacyRes.email).toBe(adminEmail);
+
+    const badIssuerRes = TokenValidation.validateHmacSessionToken(makeSignedWithIssuer('other-backend'), testSecretKey, [adminEmail]);
+    expect(badIssuerRes.valid).toBe(false);
+    expect(badIssuerRes.code).toBe('UNAUTHORIZED');
+    expect(badIssuerRes.message).toBe('Invalid token issuer');
   });
 
   it('rejects expired session tokens', () => {

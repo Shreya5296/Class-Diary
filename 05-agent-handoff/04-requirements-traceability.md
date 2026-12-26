@@ -2,7 +2,7 @@
 
 ## 1. Document Control
 
-- **Product:** Personal Dashboard (Student Management Dashboard)
+- **Product:** Class Diary
 - **Document ID:** Handoff-04
 - **Status:** Authoritative Requirements-to-Test Traceability Matrix
 - **Version:** 5.0.0 (Canonical Four-Table Datastore & Unified Workflows)
