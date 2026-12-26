@@ -468,7 +468,6 @@ function _insertRecordSorted(sheet, headers, record) {
     var sName = typeof sheet.getName === 'function' ? sheet.getName() : (sheet.name || '');
     if (sName && globalThis.__execSheetMeta[sName]) delete globalThis.__execSheetMeta[sName].lastRow;
   }
-  record._rowIndex = insertSheetRow;
   return record;
 }
 
