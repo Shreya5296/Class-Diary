@@ -40,7 +40,7 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({ studentId, initial
   const isFilterLocked = isPending || renderedStudentId !== studentId;
   useEffect(() => { startTransition(() => { setRenderedStudentId(studentId); }); }, [studentId]);
   const {
-    sessions, loading, refetch, patchSessionNotes, patchSessionsById, applyCancelUpdate, applyAttendanceUpdate, applyBatchSessionsUpdate, getStudentConsumedClasses, getStudentBookingSummary, getStudentMeetingLink,
+    sessions, serverTotalUpcoming, serverTotalPast, hasFullHistory, loadingMore, loadAllClasses, loading, refetch, patchSessionNotes, patchSessionsById, applyCancelUpdate, applyAttendanceUpdate, applyBatchSessionsUpdate, getStudentConsumedClasses, getStudentBookingSummary, getStudentMeetingLink,
   } = useClassScheduleData(renderedStudentId, token, activeTab, sharedData);
   const activeTz = 'Asia/Kolkata';
   const todayKey = toInputDateFormat(new Date(), activeTz);
@@ -53,6 +53,10 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({ studentId, initial
   const filteredPast = useMemo(() => filterPastClasses(past, { studentId: renderedStudentId, monthKey: selectedMonth }, activeTz), [past, renderedStudentId, selectedMonth, activeTz]);
   const pagedPast = useMemo(() => filteredPast.slice(0, pastPage * 50), [filteredPast, pastPage]);
   const displayedSessions = activeTab === 'upcoming' ? upcoming : pagedPast;
+  const tabUpcomingCount = (!renderedStudentId && typeof serverTotalUpcoming === 'number') ? serverTotalUpcoming : upcoming.length;
+  const tabPastCount = (!renderedStudentId && typeof serverTotalPast === 'number') ? serverTotalPast : past.length;
+  const effectivePastTotal = (!renderedStudentId && !selectedMonth && typeof serverTotalPast === 'number') ? Math.max(filteredPast.length, serverTotalPast) : filteredPast.length;
+  const handleLoadMorePast = async () => { if (!hasFullHistory && pagedPast.length + 50 > filteredPast.length) await loadAllClasses(); setPastPage((p) => p + 1); };
   const batch = usePastClassBatchSelection({ displayedPastSessions: pagedPast, nowMs, activeTz, token, patchSessionsById, applyBatchSessionsUpdate, refetch });
 
   const makeup = useMakeupReschedule(token, refetch);
@@ -85,12 +89,7 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({ studentId, initial
 
   return (
     <div className={styles.container}>
-      <ClassScheduleTabBar
-        activeTab={activeTab} loading={loading} upcomingCount={upcoming.length} pastCount={past.length}
-        hasPastLoaded={past.length > 0} toolbarRight={toolbarRight}
-        monthFilter={{ value: selectedMonth, options: monthOptions, onChange: setSelectedMonth }}
-        onTabChange={setActiveTab}
-      />
+      <ClassScheduleTabBar activeTab={activeTab} loading={loading} upcomingCount={tabUpcomingCount} pastCount={tabPastCount} hasPastLoaded={past.length > 0} toolbarRight={toolbarRight} monthFilter={{ value: selectedMonth, options: monthOptions, onChange: setSelectedMonth }} onTabChange={setActiveTab} />
 
       {activeTab === 'past' && !loading && (displayedSessions.length > 0 || Boolean(batch.batchFeedback)) && (
         <PastClassesBatchBar
@@ -122,10 +121,10 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({ studentId, initial
           {isMobile ? <ClassScheduleMobileList sessions={displayedSessions} {...colArgs} /> : (
             <div className={styles.scheduleTable}><DataTable fixedLayout minWidth="960px" columns={columns} data={displayedSessions} keyExtractor={(c, idx) => getSessionSelectionKey(c) || `${c.student_id}_${c.schedule_date}_${idx}`} rowStyle={rowStyle} rowClassName={rowClassName} /></div>
           )}
-          {activeTab === 'past' && pagedPast.length < filteredPast.length && (
+          {activeTab === 'past' && pagedPast.length < effectivePastTotal && (
             <div className={styles.loadMoreWrap}>
-              <button type="button" className={styles.tabButton} onClick={() => setPastPage((p) => p + 1)}>
-                Load more past classes ({filteredPast.length - pagedPast.length} remaining)
+              <button type="button" className={styles.tabButton} disabled={loadingMore} onClick={() => { void handleLoadMorePast(); }}>
+                {loadingMore ? 'Loading more past classes…' : `Load more past classes (${effectivePastTotal - pagedPast.length} remaining)`}
               </button>
             </div>
           )}

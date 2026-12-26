@@ -36,7 +36,8 @@ export function mergeSliceByScope(
   scope: PageScope,
   prevHasFullClasses: boolean
 ): { merged: DashboardCombinedData; hasFullClasses: boolean } {
-  const incomingIsFull = FULL_CLASSES_SCOPES.has(scope) && Array.isArray(slice.classes);
+  const isWindowedSlice = Boolean(slice.range_from || slice.range_to);
+  const incomingIsFull = FULL_CLASSES_SCOPES.has(scope) && Array.isArray(slice.classes) && !isWindowedSlice;
   const nextClasses = Array.isArray(slice.classes)
     ? mergeClassArrays(prev?.classes, slice.classes, incomingIsFull)
     : (prev?.classes || []);

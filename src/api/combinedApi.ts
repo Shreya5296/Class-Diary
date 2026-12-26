@@ -20,6 +20,8 @@ export interface DashboardCombinedData {
   overview: DashboardOverviewData;
   summary?: FinancialSummary;
   classes: ClassSession[];
+  total_classes_count?: number; total_upcoming_count?: number; total_past_count?: number;
+  range_from?: string | null; range_to?: string | null;
   schedules: WeeklyScheduleEntry[];
   students: Student[];
   packages: Package[];

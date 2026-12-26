@@ -71,10 +71,12 @@ export type PageScope = 'dashboard' | 'students' | 'calendar' | 'classes' | 'fin
 export async function fetchPageData(
   scope: PageScope,
   token?: string | null,
-  range?: Partial<ExternalDateRange>
+  range?: Partial<ExternalDateRange> & { all?: boolean }
 ): Promise<Partial<DashboardCombinedData>> {
   const payload: Record<string, unknown> = {};
-  if (range?.from && range?.to) {
+  if (range?.all) {
+    payload.all = true;
+  } else if (range?.from && range?.to) {
     payload.from = range.from;
     payload.to = range.to;
   }

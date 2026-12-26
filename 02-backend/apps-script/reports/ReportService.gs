@@ -939,12 +939,24 @@ function Reports_getPageClasses(spreadsheet, payload) {
   var students = _readDerivedStudents(spreadsheet, rawStudents, packages, rawClasses);
   var durMap = _buildPkgDurationMap(packages);
   var repFmtCls = _getRepFmt();
+  var nowMs = Date.now();
+  var totalUpcomingCount = 0;
+  var totalPastCount = 0;
   var classes = [];
   for (var i = 0; i < rawClasses.length; i++) {
     var rc = rawClasses[i];
     if (!rc) continue;
+    var sDate = String((repFmtCls && repFmtCls.normalizeDate ? repFmtCls.normalizeDate(rc.schedule_date || rc.class_date) : '') || rc.schedule_date || '').slice(0, 10);
+    var sTimeRaw = String((repFmtCls && repFmtCls.normalizeTime ? repFmtCls.normalizeTime(rc.schedule_time || rc.start_time) : '') || rc.schedule_time || '00:00');
+    var sTime = /^\d{1,2}:\d{2}/.test(sTimeRaw) ? sTimeRaw.slice(0, 5) : '00:00';
+    if (sTime.length === 4) sTime = '0' + sTime;
+    var isCancelled = String(rc.session_status || rc.status || '').trim().toUpperCase() === 'CANCELLED';
+    var ts = (sDate && /^\d{4}-\d{2}-\d{2}$/.test(sDate)) ? new Date(sDate + 'T' + sTime + ':00+05:30').getTime() : NaN;
+    if (!isNaN(ts)) {
+      if (ts >= nowMs && !isCancelled) totalUpcomingCount++;
+      else totalPastCount++;
+    }
     if (!includeAll) {
-      var sDate = String((repFmtCls && repFmtCls.normalizeDate ? repFmtCls.normalizeDate(rc.schedule_date || rc.class_date) : '') || rc.schedule_date || '').slice(0, 10);
       if (!sDate || sDate < from || sDate > to) continue;
     }
     classes.push(_slimClassRecord(rc, durMap, true));
@@ -957,6 +969,8 @@ function Reports_getPageClasses(spreadsheet, payload) {
       schedules: _readSchedulesList(spreadsheet),
       classes: classes,
       total_classes_count: rawClasses.length,
+      total_upcoming_count: totalUpcomingCount,
+      total_past_count: totalPastCount,
       range_from: includeAll ? null : from,
       range_to: includeAll ? null : to
     }
