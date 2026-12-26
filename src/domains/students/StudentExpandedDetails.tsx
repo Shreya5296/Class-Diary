@@ -1,6 +1,7 @@
 import React from 'react';
 import styles from './studentExpandedDetails.module.css';
 import { Student } from './studentTypes';
+import { formatDisplayStudentId } from './studentDisplayId';
 import { MeetingLink } from '../meeting-links/meetingLinkTypes';
 import { Package } from '../packages/packageTypes';
 import { StudentFinancialInfo } from './useStudentAggregates';
@@ -45,7 +46,7 @@ export const StudentExpandedDetails: React.FC<StudentExpandedDetailsProps> = ({
       <div className={styles.identityBanner}>
         <div className={styles.studentMeta}>
           <span className={styles.studentName}>{student.student_name || student.full_name}</span>
-          <span className={styles.idBadge}>{student.student_id}</span>
+          <span className={styles.idBadge}>{formatDisplayStudentId(student.student_id)}</span>
           <span className={styles.subjectBadge}>{subjectsText}</span>
         </div>
         <span className={statusCls}>{student.status || 'ACTIVE'}</span>

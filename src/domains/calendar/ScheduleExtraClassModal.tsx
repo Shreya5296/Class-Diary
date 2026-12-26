@@ -8,6 +8,7 @@ import { ModalPortal } from '../../components/overlays/ModalPortal';
 import { TimePicker12 } from '../../components/forms/TimePicker12';
 import { DateField } from '../../components/forms/DateField';
 import { Student } from '../students/studentTypes';
+import { formatDisplayStudentId } from '../students/studentDisplayId';
 import { Package } from '../packages/packageTypes';
 import { CLASS_DURATION_OPTIONS } from '../packages/packageDurations';
 import { ClassSession } from '../classes/classTypes';
@@ -26,7 +27,7 @@ export const ScheduleExtraClassModal: React.FC<ScheduleExtraClassModalProps> = (
 }) => {
   const formatOption = (s: Student) => {
     const st = String(s.status || '').trim().toUpperCase();
-    return `${s.student_name || s.full_name} (${s.student_id})${st === 'INACTIVE' ? ' — Inactive' : st === 'ARCHIVED' ? ' — Archived' : ''}`;
+    return `${s.student_name || s.full_name} (${formatDisplayStudentId(s.student_id)})${st === 'INACTIVE' ? ' — Inactive' : st === 'ARCHIVED' ? ' — Archived' : ''}`;
   };
   const [studentId, setStudentId] = useState(initialStudentId || '');
   const [date, setDate] = useState(initialDate || new Date().toISOString().slice(0, 10));

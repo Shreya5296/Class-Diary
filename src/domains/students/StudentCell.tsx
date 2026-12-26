@@ -1,5 +1,6 @@
 import React from 'react';
 import { Student } from './studentTypes';
+import { formatDisplayStudentId } from './studentDisplayId';
 import styles from './studentControls.module.css';
 
 interface StudentCellProps {
@@ -27,7 +28,7 @@ export const StudentCell: React.FC<StudentCellProps> = ({ student, onSelect }) =
         >
           {name}
         </span>
-        <span className={styles.cellMonoId}>{student.student_id}</span>
+        <span className={styles.cellMonoId}>{formatDisplayStudentId(student.student_id)}</span>
       </div>
     </div>
   );

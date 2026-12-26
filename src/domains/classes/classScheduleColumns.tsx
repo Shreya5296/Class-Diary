@@ -7,6 +7,7 @@ import { formatSessionTimeRange } from './sessionTimeNormalizer';
 import { CLASS_TABLE_COLUMNS, CLASS_SELECT_COLUMN_WIDTH, getClassColumnWidth } from './classTableLayout';
 import { formatClassDate, formatSessionNotesDisplay, formatSystemNoteDates } from './sessionNotesFormat';
 import { CreditBookingSummary } from '../packages/creditBookingSummary';
+import { formatDisplayStudentId } from '../students/studentDisplayId';
 import styles from './classSchedule.module.css';
 
 export { formatClassDate };
@@ -35,8 +36,8 @@ export function buildClassScheduleColumns(params: {
     key: 'student', header: CLASS_TABLE_COLUMNS.student.header, headerClassName: styles.headerNoWrap, width: getClassColumnWidth('student', withSelect, activeTab),
     render: (c) => (
       <div>
-        <span className={styles.colPrimary} title={c.student_name || c.student_id}>
-          {c.student_name || c.student_id}
+        <span className={styles.colPrimary} title={c.student_name || formatDisplayStudentId(c.student_id)}>
+          {c.student_name || formatDisplayStudentId(c.student_id)}
         </span>
         <span className={styles.colSub}>{formatSessionTimeRange(c)}</span>
       </div>

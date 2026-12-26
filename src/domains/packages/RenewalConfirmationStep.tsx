@@ -4,6 +4,7 @@ import { formatCurrency, formatRateAmount } from '../../lib/currencyFormat';
 import { calculatePerClassRate } from './packageCalculations';
 import { formatClassCount } from '../../lib/textFormat';
 import { formatDateDdMmYyyy } from '../../lib/dateFormat';
+import { formatDisplayStudentId } from '../students/studentDisplayId';
 import { formatWeeklySchedule } from '../students/scheduleFormatter';
 import { previewRenewalImpact, formatUnscheduledRenewalMessage } from './renewalSchedulePreview';
 import { isYearlyPackage } from './yearlyPackageCalculations';
@@ -59,7 +60,7 @@ export const RenewalConfirmationStep: React.FC<RenewalConfirmationStepProps> = (
         <div className={styles.detailCard}>
           <div className={styles.infoBoxTitle}>Student Identity</div>
           <div>{data.student?.student_name || data.student?.full_name}</div>
-          <div className={`${styles.candidateId} ${styles.idLeftZero}`}>ID: {data.student?.student_id}</div>
+          <div className={`${styles.candidateId} ${styles.idLeftZero}`}>ID: {formatDisplayStudentId(data.student?.student_id)}</div>
           <div className={`${styles.metricSuccess} ${styles.statusActiveNote}`}>Status will be: ACTIVE</div>
         </div>
 

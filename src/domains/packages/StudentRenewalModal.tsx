@@ -4,6 +4,7 @@ import { useOptionalAppData } from '../../context/AppDataContext';
 import { refreshAppDataStore } from '../../context/appDataState';
 import { startOptimisticRenewal } from '../students/studentOptimistic';
 import { Student } from '../students/studentTypes';
+import { formatDisplayStudentId } from '../students/studentDisplayId';
 import { RenewalResult } from './packageRenewalTypes';
 import { renewStudentPackage } from './renewalApi';
 import { useStudentRenewalForm } from './useStudentRenewalForm';
@@ -98,7 +99,7 @@ export const StudentRenewalModal: React.FC<StudentRenewalModalProps> = ({ initia
           <div>
             <h3 className={modalStyles.modalTitle}>Student Package Renewal &amp; Re-enrolment</h3>
             <span className={modalStyles.modalSubtitle}>
-              Step {step} of 6 {student ? `· ${student.student_name || student.full_name} (${student.student_id})` : ''}
+              Step {step} of 6 {student ? `· ${student.student_name || student.full_name} (${formatDisplayStudentId(student.student_id)})` : ''}
             </span>
           </div>
           <button type="button" className={modalStyles.modalCloseBtn} onClick={handleSafeClose} disabled={submitting} aria-label="Close dialog">✕</button>

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Student } from './studentTypes';
+import { formatDisplayStudentId } from './studentDisplayId';
 import { EditStudentForm } from './EditStudentForm';
 import { ModalPortal } from '../../components/overlays/ModalPortal';
 import styles from './studentsPage.module.css';
@@ -23,7 +24,7 @@ export const EditStudentModal: React.FC<EditStudentModalProps> = ({ student, onS
         <div>
           <h3 id="edit-student-title" className={styles.modalTitle}>Edit Student Details</h3>
           <span className={styles.modalSubtitle}>
-            {student.student_name || student.full_name} ({student.student_id})
+            {student.student_name || student.full_name} ({formatDisplayStudentId(student.student_id)})
           </span>
         </div>
         <button type="button" className={styles.modalCloseBtn} onClick={onClose} aria-label="Close dialog">

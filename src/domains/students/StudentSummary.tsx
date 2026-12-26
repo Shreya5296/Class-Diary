@@ -1,5 +1,6 @@
 import React from 'react';
 import { Student } from './studentTypes';
+import { formatDisplayStudentId } from './studentDisplayId';
 import { formatStatusBadge } from '../../lib/textFormat';
 import { MeetingLinkButton } from '../meeting-links/MeetingLinkButton';
 import { PageCard } from '../../components/layout/PageCard';
@@ -35,7 +36,7 @@ export const StudentSummary: React.FC<StudentSummaryProps> = ({ student, loading
           <div className={styles.fieldCell}>
             <h2 className={styles.summaryName}>{name}</h2>
             <span className={styles.summaryId}>
-              Student ID: <code>{student.student_id}</code>
+              Student ID: <code>{formatDisplayStudentId(student.student_id)}</code>
             </span>
           </div>
         </div>

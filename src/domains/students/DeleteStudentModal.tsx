@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Student } from './studentTypes';
+import { formatDisplayStudentId } from './studentDisplayId';
 import { ClassSession } from '../classes/classTypes';
 import { Package } from '../packages/packageTypes';
 import { Payment } from '../payments/paymentTypes';
@@ -103,7 +104,7 @@ export const DeleteStudentModal: React.FC<DeleteStudentModalProps> = ({
         {error && <div className={styles.deleteError}>⚠️ {error}</div>}
 
         <p className={modalStyles.deletePrompt}>
-          Are you sure you want to delete <strong>{studentName}</strong> ({student.student_id})? This action cannot be undone.
+          Are you sure you want to delete <strong>{studentName}</strong> ({formatDisplayStudentId(student.student_id)})? This action cannot be undone.
         </p>
 
         <div className={styles.deleteBreakdown}>
@@ -112,7 +113,7 @@ export const DeleteStudentModal: React.FC<DeleteStudentModalProps> = ({
             <div className={modalStyles.deleteLoading}>Loading student records…</div>
           ) : (
             <ul className={styles.deleteList}>
-              <li>Student Profile: <strong>{studentName}</strong> ({student.student_id})</li>
+              <li>Student Profile: <strong>{studentName}</strong> ({formatDisplayStudentId(student.student_id)})</li>
               <li><strong>{formatClassCount(classes.length)}</strong> ({upcomingUnmarked} upcoming unmarked / {attended} attended / {notAttended} not attended)</li>
               <li><strong>{packages.length}</strong> package record{packages.length === 1 ? '' : 's'}</li>
               <li><strong>{payments.length}</strong> payment record{payments.length === 1 ? '' : 's'} ({paymentsSummary})</li>

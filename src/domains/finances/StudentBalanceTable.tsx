@@ -1,5 +1,6 @@
 import React from 'react';
 import { StudentFinancialRecord } from './financeTypes';
+import { formatDisplayStudentId } from '../students/studentDisplayId';
 import { DataTable, Column } from '../../components/tables/DataTable';
 import { formatCurrency, formatRateAmount } from '../../lib/currencyFormat';
 import { formatDate } from '../../lib/dateFormat';
@@ -45,7 +46,7 @@ export const StudentBalanceTable: React.FC<StudentBalanceTableProps> = ({ record
       render: (r) => (
         <div>
           <span className={styles.cellPrimary}>{r.student_name}</span>
-          <span className={styles.cellId}>{r.student_id}</span>
+          <span className={styles.cellId}>{formatDisplayStudentId(r.student_id)}</span>
         </div>
       ),
     },

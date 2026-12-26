@@ -8,6 +8,7 @@ import { formatClassDate, formatSessionNotesDisplay, formatSystemNoteDates } fro
 import { CreditBookingSummary } from '../packages/creditBookingSummary';
 import { getSessionStatusStyle, isFinishedSessionStatus } from './sessionStatusStyles';
 import { getSessionSelectionKey } from './pastClassSelection';
+import { formatDisplayStudentId } from '../students/studentDisplayId';
 import styles from './classSchedule.module.css';
 
 interface ClassScheduleMobileListProps {
@@ -71,7 +72,7 @@ export const ClassScheduleMobileList: React.FC<ClassScheduleMobileListProps> = (
               )}
               {!hideStudentColumn && (
                 <span className={styles.colPrimary}>
-                  {c.student_name || c.student_id}
+                  {c.student_name || formatDisplayStudentId(c.student_id)}
                 </span>
               )}
             </div>

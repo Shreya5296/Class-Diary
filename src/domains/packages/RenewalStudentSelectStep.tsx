@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Student } from '../students/studentTypes';
+import { formatDisplayStudentId } from '../students/studentDisplayId';
 import { fetchStudents } from '../students/studentApi';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { useOptionalAppData } from '../../context/AppDataContext';
@@ -100,7 +101,7 @@ export const RenewalStudentSelectStep: React.FC<RenewalStudentSelectStepProps> =
             >
               <div>
                 <strong className={styles.candidateName}>{s.student_name || s.full_name}</strong>
-                <span className={styles.candidateId}>{s.student_id}</span>
+                <span className={styles.candidateId}>{formatDisplayStudentId(s.student_id)}</span>
                 <div className={styles.candidateMeta}>
                   Parent: {s.parent_name || '—'} · Phone: {s.parent_phone || s.phone || '—'} · Subject: {s.subject || 'General'}
                 </div>
@@ -115,7 +116,7 @@ export const RenewalStudentSelectStep: React.FC<RenewalStudentSelectStepProps> =
       </div>
       {selectedStudent && (
         <div className={styles.selectedBanner}>
-          Selected student: <strong>{selectedStudent.student_name || selectedStudent.full_name}</strong> (<code>{selectedStudent.student_id}</code>). Permanent ID will be strictly preserved.
+          Selected student: <strong>{selectedStudent.student_name || selectedStudent.full_name}</strong> (<code>{formatDisplayStudentId(selectedStudent.student_id)}</code>). Permanent ID will be strictly preserved.
         </div>
       )}
     </div>
