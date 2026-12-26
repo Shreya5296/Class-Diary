@@ -55,6 +55,10 @@ export const StudentBalanceTable: React.FC<StudentBalanceTableProps> = ({ record
         const rate = r.perClassRate;
         if (!rate || !rate.hasRate) return <span className={styles.cellMuted}>Not set</span>;
         const localCur = rate.localCurrency && rate.localCurrency !== 'INR' ? rate.localCurrency : '';
+        const hasInr = Boolean((typeof rate.inrRate === 'number' && rate.inrRate > 0) || (rate.inrDisplay && rate.inrDisplay !== '—'));
+        if (!hasInr && localCur && rate.localDisplay) {
+          return <span className={styles.cellNum}>{formatRateWithCode(rate.localRate, rate.localDisplay, localCur)}</span>;
+        }
         return (
           <div className={styles.cellStack}>
             <span className={styles.cellNum}>{formatRateWithCode(rate.inrRate, rate.inrDisplay, 'INR')}</span>
@@ -124,7 +128,7 @@ export const StudentBalanceTable: React.FC<StudentBalanceTableProps> = ({ record
       render: (r) => (
         r.recordedInrEquivalent
           ? <span className={styles.cellNum}>{formatCurrency(r.recordedInrEquivalent, true, 'INR')}</span>
-          : <span className={styles.cellMuted}>Not set</span>
+          : <span className={styles.cellSettled}>NIL</span>
       ),
     },
   ];
