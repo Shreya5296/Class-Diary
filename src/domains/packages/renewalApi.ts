@@ -41,6 +41,7 @@ export async function renewStudentPackage(
   const res = await sendApiRequest<RenewalResult>('packages.renew', payload, {
     token,
     idempotencyKey,
+    retryOnTimeout: false,
   });
 
   if (!res.ok || !res.data) {

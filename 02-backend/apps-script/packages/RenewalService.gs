@@ -437,6 +437,35 @@ function Packages_renew(spreadsheet, data, actor) {
           createdSessionIds = lockCheck.createdSessionIds;
         }
       } else {
+        // Prevent duplicate renewal even if a second confirmation arrives with a new idempotency key.
+        var dupExisting = !_isBlankVal(sDate) ? existingPkgs.find(function(cand) {
+          return _matchStudentId(cand.student_id, studentId) &&
+            _matchStringField(cand.plan_type, pType) &&
+            _matchCurrencyField(cand.currency, cur) &&
+            _matchNumericField(cand.package_price, price) &&
+            _matchNumericField(cand.classes_purchased, newPurchased) &&
+            _matchDateField(cand.start_date, sDate) &&
+            (_isBlankVal(eDate) || _isBlankVal(cand.end_date) || _matchDateField(cand.end_date, eDate)) &&
+            _matchNumericField(cand.class_duration, dur) &&
+            _matchScheduleField(cand.class_schedule, schedStr);
+        }) : null;
+        if (dupExisting) {
+          var dupAvail = Math.max(0, prevPurchased - consumedCredits);
+          return {
+            student_id: studentId,
+            student_name: studentName,
+            status: String(student.status || 'ACTIVE').toUpperCase(),
+            previous_available_balance: dupAvail,
+            new_classes_purchased: newPurchased,
+            new_available_balance: dupAvail,
+            cumulative_purchased: prevPurchased,
+            cumulative_consumed: consumedCredits,
+            package: dupExisting,
+            payment: null,
+            sessions_created: 0,
+            idempotentRetry: true
+          };
+        }
         var intentRes = _renIdemp._recordRenewalInitiated(spreadsheet, idempKey, studentId, prevPurchased, cumulativePurchased, data, actor, targetSlots, origOldSchedule, existingPkgs.length, preInsertLastRow, expectedSnapshot);
         if (!intentRes || !intentRes.success) return intentRes || { success: false, code: 'DURABLE_INTENT_FAILED', message: 'Failed writing durable intent' };
       }
