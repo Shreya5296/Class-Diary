@@ -105,22 +105,23 @@ export const InlineAttendanceAlertRow: React.FC<InlineAttendanceAlertRowProps> =
             <span className={styles.alertReason}>{alert.reason}</span>
           </div>
         </div>
-        {!isExpanded ? (
+        {!isExpanded && (
           <Button variant="secondary" size="sm" onClick={onToggle} aria-expanded={false}>{`${alert.actionLabel} →`}</Button>
-        ) : !isRescheduling ? (
+        )}
+      </div>
+
+      {isExpanded && !isRescheduling && (
+        <>
           <div className={styles.actionButtonsRow}>
             <Button variant="successOutline" size="sm" onClick={() => submitStatus('PRESENT', getAttendanceDisplayLabel('COMPLETED', 'PRESENT'))} disabled={loading}>{loading ? 'Marking…' : 'Attended'}</Button>
             <Button variant="dangerOutline" size="sm" onClick={() => submitStatus('NO_SHOW', getAttendanceDisplayLabel('COMPLETED', 'NO_SHOW'))} disabled={loading}>{loading ? 'Marking…' : 'Not Attended'}</Button>
             <Button variant="neutral" size="sm" onClick={handleCancel} disabled={loading}>Cancel</Button>
           </div>
-        ) : null}
-      </div>
-
-      {isExpanded && !isRescheduling && (
-        <div className={styles.notesContainer}>
-          <input type="text" className={`${styles.notesInput} ${validationErr ? styles.inputError : ''}`} placeholder="Enter attendance notes..." value={notes} onChange={(e) => { setNotes(e.target.value); setValidationErr(null); }} disabled={loading} aria-label="Attendance notes" />
-          {validationErr && <span className={styles.validationText}>{validationErr}</span>}
-        </div>
+          <div className={styles.notesContainer}>
+            <input type="text" className={`${styles.notesInput} ${validationErr ? styles.inputError : ''}`} placeholder="Enter attendance notes..." value={notes} onChange={(e) => { setNotes(e.target.value); setValidationErr(null); }} disabled={loading} aria-label="Attendance notes" />
+            {validationErr && <span className={styles.validationText}>{validationErr}</span>}
+          </div>
+        </>
       )}
       {successMsg && <div className={styles.feedbackSuccess}>{successMsg}</div>}
       {errorMsg && <div className={styles.feedbackError}>⚠️ {errorMsg}</div>}
