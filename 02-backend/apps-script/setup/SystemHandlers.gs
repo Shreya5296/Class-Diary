@@ -230,6 +230,60 @@ function registerSystemOperations(router) {
     };
   });
 
+  reg('system.inspectIdempotencyMarkers', function(ctx) {
+    var ss = ctx.spreadsheet;
+    if (!ss) return { success: false, code: 'UNAVAILABLE', message: 'Spreadsheet unavailable' };
+    var sheet = ss.getSheetByName('IdempotencyMarkers');
+    if (!sheet) return { success: false, code: 'SHEET_NOT_FOUND', message: 'IdempotencyMarkers sheet not found' };
+    var lr = sheet.getLastRow(), lc = sheet.getLastColumn();
+    if (lr <= 1 || lc <= 0) return { success: true, data: { totalRows: 0, rows: [] } };
+    var vals = sheet.getRange(2, 1, lr - 1, lc).getValues();
+    var rows = vals.map(function(r, i) {
+      var sid = '';
+      try {
+        var pj = r[3] ? JSON.parse(String(r[3])) : null;
+        if (pj && pj.student_id) sid = String(pj.student_id);
+        else if (pj && pj.resultData && pj.resultData.student_id) sid = String(pj.resultData.student_id);
+      } catch (e) {}
+      return {
+        row: i + 2,
+        marker_key: String(r[0] || '').trim(),
+        scope: String(r[1] || '').trim(),
+        status: String(r[2] || '').trim(),
+        student_id: sid,
+        updated_at: String(r[4] || '')
+      };
+    });
+    return { success: true, data: { totalRows: rows.length, rows: rows } };
+  });
+
+  reg('system.deleteIdempotencyMarkerKeys', function(ctx) {
+    var ss = ctx.spreadsheet;
+    if (!ss) return { success: false, code: 'UNAVAILABLE', message: 'Spreadsheet unavailable' };
+    var keys = (ctx.payload && Array.isArray(ctx.payload.keys)) ? ctx.payload.keys : [];
+    if (keys.length === 0) return { success: false, code: 'VALIDATION_ERROR', message: 'No keys provided' };
+    var keySet = {};
+    for (var k = 0; k < keys.length; k++) {
+      var clean = String(keys[k] || '').trim();
+      if (clean && clean.indexOf('payment_void_') !== 0) keySet[clean] = true;
+    }
+    var sheet = ss.getSheetByName('IdempotencyMarkers');
+    if (!sheet) return { success: false, code: 'SHEET_NOT_FOUND', message: 'IdempotencyMarkers sheet not found' };
+    var lr = sheet.getLastRow(), lc = sheet.getLastColumn();
+    if (lr <= 1) return { success: true, data: { deletedCount: 0, deleted: [], remainingCount: 0 } };
+    var vals = sheet.getRange(2, 1, lr - 1, lc).getValues();
+    var deleted = [];
+    for (var r = vals.length - 1; r >= 0; r--) {
+      var mk = String(vals[r][0] || '').trim();
+      if (keySet[mk]) {
+        deleted.push({ row: r + 2, marker_key: mk, scope: String(vals[r][1] || ''), status: String(vals[r][2] || '') });
+        sheet.deleteRow(r + 2);
+      }
+    }
+    deleted.reverse();
+    return { success: true, data: { deletedCount: deleted.length, deleted: deleted, remainingCount: Math.max(0, sheet.getLastRow() - 1) } };
+  });
+
   reg('system.migratePaymentVoidMarkersToSheet', function(ctx) {
     var ss = ctx.spreadsheet;
     if (!ss) return { success: false, code: 'UNAVAILABLE', message: 'Spreadsheet unavailable' };
