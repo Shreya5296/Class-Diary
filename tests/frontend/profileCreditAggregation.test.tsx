@@ -93,8 +93,7 @@ describe('Student profile credit aggregation', () => {
     expect(html).toContain('>30</div>');
     expect(html).toContain('>Consumed</span><div');
     expect(html).toContain('>27</div>');
-    expect(html).toContain('>Restored</span><div');
-    expect(html).toContain('>0</div>');
+    expect(html).not.toContain('>Restored</span><div');
     expect(html).toContain('3 credits left, 3 classes booked');
     expect(fetchBalanceSpy).not.toHaveBeenCalled();
   });

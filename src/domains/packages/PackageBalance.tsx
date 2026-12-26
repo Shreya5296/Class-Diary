@@ -25,10 +25,6 @@ export const PackageBalance: React.FC<PackageBalanceProps> = ({ balance, booking
           <div className={styles.pkgBalVal}>{loading ? <SkeletonBone width="40px" height="20px" /> : balance.totalConsumed}</div>
         </div>
         <div>
-          <span className={styles.pkgBalLabel}>Restored</span>
-          <div className={`${styles.pkgBalVal} ${styles.pkgBalBlue}`}>{loading ? <SkeletonBone width="40px" height="20px" /> : balance.totalRestored}</div>
-        </div>
-        <div>
           <span className={styles.pkgBalLabel}>Remaining</span>
           <div className={`${styles.pkgBalVal} ${!loading && balance.remainingClasses > 2 ? styles.metricSuccess : !loading ? styles.metricDanger : ''}`.trim()}>
             {loading ? <SkeletonBone width="120px" height="20px" /> : (bookingSummary ? bookingSummary.headline : formatClassCount(balance.remainingClasses))}

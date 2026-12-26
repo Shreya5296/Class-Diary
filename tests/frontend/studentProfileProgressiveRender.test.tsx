@@ -51,7 +51,7 @@ describe('Student profile progressive rendering', () => {
     expect(html).toContain('aria-busy="true"');
     expect(html).toContain('Purchased');
     expect(html).toContain('Consumed');
-    expect(html).toContain('Restored');
+    expect(html).not.toContain('Restored');
     expect(html).toContain('Remaining');
   });
 
@@ -78,7 +78,7 @@ describe('Student profile progressive rendering', () => {
     );
     expect(html).toContain('>30</div>');
     expect(html).toContain('>27</div>');
-    expect(html).toContain('>0</div>');
+    expect(html).not.toContain('Restored');
     expect(html).toContain('3 classes');
     expect(html).not.toContain('aria-busy="true"');
   });
