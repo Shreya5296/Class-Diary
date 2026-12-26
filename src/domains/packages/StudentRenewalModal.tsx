@@ -79,7 +79,7 @@ export const StudentRenewalModal: React.FC<StudentRenewalModalProps> = ({ initia
       clearActiveIdempKey(sid);
       if (opt) opt.commit(res);
       await onSuccess(res, `Renewal confirmed for ${res.student_name}: ${res.new_classes_purchased} classes added. New available balance: ${res.new_available_balance} classes.`);
-      if (opt) void refreshAppDataStore();
+      if (opt) try { await (appData?.refreshAppData ? appData.refreshAppData(token) : refreshAppDataStore()); } catch { /* cached */ }
       onClose();
     } catch (err: unknown) {
       if (opt) opt.rollback(err);

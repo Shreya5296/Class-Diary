@@ -125,7 +125,7 @@ export function useClassScheduleData(studentId?: string, token?: string | null, 
   }, [students]);
 
   const dash = ctx?.dashboardData;
-  const serverTotalUpcoming = typeof dash?.total_upcoming_count === 'number' ? dash.total_upcoming_count : undefined;
+  const serverTotalUpcoming = upcoming.length;
   const serverTotalPast = typeof dash?.total_past_count === 'number' ? dash.total_past_count : undefined;
   const hasFullHistory = allLoaded || (typeof serverTotalPast === 'number' ? past.length >= serverTotalPast : Boolean(dash && !dash.range_from && !dash.range_to));
   const loadAllClasses = useCallback(async () => {

@@ -87,7 +87,11 @@ export const StudentsPage: React.FC = () => {
     setIsRenewing(false); setRenewingStudent(null);
     if (hasSharedStore && appData?.dashboardData && res?.student_id) {
       const isOpt = String(res.package?.package_id || '').startsWith('opt_ren_');
-      if (!isOpt) appData.updateDashboardCache((prev) => prev ? { ...prev, packages: res.package ? [...(prev.packages || []), res.package as any] : (prev.packages || []), payments: res.payment ? [...(prev.payments || []), res.payment as any] : (prev.payments || []) } : prev);
+      if (!isOpt) appData.updateDashboardCache((prev) => prev ? {
+        ...prev,
+        packages: res.package && !prev.packages?.some((p) => p.package_id === res.package?.package_id) ? [...(prev.packages || []), res.package as any] : (prev.packages || []),
+        payments: res.payment && !prev.payments?.some((p) => p.payment_id === res.payment?.payment_id) ? [res.payment as any, ...(prev.payments || [])] : (prev.payments || []),
+      } : prev);
       handleFeedback(msg, true); if (selectedStudent?.student_id === res.student_id) setSelectedStudent((p) => (p ? { ...p, status: res.status || 'ACTIVE' } : p)); return;
     }
     handleFeedback(msg); if (selectedStudent && !hasSharedStore) { const r = await fetchStudents({ query: selectedStudent.student_id }, token); if (r.length > 0) setSelectedStudent(r[0]); }
@@ -95,11 +99,8 @@ export const StudentsPage: React.FC = () => {
 
   const banner = feedback && <div className={styles.feedbackBanner}>✓ {feedback}</div>;
   const closeRenewal = () => { setIsRenewing(false); setRenewingStudent(null); };
-
   if (selectedStudent) {
-    const liveSelected = hasSharedStore
-      ? ((appData?.dashboardData?.students || []).find((s) => s.student_id === selectedStudent.student_id) || selectedStudent)
-      : selectedStudent;
+    const liveSelected = hasSharedStore ? ((appData?.dashboardData?.students || []).find((s) => s.student_id === selectedStudent.student_id) || selectedStudent) : selectedStudent;
     return (
       <div>
         {banner}

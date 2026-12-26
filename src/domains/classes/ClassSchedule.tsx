@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState, useTransition } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../auth/AuthProvider';
 import { ClassSession } from './classTypes';
 import { DataTable } from '../../components/tables/DataTable';
@@ -36,33 +36,28 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({ studentId, initial
   const [notesSession, setNotesSession] = useState<ClassSession | null>(null);
   const [cancelWarning, setCancelWarning] = useState<string | null>(null);
   const [cancelNotice, setCancelNotice] = useState<string | null>(null);
-  const [renderedStudentId, setRenderedStudentId] = useState<string | undefined>(studentId);
-  const [isPending, startTransition] = useTransition();
-  const isFilterLocked = isPending || renderedStudentId !== studentId;
-  useEffect(() => { startTransition(() => { setRenderedStudentId(studentId); }); }, [studentId]);
   const {
-    sessions, serverTotalUpcoming, serverTotalPast, hasFullHistory, loadingMore, loadAllClasses, loading, refetch, patchSessionNotes, patchSessionsById, applyCancelUpdate, applyAttendanceUpdate, applyBatchSessionsUpdate, getStudentConsumedClasses, getStudentBookingSummary, getStudentMeetingLink,
-  } = useClassScheduleData(renderedStudentId, token, activeTab, sharedData);
+    sessions, serverTotalPast, hasFullHistory, loadingMore, loadAllClasses, loading, refetch, patchSessionNotes, patchSessionsById, applyCancelUpdate, applyAttendanceUpdate, applyBatchSessionsUpdate, getStudentConsumedClasses, getStudentBookingSummary, getStudentMeetingLink,
+  } = useClassScheduleData(studentId, token, activeTab, sharedData);
   const activeTz = 'Asia/Kolkata';
   const todayKey = toInputDateFormat(new Date(), activeTz);
   const nowMs = useNowTick(true, 10000);
   const { upcoming, past, invalid } = useMemo(() => splitAndSortSessions(sessions, nowMs, activeTz), [sessions, nowMs, activeTz]);
   const monthOptions = useMemo(() => getPastMonthOptions(past, activeTz), [past, activeTz]);
-  useEffect(() => { setPastPage(1); }, [renderedStudentId, selectedMonth]);
+  useEffect(() => { setPastPage(1); }, [studentId, selectedMonth]);
   useEffect(() => { if (selectedMonth && !monthOptions.some((o) => o.value === selectedMonth)) setSelectedMonth(''); }, [selectedMonth, monthOptions]);
 
-  const filteredPast = useMemo(() => filterPastClasses(past, { studentId: renderedStudentId, monthKey: selectedMonth }, activeTz), [past, renderedStudentId, selectedMonth, activeTz]);
+  const filteredPast = useMemo(() => filterPastClasses(past, { studentId, monthKey: selectedMonth }, activeTz), [past, studentId, selectedMonth, activeTz]);
   const pagedPast = useMemo(() => filteredPast.slice(0, pastPage * 50), [filteredPast, pastPage]);
   const displayedSessions = activeTab === 'upcoming' ? upcoming : pagedPast;
-  const tabUpcomingCount = (!renderedStudentId && typeof serverTotalUpcoming === 'number') ? serverTotalUpcoming : upcoming.length;
-  const tabPastCount = (!renderedStudentId && typeof serverTotalPast === 'number') ? serverTotalPast : past.length;
-  const effectivePastTotal = (!renderedStudentId && !selectedMonth && typeof serverTotalPast === 'number') ? Math.max(filteredPast.length, serverTotalPast) : filteredPast.length;
+  const tabUpcomingCount = upcoming.length;
+  const tabPastCount = (!studentId && !hasFullHistory && typeof serverTotalPast === 'number') ? Math.max(past.length, serverTotalPast) : past.length;
+  const effectivePastTotal = (!studentId && !selectedMonth && !hasFullHistory && typeof serverTotalPast === 'number') ? Math.max(filteredPast.length, serverTotalPast) : filteredPast.length;
   const handleLoadMorePast = async () => { if (!hasFullHistory && pagedPast.length + 50 > filteredPast.length) await loadAllClasses(); setPastPage((p) => p + 1); };
   const batch = usePastClassBatchSelection({ displayedPastSessions: pagedPast, nowMs, activeTz, token, patchSessionsById, applyBatchSessionsUpdate, refetch });
 
   const makeup = useMakeupReschedule(token, refetch);
   const handleUpdateStatus = async (sessionId: string, outcome: string, cancellationReason?: string, notes?: string) => {
-    if (isFilterLocked) return;
     setCancelWarning(null); setCancelNotice(null);
     const targetSession = sessions.find((s) => s.session_id === sessionId || s.class_session_id === sessionId);
     const res = await executeClassStatusUpdate({ sessionId, outcome, cancellationReason, notes, token, patchSessionsById, applyCancelUpdate, applyAttendanceUpdate, refetch });
@@ -73,11 +68,11 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({ studentId, initial
   };
 
   const batchSel = activeTab === 'past' && batch.selectableCount > 0
-    ? { isSelectable: batch.isSelectable, isSelected: batch.isSelected, onToggle: batch.toggleOne, disabled: batch.isBatchSaving || isFilterLocked }
+    ? { isSelectable: batch.isSelectable, isSelected: batch.isSelected, onToggle: batch.toggleOne, disabled: batch.isBatchSaving }
     : undefined;
   const colArgs = {
     todayKey, nowMs, activeTab, hideStudentColumn, getStudentConsumedClasses, getStudentBookingSummary,
-    handleUpdateStatus, onEditNotes: (s: ClassSession) => { if (!isFilterLocked) setNotesSession(s); }, batchSelection: batchSel,
+    handleUpdateStatus, onEditNotes: (s: ClassSession) => { setNotesSession(s); }, batchSelection: batchSel,
   };
   const columns = buildClassScheduleColumns({ ...colArgs, getStudentMeetingLink });
   const hasFutureUpcoming = activeTab === 'upcoming' && upcoming.some((s) => String(s.schedule_date || s.class_date || s.scheduled_start || '').slice(0, 10) > todayKey);
@@ -118,7 +113,7 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({ studentId, initial
       )}
 
       {displayedSessions.length > 0 && (
-        <div className={isFilterLocked ? styles.listLocked : undefined} aria-busy={isFilterLocked || undefined}>
+        <div>
           {isMobile ? <ClassScheduleMobileList sessions={displayedSessions} {...colArgs} /> : (
             <div className={styles.scheduleTable}><DataTable fixedLayout minWidth="960px" columns={columns} data={displayedSessions} keyExtractor={(c, idx) => getSessionSelectionKey(c) || `${c.student_id}_${c.schedule_date}_${idx}`} rowStyle={rowStyle} rowClassName={rowClassName} /></div>
           )}
