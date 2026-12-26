@@ -183,8 +183,8 @@ describe('v77 Follow-ups', () => {
       paySheet.appendRow(['S1', 'Stu 1', '2026-11-02', 600, 'INR', 600]);
       expect(SheetRowColorService.recolorPaymentsForStudent(spreadsheet, 'S1')).toBe(2);
       const payBg = paySheet.getRange(2, 1, 2, paySheet.getLastColumn()).getBackgrounds();
-      expect(payBg[0][0]).toBe('#fee2e2'); // 400 < 1000 -> red
-      expect(payBg[1][0]).toBe('#dcfce7'); // 400 + 600 = 1000 -> green
+      expect(payBg[0][0]).toBe('#dcfce7'); // total 400 + 600 = 1000 -> green
+      expect(payBg[1][0]).toBe('#dcfce7'); // total 400 + 600 = 1000 -> green
     });
 
     it('API writes automatically recolor ClassSessions, Students, and Payments without manual onEdit', () => {
@@ -257,6 +257,7 @@ describe('v77 Follow-ups', () => {
         payment_date: '2026-11-06',
       }, actor);
       expect(p2.success).toBe(true);
+      expect(paySheet.getRange(2, 1, 1, paySheet.getLastColumn()).getBackgrounds()[0][0]).toBe('#dcfce7');
       expect(paySheet.getRange(3, 1, 1, paySheet.getLastColumn()).getBackgrounds()[0][0]).toBe('#dcfce7');
 
       const v2 = PaymentService.Payments_void(spreadsheet, {
@@ -388,7 +389,7 @@ describe('v77 Follow-ups', () => {
       const bg = paySheet.getRange(2, 1, 4, paySheet.getLastColumn()).getBackgrounds();
       expect(bg[0][0]).toBe('#ffffff');
       expect(bg[1][0]).toBe('#ffffff');
-      expect(bg[2][0]).toBe('#fee2e2');
+      expect(bg[2][0]).toBe('#dcfce7');
       expect(bg[3][0]).toBe('#dcfce7');
 
       // Student-scoped check for zero-priced

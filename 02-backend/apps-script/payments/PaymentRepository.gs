@@ -171,6 +171,17 @@ function Payments_update(spreadsheet, target, updates) {
   if (typeof sheet.setRow === 'function') {
     sheet.setRow(targetRow - 1, newRowVals);
   }
+  try {
+    var recolorFn = typeof recolorPaymentsForStudent === 'function'
+      ? recolorPaymentsForStudent
+      : (typeof require !== 'undefined' ? require('../sheets/SheetRowColorService.gs').recolorPaymentsForStudent : null);
+    if (recolorFn) {
+      var prevStuId = String(record.student_id || '').trim();
+      var nextStuId = String(updatedRecord.student_id || '').trim();
+      if (prevStuId) recolorFn(spreadsheet, prevStuId);
+      if (nextStuId && nextStuId !== prevStuId) recolorFn(spreadsheet, nextStuId);
+    }
+  } catch (recolorErr) {}
   return updatedRecord;
 }
 

@@ -57,6 +57,17 @@ function _stuRecolorAfterWrite(spreadsheet, rowIndex, precomputedStatus, precomp
   }
 }
 
+function _stuRecolorPaymentsAfterWrite(spreadsheet, studentId) {
+  try {
+    var sid = String(studentId || '').trim();
+    if (!spreadsheet || !sid) return;
+    var fn = typeof recolorPaymentsForStudent === 'function'
+      ? recolorPaymentsForStudent
+      : (typeof require !== 'undefined' ? require('../sheets/SheetRowColorService.gs').recolorPaymentsForStudent : null);
+    if (fn) fn(spreadsheet, sid);
+  } catch (e) {}
+}
+
 function _hasActiveSchedulesOrSessions(spreadsheet, studentId) {
   if (_stuSchedSvc && _stuSchedSvc.Schedules_list) {
     try {
@@ -289,6 +300,7 @@ function Students_update(spreadsheet, studentId, updates, actor) {
     var stuSheetUpd = spreadsheet.getSheetByName(_stuReg.SHEET_NAMES.STUDENTS || 'Students');
     _stuRecolorAfterWrite(spreadsheet, existing._rowIndex, safeUpdates.status, stuSheetUpd ? stuSheetUpd._lastHeaderLength : null);
   }
+  _stuRecolorPaymentsAfterWrite(spreadsheet, studentId);
 
   return { success: true, data: Students_enrich(updated) };
 }

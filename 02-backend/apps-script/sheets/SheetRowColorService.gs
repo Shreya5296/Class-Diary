@@ -12,8 +12,10 @@
  *     attendance_status === 'NOT_MARKED' -> Whole row Light Yellow (#fef9c3)
  *
  * - Payments:
- *     Row colored Green (#dcfce7) when cumulative payments (up to and including that payment)
- *     cover the active package price; Red (#fee2e2) when an outstanding balance remains.
+ *     Every row for a student+currency gets the same color based on current position:
+ *     Green (#dcfce7) when total payments in that currency cover total package price
+ *     in that currency; Red (#fee2e2) when an outstanding balance remains; White (#ffffff)
+ *     when total package price in that currency is zero or missing.
  */
 
 var COLOR_GREEN = '#dcfce7';   // Light green (Attended)
@@ -38,65 +40,72 @@ function _getClassSessionRowColor(attStatus, sessStatus, reason) {
   return COLOR_WHITE;
 }
 
-function _getPaymentRowColor(cumulative, pkgTotal) {
-  if (!pkgTotal || pkgTotal <= 0) return COLOR_WHITE;
-  return cumulative >= pkgTotal ? COLOR_GREEN : COLOR_RED;
+function _normalizePaymentCurrency(rawCurrency) {
+  var cur = (rawCurrency !== undefined && rawCurrency !== null) ? String(rawCurrency).trim().toUpperCase() : '';
+  return cur || 'INR';
 }
 
-function _getRowsForRecolor(sheet) {
-  if (!sheet) return null;
-  if (typeof SheetCache_getRows === 'function') {
-    return SheetCache_getRows(sheet);
+function _formatPaymentDateForReport(val) {
+  if (val instanceof Date && !isNaN(val.getTime())) {
+    var y = val.getFullYear();
+    var m = String(val.getMonth() + 1);
+    var d = String(val.getDate());
+    return y + '-' + (m.length < 2 ? '0' + m : m) + '-' + (d.length < 2 ? '0' + d : d);
   }
-  if (typeof require !== 'undefined') {
-    try {
-      var sc = require('./SheetCache.gs');
-      if (sc && typeof sc.SheetCache_getRows === 'function') return sc.SheetCache_getRows(sheet);
-    } catch (e) {}
+  return String(val || '').trim().replace(/^'/, '');
+}
+
+function _getPaymentRowColor(totalPaid, pkgTotal) {
+  var target = Math.round((Number(pkgTotal) || 0) * 100) / 100;
+  if (!target || target <= 0) return COLOR_WHITE;
+  var paid = Math.round((Number(totalPaid) || 0) * 100) / 100;
+  return paid >= target ? COLOR_GREEN : COLOR_RED;
+}
+
+function _getRowsForRecolor(sheet, bypassCache) {
+  if (!sheet) return null;
+  if (!bypassCache) {
+    if (typeof SheetCache_getRows === 'function') {
+      return SheetCache_getRows(sheet);
+    }
+    if (typeof require !== 'undefined') {
+      try {
+        var sc = require('./SheetCache.gs');
+        if (sc && typeof sc.SheetCache_getRows === 'function') return sc.SheetCache_getRows(sheet);
+      } catch (e) {}
+    }
   }
   if (typeof sheet.getDataRange === 'function') {
     var r = sheet.getDataRange();
-    return r ? r.getValues() : null;
+    if (r && typeof r.getValues === 'function') return r.getValues();
+  }
+  if (typeof sheet.getLastRow === 'function' && typeof sheet.getLastColumn === 'function' && typeof sheet.getRange === 'function') {
+    var lr = sheet.getLastRow();
+    var lc = sheet.getLastColumn();
+    if (lr > 0 && lc > 0) return sheet.getRange(1, 1, lr, lc).getValues();
   }
   return null;
 }
 
-function _buildStudentPkgPriceMap(spreadsheet, filterStudentId) {
+function _buildStudentPkgPriceMap(spreadsheet, filterStudentId, bypassCache) {
   var studentPkgPriceMap = {};
   var pkgSheet = spreadsheet.getSheetByName('Packages');
   if (!pkgSheet) return studentPkgPriceMap;
-  var cached = _getRowsForRecolor(pkgSheet);
-  if (cached && cached.length > 1) {
-    var pkgHeaders = cached[0].map(function(h) { return String(h || '').trim().toLowerCase(); });
-    var pStuIdx = pkgHeaders.indexOf('student_id');
-    var pPriceIdx = pkgHeaders.indexOf('package_price');
-    if (pStuIdx !== -1 && pPriceIdx !== -1) {
-      for (var p = 1; p < cached.length; p++) {
-        var sid = String(cached[p][pStuIdx] || '').trim();
-        var price = Number(cached[p][pPriceIdx]) || 0;
-        if (sid && (!filterStudentId || sid === filterStudentId)) {
-          studentPkgPriceMap[sid] = (studentPkgPriceMap[sid] || 0) + price;
-        }
-      }
-    }
-    return studentPkgPriceMap;
-  }
-  if (pkgSheet.getLastRow() > 1) {
-    var pkgHeadersFallback = pkgSheet.getRange(1, 1, 1, pkgSheet.getLastColumn()).getValues()[0].map(function(h) {
-      return String(h || '').trim().toLowerCase();
-    });
-    var pStuIdx2 = pkgHeadersFallback.indexOf('student_id');
-    var pPriceIdx2 = pkgHeadersFallback.indexOf('package_price');
-    if (pStuIdx2 !== -1 && pPriceIdx2 !== -1) {
-      var pkgRows = pkgSheet.getRange(2, 1, pkgSheet.getLastRow() - 1, pkgSheet.getLastColumn()).getValues();
-      for (var p2 = 0; p2 < pkgRows.length; p2++) {
-        var sid2 = String(pkgRows[p2][pStuIdx2] || '').trim();
-        var price2 = Number(pkgRows[p2][pPriceIdx2]) || 0;
-        if (sid2 && (!filterStudentId || sid2 === filterStudentId)) {
-          studentPkgPriceMap[sid2] = (studentPkgPriceMap[sid2] || 0) + price2;
-        }
-      }
-    }
+  var rows = _getRowsForRecolor(pkgSheet, bypassCache);
+  if (!rows || rows.length <= 1) return studentPkgPriceMap;
+  var pkgHeaders = rows[0].map(function(h) { return String(h || '').trim().toLowerCase(); });
+  var pStuIdx = pkgHeaders.indexOf('student_id');
+  var pPriceIdx = pkgHeaders.indexOf('package_price');
+  var pCurIdx = pkgHeaders.indexOf('currency');
+  if (pStuIdx === -1 || pPriceIdx === -1) return studentPkgPriceMap;
+
+  for (var p = 1; p < rows.length; p++) {
+    var sid = String(rows[p][pStuIdx] || '').trim();
+    if (!sid || (filterStudentId && sid !== filterStudentId)) continue;
+    var price = Number(rows[p][pPriceIdx]) || 0;
+    var cur = pCurIdx !== -1 ? _normalizePaymentCurrency(rows[p][pCurIdx]) : 'INR';
+    if (!studentPkgPriceMap[sid]) studentPkgPriceMap[sid] = {};
+    studentPkgPriceMap[sid][cur] = (studentPkgPriceMap[sid][cur] || 0) + price;
   }
   return studentPkgPriceMap;
 }
@@ -245,7 +254,8 @@ function recolorPaymentsForStudent(spreadsheet, studentId, preloadedPayRows) {
   var sheet = spreadsheet.getSheetByName('Payments');
   if (!sheet) return 0;
 
-  var allPayRows = Array.isArray(preloadedPayRows) && preloadedPayRows.length > 0 ? preloadedPayRows : _getRowsForRecolor(sheet);
+  var hasPreloaded = Array.isArray(preloadedPayRows) && preloadedPayRows.length > 0;
+  var allPayRows = hasPreloaded ? preloadedPayRows : _getRowsForRecolor(sheet, true);
   if (!allPayRows || allPayRows.length <= 1) return 0;
 
   var lastCol = allPayRows[0].length || (typeof sheet.getLastColumn === 'function' ? sheet.getLastColumn() : 0);
@@ -256,64 +266,159 @@ function recolorPaymentsForStudent(spreadsheet, studentId, preloadedPayRows) {
   });
   var stuIdx = headers.indexOf('student_id');
   var amtIdx = headers.indexOf('amount');
+  var curIdx = headers.indexOf('currency');
   if (stuIdx === -1 || amtIdx === -1) return 0;
 
-  var pkgMap = _buildStudentPkgPriceMap(spreadsheet, targetSid);
-  var pkgTotal = pkgMap[targetSid] || 0;
-
-  var cumulative = 0;
-  var coloredCount = 0;
+  var totalPaidByCurrency = {};
+  var targetRows = [];
 
   for (var r = 1; r < allPayRows.length; r++) {
     var sid = String(allPayRows[r][stuIdx] || '').trim();
     if (sid !== targetSid) continue;
     var amt = Number(allPayRows[r][amtIdx]) || 0;
-    cumulative += amt;
-    var rowColor = _getPaymentRowColor(cumulative, pkgTotal);
-    sheet.getRange(r + 1, 1, 1, lastCol).setBackground(rowColor);
-    coloredCount++;
+    var cur = curIdx !== -1 ? _normalizePaymentCurrency(allPayRows[r][curIdx]) : 'INR';
+    totalPaidByCurrency[cur] = (totalPaidByCurrency[cur] || 0) + amt;
+    targetRows.push({ rowNumber: r + 1, currency: cur });
   }
 
-  return coloredCount;
+  if (targetRows.length === 0) return 0;
+
+  var pkgMap = _buildStudentPkgPriceMap(spreadsheet, targetSid, true);
+  var studentPkgByCur = pkgMap[targetSid] || {};
+
+  for (var i = 0; i < targetRows.length; i++) {
+    var entry = targetRows[i];
+    var rowColor = _getPaymentRowColor(totalPaidByCurrency[entry.currency] || 0, studentPkgByCur[entry.currency] || 0);
+    sheet.getRange(entry.rowNumber, 1, 1, lastCol).setBackground(rowColor);
+  }
+
+  return targetRows.length;
 }
 
-function recolorPaymentsSheet(spreadsheet, sheet) {
-  if (!sheet || !spreadsheet) return 0;
+function _computePaymentsColorPlan(spreadsheet, sheet, bypassCache) {
+  if (!sheet || !spreadsheet) return null;
   var lastRow = sheet.getLastRow();
   var lastCol = sheet.getLastColumn();
-  if (lastRow <= 1 || lastCol <= 0) return 0;
+  if (lastRow <= 1 || lastCol <= 0) return null;
 
   var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function(h) {
     return String(h || '').trim().toLowerCase();
   });
   var stuIdx = headers.indexOf('student_id');
+  var nameIdx = headers.indexOf('student_name');
+  var dateIdx = headers.indexOf('payment_date');
   var amtIdx = headers.indexOf('amount');
-  if (stuIdx === -1 || amtIdx === -1) return 0;
+  var curIdx = headers.indexOf('currency');
+  if (stuIdx === -1 || amtIdx === -1) return null;
 
-  var studentPkgPriceMap = _buildStudentPkgPriceMap(spreadsheet, null);
+  var studentPkgPriceMap = _buildStudentPkgPriceMap(spreadsheet, null, bypassCache);
 
   var numDataRows = lastRow - 1;
   var paymentRows = sheet.getRange(2, 1, numDataRows, lastCol).getValues();
-  var cumulativePerStudent = {};
-  var colors = [];
+  var totalPaidByStudentCur = {};
 
   for (var r = 0; r < numDataRows; r++) {
-    var sid2 = String(paymentRows[r][stuIdx] || '').trim();
+    var sid = String(paymentRows[r][stuIdx] || '').trim();
+    if (!sid) continue;
     var amt = Number(paymentRows[r][amtIdx]) || 0;
-    cumulativePerStudent[sid2] = (cumulativePerStudent[sid2] || 0) + amt;
-    var pkgTotal = studentPkgPriceMap[sid2] || 0;
+    var cur = curIdx !== -1 ? _normalizePaymentCurrency(paymentRows[r][curIdx]) : 'INR';
+    if (!totalPaidByStudentCur[sid]) totalPaidByStudentCur[sid] = {};
+    totalPaidByStudentCur[sid][cur] = (totalPaidByStudentCur[sid][cur] || 0) + amt;
+  }
 
-    var rowColor = _getPaymentRowColor(cumulativePerStudent[sid2], pkgTotal);
+  var colors = [];
+  var reportRows = [];
+
+  for (var r2 = 0; r2 < numDataRows; r2++) {
+    var row = paymentRows[r2];
+    var sid2 = String(row[stuIdx] || '').trim();
+    var amt2 = Number(row[amtIdx]) || 0;
+    var cur2 = curIdx !== -1 ? _normalizePaymentCurrency(row[curIdx]) : 'INR';
+    var totalPaid = (sid2 && totalPaidByStudentCur[sid2] && totalPaidByStudentCur[sid2][cur2]) || 0;
+    var pkgTotal = (sid2 && studentPkgPriceMap[sid2] && studentPkgPriceMap[sid2][cur2]) || 0;
+    var rowColor = _getPaymentRowColor(totalPaid, pkgTotal);
 
     var rowCols = [];
     for (var c = 0; c < lastCol; c++) {
       rowCols.push(rowColor);
     }
     colors.push(rowCols);
+
+    reportRows.push({
+      rowNumber: r2 + 2,
+      student_id: sid2,
+      student_name: nameIdx !== -1 ? String(row[nameIdx] || '').trim() : '',
+      payment_date: dateIdx !== -1 ? _formatPaymentDateForReport(row[dateIdx]) : '',
+      amount: amt2,
+      currency: cur2,
+      totalPaid: Math.round(totalPaid * 100) / 100,
+      packageTotal: Math.round(pkgTotal * 100) / 100,
+      color: rowColor
+    });
   }
 
-  sheet.getRange(2, 1, numDataRows, lastCol).setBackgrounds(colors);
-  return numDataRows;
+  return {
+    numDataRows: numDataRows,
+    lastCol: lastCol,
+    colors: colors,
+    reportRows: reportRows
+  };
+}
+
+function recolorPaymentsSheet(spreadsheet, sheet) {
+  var plan = _computePaymentsColorPlan(spreadsheet, sheet, true);
+  if (!plan) return 0;
+  sheet.getRange(2, 1, plan.numDataRows, plan.lastCol).setBackgrounds(plan.colors);
+  return plan.numDataRows;
+}
+
+function backfillPaymentRowColors(spreadsheet) {
+  var ss = spreadsheet || (typeof SpreadsheetApp !== 'undefined' ? SpreadsheetApp.getActiveSpreadsheet() : null);
+  if (!ss) return { success: false, message: 'Spreadsheet unavailable' };
+
+  var paymentsSheet = ss.getSheetByName('Payments');
+  if (!paymentsSheet) return { success: false, message: 'Payments sheet not found' };
+
+  var plan = _computePaymentsColorPlan(ss, paymentsSheet, true);
+  if (!plan) {
+    return {
+      success: true,
+      data: {
+        paymentsColored: 0,
+        changedCount: 0,
+        rows: []
+      }
+    };
+  }
+
+  var prevBackgrounds = [];
+  if (typeof paymentsSheet.getRange === 'function') {
+    var prevRange = paymentsSheet.getRange(2, 1, plan.numDataRows, 1);
+    if (prevRange && typeof prevRange.getBackgrounds === 'function') {
+      prevBackgrounds = prevRange.getBackgrounds();
+    }
+  }
+
+  paymentsSheet.getRange(2, 1, plan.numDataRows, plan.lastCol).setBackgrounds(plan.colors);
+
+  var changedCount = 0;
+  for (var i = 0; i < plan.reportRows.length; i++) {
+    var prevCol = (prevBackgrounds[i] && prevBackgrounds[i][0]) ? String(prevBackgrounds[i][0]).trim().toLowerCase() : '';
+    var nextCol = String(plan.reportRows[i].color || '').trim().toLowerCase();
+    var changed = prevCol !== '' && prevCol !== nextCol;
+    plan.reportRows[i].previousColor = prevCol || null;
+    plan.reportRows[i].changed = changed;
+    if (changed) changedCount++;
+  }
+
+  return {
+    success: true,
+    data: {
+      paymentsColored: plan.numDataRows,
+      changedCount: changedCount,
+      rows: plan.reportRows
+    }
+  };
 }
 
 function recolorSheetRows(spreadsheet) {
@@ -338,6 +443,42 @@ function recolorSheetRows(spreadsheet) {
   };
 }
 
+function _recolorPaymentsForEditedSheet(sheet, e, startRow, numRows) {
+  var ss = sheet.getParent();
+  var lastCol = sheet.getLastColumn();
+  if (!ss || lastCol <= 0) return;
+  var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function(h) {
+    return String(h || '').trim().toLowerCase();
+  });
+  var stuIdx = headers.indexOf('student_id');
+  if (stuIdx === -1) return;
+
+  var editedVals = sheet.getRange(startRow, stuIdx + 1, numRows, 1).getValues();
+  var seen = {};
+  var hasBlank = false;
+  for (var p = 0; p < editedVals.length; p++) {
+    var sid = String(editedVals[p][0] || '').trim();
+    if (sid && !seen[sid]) {
+      seen[sid] = true;
+      recolorPaymentsForStudent(ss, sid);
+    } else if (!sid) {
+      hasBlank = true;
+    }
+  }
+
+  var editedCol = typeof e.range.getColumn === 'function' ? e.range.getColumn() : -1;
+  var oldStuId = (editedCol === stuIdx + 1 && e.oldValue !== undefined && e.oldValue !== null)
+    ? String(e.oldValue).trim()
+    : '';
+  if (oldStuId && !seen[oldStuId]) {
+    seen[oldStuId] = true;
+    recolorPaymentsForStudent(ss, oldStuId);
+  } else if (hasBlank && !oldStuId) {
+    var paySheet = ss.getSheetByName('Payments');
+    if (paySheet) recolorPaymentsSheet(ss, paySheet);
+  }
+}
+
 function onEdit(e) {
   if (!e || !e.range) return;
   try {
@@ -356,26 +497,11 @@ function onEdit(e) {
       for (var r = 0; r < numRows; r++) {
         recolorStudentsRow(sheet, startRow + r);
       }
+      _recolorPaymentsForEditedSheet(sheet, e, startRow, numRows);
     } else if (name === 'ClassSessions') {
       recolorClassSessionsRange(sheet, startRow, numRows);
-    } else if (name === 'Payments') {
-      var ss = sheet.getParent();
-      var lastCol = sheet.getLastColumn();
-      var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function(h) {
-        return String(h || '').trim().toLowerCase();
-      });
-      var stuIdx = headers.indexOf('student_id');
-      if (stuIdx !== -1) {
-        var editedVals = sheet.getRange(startRow, stuIdx + 1, numRows, 1).getValues();
-        var seen = {};
-        for (var p = 0; p < editedVals.length; p++) {
-          var sid = String(editedVals[p][0] || '').trim();
-          if (sid && !seen[sid]) {
-            seen[sid] = true;
-            recolorPaymentsForStudent(ss, sid);
-          }
-        }
-      }
+    } else if (name === 'Payments' || name === 'Packages') {
+      _recolorPaymentsForEditedSheet(sheet, e, startRow, numRows);
     }
   } catch (err) {}
 }
@@ -389,6 +515,7 @@ if (typeof module !== 'undefined' && module.exports) {
     recolorClassSessionsSheet: recolorClassSessionsSheet,
     recolorPaymentsForStudent: recolorPaymentsForStudent,
     recolorPaymentsSheet: recolorPaymentsSheet,
+    backfillPaymentRowColors: backfillPaymentRowColors,
     recolorSheetRows: recolorSheetRows,
     onEdit: onEdit
   };

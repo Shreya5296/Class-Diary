@@ -113,6 +113,14 @@ function registerSystemOperations(router) {
     return fn(ss);
   });
 
+  reg('system.backfillPaymentRowColors', function(ctx) {
+    var ss = ctx.spreadsheet;
+    if (!ss) return { success: false, code: 'UNAVAILABLE', message: 'Spreadsheet unavailable' };
+    var fn = typeof backfillPaymentRowColors === 'function' ? backfillPaymentRowColors : (typeof require !== 'undefined' ? require('../sheets/SheetRowColorService.gs').backfillPaymentRowColors : null);
+    if (!fn) return { success: false, code: 'NOT_FOUND', message: 'backfillPaymentRowColors function not found' };
+    return fn(ss);
+  });
+
   reg('system.auditData', function(ctx) {
     var ss = ctx.spreadsheet;
     if (!ss) return { success: false, code: 'UNAVAILABLE', message: 'Spreadsheet unavailable' };

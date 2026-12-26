@@ -35,6 +35,17 @@ function _renSafeClear(sheet) {
   }
 }
 
+function _renRecolorPaymentsAfterWrite(spreadsheet, studentId) {
+  try {
+    var sid = String(studentId || '').trim();
+    if (!spreadsheet || !sid) return;
+    var fn = typeof recolorPaymentsForStudent === 'function'
+      ? recolorPaymentsForStudent
+      : (typeof require !== 'undefined' ? require('../sheets/SheetRowColorService.gs').recolorPaymentsForStudent : null);
+    if (fn) fn(spreadsheet, sid);
+  } catch (e) {}
+}
+
 var PACKAGE_12_COLUMNS = [
   'student_id',
   'student_name',
@@ -494,6 +505,7 @@ function Packages_renew(spreadsheet, data, actor) {
             rollbackRepo.Packages_update(spreadsheet, studentId, { rollback: true });
           }
           if (String(student.status || '').toUpperCase() !== 'ACTIVE') _renStuSvc.Students_update(spreadsheet, studentId, { status: 'INACTIVE' }, actor);
+          _renRecolorPaymentsAfterWrite(spreadsheet, studentId);
         } catch (rbErr) {
           return { success: false, code: 'COMPENSATION_FAILED', message: 'Payment failed and compensating rollback failed: ' + (rbErr.message || String(rbErr)) };
         }
@@ -516,6 +528,7 @@ function Packages_renew(spreadsheet, data, actor) {
       ? syncStudentStatusFromPackages
       : (typeof require !== 'undefined' ? require('../students/StudentStatusSync.gs').syncStudentStatusFromPackages : null);
     var derivedAfterRenew = _renSyncFn ? (_renSyncFn(spreadsheet, studentId) || 'ACTIVE') : 'ACTIVE';
+    _renRecolorPaymentsAfterWrite(spreadsheet, studentId);
 
     var resultData = {
       student_id: studentId, student_name: studentName, status: derivedAfterRenew,

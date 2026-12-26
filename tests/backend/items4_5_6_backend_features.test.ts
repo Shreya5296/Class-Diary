@@ -135,19 +135,19 @@ describe('Items 4, 5, 6: Apps Script Ambiguous Session, Time Round-trip & Sheet 
       expect(bg[3][0]).toBe('#ffedd5'); // Amber/peach (Absent/Excused/No-Show)
     });
 
-    it('colors Payments rows (green when cumulative payments >= package price, red when balance remains)', () => {
+    it('colors Payments rows from current total position per currency (all rows green when paid in full)', () => {
       const pkgSheet = spreadsheet.getSheetByName(SheetRegistry.SHEET_NAMES.PACKAGES);
       pkgSheet.appendRow(['S1', 'Stu 1', 'Standard', 'INR', 1000, 100, 10, '2026-11-01', '', '', 60, '']);
 
       const paySheet = spreadsheet.getSheetByName(SheetRegistry.SHEET_NAMES.PAYMENTS);
-      paySheet.appendRow(['S1', 'Stu 1', '2026-11-05', 400, 'INR', 400]); // 400 < 1000 -> Red
-      paySheet.appendRow(['S1', 'Stu 1', '2026-11-10', 600, 'INR', 600]); // 400 + 600 = 1000 >= 1000 -> Green
+      paySheet.appendRow(['S1', 'Stu 1', '2026-11-05', 400, 'INR', 400]); // total 400 + 600 = 1000 >= 1000 -> Green
+      paySheet.appendRow(['S1', 'Stu 1', '2026-11-10', 600, 'INR', 600]); // total 400 + 600 = 1000 >= 1000 -> Green
 
       const count = SheetRowColorService.recolorPaymentsSheet(spreadsheet, paySheet);
       expect(count).toBe(2);
 
       const bg = paySheet.getRange(2, 1, 2, paySheet.getLastColumn()).getBackgrounds();
-      expect(bg[0][0]).toBe('#fee2e2'); // Red
+      expect(bg[0][0]).toBe('#dcfce7'); // Green
       expect(bg[1][0]).toBe('#dcfce7'); // Green
     });
   });

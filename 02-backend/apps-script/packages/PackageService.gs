@@ -33,6 +33,17 @@ function _pkgSyncStudentStatus(spreadsheet, studentId, allPkgs, sessions, preloa
   try { fn(spreadsheet, studentId, { student: preloadedStudent || undefined, allPackages: allPkgs, sessions: sessions }); } catch (e) {}
 }
 
+function _pkgRecolorPaymentsAfterWrite(spreadsheet, studentId) {
+  try {
+    var sid = String(studentId || '').trim();
+    if (!spreadsheet || !sid) return;
+    var fn = typeof recolorPaymentsForStudent === 'function'
+      ? recolorPaymentsForStudent
+      : (typeof require !== 'undefined' ? require('../sheets/SheetRowColorService.gs').recolorPaymentsForStudent : null);
+    if (fn) fn(spreadsheet, sid);
+  } catch (e) {}
+}
+
 function _pkgToYyyyMmDd(val) {
   if (!val) return '';
   if (typeof _toYyyyMmDdHelper === 'function') return _toYyyyMmDdHelper(val);
@@ -406,6 +417,7 @@ function Packages_create(spreadsheet, data, actor) {
         return (matchingPkg._rowIndex && Number(p._rowIndex) === Number(matchingPkg._rowIndex)) ? updatedRecord : p;
       });
       _pkgSyncStudentStatus(spreadsheet, data.student_id, updatedAllPkgs, enrichSessions, data._preloadedStudent);
+      _pkgRecolorPaymentsAfterWrite(spreadsheet, data.student_id);
       return { success: true, data: Packages_enrichWithBalance(spreadsheet, updatedRecord, { sessions: enrichSessions, allPackages: updatedAllPkgs }) };
     }
 
@@ -415,6 +427,7 @@ function Packages_create(spreadsheet, data, actor) {
     var insertedAllPkgs = allPkgsBefore.concat([createdRecord]);
 
     _pkgSyncStudentStatus(spreadsheet, data.student_id, insertedAllPkgs, enrichSessions, data._preloadedStudent);
+    _pkgRecolorPaymentsAfterWrite(spreadsheet, data.student_id);
     return { success: true, data: Packages_enrichWithBalance(spreadsheet, createdRecord, { sessions: enrichSessions, allPackages: insertedAllPkgs }) };
   });
 
@@ -626,6 +639,10 @@ function Packages_update(spreadsheet, targetId, data, actor) {
       : [updatedMerged];
 
     _pkgSyncStudentStatus(spreadsheet, existing.student_id, updatedAllPkgsList, sessForUpdPreload);
+    _pkgRecolorPaymentsAfterWrite(spreadsheet, existing.student_id);
+    if (updates.student_id && String(updates.student_id).trim() !== String(existing.student_id).trim()) {
+      _pkgRecolorPaymentsAfterWrite(spreadsheet, updates.student_id);
+    }
     return { success: true, data: Packages_enrichWithBalance(spreadsheet, updatedMerged, { sessions: sessForUpdPreload, allPackages: updatedAllPkgsList }) };
   });
 
