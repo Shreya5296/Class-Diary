@@ -264,8 +264,8 @@ describe('Dec 22d Fix Round (Items 1–8)', () => {
     MOCK_CLASSES.push({ session_id: 'S_DEC22D', student_id: sid, schedule_date: '2026-12-31', schedule_time: '17:00', start_time: '17:00', duration_minutes: 60, status: 'SCHEDULED', session_status: 'SCHEDULED', attendance_status: 'NOT_MARKED', deduct_class: false } as any);
     try {
       const res = scheduleMockClass({ student_id: sid, schedule_date: '2026-12-29', schedule_time: '15:00', allow_bump_last_reserved: true, bump_session_id: 'S_DEC22D' }) as any;
-      expect(res.bumped_session.cancellation_reason)
-        .toBe('Extra class provided on 29/12/2026, this class removed from schedule');
+      expect(res.bumped_session.deleted).toBe(true);
+      expect(MOCK_CLASSES.find((c) => c.session_id === 'S_DEC22D')).toBeUndefined();
     } finally {
       for (let i = MOCK_CLASSES.length - 1; i >= 0; i--) if ((MOCK_CLASSES[i] as any).student_id === sid) MOCK_CLASSES.splice(i, 1);
       for (let i = MOCK_PACKAGES.length - 1; i >= 0; i--) if ((MOCK_PACKAGES[i] as any).student_id === sid) MOCK_PACKAGES.splice(i, 1);

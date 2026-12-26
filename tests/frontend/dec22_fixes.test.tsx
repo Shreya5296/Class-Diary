@@ -159,8 +159,8 @@ describe('Dec 22 Fix Round regression coverage', () => {
       { session_status: 'SCHEDULED', attendance_status: 'NOT_MARKED' },
     ]);
     expect(del.total).toBe(3);
-    expect(del.cancelled).toBe(1);
-    expect(del.upcomingUnmarked + del.attended + del.notAttended + del.cancelled).toBe(del.total);
+    expect(del.notAttended).toBe(1);
+    expect(del.upcomingUnmarked + del.attended + del.notAttended).toBe(del.total);
 
     expect(CLASS_DURATION_OPTIONS.map((o) => o.value)).toEqual(['30', '40', '60']);
     expect(formatIsoToDmy('2026-12-18')).toBe('18/12/2026');

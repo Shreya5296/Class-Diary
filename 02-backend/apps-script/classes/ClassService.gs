@@ -757,29 +757,18 @@ function Classes_schedule(spreadsheet, data, actor) {
     var bumpedSessionOut = null;
     var bumpedRowRef = null;
     var bumpedSidRef = '';
-    var bumpedPrevState = null;
+    var bumpedSnapshot = null;
+    var activeSessionsForWrite = allSessions;
 
     function _rollbackBumpedRow() {
-      if (!didBump || !bumpedRowRef || !bumpedPrevState) return;
+      if (!didBump || !bumpedSnapshot) return;
       try {
-        _clsRepo.Classes_update(spreadsheet, bumpedSidRef, {
-          _rowIndex: bumpedRowRef._rowIndex,
-          rowIndex: bumpedRowRef._rowIndex,
-          student_id: bumpedRowRef.student_id,
-          session_status: bumpedPrevState.session_status,
-          attendance_status: bumpedPrevState.attendance_status,
-          deduct_class: bumpedPrevState.deduct_class,
-          cancellation_reason: bumpedPrevState.cancellation_reason
-        });
-        bumpedRowRef.session_status = bumpedPrevState.session_status;
-        bumpedRowRef.status = bumpedPrevState.status;
-        bumpedRowRef.attendance_status = bumpedPrevState.attendance_status;
-        bumpedRowRef.deduct_class = bumpedPrevState.deduct_class;
-        bumpedRowRef.cancellation_reason = bumpedPrevState.cancellation_reason;
-        _clsRecolorAfterWrite(spreadsheet, bumpedRowRef._rowIndex);
+        _clsRepo.Classes_insert(spreadsheet, bumpedSnapshot, activeSessionsForWrite);
+        _clsRecolorAfterWrite(spreadsheet, null);
       } catch (rbErr) {}
       didBump = false;
       bumpedSessionOut = null;
+      activeSessionsForWrite = allSessions;
     }
 
     // Check scheduling conflicts BEFORE any bump mutation so conflicts never cancel a class.
@@ -915,55 +904,74 @@ function Classes_schedule(spreadsheet, data, actor) {
               }
             }
 
-            var bumpDateLabel = (bFmt && bFmt.formatDateForSheet && bFmt.formatDateForSheet(classDate)) || classDate;
-            var bumpReason = 'Extra class provided on ' + bumpDateLabel + ', this class removed from schedule';
             var bDate = bFmt && bFmt.normalizeDate ? bFmt.normalizeDate(lastRow.schedule_date || lastRow.class_date) : (lastRow.schedule_date || lastRow.class_date);
             var bTime = bFmt && bFmt.normalizeTime ? bFmt.normalizeTime(lastRow.schedule_time || lastRow.start_time) : (lastRow.schedule_time || lastRow.start_time);
             var bumpSid = lastRow.class_session_id || lastRow.session_id || (lastRow.student_id + '__' + bDate + '__' + bTime);
-            bumpedPrevState = {
-              session_status: lastRow.session_status || 'SCHEDULED',
-              status: lastRow.status || lastRow.session_status || 'SCHEDULED',
-              attendance_status: lastRow.attendance_status || 'NOT_MARKED',
-              deduct_class: lastRow.deduct_class === true || lastRow.deduct_class === 'TRUE' || lastRow.deduct_class === 'true',
-              cancellation_reason: lastRow.cancellation_reason || ''
-            };
-            var bumpUpdates = {
-              _rowIndex: lastRow._rowIndex,
-              rowIndex: lastRow._rowIndex,
-              student_id: lastRow.student_id,
-              session_status: 'CANCELLED',
-              attendance_status: 'CANCELLED',
-              deduct_class: false,
-              cancellation_reason: bumpReason
-            };
-            var bumpResult = _clsRepo.Classes_update(spreadsheet, bumpSid, bumpUpdates);
-            if (!bumpResult) {
+            var sessionsWithoutBump = allSessions.filter(function(rs) {
+              if (!rs) return false;
+              if (lastRow._rowIndex && rs._rowIndex) return rs._rowIndex !== lastRow._rowIndex;
+              return rs !== lastRow;
+            });
+
+            var recheck = _clsEntitlement.checkBookingEntitlement(spreadsheet, record.student_id, normalized.package_id, sessionsWithoutBump, classDate, entOpts);
+            if (!recheck.valid) {
+              return {
+                success: false,
+                code: recheck.code || 'INSUFFICIENT_PACKAGE_CREDITS',
+                message: recheck.message || 'Insufficient package credits'
+              };
+            }
+
+            var csSheetBump = spreadsheet.getSheetByName(_clsReg.SHEET_NAMES.CLASS_SESSIONS || 'ClassSessions');
+            if (!csSheetBump || !lastRow._rowIndex || lastRow._rowIndex <= 1 || typeof csSheetBump.deleteRow !== 'function') {
               return {
                 success: false,
                 code: 'BUMP_FAILED',
                 message: 'Failed to remove the last scheduled class before booking the extra class.'
               };
             }
-            lastRow.session_status = 'CANCELLED';
-            lastRow.status = 'CANCELLED';
-            lastRow.attendance_status = 'CANCELLED';
-            lastRow.deduct_class = false;
-            lastRow.cancellation_reason = bumpReason;
+
+            bumpedSnapshot = {
+              student_id: lastRow.student_id,
+              student_name: lastRow.student_name,
+              schedule_date: bDate,
+              schedule_time: bTime,
+              class_date: bDate,
+              start_time: bTime,
+              attendance_status: lastRow.attendance_status || 'NOT_MARKED',
+              session_status: lastRow.session_status || lastRow.status || 'SCHEDULED',
+              deduct_class: lastRow.deduct_class === true || lastRow.deduct_class === 'TRUE' || lastRow.deduct_class === 'true',
+              cancellation_reason: lastRow.cancellation_reason || '',
+              session_notes: lastRow.session_notes || '',
+              duration_minutes: lastRow.duration_minutes || 60
+            };
+            if (lastRow.package_id && !_isSyntheticPackageId(lastRow.package_id, lastRow.student_id)) {
+              bumpedSnapshot.package_id = lastRow.package_id;
+            }
+            if (lastRow.is_makeup === true || String(lastRow.is_makeup || '').toUpperCase() === 'TRUE') {
+              bumpedSnapshot.is_makeup = true;
+            }
+
+            csSheetBump.deleteRow(lastRow._rowIndex);
+            delete csSheetBump._cachedLastRow;
+            if (typeof globalThis !== 'undefined' && globalThis.__execSheetMeta) {
+              var bumpSName = typeof csSheetBump.getName === 'function' ? csSheetBump.getName() : (csSheetBump.name || '');
+              if (bumpSName && globalThis.__execSheetMeta[bumpSName]) delete globalThis.__execSheetMeta[bumpSName].lastRow;
+            }
+            _clsSvcSafeClear(csSheetBump);
+            if (typeof globalThis !== 'undefined' && globalThis.__sessionMetaMap) {
+              delete globalThis.__sessionMetaMap[bumpSid];
+              if (lastRow.class_session_id) delete globalThis.__sessionMetaMap[lastRow.class_session_id];
+            }
+
             didBump = true;
             bumpedRowRef = lastRow;
             bumpedSidRef = bumpSid;
             bumpedPkgId = lastRow.package_id ? String(lastRow.package_id).trim() : '';
-            bumpedSessionOut = Object.assign({}, lastRow, { session_id: bumpSid });
-            _clsRecolorAfterWrite(spreadsheet, lastRow._rowIndex);
-
-            var recheck = _clsEntitlement.checkBookingEntitlement(spreadsheet, record.student_id, normalized.package_id, allSessions, classDate, entOpts);
-            if (!recheck.valid) {
-              _rollbackBumpedRow();
-              return {
-                success: false,
-                code: recheck.code || 'INSUFFICIENT_PACKAGE_CREDITS',
-                message: recheck.message || 'Insufficient package credits'
-              };
+            activeSessionsForWrite = sessionsWithoutBump;
+            bumpedSessionOut = Object.assign({}, lastRow, { session_id: bumpSid, deleted: true });
+            if (typeof Logger !== 'undefined' && Logger && typeof Logger.log === 'function') {
+              Logger.log('[ClassService] Deleted reserved session ' + bumpSid + ' to book extra class on ' + classDate + ' at ' + classTime);
             }
           } else {
             return {
@@ -995,7 +1003,7 @@ function Classes_schedule(spreadsheet, data, actor) {
 
     var inserted = null;
     try {
-      inserted = _clsRepo.Classes_insert(spreadsheet, record, allSessions);
+      inserted = _clsRepo.Classes_insert(spreadsheet, record, activeSessionsForWrite);
     } catch (insErr) {
       _rollbackBumpedRow();
       return {
@@ -1026,10 +1034,11 @@ function Classes_schedule(spreadsheet, data, actor) {
     var csSheetNew = spreadsheet.getSheetByName(_clsReg.SHEET_NAMES.CLASS_SESSIONS || 'ClassSessions');
     if (csSheetNew) _clsRecolorAfterWrite(spreadsheet, csSheetNew.getLastRow());
 
+    var sessionsAfter = activeSessionsForWrite.concat([record]);
     var syncTargetPkgId = effectivePkgId || normalized.package_id;
-    var syncInfo = _syncStudentPackageEndDateDetail(spreadsheet, record.student_id, allSessions.concat([record]), syncTargetPkgId);
+    var syncInfo = _syncStudentPackageEndDateDetail(spreadsheet, record.student_id, sessionsAfter, syncTargetPkgId);
     if (didBump && bumpedPkgId && !_isSyntheticPackageId(bumpedPkgId, record.student_id) && bumpedPkgId !== syncTargetPkgId) {
-      var bumpSyncInfo = _syncStudentPackageEndDateDetail(spreadsheet, record.student_id, allSessions.concat([record]), bumpedPkgId);
+      var bumpSyncInfo = _syncStudentPackageEndDateDetail(spreadsheet, record.student_id, sessionsAfter, bumpedPkgId);
       if (bumpSyncInfo && bumpSyncInfo.warning && (!syncInfo || !syncInfo.warning)) {
         syncInfo = bumpSyncInfo;
       }
@@ -1062,7 +1071,7 @@ function Classes_schedule(spreadsheet, data, actor) {
       schedOut.pending_makeups_count = clearedPending.remainingCount;
     }
     _attachSyncWarning(schedOut, syncInfo);
-    _clsSyncStudentStatus(spreadsheet, record.student_id, allSessions.concat([record]));
+    _clsSyncStudentStatus(spreadsheet, record.student_id, sessionsAfter);
     return schedOut;
   });
 }

@@ -62,7 +62,7 @@ export const DeleteStudentModal: React.FC<DeleteStudentModalProps> = ({
 
   if (!isOpen) return null;
 
-  const { upcomingUnmarked, attended, notAttended, cancelled } = classifyStudentClassesForDelete(classes);
+  const { upcomingUnmarked, attended, notAttended } = classifyStudentClassesForDelete(classes);
   const paymentsSummary = formatDeletePaymentsSummary(payments);
   const isNameMatched = nameInput.trim() === studentName;
 
@@ -113,7 +113,7 @@ export const DeleteStudentModal: React.FC<DeleteStudentModalProps> = ({
           ) : (
             <ul className={styles.deleteList}>
               <li>Student Profile: <strong>{studentName}</strong> ({student.student_id})</li>
-              <li><strong>{formatClassCount(classes.length)}</strong> ({upcomingUnmarked} upcoming unmarked / {attended} attended / {notAttended} not attended / {cancelled} cancelled)</li>
+              <li><strong>{formatClassCount(classes.length)}</strong> ({upcomingUnmarked} upcoming unmarked / {attended} attended / {notAttended} not attended)</li>
               <li><strong>{packages.length}</strong> package record{packages.length === 1 ? '' : 's'}</li>
               <li><strong>{payments.length}</strong> payment record{payments.length === 1 ? '' : 's'} ({paymentsSummary})</li>
             </ul>

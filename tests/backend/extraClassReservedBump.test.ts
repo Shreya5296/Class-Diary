@@ -72,15 +72,12 @@ describe('Backend Extra-Class Entitlement — Reserved Slot Bump Logic', () => {
     expect(extraSched.success).toBe(true);
     expect(extraSched.data.schedule_date).toBe('2026-12-08');
 
-    // Verify last class (2026-12-15) became CANCELLED
+    // Verify last class (2026-12-15) was deleted outright (not marked CANCELLED)
     const all = ClassRepository.Classes_getAll(env.spreadsheet);
-    const bumped = all.find((s: any) => s.schedule_date === '2026-12-15');
-    expect(bumped).toBeDefined();
-    expect(bumped.session_status).toBe('CANCELLED');
-    expect(bumped.attendance_status).toBe('CANCELLED');
-    expect(bumped.attendance_status).not.toBe('CANCELLED_LATE');
-    expect(bumped.deduct_class).toBe(false);
-    expect(bumped.cancellation_reason).toBe('Extra class provided on 08/12/2026, this class removed from schedule');
+    expect(all.find((s: any) => s.schedule_date === '2026-12-15')).toBeUndefined();
+    expect(all.some((s: any) => s.session_status === 'CANCELLED' || s.attendance_status === 'CANCELLED')).toBe(false);
+    expect(all).toHaveLength(10);
+    expect(extraSched.data.bumped_session?.deleted).toBe(true);
 
     // Totals net out: 10 purchased = 4 consumed + 6 live scheduled (5 remaining original + 1 extra)
     const postBal = env.getBackendAvailableBalance(env.studentAId);
@@ -160,14 +157,13 @@ describe('Backend Extra-Class Entitlement — Reserved Slot Bump Logic', () => {
     expect(res.success).toBe(true);
 
     const all = ClassRepository.Classes_getAll(env.spreadsheet);
-    // The globally latest class is 2026-12-19 from Package 2
-    const bumped = all.find((s: any) => s.schedule_date === '2026-12-19');
-    expect(bumped.session_status).toBe('CANCELLED');
-    expect(bumped.deduct_class).toBe(false);
-    expect(bumped.cancellation_reason).toBe('Extra class provided on 20/11/2026, this class removed from schedule');
+    // The globally latest class (2026-12-19 from Package 2) is deleted outright
+    expect(all.find((s: any) => s.schedule_date === '2026-12-19')).toBeUndefined();
+    expect(all).toHaveLength(4);
+    expect(all.some((s: any) => s.session_status === 'CANCELLED' || s.attendance_status === 'CANCELLED')).toBe(false);
 
-    // The other earlier sessions remain SCHEDULED
-    for (const d of ['2026-11-05', '2026-11-12', '2026-12-05']) {
+    // The earlier sessions and new extra class remain SCHEDULED
+    for (const d of ['2026-11-05', '2026-11-12', '2026-11-20', '2026-12-05']) {
       const s = all.find((row: any) => row.schedule_date === d);
       expect(s.session_status).toBe('SCHEDULED');
     }
@@ -242,14 +238,43 @@ describe('Backend Extra-Class Entitlement — Reserved Slot Bump Logic', () => {
     expect(res.success).toBe(true);
 
     const rowsAfter = ClassRepository.Classes_getAll(env.spreadsheet);
-    // Inserting 2026-12-05 sorted shifts both tied 2026-12-10 rows down by 1 rowIndex.
-    // Lower session remains SCHEDULED
-    const lowerRow = rowsAfter.find((r: any) => r._rowIndex === rowsTied[0]._rowIndex + 1);
-    expect(lowerRow.session_status).toBe('SCHEDULED');
+    // Exactly 2 rows remain: 2026-12-05 (extra) and the lower-rowIndex 2026-12-10 session
+    expect(rowsAfter).toHaveLength(2);
+    expect(rowsAfter.some((r: any) => r.session_status === 'CANCELLED')).toBe(false);
+    const remaining10 = rowsAfter.filter((r: any) => r.schedule_date === '2026-12-10');
+    expect(remaining10).toHaveLength(1);
+    expect(remaining10[0].session_status).toBe('SCHEDULED');
+    expect(rowsAfter.find((r: any) => r.schedule_date === '2026-12-05')?.session_status).toBe('SCHEDULED');
+  });
 
-    // Higher session (later _rowIndex) is CANCELLED (lost its slot)
-    const higherRow = rowsAfter.find((r: any) => r._rowIndex === rowsTied[1]._rowIndex + 1);
-    expect(higherRow.session_status).toBe('CANCELLED');
-    expect(higherRow.deduct_class).toBe(false);
+  it('6. 4-class package (2, 9, 16, 23 Jan): adding extra class on 10 Jan deletes 23 Jan outright leaving 4 classes', () => {
+    PackageService.Packages_create(env.spreadsheet, {
+      student_id: env.studentAId, package_name: '4-Class Pack', purchased_classes: 4, plan_type: 'PACKAGE',
+      start_date: '2027-01-02', end_date: '2027-01-23',
+    }, env.actor);
+
+    for (const d of ['2027-01-02', '2027-01-09', '2027-01-16', '2027-01-23']) {
+      const res = ClassService.Classes_schedule(env.spreadsheet, {
+        student_id: env.studentAId, schedule_date: d, schedule_time: '17:00',
+      }, env.actor);
+      expect(res.success).toBe(true);
+    }
+
+    const extraRes = ClassService.Classes_schedule(env.spreadsheet, {
+      student_id: env.studentAId, schedule_date: '2027-01-10', schedule_time: '15:00',
+      topic: 'Math (Extra Class)', allow_bump_last_reserved: true,
+    }, env.actor);
+    expect(extraRes.success).toBe(true);
+
+    const all = ClassRepository.Classes_getAll(env.spreadsheet);
+    expect(all.map((s: any) => s.schedule_date).sort()).toEqual(['2027-01-02', '2027-01-09', '2027-01-10', '2027-01-16']);
+    expect(all.some((s: any) => s.schedule_date === '2027-01-23')).toBe(false);
+    expect(all.some((s: any) => s.session_status === 'CANCELLED' || s.attendance_status === 'CANCELLED')).toBe(false);
+
+    const bal = env.getBackendAvailableBalance(env.studentAId);
+    expect(bal.totalPurchased).toBe(4);
+    expect(bal.consumed).toBe(0);
+    expect(bal.reserved).toBe(4);
+    expect(bal.available).toBe(0);
   });
 });

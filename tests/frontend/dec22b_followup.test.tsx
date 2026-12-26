@@ -84,7 +84,7 @@ describe('Dec 22 Follow-up Round (4 fixes)', () => {
     const afterConflict = ClassRepository.Classes_getAll(spreadsheet).filter((s: any) => s.student_id === stu.student_id && s.session_status !== 'CANCELLED');
     expect(afterConflict).toHaveLength(4);
 
-    // Extra class WITH allow_bump_last_reserved + bump_session_id atomically cancels the named class and creates the extra class
+    // Extra class WITH allow_bump_last_reserved + bump_session_id deletes the named class outright and creates the extra class
     const ok = ClassService.Classes_schedule(spreadsheet, {
       student_id: stu.student_id, schedule_date: '2026-12-24', schedule_time: '16:00', duration_minutes: 60,
       scheduled_start: '2026-12-24T16:00:00+05:30', scheduled_end: '2026-12-24T17:00:00+05:30',
@@ -92,19 +92,17 @@ describe('Dec 22 Follow-up Round (4 fixes)', () => {
       bump_session_id: created[3].session_id,
     }, actor);
     expect(ok.success).toBe(true);
-    expect(ok.data.bumped_session).toBeTruthy();
+    expect(ok.data.bumped_session?.deleted).toBe(true);
 
     const all = ClassRepository.Classes_getAll(spreadsheet).filter((s: any) => s.student_id === stu.student_id);
     const liveBooked = all.filter((s: any) => s.session_status === 'SCHEDULED');
-    const bumpedRow = all.find((s: any) => s.schedule_date === '2026-12-30');
-    expect(all).toHaveLength(5); // history preserved, not deleted
+    expect(all).toHaveLength(4); // removed class deleted outright
     expect(liveBooked).toHaveLength(4); // booked === remaining credits (never 5)
-    expect(bumpedRow.session_status).toBe('CANCELLED');
-    expect(bumpedRow.deduct_class).toBe(false);
-    expect(bumpedRow.cancellation_reason).toBe('Extra class provided on 24/12/2026, this class removed from schedule');
+    expect(all.find((s: any) => s.schedule_date === '2026-12-30')).toBeUndefined();
+    expect(all.some((s: any) => s.session_status === 'CANCELLED')).toBe(false);
   });
 
-  it('Fix 1 (mock): scheduleMockClass checks conflict before bumping and returns bumped_session', () => {
+  it('Fix 1 (mock): scheduleMockClass checks conflict before bumping and deletes bumped session outright', () => {
     const sid = 'STU_MOCK_BUMP_DEC22B';
     MOCK_PACKAGES.push({ package_id: 'P_DEC22B', student_id: sid, classes_purchased: 1, total_classes: 1, status: 'ACTIVE' } as any);
     MOCK_CLASSES.push({ session_id: 'S_EXISTING_DEC22B', student_id: sid, schedule_date: '2026-12-30', schedule_time: '17:00', start_time: '17:00', duration_minutes: 60, status: 'SCHEDULED', session_status: 'SCHEDULED', attendance_status: 'NOT_MARKED', deduct_class: false } as any);
@@ -114,7 +112,8 @@ describe('Dec 22 Follow-up Round (4 fixes)', () => {
 
       const booked = scheduleMockClass({ student_id: sid, schedule_date: '2026-12-24', schedule_time: '15:00', allow_bump_last_reserved: true, bump_session_id: 'S_EXISTING_DEC22B' }) as any;
       expect(booked.bumped_session?.session_id).toBe('S_EXISTING_DEC22B');
-      expect((MOCK_CLASSES.find((c) => c.session_id === 'S_EXISTING_DEC22B') as any).session_status).toBe('CANCELLED');
+      expect(booked.bumped_session?.deleted).toBe(true);
+      expect(MOCK_CLASSES.find((c) => c.session_id === 'S_EXISTING_DEC22B')).toBeUndefined();
     } finally {
       for (let i = MOCK_CLASSES.length - 1; i >= 0; i--) if ((MOCK_CLASSES[i] as any).student_id === sid) MOCK_CLASSES.splice(i, 1);
       for (let i = MOCK_PACKAGES.length - 1; i >= 0; i--) if ((MOCK_PACKAGES[i] as any).student_id === sid) MOCK_PACKAGES.splice(i, 1);

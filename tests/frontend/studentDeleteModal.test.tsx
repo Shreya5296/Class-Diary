@@ -26,6 +26,7 @@ describe('Fix L8: DeleteStudentModal Frontend Component & Mock Store', () => {
     expect(html).toContain('Delete Student Record');
     expect(html).toContain('Test Delete Target');
     expect(html).toContain('Delete Student Forever');
+    expect(html.toLowerCase()).not.toContain('cancelled');
   });
 
   it('does not render when isOpen is false', () => {
