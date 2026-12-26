@@ -35,11 +35,11 @@ export function formatBumpClassDescription(studentName: string, session: ClassSe
   try {
     const d = new Date(`${dStr}T${cleanT}:00`);
     if (!isNaN(d.getTime())) {
-      const parts = new Intl.DateTimeFormat('en-GB', {
-        weekday: 'short', day: 'numeric', month: 'short', year: 'numeric',
+      const datePart = /^\d{4}-\d{2}-\d{2}$/.test(dStr) ? `${dStr.slice(8, 10)}/${dStr.slice(5, 7)}/${dStr.slice(0, 4)}` : dStr;
+      const timePart = new Intl.DateTimeFormat('en-GB', {
         hour: 'numeric', minute: '2-digit', hour12: true,
-      }).format(d);
-      formattedDate = parts.replace(/^([A-Za-z]+),/, '$1').replace(/\b(am|pm)\b/g, (m) => m.toUpperCase());
+      }).format(d).replace(/\b(am|pm)\b/g, (m) => m.toUpperCase());
+      formattedDate = `${datePart} ${timePart}`;
     }
   } catch (_) {}
   return `${studentName}, ${formattedDate}`;

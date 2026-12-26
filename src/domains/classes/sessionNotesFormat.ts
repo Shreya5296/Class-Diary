@@ -22,20 +22,9 @@ export function formatSystemNoteDates(text: string): string {
 
 export function formatClassDate(rawDate?: string): string {
   if (!rawDate) return '—';
-  try {
-    const clean = String(rawDate).trim();
-    const d = clean.length === 10 ? new Date(`${clean}T12:00:00Z`) : new Date(clean.replace(/T\s+(\d:)/, 'T0$1'));
-    if (isNaN(d.getTime())) return clean;
-    return new Intl.DateTimeFormat('en-GB', {
-      timeZone: 'Asia/Kolkata',
-      weekday: 'short',
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-    }).format(d);
-  } catch {
-    return String(rawDate);
-  }
+  const clean = String(rawDate).trim();
+  const formatted = formatDateDdMmYyyy(clean, 'Asia/Kolkata');
+  return formatted === '—' ? clean : formatted;
 }
 
 export function formatSessionNotesDisplay(
@@ -61,7 +50,7 @@ export function formatSessionNotesDisplay(
     /\bmarked on\s+(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/gi,
     (_m, dd: string, mm: string, yy?: string) => {
       const yyyy = !yy ? fallbackYear : (yy.length === 2 ? `20${yy}` : yy);
-      return `marked on ${dd.padStart(2, '0')}-${mm.padStart(2, '0')}-${yyyy}`;
+      return `marked on ${dd.padStart(2, '0')}/${mm.padStart(2, '0')}/${yyyy}`;
     }
   );
 

@@ -88,7 +88,7 @@ describe('ScheduleExtraClassModal — Bump Last Reserved Class', () => {
     const desc = formatBumpClassDescription('Rehaan', counts.lastClass!);
     // Fri, 12 Dec 2026, 6:30 PM
     expect(desc).toContain('Rehaan');
-    expect(desc).toContain('12 Dec 2026');
+    expect(desc).toContain('12/12/2026');
     expect(desc).toContain('6:30 PM');
   });
 

@@ -19,7 +19,7 @@ export function formatDate(isoString: string | null | undefined, timeZone?: stri
     if (isNaN(checkDate.getTime()) || checkDate.getUTCDate() !== d || checkDate.getUTCMonth() !== m - 1) {
       return '—';
     }
-    return `${dStr}-${mStr}-${yStr}`;
+    return `${dStr}/${mStr}/${yStr}`;
   }
   const date = parseIsoDate(isoString);
   if (!date) return '—';
@@ -31,10 +31,10 @@ export function formatDate(isoString: string | null | undefined, timeZone?: stri
       month: '2-digit',
       year: 'numeric',
     });
-    return formatter.format(date).replace(/\//g, '-');
+    return formatter.format(date);
   } catch {
     const pad = (n: number) => String(n).padStart(2, '0');
-    return `${pad(date.getDate())}-${pad(date.getMonth() + 1)}-${date.getFullYear()}`;
+    return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
   }
 }
 

@@ -227,7 +227,7 @@ describe('Dec 13 Regression Suite (Items 3–18)', () => {
       />
     );
     expect(html).toContain('Saieesh');
-    expect(html).toContain('11 Dec 2026');
+    expect(html).toContain('11/12/2026');
     expect(html).toContain('4:00 PM');
     expect(html).toContain('No class credit will be cut. A make-up class will be added to the schedule.');
 
@@ -337,7 +337,7 @@ describe('Dec 13 Regression Suite (Items 3–18)', () => {
     const noteOut = formatSessionNotesDisplay('Absent, marked on 09/12', {
       schedule_date: '2026-12-08', session_status: 'COMPLETED', attendance_status: 'ABSENT',
     });
-    expect(noteOut).toBe('Not Attended, marked on 09-12-2026');
+    expect(noteOut).toBe('Not Attended, marked on 09/12/2026');
 
     // Name truncation CSS check (Fix 16: single-line ellipsis truncation on .cellName)
     const ctrlCss = fs.readFileSync(path.join(process.cwd(), 'src/domains/students/studentControls.module.css'), 'utf8');

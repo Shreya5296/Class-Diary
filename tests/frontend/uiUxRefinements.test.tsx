@@ -46,11 +46,11 @@ describe('UI/UX Refinements (Time, Sidebar, Date, Dynamic Subjects & Mandatory A
     });
   });
 
-  describe('Change 3: Standardize Date Format Everywhere (DD-MM-YYYY)', () => {
-    it('formats dates consistently as DD-MM-YYYY', () => {
-      expect(formatDate('2026-11-25')).toBe('25-11-2026');
-      expect(formatDate('2026-03-04')).toBe('04-03-2026');
-      expect(formatDate('2026-01-05')).toBe('05-01-2026');
+  describe('Change 3: Standardize Date Format Everywhere (DD/MM/YYYY)', () => {
+    it('formats dates consistently as DD/MM/YYYY', () => {
+      expect(formatDate('2026-11-25')).toBe('25/11/2026');
+      expect(formatDate('2026-03-04')).toBe('04/03/2026');
+      expect(formatDate('2026-01-05')).toBe('05/01/2026');
       expect(formatDate(null)).toBe('—');
       expect(formatDate('invalid-date')).toBe('—');
     });

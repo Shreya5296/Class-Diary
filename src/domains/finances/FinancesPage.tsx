@@ -111,7 +111,7 @@ export const FinancesPage: React.FC = () => {
                   if (range === 'all_time') {
                     const dates = payments.map((p) => String(p.payment_date || '').slice(0, 10)).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
                     if (dates.length > 0) {
-                      const fmt = (iso: string) => `${iso.slice(8, 10)}-${iso.slice(5, 7)}-${iso.slice(0, 4)}`;
+                      const fmt = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
                       return `Showing: All time (${fmt(dates[0])} – ${fmt(dates[dates.length - 1])})`;
                     }
                     return 'Showing: All time';

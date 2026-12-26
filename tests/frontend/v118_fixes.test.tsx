@@ -88,8 +88,8 @@ describe('v118 Fix Round', () => {
       activeTab: 'upcoming', getStudentConsumedClasses: () => ({ consumed: 2, purchased: 24 }), handleUpdateStatus: async () => {},
     });
     const dateHtml = renderToStaticMarkup(<>{cols[1].render?.(sess)}</>);
-    expect(dateHtml).toContain('Wed, 23 Dec 2026');
-    expect(dateHtml).toContain('title="Wed, 23 Dec 2026"');
+    expect(dateHtml).toContain('23/12/2026');
+    expect(dateHtml).toContain('title="23/12/2026"');
 
     const schedCss = fs.readFileSync(path.join(process.cwd(), 'src/domains/classes/classSchedule.module.css'), 'utf8');
     expect(schedCss).toMatch(/\.scheduleTable\s+table\s+td\s*\{[^}]*padding:\s*0\.8125rem\s+0\.625rem;/);

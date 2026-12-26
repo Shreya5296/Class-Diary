@@ -153,9 +153,9 @@ describe('Fix Batch 2 Comprehensive Verification', () => {
       expect(formatTimeRange12Hour('10:00', '10:30')).toBe('10:00 AM – 10:30 AM');
     });
 
-    it('formats date-only values into readable UK date without day drift', () => {
-      expect(formatClassDate('2026-01-19')).toContain('19 Jan 2026');
-      expect(formatClassDate('2026-05-09')).toContain('9 May 2026');
+    it('formats date-only values into unified DD/MM/YYYY without day drift', () => {
+      expect(formatClassDate('2026-01-19')).toBe('19/01/2026');
+      expect(formatClassDate('2026-05-09')).toBe('09/05/2026');
     });
   });
 
