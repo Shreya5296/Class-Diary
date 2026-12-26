@@ -398,7 +398,9 @@ function _insertRecordSorted(sheet, headers, record) {
     return _clsRowWriter.appendRecord(sheet, _clsMapper, headers, record);
   }
   var lastCol = Math.max(sheet.getLastColumn(), headers.length);
-  var headerRow = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+  var headerRow = (sheet._cachedRows && sheet._cachedRows.length > 0)
+    ? sheet._cachedRows[0]
+    : (sheet._cachedHeaderRow || sheet.getRange(1, 1, 1, lastCol).getValues()[0]);
   var hMap = _clsMapper.createHeaderMap(headerRow);
   var dateCol = hMap.hasOwnProperty('schedule_date') ? hMap['schedule_date'] : 2;
   var timeCol = hMap.hasOwnProperty('schedule_time') ? hMap['schedule_time'] : 3;
@@ -406,7 +408,10 @@ function _insertRecordSorted(sheet, headers, record) {
 
   var newKey = _normClassSortKey(record.schedule_date || record.class_date, record.schedule_time || record.start_time, record.student_name);
   var numData = lastRow - 1;
-  var existingVals = sheet.getRange(2, 1, numData, lastCol).getValues();
+  var keyCols = Math.min(lastCol, Math.max(dateCol, timeCol, nameCol) + 1);
+  var existingVals = (sheet._cachedRows && sheet._cachedRows.length >= lastRow)
+    ? sheet._cachedRows.slice(1, lastRow)
+    : sheet.getRange(2, 1, numData, keyCols).getValues();
   var insertSheetRow = lastRow + 1;
   for (var i = 0; i < existingVals.length; i++) {
     var row = existingVals[i];
@@ -438,6 +443,8 @@ function _insertRecordSorted(sheet, headers, record) {
   if (typeof rng.setBackground === 'function') {
     try { rng.setBackground('#FFFFFF'); } catch (e) {}
   }
+  sheet._lastInsertedRow = insertSheetRow;
+  sheet._lastHeaderLength = effHeaders.length;
   if (typeof SheetCache_clear === 'function') {
     try { SheetCache_clear(sheet); } catch (e) {}
   } else if (typeof _clsCacheClear === 'function') {

@@ -49,6 +49,7 @@ function _ensurePendingSheet(spreadsheet, createIfMissing) {
 
 function _readPendingSheetRows(sheet) {
   if (!sheet) return [];
+  if (typeof sheet.getLastRow === 'function' && sheet.getLastRow() <= 1) return [];
   if (typeof sheet.getDataRange === 'function') {
     var rng = sheet.getDataRange();
     if (rng && typeof rng.getValues === 'function') return rng.getValues() || [];

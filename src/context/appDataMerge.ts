@@ -82,7 +82,8 @@ export function loadMergedPersistedSnapshot(
   const fullEntry = (savedFullCls && savedFullStu)
     ? (savedFullCls.savedAt >= savedFullStu.savedAt ? { sc: 'classes' as PageScope, data: savedFullCls.data, savedAt: savedFullCls.savedAt } : { sc: 'students' as PageScope, data: savedFullStu.data, savedAt: savedFullStu.savedAt })
     : (savedFullCls ? { sc: 'classes' as PageScope, data: savedFullCls.data, savedAt: savedFullCls.savedAt } : (savedFullStu ? { sc: 'students' as PageScope, data: savedFullStu.data, savedAt: savedFullStu.savedAt } : null));
-  if (fullEntry && Array.isArray(fullEntry.data.classes) && (!savedApp || fullEntry.savedAt >= savedApp.savedAt)) {
+  const savedAppIsSmallerPartial = Boolean(savedApp && fullEntry && Array.isArray(fullEntry.data.classes) && (savedApp.data.classes?.length || 0) < fullEntry.data.classes.length);
+  if (fullEntry && Array.isArray(fullEntry.data.classes) && (!savedApp || fullEntry.savedAt >= savedApp.savedAt || savedAppIsSmallerPartial)) {
     const res = mergeSliceByScope(merged, fullEntry.data, fullEntry.sc, false);
     merged = res.merged;
     hasFull = res.hasFullClasses;

@@ -112,10 +112,15 @@ function _clsRecolorAfterWrite(spreadsheet, rowIndex, numRows, precomputedColor,
 
 var _clsStatusSync = typeof syncStudentStatusFromPackages === 'function' ? { syncStudentStatusFromPackages: syncStudentStatusFromPackages } : (typeof require !== 'undefined' ? require('../students/StudentStatusSync.gs') : null);
 
-function _clsSyncStudentStatus(spreadsheet, studentId, sessions) {
+function _clsSyncStudentStatus(spreadsheet, studentId, sessions, studentPackages) {
   var fn = typeof syncStudentStatusFromPackages === 'function' ? syncStudentStatusFromPackages : (_clsStatusSync && _clsStatusSync.syncStudentStatusFromPackages);
   if (!fn || !studentId) return;
-  try { fn(spreadsheet, studentId, sessions ? { sessions: sessions } : undefined); } catch (e) {}
+  try {
+    var opts = {};
+    if (sessions) opts.sessions = sessions;
+    if (studentPackages) opts.studentPackages = studentPackages;
+    fn(spreadsheet, studentId, (sessions || studentPackages) ? opts : undefined);
+  } catch (e) {}
 }
 
 function _clsSvcSafeClear(sheet) {
@@ -990,13 +995,18 @@ function Classes_schedule(spreadsheet, data, actor) {
       }
     }
 
-    var pendingCountFn = typeof PendingMakeups_getCount === 'function'
-      ? PendingMakeups_getCount
-      : (_clsPendingStore && _clsPendingStore.PendingMakeups_getCount);
     var pendingConsumeFn = typeof PendingMakeups_consumeOldest === 'function'
       ? PendingMakeups_consumeOldest
       : (_clsPendingStore && _clsPendingStore.PendingMakeups_consumeOldest);
-    var hadPendingMakeup = Boolean(pendingCountFn && pendingCountFn(record.student_id, spreadsheet) > 0);
+    var pendingListFn = typeof PendingMakeups_getByStudent === 'function'
+      ? PendingMakeups_getByStudent
+      : (_clsPendingStore && _clsPendingStore.PendingMakeups_getByStudent);
+    var pendingCountFn = typeof PendingMakeups_getCount === 'function'
+      ? PendingMakeups_getCount
+      : (_clsPendingStore && _clsPendingStore.PendingMakeups_getCount);
+    var hadPendingMakeup = pendingListFn
+      ? (pendingListFn(record.student_id, spreadsheet).length > 0)
+      : Boolean(pendingCountFn && pendingCountFn(record.student_id, spreadsheet) > 0);
     if (hadPendingMakeup) {
       record.is_makeup = true;
     }
@@ -1032,13 +1042,16 @@ function Classes_schedule(spreadsheet, data, actor) {
     }
 
     var csSheetNew = spreadsheet.getSheetByName(_clsReg.SHEET_NAMES.CLASS_SESSIONS || 'ClassSessions');
-    if (csSheetNew) _clsRecolorAfterWrite(spreadsheet, csSheetNew.getLastRow());
+    if (csSheetNew) {
+      var insRowIdx = csSheetNew._lastInsertedRow || csSheetNew.getLastRow();
+      _clsRecolorAfterWrite(spreadsheet, insRowIdx, 1, '#ffffff', csSheetNew._lastHeaderLength || null, csSheetNew);
+    }
 
     var sessionsAfter = activeSessionsForWrite.concat([record]);
     var syncTargetPkgId = effectivePkgId || normalized.package_id;
-    var syncInfo = _syncStudentPackageEndDateDetail(spreadsheet, record.student_id, sessionsAfter, syncTargetPkgId);
+    var syncInfo = _syncStudentPackageEndDateDetail(spreadsheet, record.student_id, sessionsAfter, syncTargetPkgId, null, null, schedStuPkgs);
     if (didBump && bumpedPkgId && !_isSyntheticPackageId(bumpedPkgId, record.student_id) && bumpedPkgId !== syncTargetPkgId) {
-      var bumpSyncInfo = _syncStudentPackageEndDateDetail(spreadsheet, record.student_id, sessionsAfter, bumpedPkgId);
+      var bumpSyncInfo = _syncStudentPackageEndDateDetail(spreadsheet, record.student_id, sessionsAfter, bumpedPkgId, null, null, schedStuPkgs);
       if (bumpSyncInfo && bumpSyncInfo.warning && (!syncInfo || !syncInfo.warning)) {
         syncInfo = bumpSyncInfo;
       }
@@ -1072,7 +1085,15 @@ function Classes_schedule(spreadsheet, data, actor) {
       schedOut.pending_makeups_count = clearedPending.remainingCount;
     }
     _attachSyncWarning(schedOut, syncInfo);
-    _clsSyncStudentStatus(spreadsheet, record.student_id, sessionsAfter);
+    var pkgsForStatus = (syncInfo && syncInfo.endDate && schedStuPkgs && schedStuPkgs.length > 0)
+      ? schedStuPkgs.map(function(pk) {
+          var pid = _getCanonicalPackageId(pk);
+          return (!syncTargetPkgId || pid === syncTargetPkgId || schedStuPkgs.length === 1)
+            ? Object.assign({}, pk, { end_date: syncInfo.endDate, expiry_date: syncInfo.endDate })
+            : pk;
+        })
+      : schedStuPkgs;
+    _clsSyncStudentStatus(spreadsheet, record.student_id, sessionsAfter, pkgsForStatus);
     return schedOut;
   });
 }
@@ -1952,7 +1973,9 @@ function _createMakeupForSession(spreadsheet, session, allSessionsAfterMark, dat
     pendingMakeup: pendingMakeupResult,
     warning: yearlyCancelWarning,
     updatedPackageEndDate: (syncInfo && syncInfo.endDate) ? syncInfo.endDate : null,
-    syncInfo: syncInfo
+    syncInfo: syncInfo,
+    sessionsForSync: cachedSessionsForSync,
+    studentPkgs: cancelStudentPkgs
   };
 }
 
@@ -1977,14 +2000,34 @@ function Classes_complete(spreadsheet, data, actor) {
     var att = rawUpper || 'PRESENT';
     if (att === 'NO_SHOW') att = 'ABSENT';
 
-    var allMatches = (_clsRepo && typeof _clsRepo.Classes_getAllById === 'function')
-      ? _clsRepo.Classes_getAllById(spreadsheet, sid)
+    var allSessionsSnapshot = (_clsRepo && typeof _clsRepo.Classes_getAll === 'function')
+      ? (_clsRepo.Classes_getAll(spreadsheet) || [])
       : [];
-    if (!allMatches || allMatches.length === 0) {
+    var allMatches = [];
+    if (allSessionsSnapshot.length > 0 && sid) {
+      var sidStrC = String(sid).trim();
+      for (var smC = 0; smC < allSessionsSnapshot.length; smC++) {
+        var csC = allSessionsSnapshot[smC];
+        if (csC.session_id === sidStrC || csC.class_session_id === sidStrC) allMatches.push(csC);
+      }
+      if (allMatches.length === 0) {
+        var partsC = sidStrC.split('__');
+        if (partsC.length === 3) {
+          var fmtC = _getClsSvcFmt();
+          var pDateC = (fmtC && fmtC.normalizeDate ? fmtC.normalizeDate(partsC[1]) : '') || partsC[1];
+          var pTimeC = (fmtC && fmtC.normalizeTime ? fmtC.normalizeTime(partsC[2]) : '') || partsC[2];
+          for (var jC = 0; jC < allSessionsSnapshot.length; jC++) {
+            var cjC = allSessionsSnapshot[jC];
+            if (cjC.student_id === partsC[0] && cjC.schedule_date === pDateC && cjC.schedule_time === pTimeC) allMatches.push(cjC);
+          }
+        }
+      }
+    }
+    if (allMatches.length === 0 && _clsRepo && typeof _clsRepo.Classes_getById === 'function') {
       var fallback = _clsRepo.Classes_getById(spreadsheet, sid);
       if (fallback) allMatches = [fallback];
     }
-    if (!allMatches || allMatches.length === 0) return { success: false, code: 'RECORD_NOT_FOUND', message: 'Session not found: ' + sid };
+    if (allMatches.length === 0) return { success: false, code: 'RECORD_NOT_FOUND', message: 'Session not found: ' + sid };
 
     var liveRows = [];
     for (var m = 0; m < allMatches.length; m++) {
@@ -2059,7 +2102,9 @@ function Classes_complete(spreadsheet, data, actor) {
     }
 
     var updated = _clsRepo.Classes_update(spreadsheet, sid, updatePayload);
-    _clsRecolorAfterWrite(spreadsheet, session._rowIndex);
+    var csSheetDone = spreadsheet.getSheetByName(_clsReg.SHEET_NAMES.CLASS_SESSIONS || 'ClassSessions');
+    var preDoneColor = (att === 'PRESENT' || att === 'ATTENDED') ? '#dcfce7' : ((att === 'ABSENT' || att === 'NO_SHOW') ? '#fee2e2' : null);
+    _clsRecolorAfterWrite(spreadsheet, session._rowIndex, 1, preDoneColor, (csSheetDone && csSheetDone._lastHeaderLength) || null, csSheetDone);
 
     var returnData = Object.assign({}, updated, {
       session_status: 'COMPLETED',
@@ -2068,26 +2113,27 @@ function Classes_complete(spreadsheet, data, actor) {
       class_credit_effect: effect
     });
 
-    if (!deduct && _isNotAttendedOutcomeForMakeup(att)) {
-      var allAfterAtt = null;
-      if (_clsRepo && typeof _clsRepo.Classes_getAll === 'function') {
-        var snapAtt = _clsRepo.Classes_getAll(spreadsheet) || [];
-        allAfterAtt = snapAtt.map(function(item) {
-          var itemSid = item && (item.class_session_id || item.session_id);
-          var matchById = Boolean(itemSid && sid && String(itemSid) === String(sid));
-          var matchByRow = Boolean(!itemSid && item._rowIndex && session._rowIndex && Number(item._rowIndex) === Number(session._rowIndex));
-          if (matchById || matchByRow) {
-            return Object.assign({}, item, updated || {}, {
-              session_status: 'COMPLETED',
-              status: 'COMPLETED',
-              attendance_status: att,
-              deduct_class: false
-            });
-          }
-          return item;
+    var allAfterAtt = allSessionsSnapshot.map(function(item) {
+      var itemSid = item && (item.class_session_id || item.session_id);
+      var matchById = Boolean(itemSid && sid && String(itemSid) === String(sid));
+      var matchByRow = Boolean(item && item._rowIndex && session._rowIndex && Number(item._rowIndex) === Number(session._rowIndex));
+      if (matchById || matchByRow) {
+        return Object.assign({}, item, updated || {}, {
+          session_status: 'COMPLETED',
+          status: 'COMPLETED',
+          attendance_status: att,
+          deduct_class: deduct
         });
       }
+      return item;
+    });
+    var syncSessionsForStatus = allAfterAtt;
+    var syncPkgsForStatus = null;
+
+    if (!deduct && _isNotAttendedOutcomeForMakeup(att)) {
       var makeupRes = _createMakeupForSession(spreadsheet, session, allAfterAtt, data, new Date());
+      if (makeupRes.sessionsForSync) syncSessionsForStatus = makeupRes.sessionsForSync;
+      if (makeupRes.studentPkgs) syncPkgsForStatus = makeupRes.studentPkgs;
       if (makeupRes.replacementSession) returnData.replacement_session = makeupRes.replacementSession;
       if (makeupRes.pendingMakeup) {
         if (makeupRes.pendingMakeup.failed) {
@@ -2104,7 +2150,7 @@ function Classes_complete(spreadsheet, data, actor) {
       if (makeupRes.warning) returnData.warning = makeupRes.warning;
     }
 
-    _clsSyncStudentStatus(spreadsheet, session.student_id);
+    _clsSyncStudentStatus(spreadsheet, session.student_id, syncSessionsForStatus, syncPkgsForStatus);
     return returnData;
   });
 }
