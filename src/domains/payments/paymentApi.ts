@@ -29,3 +29,26 @@ export async function recordPayment(
   );
   return response.data!;
 }
+
+export interface VoidPaymentInput {
+  payment_id: string;
+  student_id?: string;
+  payment_date?: string;
+  amount?: number;
+  void_reason?: string;
+}
+
+export async function voidPayment(
+  input: VoidPaymentInput,
+  token?: string | null
+): Promise<{ payment_id: string; status: string; payment_status: string; void_reason?: string }> {
+  const response = await sendApiRequest<{ payment_id: string; status: string; payment_status: string; void_reason?: string }>(
+    'payments.void',
+    input as unknown as Record<string, unknown>,
+    { token, skipCache: true }
+  );
+  if (!response.ok || !response.data) {
+    throw new Error(response.error?.message || 'Failed to void payment.');
+  }
+  return response.data;
+}
