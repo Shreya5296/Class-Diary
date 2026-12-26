@@ -64,11 +64,27 @@ export function useExtraClassSubmit(params: UseExtraClassSubmitParams) {
     try {
       const created = await scheduleClass(payload, token);
       setSuccessMsg('Extra class scheduled successfully.');
+      const bumpId = created?.bumped_session?.session_id || (allowBump ? counts.lastClass?.session_id : undefined);
+      const bumpStu = created?.bumped_session?.student_id || counts.lastClass?.student_id || studentId;
+      const bumpDate = String(created?.bumped_session?.schedule_date || counts.lastClass?.schedule_date || '').slice(0, 10);
+      const bumpTime = String(created?.bumped_session?.schedule_time || counts.lastClass?.schedule_time || '').slice(0, 5);
+      const isBumped = (c: ClassSession) => Boolean(allowBump && (
+        (bumpId && (c.session_id === bumpId || c.class_session_id === bumpId)) ||
+        (bumpDate && bumpTime && c.student_id === bumpStu && String(c.schedule_date || c.class_date || '').slice(0, 10) === bumpDate && String(c.schedule_time || c.start_time || '').slice(0, 5) === bumpTime)
+      ));
+      const newEnd = created?.updated_package_end_date;
       if (useOptimistic && optSession) {
         const merged: ClassSession = { ...optSession, ...(created || {}) };
-        appData!.updateDashboardCache((prev) => (prev ? { ...prev, classes: replaceSessionById(prev.classes || [], tempId, merged) } : prev));
-      } else if (!allowBump && appData?.dashboardData && created && (created.session_id || created.schedule_date)) {
-        appData.updateDashboardCache((prev) => (prev ? { ...prev, classes: upsertSessionInList(prev.classes || [], created) } : prev));
+        appData!.updateDashboardCache((prev) => (prev ? { ...prev, classes: replaceSessionById(prev.classes || [], tempId, merged), ...(newEnd && activePkg?.package_id ? { packages: (prev.packages || []).map((p) => (p.package_id === activePkg.package_id ? { ...p, end_date: newEnd, expiry_date: newEnd } : p)) } : {}) } : prev));
+      } else if (appData?.dashboardData && created && (created.session_id || created.schedule_date)) {
+        appData.updateDashboardCache((prev) => {
+          if (!prev) return prev;
+          const nextClasses = upsertSessionInList((prev.classes || []).filter((c) => !isBumped(c)), created);
+          const nextPackages = newEnd && activePkg?.package_id
+            ? (prev.packages || []).map((p) => (p.package_id === activePkg.package_id ? { ...p, end_date: newEnd, expiry_date: newEnd } : p))
+            : prev.packages;
+          return { ...prev, classes: nextClasses, packages: nextPackages };
+        });
       } else if (appData?.refreshAppData) {
         await appData.refreshAppData(token);
       } else {

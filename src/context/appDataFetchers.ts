@@ -133,7 +133,7 @@ export class AppDataController {
         if (this.hasFullClasses) {
           savePersistedAppData(uk, 'classes', { students: next.students, packages: next.packages, schedules: next.schedules, classes: next.classes });
         }
-        for (const sc of ['dashboard', 'calendar', 'finances'] as PageScope[]) clearPersistedAppData(uk, sc);
+        for (const sc of (this.hasFullClasses ? ['dashboard', 'calendar', 'finances', 'students'] : ['dashboard', 'calendar', 'finances', 'students', 'classes']) as PageScope[]) clearPersistedAppData(uk, sc);
       }
       return next;
     });

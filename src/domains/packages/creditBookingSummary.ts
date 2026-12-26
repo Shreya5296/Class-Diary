@@ -70,7 +70,7 @@ export function getCreditBookingSummary(
       sSt === 'COMPLETED';
     if (!isMarked && (sSt === 'SCHEDULED' || sSt === '')) {
       const ts = getSessionScheduledTimestamp(s, 'Asia/Kolkata');
-      if (ts === null || ts >= nowMs) {
+      if (ts === null || ts > nowMs) {
         if (isMakeupSession(s)) {
           upcomingMakeups.push({ session: s, ts: ts ?? Number.MAX_SAFE_INTEGER });
         } else {

@@ -1066,6 +1066,7 @@ function Classes_schedule(spreadsheet, data, actor) {
       class_credit_effect: 'PENDING'
     });
     if (bumpedSessionOut) schedOut.bumped_session = bumpedSessionOut;
+    if (syncInfo && syncInfo.endDate) schedOut.updated_package_end_date = syncInfo.endDate;
     if (clearedPending) {
       schedOut.cleared_pending_makeup = clearedPending.consumed;
       schedOut.pending_makeups_count = clearedPending.remainingCount;

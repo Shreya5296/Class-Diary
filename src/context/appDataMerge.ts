@@ -1,12 +1,15 @@
 import { DashboardCombinedData } from '../api/combinedApi';
 import { PageScope } from '../api/appCombinedApi';
 import { ClassSession } from '../domains/classes/classTypes';
+import { getSessionScheduledTimestamp } from '../domains/classes/classSorting';
 import { loadPersistedAppData } from './appDataPersist';
 
 export const FULL_CLASSES_SCOPES = new Set<PageScope>(['classes', 'students']);
 
 const sessionKeyOf = (c: Partial<ClassSession>): string =>
   c.session_id || c.class_session_id || `${c.student_id || ''}__${c.schedule_date || c.class_date || ''}__${c.schedule_time || c.start_time || ''}`;
+const sessionDateOf = (c: Partial<ClassSession>): string =>
+  String(c.schedule_date || c.class_date || (c.scheduled_start ? c.scheduled_start.slice(0, 10) : '')).trim().slice(0, 10);
 
 export function mergeClassArrays(
   base: ClassSession[] | undefined,
@@ -38,8 +41,27 @@ export function mergeSliceByScope(
 ): { merged: DashboardCombinedData; hasFullClasses: boolean } {
   const isWindowedSlice = Boolean(slice.range_from || slice.range_to);
   const incomingIsFull = FULL_CLASSES_SCOPES.has(scope) && Array.isArray(slice.classes) && !isWindowedSlice;
+  let baseClasses = prev?.classes;
+  if (Array.isArray(slice.classes) && Array.isArray(baseClasses) && baseClasses.length > 0 && !incomingIsFull) {
+    const extR = slice.externalCalendar;
+    const from = (scope === 'calendar' ? extR?.range_from : slice.range_from) || '';
+    const to = (scope === 'calendar' ? extR?.range_to : slice.range_to) || '';
+    const f10 = String(from).slice(0, 10);
+    const t10 = String(to).slice(0, 10);
+    if ((scope === 'calendar' || scope === 'dashboard') && f10 && t10) {
+      baseClasses = baseClasses.filter((c) => { const d = sessionDateOf(c); return !d || d < f10 || d > t10; });
+    } else if (scope === 'classes' && f10) {
+      const nowMs = Date.now();
+      baseClasses = baseClasses.filter((c) => {
+        const ts = getSessionScheduledTimestamp(c, 'Asia/Kolkata');
+        if (ts !== null && ts >= nowMs) return false;
+        const d = sessionDateOf(c);
+        return Boolean(d && d < f10);
+      });
+    }
+  }
   const nextClasses = Array.isArray(slice.classes)
-    ? mergeClassArrays(prev?.classes, slice.classes, incomingIsFull)
+    ? mergeClassArrays(baseClasses, slice.classes, incomingIsFull)
     : (prev?.classes || []);
   const merged = { ...(prev || ({} as DashboardCombinedData)), ...slice, classes: nextClasses } as DashboardCombinedData;
   return { merged, hasFullClasses: prevHasFullClasses || incomingIsFull };
@@ -58,9 +80,9 @@ export function loadMergedPersistedSnapshot(
   let merged: DashboardCombinedData | null = savedApp?.data || null;
   let hasFull = false;
   const fullEntry = (savedFullCls && savedFullStu)
-    ? (savedFullCls.savedAt >= savedFullStu.savedAt ? { sc: 'classes' as PageScope, data: savedFullCls.data } : { sc: 'students' as PageScope, data: savedFullStu.data })
-    : (savedFullCls ? { sc: 'classes' as PageScope, data: savedFullCls.data } : (savedFullStu ? { sc: 'students' as PageScope, data: savedFullStu.data } : null));
-  if (fullEntry && Array.isArray(fullEntry.data.classes)) {
+    ? (savedFullCls.savedAt >= savedFullStu.savedAt ? { sc: 'classes' as PageScope, data: savedFullCls.data, savedAt: savedFullCls.savedAt } : { sc: 'students' as PageScope, data: savedFullStu.data, savedAt: savedFullStu.savedAt })
+    : (savedFullCls ? { sc: 'classes' as PageScope, data: savedFullCls.data, savedAt: savedFullCls.savedAt } : (savedFullStu ? { sc: 'students' as PageScope, data: savedFullStu.data, savedAt: savedFullStu.savedAt } : null));
+  if (fullEntry && Array.isArray(fullEntry.data.classes) && (!savedApp || fullEntry.savedAt >= savedApp.savedAt)) {
     const res = mergeSliceByScope(merged, fullEntry.data, fullEntry.sc, false);
     merged = res.merged;
     hasFull = res.hasFullClasses;

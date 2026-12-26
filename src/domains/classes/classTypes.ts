@@ -34,6 +34,8 @@ export interface ClassSession {
   updated_at?: string;
   completed_at?: string;
   warning?: string;
+  updated_package_end_date?: string;
+  bumped_session?: Partial<ClassSession> & { deleted?: boolean };
 }
 
 export interface ClassSessionInput {
