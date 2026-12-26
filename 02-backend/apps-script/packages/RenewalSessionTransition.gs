@@ -179,6 +179,8 @@ function _generateNewRenewalSessions(spreadsheet, studentId, studentName, schedu
       existingMap[studentId + '__' + ed + '__' + et] = true;
     }
   }
+  var renDurRaw = Number(duration);
+  var renDur = (renDurRaw === 30 || renDurRaw === 40 || renDurRaw === 60) ? renDurRaw : 60;
   if (targetSlots && targetSlots.length > 0) {
     var created = 0, existing = 0;
     for (var i = 0; i < targetSlots.length; i++) {
@@ -189,7 +191,7 @@ function _generateNewRenewalSessions(spreadsheet, studentId, studentName, schedu
       var sTime = (fmtG && fmtG.normalizeTime ? fmtG.normalizeTime(sTimeRaw) : '') || sTimeRaw;
       var compKey = studentId + '__' + sDate + '__' + sTime;
       if (existingMap[compKey]) { existing++; } else {
-        var renRec = { student_id: studentId, student_name: studentName, schedule_date: sDate, schedule_time: sTime, attendance_status: 'NOT_MARKED', session_status: 'SCHEDULED', cancellation_reason: '', deduct_class: false };
+        var renRec = { student_id: studentId, student_name: studentName, schedule_date: sDate, schedule_time: sTime, attendance_status: 'NOT_MARKED', session_status: 'SCHEDULED', cancellation_reason: '', deduct_class: false, duration_minutes: renDur };
         if (packageId) renRec.package_id = packageId;
         _rstClsRepo.Classes_insert(spreadsheet, renRec);
         existingMap[compKey] = true; created++;
@@ -201,7 +203,7 @@ function _generateNewRenewalSessions(spreadsheet, studentId, studentName, schedu
   var planned = _planRenewalSlots(allSessions, studentId, schedules, startDate, Math.max(0, count - alreadyScheduled), endDate), createdCount = 0;
   for (var j = 0; j < planned.length; j++) {
     var p = planned[j];
-    var renPlanRec = { student_id: studentId, student_name: studentName, schedule_date: p.schedule_date, schedule_time: p.schedule_time, attendance_status: 'NOT_MARKED', session_status: 'SCHEDULED', cancellation_reason: '', deduct_class: false };
+    var renPlanRec = { student_id: studentId, student_name: studentName, schedule_date: p.schedule_date, schedule_time: p.schedule_time, attendance_status: 'NOT_MARKED', session_status: 'SCHEDULED', cancellation_reason: '', deduct_class: false, duration_minutes: renDur };
     if (packageId) renPlanRec.package_id = packageId;
     _rstClsRepo.Classes_insert(spreadsheet, renPlanRec);
     createdCount++;

@@ -172,6 +172,37 @@ function registerSystemOperations(router) {
     return fn();
   });
 
+  reg('system.backfillClassDurations', function(ctx) {
+    var ss = ctx.spreadsheet;
+    if (!ss) return { success: false, code: 'UNAVAILABLE', message: 'Spreadsheet unavailable' };
+    var fn = typeof Classes_backfillDurationMinutes === 'function'
+      ? Classes_backfillDurationMinutes
+      : (typeof require !== 'undefined' ? require('../classes/ClassRepository.gs').Classes_backfillDurationMinutes : null);
+    if (!fn) return { success: false, code: 'NOT_FOUND', message: 'Classes_backfillDurationMinutes not found' };
+    return fn(ss);
+  });
+
+  reg('system.inspectStudentRowColors', function(ctx) {
+    var ss = ctx.spreadsheet;
+    if (!ss) return { success: false, code: 'UNAVAILABLE', message: 'Spreadsheet unavailable' };
+    var sheet = ss.getSheetByName('Students');
+    if (!sheet) return { success: false, code: 'SHEET_NOT_FOUND', message: 'Students sheet not found' };
+    var lr = sheet.getLastRow(), lc = sheet.getLastColumn();
+    if (lr <= 1 || lc <= 0) return { success: true, data: [] };
+    var hdr = sheet.getRange(1, 1, 1, lc).getValues()[0].map(function(h) { return String(h || '').trim().toLowerCase(); });
+    var vals = sheet.getRange(2, 1, lr - 1, lc).getValues();
+    var bgs = sheet.getRange(2, 1, lr - 1, lc).getBackgrounds();
+    var idIdx = hdr.indexOf('student_id'), nIdx = hdr.indexOf('student_name'), sIdx = hdr.indexOf('status');
+    return {
+      success: true,
+      data: vals.map(function(r, i) {
+        var uniqueBgs = [];
+        for (var c = 0; c < bgs[i].length; c++) { if (uniqueBgs.indexOf(bgs[i][c]) === -1) uniqueBgs.push(bgs[i][c]); }
+        return { row: i + 2, student_id: String(r[idIdx] || ''), student_name: String(r[nIdx] || ''), status: String(r[sIdx] || ''), colors: uniqueBgs };
+      })
+    };
+  });
+
   reg('system.sortClassSessionsByDate', function(ctx) {
     var ss = ctx.spreadsheet;
     if (!ss) return { success: false, code: 'UNAVAILABLE', message: 'Spreadsheet unavailable' };

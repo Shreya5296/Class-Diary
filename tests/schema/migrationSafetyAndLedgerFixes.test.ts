@@ -59,7 +59,8 @@ describe('Audit Findings Fixes: Migration Safety, Payment Ops, Notes & Class Ded
 
       const clsHeaders = SheetRegistry.getExpectedHeaders('ClassSessions');
       expect(clsHeaders).toContain('session_notes');
-      expect(clsHeaders.length).toBe(9);
+      expect(clsHeaders).toContain('duration_minutes');
+      expect(clsHeaders.length).toBe(10);
 
       const stuHeaders = SheetRegistry.getExpectedHeaders('Students');
       expect(stuHeaders).toContain('primary_meeting_link');

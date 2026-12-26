@@ -257,8 +257,8 @@ describe('v86 Item 2: Dashboard & Calendar use package class_duration (numeric o
     ClassService._setPackageRepository(PackageRepository);
   });
 
-  it('shows 30 min on Dashboard and Calendar for a 30 min package (numeric or text "30") even when session has duration_minutes 60', () => {
-    const sessWith60: ClassSession = {
+  it('uses each session row own duration_minutes (30/40/60) on Dashboard and Calendar without package override', () => {
+    const sessWith30: ClassSession = {
       session_id: 's_1',
       student_id: 'stu_30',
       student_name: 'Riya',
@@ -266,24 +266,25 @@ describe('v86 Item 2: Dashboard & Calendar use package class_duration (numeric o
       schedule_time: '16:30',
       start_time: '16:30',
       scheduled_start: '2026-12-05T16:30:00+05:30',
-      scheduled_end: '2026-12-05T17:30:00+05:30',
-      duration_minutes: 60,
+      scheduled_end: '2026-12-05T17:00:00+05:30',
+      duration_minutes: 30,
       status: 'SCHEDULED',
       session_status: 'SCHEDULED',
     };
+    const sessWith60: ClassSession = { ...sessWith30, session_id: 's_2', duration_minutes: 60 };
 
     const pkgNum: Package = { student_id: 'stu_30', class_duration: 30, status: 'ACTIVE' } as Package;
-    const pkgText = { student_id: 'stu_30', class_duration: '30', status: 'ACTIVE' } as unknown as Package;
+    const pkg60: Package = { student_id: 'stu_30', class_duration: 60, status: 'ACTIVE' } as Package;
 
-    expect(getSessionDuration(sessWith60, pkgNum)).toBe(30);
-    expect(getSessionDuration(sessWith60, pkgText)).toBe(30);
-    expect(formatSessionTimeRange(sessWith60, pkgText)).toBe('4:30 PM – 5:00 PM');
+    expect(getSessionDuration(sessWith30, pkg60)).toBe(30);
+    expect(getSessionDuration(sessWith60, pkgNum)).toBe(60);
+    expect(formatSessionTimeRange(sessWith30, pkg60)).toBe('4:30 PM – 5:00 PM');
 
     const dashHtml = renderToStaticMarkup(
       React.createElement(TodayClassesSection, {
-        classes: [sessWith60],
+        classes: [sessWith30],
         students: [{ student_id: 'stu_30', student_name: 'Riya', status: 'ACTIVE', subject: 'Piano' } as any],
-        packages: [pkgText],
+        packages: [pkg60],
         selectedDateKey: '2026-12-05',
         activeTz: 'Asia/Kolkata',
       })
@@ -295,24 +296,24 @@ describe('v86 Item 2: Dashboard & Calendar use package class_duration (numeric o
     expect(dashHtml).not.toContain('(60 min)');
 
     const cols = buildDayColumns({
-      datedSessions: [sessWith60],
+      datedSessions: [sessWith30],
       recurringSchedules: [],
       students: [{ student_id: 'stu_30', student_name: 'Riya', status: 'ACTIVE', subject: 'Piano' } as any],
-      packages: [pkgText],
+      packages: [pkg60],
       weekDates: ['2026-12-05'],
       activeTz: 'Asia/Kolkata',
     });
     expect(cols[0].events[0].durationMinutes).toBe(30);
     expect(cols[0].events[0].timeRange12.toLowerCase()).toBe('4:30 pm – 5:00 pm');
 
-    // Multi-package student: old cancelled/expired 60 min package + active 30 min package -> picks 30
+    // Session's own duration_minutes stays authoritative even across multi-package students
     const multiDashHtml = renderToStaticMarkup(
       React.createElement(TodayClassesSection, {
-        classes: [sessWith60],
+        classes: [sessWith30],
         students: [{ student_id: 'stu_30', student_name: 'Riya', status: 'ACTIVE', subject: 'Piano' } as any],
         packages: [
           { student_id: 'stu_30', package_id: 'pkg_old', class_duration: 60, status: 'EXPIRED', start_date: '2026-01-01' } as Package,
-          { student_id: 'stu_30', package_id: 'pkg_new', class_duration: '30' as any, status: 'ACTIVE', start_date: '2026-12-01' } as Package,
+          { student_id: 'stu_30', package_id: 'pkg_new', class_duration: '40' as any, status: 'ACTIVE', start_date: '2026-12-01' } as Package,
         ],
         selectedDateKey: '2026-12-05',
         activeTz: 'Asia/Kolkata',

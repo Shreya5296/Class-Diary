@@ -660,13 +660,15 @@ function _hasExplicitTimeInput(item) {
   return false;
 }
 
+function _normalizeValidDuration(raw, fallback) {
+  var n = Number(raw);
+  if (n === 30 || n === 40 || n === 60) return n;
+  var fb = Number(fallback);
+  if (fb === 30 || fb === 40 || fb === 60) return fb;
+  return 60;
+}
+
 function _resolveSessionPkgDuration(spreadsheet, studentId) {
-  if (_clsRepo && typeof _clsRepo._lookupStudentPkgDuration === 'function') {
-    return _clsRepo._lookupStudentPkgDuration(spreadsheet, studentId);
-  }
-  if (typeof _lookupStudentPkgDuration === 'function') {
-    return _lookupStudentPkgDuration(spreadsheet, studentId);
-  }
   var pkgRepo = _getClsPkgRepo();
   if (pkgRepo && typeof pkgRepo.Packages_getByStudentId === 'function' && studentId) {
     try {
@@ -674,10 +676,10 @@ function _resolveSessionPkgDuration(spreadsheet, studentId) {
       for (var i = 0; i < pkgs.length; i++) {
         var st = String(pkgs[i].status || pkgs[i].package_status || 'ACTIVE').trim().toUpperCase();
         if (st !== 'VOID' && st !== 'CANCELLED' && Number(pkgs[i].class_duration) > 0) {
-          return Number(pkgs[i].class_duration);
+          return _normalizeValidDuration(pkgs[i].class_duration, 60);
         }
       }
-      if (pkgs.length > 0 && Number(pkgs[0].class_duration) > 0) return Number(pkgs[0].class_duration);
+      if (pkgs.length > 0 && Number(pkgs[0].class_duration) > 0) return _normalizeValidDuration(pkgs[0].class_duration, 60);
     } catch (e) {}
   }
   return 60;
@@ -698,7 +700,7 @@ function Classes_schedule(spreadsheet, data, actor) {
   var rawTimeIn = data.schedule_time || data.start_time || '';
   var cleanT = _cleanTimeHelper(rawTimeIn, data.scheduled_start);
   var timeStr = (cleanT && cleanT.length === 5) ? (cleanT + ':00') : (rawTimeIn.length === 5 ? rawTimeIn + ':00' : rawTimeIn);
-  var dur = Number(data.duration_minutes) || _resolveSessionPkgDuration(spreadsheet, data.student_id) || 60;
+  var dur = _normalizeValidDuration(data.duration_minutes, _resolveSessionPkgDuration(spreadsheet, data.student_id));
   var start = data.scheduled_start || (dateStr ? (dateStr + 'T' + timeStr + '+05:30') : data.start_time);
   var end = data.scheduled_end;
   if (!end && start) {
@@ -738,6 +740,7 @@ function Classes_schedule(spreadsheet, data, actor) {
     start_time: classTime,
     scheduled_start: startIso,
     scheduled_end: endIso,
+    duration_minutes: dur,
     attendance_status: 'NOT_MARKED',
     session_status: 'SCHEDULED',
     deduct_class: false,
@@ -1101,7 +1104,7 @@ function _batchScheduleExecute(spreadsheet, data, studentId, studentName, target
     var timeKey = dateStr + '__' + timeStr;
     if (existingKeys[timeKey]) continue; // Skip duplicates idempotently
 
-    var batchDur = Number(item.duration_minutes) || defaultBatchDur;
+    var batchDur = _normalizeValidDuration(item.duration_minutes, defaultBatchDur);
     var batchStartIso = item.scheduled_start || (dateStr + 'T' + timeStr + ':00+05:30');
     var batchEndIso = item.scheduled_end || _formatEndMatchingStart(batchStartIso, new Date(batchStartIso).getTime() + batchDur * 60000);
 
@@ -1119,6 +1122,7 @@ function _batchScheduleExecute(spreadsheet, data, studentId, studentName, target
       start_time: timeStr,
       scheduled_start: batchStartIso,
       scheduled_end: batchEndIso,
+      duration_minutes: batchDur,
       attendance_status: 'NOT_MARKED',
       session_status: 'SCHEDULED',
       cancellation_reason: '',
@@ -1737,7 +1741,7 @@ function _createMakeupForSession(spreadsheet, session, allSessionsAfterMark, dat
               ? cFmtY.normalizeTime(session.schedule_time || session.start_time || session.scheduled_start)
               : String(session.schedule_time || session.start_time || '10:00').slice(0, 5);
             if (!cancelledTimeStr) cancelledTimeStr = '10:00';
-            var durY = Number(session.duration_minutes) || Number(stuPkg && stuPkg.class_duration) || 60;
+            var durY = _normalizeValidDuration(session.duration_minutes, stuPkg && stuPkg.class_duration);
 
             var slotFinderY = (typeof _yearlySlotFinder === 'function') ? _yearlySlotFinder : _findYearlyMakeupSlot;
             var ySlot = slotFinderY(allSessions, session.student_id, schedEntries, tomorrowStrY, pkgEndY, cancelledDateStr, cancelledTimeStr);
@@ -1872,7 +1876,7 @@ function _createMakeupForSession(spreadsheet, session, allSessionsAfterMark, dat
                 }
 
                 if (nextSlot) {
-                  var dur = Number(stuPkg && stuPkg.class_duration) || Number(session.duration_minutes) || 60;
+                  var dur = _normalizeValidDuration(session.duration_minutes, stuPkg && stuPkg.class_duration);
                   var startIso = nextSlot.dateStr + 'T' + nextSlot.timeStr + ':00+05:30';
                   var endIso = (nextSlot.endStr && nextSlot.endStr > nextSlot.timeStr)
                     ? (nextSlot.dateStr + 'T' + nextSlot.endStr + ':00+05:30')
@@ -1887,6 +1891,7 @@ function _createMakeupForSession(spreadsheet, session, allSessionsAfterMark, dat
                     start_time: nextSlot.timeStr,
                     scheduled_start: startIso,
                     scheduled_end: endIso,
+                    duration_minutes: dur,
                     attendance_status: 'NOT_MARKED',
                     session_status: 'SCHEDULED',
                     cancellation_reason: '',
@@ -2488,6 +2493,13 @@ function _validateAndSanitizeSessionUpdates(existing, item) {
   }
   if (updates.schedule_time !== undefined) {
     updates.schedule_time = _cleanTimeHelper(updates.schedule_time, item.scheduled_start);
+  }
+  if (updates.duration_minutes !== undefined && updates.duration_minutes !== null && updates.duration_minutes !== '') {
+    var updDur = Number(updates.duration_minutes);
+    if (updDur !== 30 && updDur !== 40 && updDur !== 60) {
+      return { error: { success: false, code: 'VALIDATION_ERROR', message: 'Class duration must be 30, 40, or 60 minutes' } };
+    }
+    updates.duration_minutes = updDur;
   }
 
   return { updates: updates };

@@ -95,13 +95,12 @@ export function resolveStudentPackage(
 
 export function getSessionDuration(
   session?: Partial<ClassSession> | null,
-  pkg?: Partial<Package> | null
+  _pkg?: Partial<Package> | null
 ): number {
-  const pkgDur = Number(pkg?.class_duration);
-  if (Number.isFinite(pkgDur) && pkgDur > 0) {
-    return pkgDur;
-  }
   const sessDur = Number(session?.duration_minutes);
+  if (sessDur === 30 || sessDur === 40 || sessDur === 60) {
+    return sessDur;
+  }
   if (Number.isFinite(sessDur) && sessDur > 0) {
     return sessDur;
   }

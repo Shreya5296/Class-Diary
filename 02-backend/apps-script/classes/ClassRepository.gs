@@ -48,48 +48,42 @@ function _toIstOffsetIso(ms) {
   return new Date(ms + 5.5 * 3600000).toISOString().slice(0, 19) + '+05:30';
 }
 
-function _pickPreferredPkgDurationMap(allPkgs) {
-  var grouped = {};
-  for (var p = 0; p < (allPkgs ? allPkgs.length : 0); p++) {
-    var pk = allPkgs[p];
-    if (pk && pk.student_id && Number(pk.class_duration) > 0) {
-      if (!grouped[pk.student_id]) grouped[pk.student_id] = [];
-      grouped[pk.student_id].push(pk);
-    }
-  }
-  var map = {};
-  for (var sid in grouped) {
-    var list = grouped[sid];
-    list.sort(function(a, b) {
-      var stA = String(a.status || a.package_status || 'ACTIVE').trim().toUpperCase();
-      var stB = String(b.status || b.package_status || 'ACTIVE').trim().toUpperCase();
-      var vA = (stA === 'VOID' || stA === 'CANCELLED') ? 1 : 0;
-      var vB = (stB === 'VOID' || stB === 'CANCELLED') ? 1 : 0;
-      if (vA !== vB) return vA - vB;
-      var actA = stA === 'ACTIVE' ? 0 : 1;
-      var actB = stB === 'ACTIVE' ? 0 : 1;
-      if (actA !== actB) return actA - actB;
-      var dA = String(a.start_date || '');
-      var dB = String(b.start_date || '');
-      if (dA !== dB) return dA < dB ? 1 : -1;
-      return (Number(b._rowIndex) || 0) - (Number(a._rowIndex) || 0);
-    });
-    map[sid] = Number(list[0].class_duration) || 60;
-  }
-  return map;
+function _normalizeClsDuration(raw, fallback) {
+  var n = Number(raw);
+  if (n === 30 || n === 40 || n === 60) return n;
+  var fb = Number(fallback);
+  if (fb === 30 || fb === 40 || fb === 60) return fb;
+  return 60;
 }
 
-function _lookupStudentPkgDuration(spreadsheet, studentId) {
-  if (!spreadsheet || !studentId) return 60;
-  var pkgRepo = typeof Packages_getAll === 'function' ? { Packages_getAll: Packages_getAll } : (typeof require !== 'undefined' ? require('../packages/PackageRepository.gs') : null);
-  if (pkgRepo && pkgRepo.Packages_getAll) {
-    try {
-      var allPkgs = pkgRepo.Packages_getAll(spreadsheet) || [];
-      var durMap = _pickPreferredPkgDurationMap(allPkgs);
-      if (durMap[studentId]) return durMap[studentId];
-    } catch (e) {}
+function _ensureDurationMinutesColumn(sheet) {
+  if (!sheet) return -1;
+  var headerRow = (sheet._cachedRows && sheet._cachedRows.length > 0) ? sheet._cachedRows[0].slice() : (sheet._cachedHeaderRow ? sheet._cachedHeaderRow.slice() : null);
+  if (!headerRow) {
+    var lastCol = typeof sheet.getLastColumn === 'function' ? sheet.getLastColumn() : 0;
+    var lastRow = typeof sheet.getLastRow === 'function' ? sheet.getLastRow() : 0;
+    if (lastRow < 1 || lastCol < 1 || typeof sheet.getRange !== 'function') return -1;
+    headerRow = sheet.getRange(1, 1, 1, lastCol).getValues()[0].slice();
+    sheet._cachedHeaderRow = headerRow;
+    sheet._cachedLastRow = lastRow;
   }
-  return 60;
+  for (var h = 0; h < headerRow.length; h++) {
+    if (String(headerRow[h] || '').trim() === 'duration_minutes') {
+      sheet._hasDurationMinutesCol = true;
+      return h;
+    }
+  }
+  var nextCol = headerRow.length + 1;
+  if (typeof sheet.getMaxColumns === 'function' && typeof sheet.insertColumnAfter === 'function') {
+    var maxCols = sheet.getMaxColumns();
+    if (nextCol > maxCols) sheet.insertColumnAfter(maxCols);
+  }
+  sheet.getRange(1, nextCol, 1, 1).setValues([['duration_minutes']]);
+  sheet._hasDurationMinutesCol = true;
+  var updatedHeader = headerRow.concat(['duration_minutes']);
+  sheet._cachedHeaderRow = updatedHeader;
+  _clsSafeClear(sheet);
+  return nextCol - 1;
 }
 
 function _isSyntheticClsPkgId(pkgId, studentId) {
@@ -219,7 +213,7 @@ function _ensurePackageIdColumn(sheet, records) {
   _clsSafeClear(sheet);
 }
 
-function _enrichClassRecord(r, pkgDuration) {
+function _enrichClassRecord(r) {
   var copy = Object.assign({}, r);
   var fmt = _getClsFmt();
   var dateStr = (fmt && fmt.normalizeDate)
@@ -244,7 +238,7 @@ function _enrichClassRecord(r, pkgDuration) {
   if (String(copy.status).toUpperCase() === 'CANCELLED' && (!copy.attendance_status || String(copy.attendance_status).toUpperCase() === 'NOT_MARKED')) {
     copy.attendance_status = 'CANCELLED';
   }
-  copy.duration_minutes = pkgDuration || Number(r.duration_minutes) || 60;
+  copy.duration_minutes = _normalizeClsDuration(r.duration_minutes, 60);
 
   if (!hasExplicitTime || !timeStr) {
     copy.missing_time = true;
@@ -270,25 +264,12 @@ function _enrichClassRecord(r, pkgDuration) {
   return copy;
 }
 
-function Classes_getAll(spreadsheet, options) {
+function Classes_getAll(spreadsheet) {
   var sheet = spreadsheet.getSheetByName(_clsRegistry.SHEET_NAMES.CLASS_SESSIONS);
   if (!sheet) return [];
   var records = _clsRowReader.readAllRecords(sheet, _clsMapper) || [];
-
-  // Pre-load packages to attach duration
-  var pkgMap = {};
-  if (!(options && options.skipPackageLookup)) {
-    var pkgRepo = typeof Packages_getAll === 'function' ? { Packages_getAll: Packages_getAll } : (typeof require !== 'undefined' ? require('../packages/PackageRepository.gs') : null);
-    if (pkgRepo && pkgRepo.Packages_getAll) {
-      try {
-        var allPkgs = pkgRepo.Packages_getAll(spreadsheet) || [];
-        pkgMap = _pickPreferredPkgDurationMap(allPkgs);
-      } catch (e) {}
-    }
-  }
-
   return records.map(function(r) {
-    return _enrichClassRecord(r, pkgMap[r.student_id]);
+    return _enrichClassRecord(r);
   });
 }
 
@@ -497,8 +478,10 @@ function Classes_insert(spreadsheet, record, preloadedAll) {
   }
   var sheet = spreadsheet.getSheetByName(_clsRegistry.SHEET_NAMES.CLASS_SESSIONS);
   var headers = _clsRegistry.getExpectedHeaders(_clsRegistry.SHEET_NAMES.CLASS_SESSIONS);
+  record.duration_minutes = _normalizeClsDuration(record.duration_minutes, 60);
   _ensurePackageIdColumn(sheet, [record]);
   _ensureIsMakeupColumn(sheet, [record]);
+  _ensureDurationMinutesColumn(sheet);
   return _insertRecordSorted(sheet, headers, record);
 }
 
@@ -550,8 +533,12 @@ function Classes_insertMany(spreadsheet, records, preloadedAll) {
 
   var sheet = spreadsheet.getSheetByName(_clsRegistry.SHEET_NAMES.CLASS_SESSIONS);
   var headers = _clsRegistry.getExpectedHeaders(_clsRegistry.SHEET_NAMES.CLASS_SESSIONS);
+  for (var dIdx = 0; dIdx < filtered.length; dIdx++) {
+    filtered[dIdx].duration_minutes = _normalizeClsDuration(filtered[dIdx].duration_minutes, 60);
+  }
   _ensurePackageIdColumn(sheet, filtered);
   _ensureIsMakeupColumn(sheet, filtered);
+  _ensureDurationMinutesColumn(sheet);
   var lastRow = sheet.getLastRow();
   var allAfterLast = true;
   if (lastRow > 1) {
@@ -624,7 +611,7 @@ function Classes_repoUpdate(spreadsheet, id, updates) {
       sheet._lastHeaderLength = headerRow.length;
       _clsSafeClear(sheet);
       rec._rowIndex = rowNum;
-      return _enrichClassRecord(rec, Number(updates.duration_minutes) || _lookupStudentPkgDuration(spreadsheet, rec.student_id));
+      return _enrichClassRecord(rec);
     }
   }
 
@@ -685,7 +672,7 @@ function Classes_repoUpdate(spreadsheet, id, updates) {
         sheet._lastHeaderLength = headerRow2.length;
         _clsSafeClear(sheet);
         currentRec._rowIndex = r + 1;
-        return _enrichClassRecord(currentRec, Number(updates.duration_minutes) || _lookupStudentPkgDuration(spreadsheet, currentRec.student_id));
+        return _enrichClassRecord(currentRec);
       }
     }
   }
@@ -819,6 +806,89 @@ function Classes_sortSheetByDate(spreadsheet) {
   };
 }
 
+function Classes_backfillDurationMinutes(spreadsheet) {
+  var ss = spreadsheet || (typeof SpreadsheetApp !== 'undefined' ? SpreadsheetApp.getActiveSpreadsheet() : null);
+  if (!ss) return { success: false, code: 'UNAVAILABLE', message: 'Spreadsheet unavailable' };
+  var sheet = ss.getSheetByName(_clsRegistry.SHEET_NAMES.CLASS_SESSIONS);
+  if (!sheet) return { success: false, code: 'SHEET_NOT_FOUND', message: 'ClassSessions sheet not found' };
+
+  var durColIdx = _ensureDurationMinutesColumn(sheet);
+  if (durColIdx < 0) return { success: false, code: 'HEADER_ERROR', message: 'Could not ensure duration_minutes column' };
+
+  var lastRow = sheet.getLastRow();
+  var lastCol = sheet.getLastColumn();
+  if (lastRow <= 1) return { success: true, data: { totalRows: 0, backfilledCount: 0, alreadySetCount: 0, distribution: {} } };
+
+  var headerRow = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+  var hMap = _clsMapper.createHeaderMap(headerRow);
+  var stuCol = hMap.hasOwnProperty('student_id') ? hMap['student_id'] : 0;
+
+  var pkgMap = {};
+  var pkgRepo = typeof Packages_getAll === 'function' ? { Packages_getAll: Packages_getAll } : (typeof require !== 'undefined' ? require('../packages/PackageRepository.gs') : null);
+  if (pkgRepo && pkgRepo.Packages_getAll) {
+    var allPkgs = pkgRepo.Packages_getAll(ss) || [];
+    var grouped = {};
+    for (var p = 0; p < allPkgs.length; p++) {
+      var pk = allPkgs[p];
+      if (pk && pk.student_id && Number(pk.class_duration) > 0) {
+        if (!grouped[pk.student_id]) grouped[pk.student_id] = [];
+        grouped[pk.student_id].push(pk);
+      }
+    }
+    for (var sid in grouped) {
+      var list = grouped[sid].sort(function(a, b) {
+        var stA = String(a.status || a.package_status || 'ACTIVE').trim().toUpperCase();
+        var stB = String(b.status || b.package_status || 'ACTIVE').trim().toUpperCase();
+        var vA = (stA === 'VOID' || stA === 'CANCELLED') ? 1 : 0;
+        var vB = (stB === 'VOID' || stB === 'CANCELLED') ? 1 : 0;
+        if (vA !== vB) return vA - vB;
+        var actA = stA === 'ACTIVE' ? 0 : 1;
+        var actB = stB === 'ACTIVE' ? 0 : 1;
+        if (actA !== actB) return actA - actB;
+        var dA = String(a.start_date || ''), dB = String(b.start_date || '');
+        if (dA !== dB) return dA < dB ? 1 : -1;
+        return (Number(b._rowIndex) || 0) - (Number(a._rowIndex) || 0);
+      });
+      pkgMap[sid] = _normalizeClsDuration(list[0].class_duration, 60);
+    }
+  }
+
+  var numData = lastRow - 1;
+  var dataVals = sheet.getRange(2, 1, numData, lastCol).getValues();
+  var outCol = [];
+  var backfilled = 0, alreadySet = 0, dist = {};
+  for (var i = 0; i < numData; i++) {
+    var rawDur = Number(dataVals[i][durColIdx]);
+    var sidRow = String(dataVals[i][stuCol] || '').trim();
+    var chosen;
+    if (rawDur === 30 || rawDur === 40 || rawDur === 60) {
+      chosen = rawDur;
+      alreadySet++;
+    } else {
+      chosen = _normalizeClsDuration(pkgMap[sidRow], 60);
+      backfilled++;
+    }
+    outCol.push([chosen]);
+    dist[String(chosen)] = (dist[String(chosen)] || 0) + 1;
+  }
+
+  if (backfilled > 0) {
+    sheet.getRange(2, durColIdx + 1, numData, 1).setValues(outCol);
+    _clsSafeClear(sheet);
+  }
+  return {
+    success: true,
+    data: {
+      totalRows: numData,
+      backfilledCount: backfilled,
+      alreadySetCount: alreadySet,
+      distribution: dist,
+      durationCol: durColIdx + 1,
+      headers: headerRow.map(function(h) { return String(h || '').trim(); })
+    }
+  };
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     Classes_getAll: Classes_getAll,
@@ -829,6 +899,6 @@ if (typeof module !== 'undefined' && module.exports) {
     Classes_update: Classes_repoUpdate,
     Classes_repoUpdate: Classes_repoUpdate,
     Classes_sortSheetByDate: Classes_sortSheetByDate,
-    _lookupStudentPkgDuration: _lookupStudentPkgDuration
+    Classes_backfillDurationMinutes: Classes_backfillDurationMinutes
   };
 }

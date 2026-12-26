@@ -82,7 +82,7 @@ describe('Fix Student Data, Class Generation, Calendar Accuracy, Fee Dates, and 
   });
 
   describe('Change 5: Canonical ClassSessions Schema', () => {
-    it('matches canonical 9-column schema (schedule_date, schedule_time, etc.)', () => {
+    it('matches canonical 10-column schema (schedule_date, schedule_time, duration_minutes, etc.)', () => {
       const headers = SHEET_SCHEMAS[SHEET_NAMES.CLASS_SESSIONS];
       expect(headers).toEqual([
         'student_id',
@@ -94,6 +94,7 @@ describe('Fix Student Data, Class Generation, Calendar Accuracy, Fee Dates, and 
         'deduct_class',
         'cancellation_reason',
         'session_notes',
+        'duration_minutes',
       ]);
     });
   });

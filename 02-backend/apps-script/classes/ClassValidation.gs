@@ -2,11 +2,32 @@
  * ClassValidation: Validates schedule times, statuses, and credit effects for 8-column schema.
  */
 
+var ALLOWED_CLASS_DURATIONS = [30, 40, 60];
+
+function isValidClassDurationMinutes(raw) {
+  var n = Number(raw);
+  return n === 30 || n === 40 || n === 60;
+}
+
+function normalizeClassDurationMinutes(raw, fallback) {
+  var n = Number(raw);
+  if (n === 30 || n === 40 || n === 60) return n;
+  var fb = Number(fallback);
+  if (fb === 30 || fb === 40 || fb === 60) return fb;
+  return 60;
+}
+
 function validateClassScheduleInput(data) {
   var errors = {};
 
   if (!data || !data.student_id || !String(data.student_id).trim()) {
     errors.student_id = 'Student ID is required';
+  }
+
+  if (data && data.duration_minutes !== undefined && data.duration_minutes !== null && data.duration_minutes !== '') {
+    if (!isValidClassDurationMinutes(data.duration_minutes)) {
+      errors.duration_minutes = 'Class duration must be 30, 40, or 60 minutes';
+    }
   }
 
   var start = data ? (data.scheduled_start || data.start_time) : null;
@@ -61,6 +82,9 @@ function validateClassCompleteInput(data) {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
+    ALLOWED_CLASS_DURATIONS: ALLOWED_CLASS_DURATIONS,
+    isValidClassDurationMinutes: isValidClassDurationMinutes,
+    normalizeClassDurationMinutes: normalizeClassDurationMinutes,
     validateClassScheduleInput: validateClassScheduleInput,
     validateClassCompleteInput: validateClassCompleteInput
   };

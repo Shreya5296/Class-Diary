@@ -1,7 +1,7 @@
 /**
  * Canonical Sheet Registry
  * Defines the canonical business and operational spreadsheet tabs and their exact column headers.
- * Exactly FOUR canonical tables: Students (10 cols), Packages (12 cols), Payments (6 cols), ClassSessions (9 cols).
+ * Exactly FOUR canonical tables: Students (10 cols), Packages (12 cols), Payments (6 cols), ClassSessions (10 cols).
  * MeetingLinks and StudentNotes are permanently removed.
  */
 
@@ -42,10 +42,10 @@ SHEET_SCHEMAS[SHEET_NAMES.PAYMENTS] = [
   'student_id', 'student_name', 'payment_date', 'amount', 'currency', 'in_inr', 'payment_id'
 ];
 
-// Table 4: Class Sessions (9 columns)
+// Table 4: Class Sessions (10 columns)
 SHEET_SCHEMAS[SHEET_NAMES.CLASS_SESSIONS] = [
   'student_id', 'student_name', 'schedule_date', 'schedule_time',
-  'attendance_status', 'session_status', 'deduct_class', 'cancellation_reason', 'session_notes'
+  'attendance_status', 'session_status', 'deduct_class', 'cancellation_reason', 'session_notes', 'duration_minutes'
 ];
 
 function getCanonicalSheetNames() {

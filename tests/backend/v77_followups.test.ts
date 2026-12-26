@@ -611,13 +611,13 @@ describe('v77 Follow-ups', () => {
       // 2. classes.batchSchedule
       const b1 = api.call('classes.batchSchedule', {
         student_id: sid,
-        duration_minutes: 45,
+        duration_minutes: 40,
         sessions: [{ schedule_date: '2026-12-30', schedule_time: '18:30' }],
       });
       expect(b1.success).toBe(true);
       expect(b1.data[0].scheduled_start).toBe('2026-12-30T18:30:00+05:30');
-      expect(b1.data[0].scheduled_end).toBe('2026-12-30T19:15:00+05:30');
-      expect(new Date(b1.data[0].scheduled_end).getTime() - new Date(b1.data[0].scheduled_start).getTime()).toBe(45 * 60000);
+      expect(b1.data[0].scheduled_end).toBe('2026-12-30T19:10:00+05:30');
+      expect(new Date(b1.data[0].scheduled_end).getTime() - new Date(b1.data[0].scheduled_start).getTime()).toBe(40 * 60000);
 
       // 3. classes.cancel replacement session
       const can1 = api.call('classes.cancel', {
