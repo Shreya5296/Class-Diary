@@ -53,7 +53,7 @@ function getTodayKolkataDate(): string {
   }
 }
 
-export function useStudentRenewalForm(initialStudent: Student | null | undefined, token?: string | null) {
+export function useStudentRenewalForm(initialStudent: Student | null | undefined, token?: string | null, freezeRef?: { current: boolean }) {
   const appData = useOptionalAppData();
   const [student, setStudent] = useState<Student | null>(initialStudent || null);
   const [step, setStep] = useState<number>(initialStudent ? 2 : 1);
@@ -83,7 +83,7 @@ export function useStudentRenewalForm(initialStudent: Student | null | undefined
   });
 
   useEffect(() => {
-    if (!student) return;
+    if (!student || freezeRef?.current) return;
     let active = true;
     const apply = (pkgs: Package[], cls: any[], pays: any[]) => {
       if (!active) return;

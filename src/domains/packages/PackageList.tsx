@@ -24,17 +24,11 @@ interface PackageListProps {
   sharedData?: { packages: Package[]; classes: ClassSession[]; loading: boolean; onRefresh?: () => Promise<void> };
 }
 
-export function resolvePackageDisplayStatus(
-  pkg: Pick<Package, 'status' | 'package_status'> & { is_exhausted?: boolean },
-  studentStatus?: string
-): string {
+export function resolvePackageDisplayStatus(pkg: Pick<Package, 'status' | 'package_status'> & { is_exhausted?: boolean }, studentStatus?: string, isSupersededByNewer = false): string {
   const stuStatus = String(studentStatus || '').trim().toUpperCase();
-  if (stuStatus === 'INACTIVE' || stuStatus === 'ARCHIVED') {
-    return 'INACTIVE';
-  }
+  if (stuStatus === 'INACTIVE' || stuStatus === 'ARCHIVED') return 'INACTIVE';
   const base = String(pkg.status || pkg.package_status || 'ACTIVE').trim().toUpperCase();
-  if (base === 'ACTIVE' && pkg.is_exhausted === true) return 'EXHAUSTED';
-  return base;
+  return base === 'ACTIVE' && (pkg.is_exhausted === true || isSupersededByNewer) ? 'EXHAUSTED' : base;
 }
 
 export const PackageList: React.FC<PackageListProps> = ({ studentId, studentStatus, onRenew, sharedData }) => {
@@ -79,6 +73,8 @@ export const PackageList: React.FC<PackageListProps> = ({ studentId, studentStat
     } finally { setFormLoading(false); }
   };
 
+  const orderedPackages = useMemo(() => [...packages].sort((a, b) => String(b.start_date || '').localeCompare(String(a.start_date || '')) || (Number((b as any)._rowIndex || 0) - Number((a as any)._rowIndex || 0))), [packages]);
+  const newestPkg = orderedPackages[0];
   const columns: Column<Package>[] = [
     { key: 'package_name', header: 'Package Name', width: '18%', render: (p) => <span className={formCss.pkgBold}>{p.package_name || p.plan_name || p.plan_type || '—'}</span> },
     {
@@ -108,7 +104,7 @@ export const PackageList: React.FC<PackageListProps> = ({ studentId, studentStat
       header: 'Status',
       width: '14%',
       render: (p) => {
-        const st = resolvePackageDisplayStatus(p, studentStatus);
+        const st = resolvePackageDisplayStatus(p, studentStatus, Boolean(newestPkg && p !== newestPkg));
         const cls = st === 'ACTIVE' ? formCss.pkgStatusActive : st === 'INACTIVE' ? formCss.pkgStatusInactive : formCss.pkgStatusOther;
         return <span className={`${formCss.pkgStatusPill} ${cls}`}>{st}</span>;
       },
@@ -139,7 +135,7 @@ export const PackageList: React.FC<PackageListProps> = ({ studentId, studentStat
 
       {loading && <StudentsTableSkeleton />}
       {!loading && packages.length === 0 && <EmptyState title="No packages allocated" description="Create a package to assign classes to this student." />}
-      {!loading && packages.length > 0 && <DataTable fixedLayout minWidth="880px" columns={columns} data={packages} keyExtractor={(p) => p.package_id || `${p.student_id}_${p.start_date}`} />}
+      {!loading && packages.length > 0 && <DataTable fixedLayout minWidth="880px" columns={columns} data={orderedPackages} keyExtractor={(p, idx) => p.package_id || `${p.student_id}_${p.start_date}_${idx}`} />}
     </div>
   );
 };

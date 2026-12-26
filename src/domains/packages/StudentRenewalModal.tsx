@@ -47,9 +47,9 @@ function clearActiveIdempKey(sid?: string) {
 export const StudentRenewalModal: React.FC<StudentRenewalModalProps> = ({ initialStudent, onSuccess, onClose }) => {
   const { token } = useAuth();
   const appData = useOptionalAppData();
-  const { student, selectStudent, step, setStep, loadingSummary, summary, formData, setFormData } = useStudentRenewalForm(initialStudent, token);
-  const [submitting, setSubmitting] = useState(false);
   const inFlightRef = React.useRef(false);
+  const { student, selectStudent, step, setStep, loadingSummary, summary, formData, setFormData } = useStudentRenewalForm(initialStudent, token, inFlightRef);
+  const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const sid = student?.student_id || initialStudent?.student_id;
   const [idempKey, setIdempKey] = useState(() => getOrInitIdempKey(sid));
@@ -86,9 +86,9 @@ export const StudentRenewalModal: React.FC<StudentRenewalModalProps> = ({ initia
       onClose();
     } catch (err: unknown) {
       if (opt) opt.rollback(err);
+      inFlightRef.current = false;
       setServerError((err as Error).message || 'Renewal failed. Please check inputs and retry.');
     } finally {
-      inFlightRef.current = false;
       setSubmitting(false);
     }
   };
