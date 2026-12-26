@@ -80,10 +80,3 @@
   .balanceTableWrap ::-webkit-scrollbar-thumb { background: var(--color-border-strong); border-radius: var(--radius-pill); }
 }
 .cellNoWrap { white-space: nowrap; }
-.cellVoided { text-decoration: line-through; color: var(--brand-slate); font-weight: 500; }
-.voidBadge {
-  display: inline-block; padding: 2px 8px; border-radius: var(--radius-pill);
-  background: var(--color-danger-bg); color: var(--color-danger-text);
-  border: 1px solid var(--color-danger-border); font-size: 11px; font-weight: 600; white-space: nowrap;
-}
-.voidRow { opacity: 0.72; }
