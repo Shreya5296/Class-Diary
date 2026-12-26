@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import styles from './layout.module.css';
 import { Sidebar, NavSection } from './Sidebar';
 import { MenuIcon } from '../components/icons/ActionIcons';
@@ -25,6 +25,11 @@ export const AppShell: React.FC<AppShellProps> = ({
   const profileImage = useProfileImage();
   const { displayName, initials } = getUserProfileIdentity(user?.name, user?.email);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mainRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    mainRef.current?.scrollTo?.({ top: 0 });
+    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') window.scrollTo(0, 0);
+  }, [activeSection]);
 
   return (
     <div className={styles.shell}>
@@ -51,7 +56,7 @@ export const AppShell: React.FC<AppShellProps> = ({
             <span>Menu</span>
           </button>
         </div>
-        <main className={styles.content}>
+        <main ref={mainRef} className={styles.content}>
           <GlowOrbs activeKey={activeSection || 'not-found'} />
           <div className={styles.contentInner}>{children}</div>
         </main>

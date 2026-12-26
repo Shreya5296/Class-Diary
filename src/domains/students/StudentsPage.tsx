@@ -42,7 +42,6 @@ export const StudentsPage: React.FC = () => {
   const [renewingStudent, setRenewingStudent] = useState<Student | null>(null);
   const [isRenewing, setIsRenewing] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
-
   const allStudents = hasSharedStore ? (appData?.dashboardData?.students || []) : (localAllStudents.length > 0 ? localAllStudents : localStudents);
   const students = useMemo(
     () => (hasSharedStore ? filterStudentsInMemory(allStudents, debouncedQuery) : localStudents),
@@ -64,6 +63,7 @@ export const StudentsPage: React.FC = () => {
     finally { if (!isCancelled?.()) setLocalLoading(false); }
   };
   useEffect(() => { if (hasSharedStore) return; let cancelled = false; void loadStudents(() => cancelled); return () => { cancelled = true; }; }, [hasSharedStore, debouncedQuery, token]);
+  useEffect(() => { globalThis.document?.querySelector?.('main')?.scrollTo?.({ top: 0 }); globalThis.window?.scrollTo?.(0, 0); }, [selectedStudent?.student_id]);
   const activeCount = useMemo(() => filterStudentsByTab(allStudents, 'ACTIVE', aggregates.getStudentBalance, aggregates.getStudentLastCompletedDate).length, [allStudents, aggregates.getStudentBalance, aggregates.getStudentLastCompletedDate]);
   const inactiveCount = useMemo(() => filterStudentsByTab(allStudents, 'INACTIVE', aggregates.getStudentBalance, aggregates.getStudentLastCompletedDate).length, [allStudents, aggregates.getStudentBalance, aggregates.getStudentLastCompletedDate]);
   const handleStatusFilterChange = (val: string) => setActiveTab(val === 'ACTIVE' ? 'ACTIVE' : val === 'INACTIVE' ? 'INACTIVE' : val === 'HOLD' ? 'HOLD' : 'ALL');
