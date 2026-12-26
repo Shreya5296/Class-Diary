@@ -119,7 +119,9 @@ export const StudentBalanceTable: React.FC<StudentBalanceTableProps> = ({ record
       render: (r) => (
         <div className={styles.cellStack}>
           <span className={styles.cellId}>{r.paymentCount} {r.paymentCount === 1 ? 'payment' : 'payments'}</span>
-          <span className={styles.cellSub}>{r.lastPaymentDate ? `Last: ${formatDate(r.lastPaymentDate)}` : 'Not set'}</span>
+          <span className={styles.cellSub}>
+            {r.lastPaymentDate ? `Last: ${formatDate(r.lastPaymentDate)}` : (r.paymentCount === 0 ? 'No payments yet' : 'Date missing')}
+          </span>
         </div>
       ),
     },
