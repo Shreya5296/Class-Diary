@@ -55,6 +55,5 @@ export interface PackageInput {
 export interface PackageBalanceData {
   totalPurchased: number;
   totalConsumed: number;
-  totalRestored: number;
   remainingClasses: number;
 }

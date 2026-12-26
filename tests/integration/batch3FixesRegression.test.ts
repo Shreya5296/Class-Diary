@@ -141,11 +141,9 @@ describe('Fix Batch 3 — Attendance, Rescheduling, Student Details & Global Tab
     expect(cancelRes.data.replacement_session.schedule_date).toBe('2026-11-15');
   });
 
-  it('Fix 3: archived live-sync scripts exist in scripts/archive and are documented', () => {
+  it('Fix 3: archived live-sync scripts directory has been removed as dead weight', () => {
     const archiveDir = path.resolve(__dirname, '../../scripts/archive');
-    expect(fs.existsSync(path.join(archiveDir, 'live-sync-stu004.js'))).toBe(true);
-    expect(fs.existsSync(path.join(archiveDir, 'live-sync-stu005.js'))).toBe(true);
-    expect(fs.existsSync(path.join(archiveDir, 'README.md'))).toBe(true);
+    expect(fs.existsSync(archiveDir)).toBe(false);
   });
 
   it('Fix 5: month view fades past completed sessions and highlights upcoming sessions', () => {

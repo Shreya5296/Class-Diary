@@ -94,7 +94,7 @@ describe('Student profile progressive rendering', () => {
     expect(withStudentWhileLoading).not.toContain('aria-hidden="true"');
 
     const loadingBal = renderToStaticMarkup(
-      <PackageBalance balance={{ totalPurchased: 0, totalConsumed: 0, totalRestored: 0, remainingClasses: 0 }} loading />
+      <PackageBalance balance={{ totalPurchased: 0, totalConsumed: 0, remainingClasses: 0 }} loading />
     );
     expect(loadingBal).toContain('aria-busy="true"');
     expect(loadingBal).toContain('Purchased');

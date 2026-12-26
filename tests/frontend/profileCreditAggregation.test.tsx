@@ -76,7 +76,6 @@ describe('Student profile credit aggregation', () => {
     expect(summary).toEqual({
       totalPurchased: 30,
       totalConsumed: 27,
-      totalRestored: 0,
       remainingClasses: 3,
     });
     expect(summary.totalPurchased).toBe(listBalance.totalPurchased);
@@ -151,7 +150,6 @@ describe('Student profile credit aggregation', () => {
     expect(summary).toEqual({
       totalPurchased: 30,
       totalConsumed: 27,
-      totalRestored: 1,
       remainingClasses: 3,
     });
   });
@@ -182,7 +180,6 @@ describe('Student profile credit aggregation', () => {
     expect(computePackageBalanceSummary([pkg, otherPkg], [], 'STU_FALLBACK')).toEqual({
       totalPurchased: 30,
       totalConsumed: 27,
-      totalRestored: 0,
       remainingClasses: 3,
     });
   });

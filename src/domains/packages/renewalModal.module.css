@@ -65,7 +65,6 @@
 .pkgBalGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: var(--space-3); }
 .pkgBalLabel { font-size: var(--font-size-xs); color: var(--brand-slate); font-weight: 500; display: block; }
 .pkgBalVal { font-size: 1.25rem; font-weight: 700; color: var(--brand-navy); margin-top: 2px; }
-.pkgBalBlue { color: var(--brand-blue); }
 .mathOp { font-size: 1.25rem; font-weight: 700; }
 .gridCompactSm { font-size: var(--font-size-xs); }
 .idLeftZero { margin-left: 0; }

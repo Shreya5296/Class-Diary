@@ -2,7 +2,6 @@ import { generateRequestId } from './requestId';
 import { ApiResponse } from './apiResponse';
 import { ApiClientError, ApiNetworkError } from './apiErrors';
 import { getRuntimeConfig } from '../config/runtimeConfig';
-import { handleMockApiRequest } from './mockDataStore';
 import { notifyAuthFailure, shouldTriggerAuthFailure } from './authFailure';
 
 interface RequestOptions {
@@ -62,7 +61,8 @@ export async function sendApiRequest<T = unknown>(
     }
   }
 
-  if (config.useMockData) {
+  if (!import.meta.env.PROD && config.useMockData) {
+    const { handleMockApiRequest } = await import('./mockDataStore');
     const res = await handleMockApiRequest<T>(operation, payload, requestId);
     if (!res?.ok && res?.error && shouldTriggerAuthFailure(operation, res.error.code, res.error.message)) notifyAuthFailure(res.error.message);
     if (res?.ok && typeof res.meta?.capabilitiesVersion === 'string') {

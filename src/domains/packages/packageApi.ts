@@ -53,7 +53,6 @@ export async function fetchPackageBalance(
   return response.data || {
     totalPurchased: 0,
     totalConsumed: 0,
-    totalRestored: 0,
     remainingClasses: 0,
   };
 }

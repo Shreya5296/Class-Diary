@@ -78,17 +78,9 @@ export function computePackageBalanceSummary(
   student?: { total_purchased_classes?: number; consumed_classes?: number; remaining_classes?: number } | null
 ): PackageBalanceData {
   const { totalPurchased, totalConsumed, remaining } = getStudentClassBalance(packages, sessions, studentId, student);
-  let totalRestored = 0;
-  for (const s of sessions) {
-    if (s.student_id !== studentId) continue;
-    if (s.class_credit_effect === 'CREDIT_BACK' || Boolean(s.credit_restoration_for_session_id)) {
-      totalRestored++;
-    }
-  }
   return {
     totalPurchased,
     totalConsumed,
-    totalRestored,
     remainingClasses: remaining,
   };
 }
