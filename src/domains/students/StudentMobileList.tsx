@@ -70,7 +70,7 @@ export const StudentMobileList: React.FC<StudentMobileListProps> = ({
             <div className={mStyles.fieldRow}>
               <span className={mStyles.fieldLabel}>Remaining</span>
               <span className={remaining > 0 ? pageStyles.remainingOk : pageStyles.remainingZero}>{formatClassBalance(remaining, bal.totalPurchased)}</span>
-              {makeupNote && <span className={pageStyles.remainingNote}>{makeupNote}</span>}
+              {makeupNote && <span className={pageStyles.remainingNote} title={makeupNote}>{makeupNote}</span>}
             </div>
           </div>
           {primaryLink && (

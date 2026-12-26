@@ -168,6 +168,6 @@ describe('Dec 22 Follow-up Round (4 fixes)', () => {
     const css = fs.readFileSync(path.join(process.cwd(), 'src/domains/students/studentsPage.module.css'), 'utf8');
     expect(css).not.toMatch(/\.remainingOk\s*\{[^}]*text-overflow:\s*ellipsis/);
     expect(css).not.toMatch(/\.remainingZero\s*\{[^}]*text-overflow:\s*ellipsis/);
-    expect(css).not.toMatch(/\.remainingNote\s*\{[^}]*text-overflow:\s*ellipsis/);
+    expect(css).toMatch(/\.remainingNote\s*\{[^}]*text-overflow:\s*ellipsis/);
   });
 });
