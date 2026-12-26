@@ -5,6 +5,7 @@
  * - Students:
  *     status === 'ACTIVE' -> Whole row Light Green (#dcfce7)
  *     status === 'INACTIVE' -> Whole row Light Red (#fee2e2)
+ *     status === 'HOLD' -> Whole row Yellow (#fef08a)
  *
  * - ClassSessions:
  *     attendance_status in ['ATTENDED', 'PRESENT'] -> Whole row Light Green (#dcfce7)
@@ -21,12 +22,14 @@
 
 var COLOR_GREEN = '#dcfce7';   // Light green (Attended)
 var COLOR_RED = '#fee2e2';     // Light red (Not Attended / Cancelled)
+var COLOR_YELLOW = '#fef08a';  // Yellow (Hold)
 var COLOR_WHITE = '#ffffff';   // White (Upcoming / Not Marked / Default)
 
 function _getStudentRowColor(rawStatus) {
   var st = String(rawStatus || '').trim().toUpperCase();
   if (st === 'ACTIVE') return COLOR_GREEN;
   if (st === 'INACTIVE' || st === 'ARCHIVED') return COLOR_RED;
+  if (st === 'HOLD') return COLOR_YELLOW;
   return COLOR_WHITE;
 }
 

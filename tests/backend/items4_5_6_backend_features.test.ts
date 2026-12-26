@@ -105,17 +105,20 @@ describe('Items 4, 5, 6: Apps Script Ambiguous Session, Time Round-trip & Sheet 
   });
 
   describe('Item 6: Sheet row colors (recolorSheetRows)', () => {
-    it('colors Students rows (ACTIVE green, INACTIVE red)', () => {
+    it('colors Students rows (ACTIVE green, INACTIVE red, HOLD yellow)', () => {
       const stuSheet = spreadsheet.getSheetByName(SheetRegistry.SHEET_NAMES.STUDENTS);
       stuSheet.appendRow(['S1', 'Active Stu', 'P', '123', 'p@test.com', '123', 's@test.com', 'Math', 'ACTIVE', '']);
       stuSheet.appendRow(['S2', 'Inactive Stu', 'P', '123', 'p@test.com', '123', 's@test.com', 'Math', 'INACTIVE', '']);
+      stuSheet.appendRow(['S3', 'Hold Stu', 'P', '123', 'p@test.com', '123', 's@test.com', 'Math', 'HOLD', '']);
 
       const count = SheetRowColorService.recolorStudentsSheet(stuSheet);
-      expect(count).toBe(2);
+      expect(count).toBe(3);
 
-      const bg = stuSheet.getRange(2, 1, 2, stuSheet.getLastColumn()).getBackgrounds();
+      const bg = stuSheet.getRange(2, 1, 3, stuSheet.getLastColumn()).getBackgrounds();
       expect(bg[0][0]).toBe('#dcfce7'); // Green
       expect(bg[1][0]).toBe('#fee2e2'); // Red
+      expect(bg[2][0]).toBe('#fef08a'); // Yellow
+      expect(bg[2][stuSheet.getLastColumn() - 1]).toBe('#fef08a'); // Whole row
     });
 
     it('colors ClassSessions rows (ATTENDED green, CANCELLED/RESCHEDULED/ABSENT red, NOT_MARKED white)', () => {
