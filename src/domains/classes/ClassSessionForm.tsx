@@ -51,7 +51,7 @@ export const ClassSessionForm: React.FC<ClassSessionFormProps> = ({
     e.preventDefault();
     setFormError(null);
     if (!selectedStudentId) { setFormError('Please select a student.'); return; }
-    if (!classDate) { setFormError('Please select a class date.'); return; }
+    if (!classDate) { setFormError('Please enter a valid class date (DD/MM/YYYY).'); return; }
     if (!lockStudent && isClassDateInPast(classDate)) { setFormError('Class date cannot be in the past.'); return; }
     if (!startTime) { setFormError('Please specify a class start time.'); return; }
     if (!endTime) {
