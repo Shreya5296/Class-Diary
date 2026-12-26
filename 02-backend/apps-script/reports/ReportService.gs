@@ -657,7 +657,6 @@ function _slimClassRecord(c, pkgDurationMap, includeNotes) {
     class_credit_effect: credit
   };
   if (c.package_id) out.package_id = c.package_id;
-  if (c._rowIndex !== undefined && c._rowIndex !== null) out._rowIndex = c._rowIndex;
   if (c.cancellation_reason) out.cancellation_reason = c.cancellation_reason;
   if (c.is_makeup === true || String(c.is_makeup || '').trim().toUpperCase() === 'TRUE') out.is_makeup = true;
   if (includeNotes && c.session_notes) out.session_notes = c.session_notes;

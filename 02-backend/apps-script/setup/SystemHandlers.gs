@@ -172,6 +172,33 @@ function registerSystemOperations(router) {
     return fn();
   });
 
+  reg('system.sortClassSessionsByDate', function(ctx) {
+    var ss = ctx.spreadsheet;
+    if (!ss) return { success: false, code: 'UNAVAILABLE', message: 'Spreadsheet unavailable' };
+    var fn = typeof Classes_sortSheetByDate === 'function'
+      ? Classes_sortSheetByDate
+      : (typeof require !== 'undefined' ? require('../classes/ClassRepository.gs').Classes_sortSheetByDate : null);
+    if (!fn) return { success: false, code: 'NOT_FOUND', message: 'Classes_sortSheetByDate not found' };
+    return fn(ss);
+  });
+
+  reg('system.inspectPaymentsColors', function(ctx) {
+    var ss = ctx.spreadsheet;
+    if (!ss) return { success: false, code: 'UNAVAILABLE', message: 'Spreadsheet unavailable' };
+    var sheet = ss.getSheetByName('Payments');
+    if (!sheet) return { success: false, code: 'SHEET_NOT_FOUND', message: 'Payments sheet not found' };
+    var lr = sheet.getLastRow();
+    if (lr <= 1) return { success: true, data: [] };
+    var vals = sheet.getRange(2, 1, lr - 1, 5).getValues();
+    var bgs = sheet.getRange(2, 1, lr - 1, 1).getBackgrounds();
+    return {
+      success: true,
+      data: vals.map(function(r, i) {
+        return { row: i + 2, student_id: String(r[0] || ''), student_name: String(r[1] || ''), amount: Number(r[3]), currency: String(r[4] || ''), bg: String(bgs[i][0] || '') };
+      })
+    };
+  });
+
   reg('system.runRetentionCheck', function(ctx) {
     var p = ctx.payload || {};
     var runFn = typeof runDailyIdempotencyRetention === 'function'

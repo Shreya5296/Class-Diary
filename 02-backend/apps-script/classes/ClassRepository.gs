@@ -343,6 +343,83 @@ function Classes_getById(spreadsheet, id) {
   return matches[0];
 }
 
+function _normClassSortKey(dateVal, timeVal, stuNameVal) {
+  var fmt = _getClsFmt();
+  var d = fmt && fmt.normalizeDate ? fmt.normalizeDate(dateVal) : '';
+  if (!d) d = String(dateVal || '').trim().replace(/^'/, '').slice(0, 10);
+  var t = fmt && fmt.normalizeTime ? fmt.normalizeTime(timeVal) : '';
+  if (!t) t = String(timeVal || '').trim().replace(/^'/, '').slice(0, 5);
+  var s = String(stuNameVal || '').trim().toLowerCase();
+  return { date: d || '9999-99-99', time: t || '99:99', student: s };
+}
+
+function _compareClassSortKeys(a, b) {
+  if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+  if (a.time !== b.time) return a.time < b.time ? -1 : 1;
+  if (a.student !== b.student) return a.student < b.student ? -1 : 1;
+  return 0;
+}
+
+function _insertRecordSorted(sheet, headers, record) {
+  var lastRow = sheet.getLastRow();
+  if (lastRow <= 1 || typeof sheet.insertRowBefore !== 'function') {
+    return _clsRowWriter.appendRecord(sheet, _clsMapper, headers, record);
+  }
+  var lastCol = Math.max(sheet.getLastColumn(), headers.length);
+  var headerRow = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+  var hMap = _clsMapper.createHeaderMap(headerRow);
+  var dateCol = hMap.hasOwnProperty('schedule_date') ? hMap['schedule_date'] : 2;
+  var timeCol = hMap.hasOwnProperty('schedule_time') ? hMap['schedule_time'] : 3;
+  var nameCol = hMap.hasOwnProperty('student_name') ? hMap['student_name'] : 1;
+
+  var newKey = _normClassSortKey(record.schedule_date || record.class_date, record.schedule_time || record.start_time, record.student_name);
+  var numData = lastRow - 1;
+  var existingVals = sheet.getRange(2, 1, numData, lastCol).getValues();
+  var insertSheetRow = lastRow + 1;
+  for (var i = 0; i < existingVals.length; i++) {
+    var row = existingVals[i];
+    var rowKey = _normClassSortKey(row[dateCol], row[timeCol], row[nameCol]);
+    if (_compareClassSortKeys(newKey, rowKey) < 0) {
+      insertSheetRow = i + 2;
+      break;
+    }
+  }
+
+  if (insertSheetRow > lastRow) {
+    return _clsRowWriter.appendRecord(sheet, _clsMapper, headers, record);
+  }
+
+  var effHeaders = headerRow.map(function(h) { return String(h || '').trim(); });
+  var rowArray = _clsMapper.recordToRow(hMap, effHeaders, record);
+  var fmt = _getClsFmt();
+  if (fmt && typeof fmt.normalizeDate === 'function' && rowArray[dateCol]) {
+    var nd = fmt.normalizeDate(rowArray[dateCol]);
+    if (nd) {
+      var dp = nd.split('-');
+      if (dp.length === 3) rowArray[dateCol] = dp[2] + '/' + dp[1] + '/' + dp[0];
+    }
+  }
+  sheet.insertRowBefore(insertSheetRow);
+  var rng = sheet.getRange(insertSheetRow, 1, 1, rowArray.length);
+  rng.setValues([rowArray]);
+  if (typeof rng.setBackground === 'function') {
+    try { rng.setBackground('#FFFFFF'); } catch (e) {}
+  }
+  if (typeof SheetCache_clear === 'function') {
+    try { SheetCache_clear(sheet); } catch (e) {}
+  } else if (typeof _clsCacheClear === 'function') {
+    try { _clsCacheClear(sheet); } catch (e) {}
+  }
+  delete sheet._cachedRows;
+  delete sheet._cachedLastRow;
+  if (typeof globalThis !== 'undefined' && globalThis.__execSheetMeta) {
+    var sName = typeof sheet.getName === 'function' ? sheet.getName() : (sheet.name || '');
+    if (sName && globalThis.__execSheetMeta[sName]) delete globalThis.__execSheetMeta[sName].lastRow;
+  }
+  record._rowIndex = insertSheetRow;
+  return record;
+}
+
 function Classes_insert(spreadsheet, record, preloadedAll) {
   if (!record || typeof record !== 'object') return null;
   var fmt = _getClsFmt();
@@ -371,7 +448,7 @@ function Classes_insert(spreadsheet, record, preloadedAll) {
   var headers = _clsRegistry.getExpectedHeaders(_clsRegistry.SHEET_NAMES.CLASS_SESSIONS);
   _ensurePackageIdColumn(sheet, [record]);
   _ensureIsMakeupColumn(sheet, [record]);
-  return _clsRowWriter.appendRecord(sheet, _clsMapper, headers, record);
+  return _insertRecordSorted(sheet, headers, record);
 }
 
 function Classes_insertMany(spreadsheet, records, preloadedAll) {
@@ -413,14 +490,40 @@ function Classes_insertMany(spreadsheet, records, preloadedAll) {
 
   if (filtered.length === 0) return [];
 
+  filtered.sort(function(a, b) {
+    return _compareClassSortKeys(
+      _normClassSortKey(a.schedule_date || a.class_date, a.schedule_time || a.start_time, a.student_name),
+      _normClassSortKey(b.schedule_date || b.class_date, b.schedule_time || b.start_time, b.student_name)
+    );
+  });
+
   var sheet = spreadsheet.getSheetByName(_clsRegistry.SHEET_NAMES.CLASS_SESSIONS);
   var headers = _clsRegistry.getExpectedHeaders(_clsRegistry.SHEET_NAMES.CLASS_SESSIONS);
   _ensurePackageIdColumn(sheet, filtered);
   _ensureIsMakeupColumn(sheet, filtered);
-  if (_clsRowWriter && typeof _clsRowWriter.appendRecords === 'function') {
+  var lastRow = sheet.getLastRow();
+  var allAfterLast = true;
+  if (lastRow > 1) {
+    var lc = Math.max(sheet.getLastColumn(), headers.length);
+    var hdr = sheet.getRange(1, 1, 1, lc).getValues()[0];
+    var hm = _clsMapper.createHeaderMap(hdr);
+    var lastVals = sheet.getRange(lastRow, 1, 1, lc).getValues()[0];
+    var lastKey = _normClassSortKey(
+      lastVals[hm.hasOwnProperty('schedule_date') ? hm['schedule_date'] : 2],
+      lastVals[hm.hasOwnProperty('schedule_time') ? hm['schedule_time'] : 3],
+      lastVals[hm.hasOwnProperty('student_name') ? hm['student_name'] : 1]
+    );
+    var firstNewKey = _normClassSortKey(
+      filtered[0].schedule_date || filtered[0].class_date,
+      filtered[0].schedule_time || filtered[0].start_time,
+      filtered[0].student_name
+    );
+    if (_compareClassSortKeys(firstNewKey, lastKey) < 0) allAfterLast = false;
+  }
+  if (allAfterLast && _clsRowWriter && typeof _clsRowWriter.appendRecords === 'function') {
     return _clsRowWriter.appendRecords(sheet, _clsMapper, headers, filtered);
   }
-  return filtered.map(function(r) { return Classes_insert(spreadsheet, r); });
+  return filtered.map(function(r) { return _insertRecordSorted(sheet, headers, r); });
 }
 
 function Classes_repoUpdate(spreadsheet, id, updates) {
@@ -550,6 +653,111 @@ function Classes_update(spreadsheet, id, updates) {
   return Classes_repoUpdate(spreadsheet, id, updates);
 }
 
+function Classes_sortSheetByDate(spreadsheet) {
+  var ss = spreadsheet || (typeof SpreadsheetApp !== 'undefined' ? SpreadsheetApp.getActiveSpreadsheet() : null);
+  if (!ss) return { success: false, code: 'UNAVAILABLE', message: 'Spreadsheet unavailable' };
+  var sheet = ss.getSheetByName(_clsRegistry.SHEET_NAMES.CLASS_SESSIONS);
+  if (!sheet) return { success: false, code: 'SHEET_NOT_FOUND', message: 'ClassSessions sheet not found' };
+
+  var lastRow = sheet.getLastRow();
+  var lastCol = sheet.getLastColumn();
+  if (lastRow <= 1 || lastCol <= 0) {
+    return { success: true, data: { rowCountBefore: 0, rowCountAfter: 0, sorted: true, idsMatch: true } };
+  }
+
+  var numData = lastRow - 1;
+  var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+  var hMap = _clsMapper.createHeaderMap(headers);
+  var stuCol = hMap.hasOwnProperty('student_id') ? hMap['student_id'] : 0;
+  var nameCol = hMap.hasOwnProperty('student_name') ? hMap['student_name'] : 1;
+  var dateCol = hMap.hasOwnProperty('schedule_date') ? hMap['schedule_date'] : 2;
+  var timeCol = hMap.hasOwnProperty('schedule_time') ? hMap['schedule_time'] : 3;
+
+  var dataRange = sheet.getRange(2, 1, numData, lastCol);
+  var values = dataRange.getValues();
+  var backgrounds = typeof dataRange.getBackgrounds === 'function' ? dataRange.getBackgrounds() : null;
+  var fontColors = typeof dataRange.getFontColors === 'function' ? dataRange.getFontColors() : null;
+  var fontWeights = typeof dataRange.getFontWeights === 'function' ? dataRange.getFontWeights() : null;
+  var numberFormats = typeof dataRange.getNumberFormats === 'function' ? dataRange.getNumberFormats() : null;
+  var alignments = typeof dataRange.getHorizontalAlignments === 'function' ? dataRange.getHorizontalAlignments() : null;
+
+  var items = [];
+  var idsBefore = [];
+  for (var i = 0; i < numData; i++) {
+    var k = _normClassSortKey(values[i][dateCol], values[i][timeCol], values[i][nameCol]);
+    var sid = String(values[i][stuCol] || '').trim() + '__' + k.date + '__' + k.time;
+    idsBefore.push(sid);
+    items.push({
+      origIdx: i,
+      sortKey: k,
+      sid: sid,
+      values: values[i],
+      bg: backgrounds ? backgrounds[i] : null,
+      fc: fontColors ? fontColors[i] : null,
+      fw: fontWeights ? fontWeights[i] : null,
+      nf: numberFormats ? numberFormats[i] : null,
+      al: alignments ? alignments[i] : null
+    });
+  }
+
+  items.sort(function(a, b) {
+    var cmp = _compareClassSortKeys(a.sortKey, b.sortKey);
+    return cmp !== 0 ? cmp : (a.origIdx - b.origIdx);
+  });
+
+  dataRange.setValues(items.map(function(x) { return x.values; }));
+  if (backgrounds && typeof dataRange.setBackgrounds === 'function') dataRange.setBackgrounds(items.map(function(x) { return x.bg; }));
+  if (fontColors && typeof dataRange.setFontColors === 'function') dataRange.setFontColors(items.map(function(x) { return x.fc; }));
+  if (fontWeights && typeof dataRange.setFontWeights === 'function') dataRange.setFontWeights(items.map(function(x) { return x.fw; }));
+  if (numberFormats && typeof dataRange.setNumberFormats === 'function') dataRange.setNumberFormats(items.map(function(x) { return x.nf; }));
+  if (alignments && typeof dataRange.setHorizontalAlignments === 'function') dataRange.setHorizontalAlignments(items.map(function(x) { return x.al; }));
+
+  if (typeof SheetCache_clear === 'function') {
+    try { SheetCache_clear(sheet); } catch (e) {}
+  } else if (typeof _clsCacheClear === 'function') {
+    try { _clsCacheClear(sheet); } catch (e) {}
+  }
+  delete sheet._cachedRows;
+  delete sheet._cachedLastRow;
+
+  var afterValues = sheet.getRange(2, 1, numData, lastCol).getValues();
+  var idsAfter = [];
+  var isSorted = true;
+  var prevK = null;
+  for (var j = 0; j < afterValues.length; j++) {
+    var ak = _normClassSortKey(afterValues[j][dateCol], afterValues[j][timeCol], afterValues[j][nameCol]);
+    idsAfter.push(String(afterValues[j][stuCol] || '').trim() + '__' + ak.date + '__' + ak.time);
+    if (prevK && _compareClassSortKeys(prevK, ak) > 0) isSorted = false;
+    prevK = ak;
+  }
+
+  var bSorted = idsBefore.slice().sort();
+  var aSorted = idsAfter.slice().sort();
+  var idsMatch = bSorted.length === aSorted.length;
+  for (var m = 0; m < bSorted.length && idsMatch; m++) {
+    if (bSorted[m] !== aSorted[m]) idsMatch = false;
+  }
+
+  var sample = function(arr, start, end) {
+    return arr.slice(start, end).map(function(r) {
+      var rk = _normClassSortKey(r[dateCol], r[timeCol], r[nameCol]);
+      return { date: rk.date, time: rk.time, student: String(r[nameCol] || '').trim(), id: String(r[stuCol] || '').trim() + '__' + rk.date + '__' + rk.time };
+    });
+  };
+
+  return {
+    success: true,
+    data: {
+      rowCountBefore: numData,
+      rowCountAfter: afterValues.length,
+      sorted: isSorted,
+      idsMatch: idsMatch,
+      first10: sample(afterValues, 0, Math.min(10, afterValues.length)),
+      last10: sample(afterValues, Math.max(0, afterValues.length - 10), afterValues.length)
+    }
+  };
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     Classes_getAll: Classes_getAll,
@@ -559,6 +767,7 @@ if (typeof module !== 'undefined' && module.exports) {
     Classes_insertMany: Classes_insertMany,
     Classes_update: Classes_repoUpdate,
     Classes_repoUpdate: Classes_repoUpdate,
+    Classes_sortSheetByDate: Classes_sortSheetByDate,
     _lookupStudentPkgDuration: _lookupStudentPkgDuration
   };
 }

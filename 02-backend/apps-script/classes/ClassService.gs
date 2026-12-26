@@ -2058,7 +2058,10 @@ function Classes_complete(spreadsheet, data, actor) {
       if (_clsRepo && typeof _clsRepo.Classes_getAll === 'function') {
         var snapAtt = _clsRepo.Classes_getAll(spreadsheet) || [];
         allAfterAtt = snapAtt.map(function(item) {
-          if (item._rowIndex && session._rowIndex && Number(item._rowIndex) === Number(session._rowIndex)) {
+          var itemSid = item && (item.class_session_id || item.session_id);
+          var matchById = Boolean(itemSid && sid && String(itemSid) === String(sid));
+          var matchByRow = Boolean(!itemSid && item._rowIndex && session._rowIndex && Number(item._rowIndex) === Number(session._rowIndex));
+          if (matchById || matchByRow) {
             return Object.assign({}, item, updated || {}, {
               session_status: 'COMPLETED',
               status: 'COMPLETED',
@@ -2199,7 +2202,10 @@ function Classes_cancel(spreadsheet, data, actor) {
     var allSessionsAfterCancel = null;
     if (allSessionsSnapshot.length > 0) {
       allSessionsAfterCancel = allSessionsSnapshot.map(function(item) {
-        if (item._rowIndex && session._rowIndex && Number(item._rowIndex) === Number(session._rowIndex)) {
+        var itemSidC = item && (item.class_session_id || item.session_id);
+        var matchByIdC = Boolean(itemSidC && sid && String(itemSidC) === String(sid));
+        var matchByRowC = Boolean(!itemSidC && item._rowIndex && session._rowIndex && Number(item._rowIndex) === Number(session._rowIndex));
+        if (matchByIdC || matchByRowC) {
           return Object.assign({}, item, updated || {}, {
             session_status: 'CANCELLED',
             status: 'CANCELLED',

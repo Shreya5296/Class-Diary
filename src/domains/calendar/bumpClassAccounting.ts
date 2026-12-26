@@ -22,9 +22,7 @@ export function findLastLiveScheduledClass(studentId: string, classes: ClassSess
     const ta = String(a.schedule_time || a.start_time || (a.scheduled_start ? a.scheduled_start.slice(11, 16) : '')).trim();
     const tb = String(b.schedule_time || b.start_time || (b.scheduled_start ? b.scheduled_start.slice(11, 16) : '')).trim();
     if (ta !== tb) return ta.localeCompare(tb);
-    const ra = Number((a as any)._rowIndex || (a as any).rowIndex || 0);
-    const rb = Number((b as any)._rowIndex || (b as any).rowIndex || 0);
-    return ra - rb;
+    return String(a.session_id || a.class_session_id || '').localeCompare(String(b.session_id || b.class_session_id || ''));
   });
   return live[live.length - 1];
 }
