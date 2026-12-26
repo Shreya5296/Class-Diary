@@ -104,10 +104,10 @@ describe('ClassSessions sorted by date', () => {
 
     expect(cs.rows[0]).toEqual(header);
     expect(cs.rows.slice(1).map((r: any[]) => `${r[2]} ${r[3]} ${r[1]}`)).toEqual([
-      '2026-02-01 14:00 Mia',
-      '2026-05-10 09:00 Leo',
-      '2026-05-10 10:00 Aarav',
-      '2026-05-10 10:00 Zara'
+      '01/02/2026 2:00 PM Mia',
+      '10/05/2026 9:00 AM Leo',
+      '10/05/2026 10:00 AM Aarav',
+      '10/05/2026 10:00 AM Zara'
     ]);
     // Colours traveled with their rows!
     expect(cs.bgs.slice(1).map((r: string[]) => r[0])).toEqual([
@@ -162,5 +162,25 @@ describe('ClassSessions sorted by date', () => {
     const res = ReportService.Reports_getPageClasses(ss, { all: true }).data;
     expect(res.classes[0]._rowIndex).toBeUndefined();
     expect(res.classes[0].session_id).toBe('S1__2026-12-20__10:00');
+  });
+
+  it('repairs Excel/Sheets serial numbers back to canonical DD/MM/YYYY and h:mm AM/PM while sorting', () => {
+    const cs = makeSortableSheet([
+      header,
+      ['S1', 'Seerat', 46041, 0.75, 'PRESENT', 'COMPLETED', true, '', ''],
+      ['S1', 'Seerat', 46046, 0.4166666666666667, 'PRESENT', 'COMPLETED', true, '', ''],
+      ['S2', 'Akshara', '2026-06-10', '14:00', 'PRESENT', 'COMPLETED', true, '', '']
+    ]);
+    const ss = { getSheetByName: (n: string) => (n === 'ClassSessions' ? cs : null) };
+    const res = ClassRepository.Classes_sortSheetByDate(ss);
+    expect(res.success).toBe(true);
+    expect(res.data.sorted).toBe(true);
+    expect(res.data.idsMatch).toBe(true);
+    expect(cs.rows[1][2]).toBe('19/01/2026');
+    expect(cs.rows[1][3]).toBe('6:00 PM');
+    expect(cs.rows[2][2]).toBe('24/01/2026');
+    expect(cs.rows[2][3]).toBe('10:00 AM');
+    expect(cs.rows[3][2]).toBe('10/06/2026');
+    expect(cs.rows[3][3]).toBe('2:00 PM');
   });
 });

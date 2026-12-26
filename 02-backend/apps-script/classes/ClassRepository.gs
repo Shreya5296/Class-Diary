@@ -343,12 +343,63 @@ function Classes_getById(spreadsheet, id) {
   return matches[0];
 }
 
+function _serialToIsoDate(n) {
+  var ms = Math.round((n - 25569) * 86400 * 1000);
+  var dt = new Date(ms);
+  if (isNaN(dt.getTime())) return '';
+  return dt.toISOString().slice(0, 10);
+}
+
+function _serialToHhMm(n) {
+  var frac = n - Math.floor(n);
+  if (frac < 0) frac += 1;
+  var totalMins = Math.round(frac * 1440) % 1440;
+  var hh = Math.floor(totalMins / 60);
+  var mm = totalMins % 60;
+  return (hh < 10 ? '0' + hh : String(hh)) + ':' + (mm < 10 ? '0' + mm : String(mm));
+}
+
+function _isoDateToDmy(iso) {
+  var p = String(iso || '').slice(0, 10).split('-');
+  return p.length === 3 ? (p[2] + '/' + p[1] + '/' + p[0]) : String(iso || '');
+}
+
+function _hhMmTo12Hour(hhmm) {
+  var p = String(hhmm || '').split(':');
+  if (p.length < 2) return String(hhmm || '');
+  var h = Number(p[0]), m = Number(p[1]);
+  if (isNaN(h) || isNaN(m)) return String(hhmm || '');
+  var ampm = h >= 12 ? 'PM' : 'AM';
+  var h12 = h % 12 === 0 ? 12 : (h % 12);
+  return h12 + ':' + (m < 10 ? '0' + m : String(m)) + ' ' + ampm;
+}
+
 function _normClassSortKey(dateVal, timeVal, stuNameVal) {
   var fmt = _getClsFmt();
-  var d = fmt && fmt.normalizeDate ? fmt.normalizeDate(dateVal) : '';
-  if (!d) d = String(dateVal || '').trim().replace(/^'/, '').slice(0, 10);
-  var t = fmt && fmt.normalizeTime ? fmt.normalizeTime(timeVal) : '';
-  if (!t) t = String(timeVal || '').trim().replace(/^'/, '').slice(0, 5);
+  var d = '';
+  if (typeof dateVal === 'number' && dateVal > 20000 && dateVal < 80000) {
+    d = _serialToIsoDate(dateVal);
+  } else {
+    var numD = Number(String(dateVal || '').trim());
+    if (String(dateVal || '').trim() !== '' && /^\d+(\.\d+)?$/.test(String(dateVal || '').trim()) && numD > 20000 && numD < 80000) {
+      d = _serialToIsoDate(numD);
+    } else {
+      d = fmt && fmt.normalizeDate ? fmt.normalizeDate(dateVal) : '';
+      if (!d) d = String(dateVal || '').trim().replace(/^'/, '').slice(0, 10);
+    }
+  }
+  var t = '';
+  if (typeof timeVal === 'number' && timeVal >= 0 && timeVal < 2) {
+    t = _serialToHhMm(timeVal);
+  } else {
+    var strT = String(timeVal || '').trim();
+    if (strT !== '' && /^0?\.\d+$/.test(strT)) {
+      t = _serialToHhMm(Number(strT));
+    } else {
+      t = fmt && fmt.normalizeTime ? fmt.normalizeTime(timeVal) : '';
+      if (!t) t = strT.replace(/^'/, '').slice(0, 5);
+    }
+  }
   var s = String(stuNameVal || '').trim().toLowerCase();
   return { date: d || '9999-99-99', time: t || '99:99', student: s };
 }
@@ -391,15 +442,16 @@ function _insertRecordSorted(sheet, headers, record) {
 
   var effHeaders = headerRow.map(function(h) { return String(h || '').trim(); });
   var rowArray = _clsMapper.recordToRow(hMap, effHeaders, record);
-  var fmt = _getClsFmt();
-  if (fmt && typeof fmt.normalizeDate === 'function' && rowArray[dateCol]) {
-    var nd = fmt.normalizeDate(rowArray[dateCol]);
-    if (nd) {
-      var dp = nd.split('-');
-      if (dp.length === 3) rowArray[dateCol] = dp[2] + '/' + dp[1] + '/' + dp[0];
-    }
-  }
+  var newNormKey = _normClassSortKey(rowArray[dateCol], rowArray[timeCol], rowArray[nameCol]);
+  if (newNormKey.date && newNormKey.date !== '9999-99-99') rowArray[dateCol] = _isoDateToDmy(newNormKey.date);
+  if (newNormKey.time && newNormKey.time !== '99:99') rowArray[timeCol] = _hhMmTo12Hour(newNormKey.time);
   sheet.insertRowBefore(insertSheetRow);
+  try {
+    var dCell = sheet.getRange(insertSheetRow, dateCol + 1, 1, 1);
+    var tCell = sheet.getRange(insertSheetRow, timeCol + 1, 1, 1);
+    if (typeof dCell.setNumberFormat === 'function') dCell.setNumberFormat('@');
+    if (typeof tCell.setNumberFormat === 'function') tCell.setNumberFormat('@');
+  } catch (e) {}
   var rng = sheet.getRange(insertSheetRow, 1, 1, rowArray.length);
   rng.setValues([rowArray]);
   if (typeof rng.setBackground === 'function') {
@@ -684,14 +736,18 @@ function Classes_sortSheetByDate(spreadsheet) {
   var items = [];
   var idsBefore = [];
   for (var i = 0; i < numData; i++) {
-    var k = _normClassSortKey(values[i][dateCol], values[i][timeCol], values[i][nameCol]);
-    var sid = String(values[i][stuCol] || '').trim() + '__' + k.date + '__' + k.time;
+    var rowCopy = values[i].slice();
+    var k = _normClassSortKey(rowCopy[dateCol], rowCopy[timeCol], rowCopy[nameCol]);
+    // Repair any Google Sheets serial numbers into canonical DD/MM/YYYY + h:mm AM/PM text
+    if (k.date && k.date !== '9999-99-99') rowCopy[dateCol] = _isoDateToDmy(k.date);
+    if (k.time && k.time !== '99:99') rowCopy[timeCol] = _hhMmTo12Hour(k.time);
+    var sid = String(rowCopy[stuCol] || '').trim() + '__' + k.date + '__' + k.time;
     idsBefore.push(sid);
     items.push({
       origIdx: i,
       sortKey: k,
       sid: sid,
-      values: values[i],
+      values: rowCopy,
       bg: backgrounds ? backgrounds[i] : null,
       fc: fontColors ? fontColors[i] : null,
       fw: fontWeights ? fontWeights[i] : null,
@@ -705,11 +761,17 @@ function Classes_sortSheetByDate(spreadsheet) {
     return cmp !== 0 ? cmp : (a.origIdx - b.origIdx);
   });
 
+  // Set plain-text '@' format on date & time columns BEFORE writing strings so Sheets never re-serializes them
+  if (typeof sheet.getRange(2, dateCol + 1, numData, 1).setNumberFormat === 'function') {
+    try {
+      sheet.getRange(2, dateCol + 1, numData, 1).setNumberFormat('@');
+      sheet.getRange(2, timeCol + 1, numData, 1).setNumberFormat('@');
+    } catch (e) {}
+  }
   dataRange.setValues(items.map(function(x) { return x.values; }));
   if (backgrounds && typeof dataRange.setBackgrounds === 'function') dataRange.setBackgrounds(items.map(function(x) { return x.bg; }));
   if (fontColors && typeof dataRange.setFontColors === 'function') dataRange.setFontColors(items.map(function(x) { return x.fc; }));
   if (fontWeights && typeof dataRange.setFontWeights === 'function') dataRange.setFontWeights(items.map(function(x) { return x.fw; }));
-  if (numberFormats && typeof dataRange.setNumberFormats === 'function') dataRange.setNumberFormats(items.map(function(x) { return x.nf; }));
   if (alignments && typeof dataRange.setHorizontalAlignments === 'function') dataRange.setHorizontalAlignments(items.map(function(x) { return x.al; }));
 
   if (typeof SheetCache_clear === 'function') {
