@@ -29,51 +29,40 @@ function _registerBuiltins() {
   });
 }
 
-function _bootstrapAppsScriptHandlers(regObj, errors) {
-  var fns = [
-    { n: 'registerPackageOperations', f: typeof registerPackageOperations === 'function' ? registerPackageOperations : null },
-    { n: 'registerStudentOperations', f: typeof registerStudentOperations === 'function' ? registerStudentOperations : null },
-    { n: 'registerPaymentOperations', f: typeof registerPaymentOperations === 'function' ? registerPaymentOperations : null },
-    { n: 'registerClassOperations', f: typeof registerClassOperations === 'function' ? registerClassOperations : null },
-    { n: 'registerReportOperations', f: typeof registerReportOperations === 'function' ? registerReportOperations : null },
-    { n: 'registerClassScheduleOperations', f: typeof registerClassScheduleOperations === 'function' ? registerClassScheduleOperations : null },
-    { n: 'registerExternalCalendarOperations', f: typeof registerExternalCalendarOperations === 'function' ? registerExternalCalendarOperations : null },
-    { n: 'registerSystemOperations', f: typeof registerSystemOperations === 'function' ? registerSystemOperations : null }
-  ];
-  for (var i = 0; i < fns.length; i++) {
-    if (typeof fns[i].f === 'function') {
-      try {
-        fns[i].f(regObj);
-      } catch (err) {
-        var m = 'Failed ' + fns[i].n + ': ' + (err.message || String(err));
-        if (typeof console !== 'undefined' && console.error) console.error(m);
-        errors.push(m);
-      }
-    }
-  }
-}
+var _HANDLER_MODULES = [
+  ['registerPackageOperations', '../packages/PackageHandlers.gs', function() { return typeof registerPackageOperations === 'function' ? registerPackageOperations : null; }],
+  ['registerStudentOperations', '../students/StudentHandlers.gs', function() { return typeof registerStudentOperations === 'function' ? registerStudentOperations : null; }],
+  ['registerPaymentOperations', '../payments/PaymentHandlers.gs', function() { return typeof registerPaymentOperations === 'function' ? registerPaymentOperations : null; }],
+  ['registerClassOperations', '../classes/ClassHandlers.gs', function() { return typeof registerClassOperations === 'function' ? registerClassOperations : null; }],
+  ['registerReportOperations', '../reports/ReportHandlers.gs', function() { return typeof registerReportOperations === 'function' ? registerReportOperations : null; }],
+  ['registerClassScheduleOperations', '../classes/ClassScheduleHandlers.gs', function() { return typeof registerClassScheduleOperations === 'function' ? registerClassScheduleOperations : null; }],
+  ['registerExternalCalendarOperations', '../externalCalendar/ExternalCalendarHandlers.gs', function() { return typeof registerExternalCalendarOperations === 'function' ? registerExternalCalendarOperations : null; }],
+  ['registerSystemOperations', '../setup/SystemHandlers.gs', function() { return typeof registerSystemOperations === 'function' ? registerSystemOperations : null; }]
+];
 
-function _bootstrapNodeHandlers(regObj, errors) {
-  var mods = [
-    ['registerPackageOperations', '../packages/PackageHandlers.gs'],
-    ['registerStudentOperations', '../students/StudentHandlers.gs'],
-    ['registerPaymentOperations', '../payments/PaymentHandlers.gs'],
-    ['registerClassOperations', '../classes/ClassHandlers.gs'],
-    ['registerReportOperations', '../reports/ReportHandlers.gs'],
-    ['registerClassScheduleOperations', '../classes/ClassScheduleHandlers.gs'],
-    ['registerExternalCalendarOperations', '../externalCalendar/ExternalCalendarHandlers.gs'],
-    ['registerSystemOperations', '../setup/SystemHandlers.gs']
-  ];
-  for (var i = 0; i < mods.length; i++) {
-    try {
-      var m = require(mods[i][1]);
-      if (m && typeof m[mods[i][0]] === 'function') {
-        m[mods[i][0]](regObj);
-      } else {
-        errors.push('Missing export ' + mods[i][0] + ' in ' + mods[i][1]);
+function _bootstrapHandlers(regObj, errors) {
+  var isNode = typeof require !== 'undefined';
+  for (var i = 0; i < _HANDLER_MODULES.length; i++) {
+    var entry = _HANDLER_MODULES[i];
+    if (!isNode) {
+      var fn = entry[2]();
+      if (typeof fn === 'function') {
+        try {
+          fn(regObj);
+        } catch (err) {
+          var m = 'Failed ' + entry[0] + ': ' + (err.message || String(err));
+          if (typeof console !== 'undefined' && console.error) console.error(m);
+          errors.push(m);
+        }
       }
-    } catch (e) {
-      errors.push('Failed loading ' + mods[i][1] + ': ' + (e.message || String(e)));
+    } else {
+      try {
+        var mod = require(entry[1]);
+        if (mod && typeof mod[entry[0]] === 'function') mod[entry[0]](regObj);
+        else errors.push('Missing export ' + entry[0] + ' in ' + entry[1]);
+      } catch (e) {
+        errors.push('Failed loading ' + entry[1] + ': ' + (e.message || String(e)));
+      }
     }
   }
 }
@@ -85,11 +74,7 @@ function bootstrapOperations(forceRefresh) {
   _bootstrapErrors = [];
   var regObj = { registerOperation: registerOperation };
   _registerBuiltins();
-  if (typeof require === 'undefined') {
-    _bootstrapAppsScriptHandlers(regObj, _bootstrapErrors);
-  } else {
-    _bootstrapNodeHandlers(regObj, _bootstrapErrors);
-  }
+  _bootstrapHandlers(regObj, _bootstrapErrors);
   _bootstrapped = true;
   return { success: _bootstrapErrors.length === 0, errors: _bootstrapErrors, count: Object.keys(_operationRegistry).length };
 }

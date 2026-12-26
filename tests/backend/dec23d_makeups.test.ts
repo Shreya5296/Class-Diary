@@ -21,7 +21,6 @@ const ClassService = require('../../02-backend/apps-script/classes/ClassService.
 // @ts-ignore
 const PendingMakeupStore = require('../../02-backend/apps-script/classes/PendingMakeupStore.gs');
 // @ts-ignore
-const CleanupWrongMakeups = require('../../02-backend/apps-script/classes/CleanupWrongMakeups.gs');
 // @ts-ignore
 const ReportService = require('../../02-backend/apps-script/reports/ReportService.gs');
 
@@ -162,67 +161,5 @@ describe('Dec 23d Backend Make-up Placement, Pending Make-ups & Cleanup (Items 6
     expect(manual2.data.is_makeup).toBe(true);
     expect(manual2.data.pending_makeups_count).toBe(0);
     expect(PendingMakeupStore.PendingMakeups_getCount(stu.student_id)).toBe(0);
-  });
-
-  it('Item 9: removes only the exact two wrongly placed 24/12/2026 make-up rows, leaves others untouched, and is idempotent', () => {
-    const stuRehaan = StudentService.Students_create(spreadsheet, { student_name: 'Rehaan Sharma', parent_name: 'P', parent_phone: '9990003331' }, actor).data;
-    const stuViwaan = StudentService.Students_create(spreadsheet, { student_name: 'Viwaan Verma', parent_name: 'P', parent_phone: '9990003332' }, actor).data;
-    const pkgR = PackageService.Packages_create(spreadsheet, {
-      student_id: stuRehaan.student_id, plan_type: 'Yearly', package_name: 'Yearly',
-      package_price: 50000, per_class: 500, classes_purchased: 100, start_date: '2026-03-01', end_date: '2027-02-28',
-      class_duration: 60, class_schedule: 'Mon - 6:30 PM',
-    }, actor).data;
-
-    const clsSheet = spreadsheet.getSheetByName(SheetRegistry.SHEET_NAMES.CLASS_SESSIONS)!;
-    // Exact targets (must be removed)
-    clsSheet.appendRow([stuRehaan.student_id, 'Rehaan Sharma', '2026-12-24', '18:30', 'NOT_MARKED', 'SCHEDULED', false, '', '', pkgR.package_id, true]);
-    clsSheet.appendRow([stuViwaan.student_id, 'Viwaan Verma', '2026-12-24', '19:30', 'NOT_MARKED', 'SCHEDULED', false, '', '', '', 'TRUE']);
-    // Non-matching rows (must NOT be touched)
-    clsSheet.appendRow([stuRehaan.student_id, 'Rehaan Sharma', '2026-12-24', '19:30', 'NOT_MARKED', 'SCHEDULED', false, '', '', pkgR.package_id, true]); // wrong time
-    clsSheet.appendRow([stuRehaan.student_id, 'Rehaan Sharma', '2026-12-24', '18:30', 'NOT_MARKED', 'SCHEDULED', false, '', '', pkgR.package_id, false]); // is_makeup false
-    clsSheet.appendRow([stuViwaan.student_id, 'Viwaan Verma', '2026-12-25', '19:30', 'NOT_MARKED', 'SCHEDULED', false, '', '', '', true]); // wrong date
-
-    const first = CleanupWrongMakeups.cleanupWrongMakeups(spreadsheet);
-    expect(first.skipped).toBe(false);
-    expect(first.flag).toBe(CleanupWrongMakeups.DEC23D_CLEANUP_FLAG);
-    expect(first.removedSessionIds).toHaveLength(2);
-    expect(first.removedSessionIds).toContain(`${stuRehaan.student_id}__2026-12-24__18:30`);
-    expect(first.removedSessionIds).toContain(`${stuViwaan.student_id}__2026-12-24__19:30`);
-    expect(mockProps.store[CleanupWrongMakeups.DEC23D_CLEANUP_FLAG]).toBe('1');
-
-    // Remaining 3 non-matching rows untouched
-    const remaining = ClassRepository.Classes_getAll(spreadsheet);
-    expect(remaining).toHaveLength(3);
-
-    // Pending make-ups recorded for both students
-    expect(PendingMakeupStore.PendingMakeups_getCount(stuRehaan.student_id)).toBe(1);
-    expect(PendingMakeupStore.PendingMakeups_getCount(stuViwaan.student_id)).toBe(1);
-
-    // Package count, end_date, per_class untouched
-    const pkgAfter = PackageRepository.Packages_getByStudentId(spreadsheet, stuRehaan.student_id)[0];
-    expect(pkgAfter.classes_purchased).toBe(100);
-    expect(pkgAfter.end_date).toBe('2027-02-28');
-    expect(pkgAfter.per_class).toBe(500);
-
-    // Running twice is a no-op
-    const second = CleanupWrongMakeups.cleanupWrongMakeups(spreadsheet);
-    expect(second.skipped).toBe(true);
-    expect(second.reason).toBe('already_ran');
-    expect(PendingMakeupStore.PendingMakeups_getCount(stuRehaan.student_id)).toBe(1);
-    expect(PendingMakeupStore.PendingMakeups_getCount(stuViwaan.student_id)).toBe(1);
-  });
-
-  it('Item 9: refuses ambiguous duplicate matches instead of deleting anything', () => {
-    const stuRehaan = StudentService.Students_create(spreadsheet, { student_name: 'Rehaan', parent_name: 'P', parent_phone: '9990004441' }, actor).data;
-    const clsSheet = spreadsheet.getSheetByName(SheetRegistry.SHEET_NAMES.CLASS_SESSIONS)!;
-    clsSheet.appendRow([stuRehaan.student_id, 'Rehaan', '2026-12-24', '18:30', 'NOT_MARKED', 'SCHEDULED', false, '', '', '', true]);
-    clsSheet.appendRow([stuRehaan.student_id, 'Rehaan', '2026-12-24', '18:30', 'NOT_MARKED', 'SCHEDULED', false, '', '', '', true]);
-
-    const res = CleanupWrongMakeups.cleanupWrongMakeups(spreadsheet);
-    expect(res.removedSessionIds).toHaveLength(0);
-    expect(res.skippedTargets.some((t: any) => t.target.studentFirstName === 'rehaan' && t.reason === 'ambiguous_match')).toBe(true);
-    expect(res.skippedTargets.some((t: any) => t.target.studentFirstName === 'viwaan' && t.reason === 'not_found')).toBe(true);
-    expect(ClassRepository.Classes_getAll(spreadsheet)).toHaveLength(2);
-    expect(PendingMakeupStore.PendingMakeups_getCount(stuRehaan.student_id)).toBe(0);
   });
 });

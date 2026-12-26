@@ -137,22 +137,6 @@ function registerSystemOperations(router) {
     return fn(ss);
   });
 
-  reg('system.renameAbsentUnexcusedToAbsent', function(ctx) {
-    var ss = ctx.spreadsheet;
-    if (!ss) return { success: false, code: 'UNAVAILABLE', message: 'Spreadsheet unavailable' };
-    var fn = typeof renameAbsentUnexcusedToAbsent === 'function' ? renameAbsentUnexcusedToAbsent : (typeof require !== 'undefined' ? require('../sheets/SheetDataAuditService.gs').renameAbsentUnexcusedToAbsent : null);
-    if (!fn) return { success: false, code: 'NOT_FOUND', message: 'renameAbsentUnexcusedToAbsent function not found' };
-    return fn(ss);
-  });
-
-  reg('system.convertCancelledToAbsent', function(ctx) {
-    var ss = ctx.spreadsheet;
-    if (!ss) return { success: false, code: 'UNAVAILABLE', message: 'Spreadsheet unavailable' };
-    var fn = typeof convertCancelledToAbsent === 'function' ? convertCancelledToAbsent : (typeof require !== 'undefined' ? require('../sheets/SheetDataAuditService.gs').convertCancelledToAbsent : null);
-    if (!fn) return { success: false, code: 'NOT_FOUND', message: 'convertCancelledToAbsent function not found' };
-    return fn(ss);
-  });
-
   reg('system.prunePastExternalCalendarEvents', function(ctx) {
     var ss = ctx.spreadsheet;
     if (!ss) return { success: false, code: 'UNAVAILABLE', message: 'Spreadsheet unavailable' };
@@ -160,16 +144,6 @@ function registerSystemOperations(router) {
     if (!fn) return { success: false, code: 'NOT_FOUND', message: 'ExtCalSync_prunePastEvents function not found' };
     var cutoff = ctx.payload && ctx.payload.cutoffDateKey ? String(ctx.payload.cutoffDateKey) : undefined;
     return fn(ss, cutoff);
-  });
-
-  reg('system.migratePaymentIdsToSheet', function(ctx) {
-    var ss = ctx.spreadsheet;
-    if (!ss) return { success: false, code: 'UNAVAILABLE', message: 'Spreadsheet unavailable' };
-    var fn = typeof migratePaymentIdsToSheet === 'function'
-      ? migratePaymentIdsToSheet
-      : (typeof require !== 'undefined' ? require('../payments/PaymentService.gs').migratePaymentIdsToSheet : null);
-    if (!fn) return { success: false, code: 'NOT_FOUND', message: 'migratePaymentIdsToSheet function not found' };
-    return fn(ss);
   });
 
   reg('system.inspectScriptPropertiesKeys', function(ctx) {
@@ -188,26 +162,6 @@ function registerSystemOperations(router) {
         keys: keys
       }
     };
-  });
-
-  reg('system.migrateRenewalMarkersToSheet', function(ctx) {
-    var ss = ctx.spreadsheet;
-    if (!ss) return { success: false, code: 'UNAVAILABLE', message: 'Spreadsheet unavailable' };
-    var fn = typeof migrateRenewalMarkersToSheet === 'function'
-      ? migrateRenewalMarkersToSheet
-      : (typeof require !== 'undefined' ? require('../packages/RenewalIdempotency.gs').migrateRenewalMarkersToSheet : null);
-    if (!fn) return { success: false, code: 'NOT_FOUND', message: 'migrateRenewalMarkersToSheet not found' };
-    return fn(ss);
-  });
-
-  reg('system.migratePendingMakeupsToSheet', function(ctx) {
-    var ss = ctx.spreadsheet;
-    if (!ss) return { success: false, code: 'UNAVAILABLE', message: 'Spreadsheet unavailable' };
-    var fn = typeof migratePendingMakeupsToSheet === 'function'
-      ? migratePendingMakeupsToSheet
-      : (typeof require !== 'undefined' ? require('../classes/PendingMakeupStore.gs').migratePendingMakeupsToSheet : null);
-    if (!fn) return { success: false, code: 'NOT_FOUND', message: 'migratePendingMakeupsToSheet not found' };
-    return fn(ss);
   });
 
   reg('system.setupRetentionTrigger', function() {
@@ -239,15 +193,6 @@ function registerSystemOperations(router) {
     };
   });
 
-  var standardizeClassSessionsHandler = function(ctx) {
-    var ss = ctx.spreadsheet;
-    if (!ss) return { success: false, code: 'UNAVAILABLE', message: 'Spreadsheet unavailable' };
-    var fn = typeof standardizeClassSessionsDateTimeDisplay === 'function' ? standardizeClassSessionsDateTimeDisplay : (typeof require !== 'undefined' ? require('../sheets/ClassSessionsFormatRepair.gs').standardizeClassSessionsDateTimeDisplay : null);
-    if (!fn) return { success: false, code: 'NOT_FOUND', message: 'standardizeClassSessionsDateTimeDisplay function not found' };
-    return fn(ss);
-  };
-  reg('system.standardizeClassSessionsDateTime', standardizeClassSessionsHandler);
-  reg('system.standardizeClassSessionsDateTimeDisplay', standardizeClassSessionsHandler);
 }
 
 if (typeof registerOperation === 'function') {

@@ -15,7 +15,6 @@ var _jsonRes = typeof createJsonResponse === 'function' ? createJsonResponse : (
 var _handleLogin = typeof handleAuthLogin === 'function' ? handleAuthLogin : (typeof require !== 'undefined' ? require('../auth/AuthService.gs').handleAuthLogin : null);
 var _getDashCombined = typeof Reports_getDashboardCombined === 'function' ? Reports_getDashboardCombined : (typeof require !== 'undefined' ? (function() { try { return require('../reports/ReportService.gs').Reports_getDashboardCombined; } catch (e) { return null; } })() : null);
 var _getAppCombined = typeof Reports_getAppCombined === 'function' ? Reports_getAppCombined : (typeof require !== 'undefined' ? (function() { try { return require('../reports/ReportService.gs').Reports_getAppCombined; } catch (e) { return null; } })() : null);
-var _cleanupWrongMakeupsIfNeeded = typeof cleanupWrongMakeupsIfNeeded === 'function' ? cleanupWrongMakeupsIfNeeded : (typeof require !== 'undefined' ? (function() { try { return require('../classes/CleanupWrongMakeups.gs').cleanupWrongMakeupsIfNeeded; } catch (e) { return null; } })() : null);
 var _timingsReset = typeof ServerTimings_reset === 'function' ? ServerTimings_reset : (typeof require !== 'undefined' ? (function() { try { return require('../shared/ServerTimings.gs').ServerTimings_reset; } catch (e) { return null; } })() : null);
 var _timingsFinalize = typeof ServerTimings_finalize === 'function' ? ServerTimings_finalize : (typeof require !== 'undefined' ? (function() { try { return require('../shared/ServerTimings.gs').ServerTimings_finalize; } catch (e) { return null; } })() : null);
 
@@ -58,9 +57,6 @@ function doPost(e) {
         var appData = null;
         try {
           var ss = _getSpreadsheet ? _getSpreadsheet() : null;
-          if (ss && _cleanupWrongMakeupsIfNeeded) {
-            try { _cleanupWrongMakeupsIfNeeded(ss); } catch (cleanErr) {}
-          }
           if (_getAppCombined && ss) {
             var appRes = _getAppCombined(ss, req.payload);
             appData = (appRes && appRes.data) ? appRes.data : appRes;
@@ -121,9 +117,6 @@ function doPost(e) {
       if (_getSpreadsheet) spreadsheet = _getSpreadsheet();
     } catch (sheetErr) {
       // Non-persistence operations can proceed without spreadsheet
-    }
-    if (spreadsheet && _cleanupWrongMakeupsIfNeeded) {
-      try { _cleanupWrongMakeupsIfNeeded(spreadsheet); } catch (cleanErr) {}
     }
 
     // 6. Build context and route operation

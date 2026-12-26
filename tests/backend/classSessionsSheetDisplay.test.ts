@@ -107,34 +107,4 @@ describe('ClassSessions Sheet Display Format, Workflows & One-Time Repair', () =
     expect(allAfterRen.some((c: any) => c.schedule_date === '2026-02-02' && c.schedule_time === '10:30')).toBe(true);
     expect(csSheet.rows.some((r: any[]) => r[2] === '02/02/2026' && r[3] === '10:30 AM')).toBe(true);
   });
-
-  it('repairs mixed ClassSessions formats idempotently without touching other columns or row colors', () => {
-    expect(DateFormatService.DATE_COLUMNS_CONFIG['ClassSessions']).toBeUndefined();
-    const csSheet = spreadsheet.getSheetByName('ClassSessions');
-    csSheet.appendRow(['S1', 'One', '2026-01-19', '18:00', 'PRESENT', 'COMPLETED', true, '', 'note 1']);
-    csSheet.appendRow(['S2', 'Two', new Date(2026, 0, 20, 12, 0), new Date(1899, 11, 30, 10, 30), 'NOT_MARKED', 'SCHEDULED', false, '', 'note 2']);
-    csSheet.appendRow(['S3', 'Three', '21/01/2026', '12:00 PM', 'ABSENT', 'COMPLETED', false, '', 'note 3']);
-    csSheet.getRange(2, 1, 3, 9).setBackgrounds([Array(9).fill('#dcfce7'), Array(9).fill('#ffffff'), Array(9).fill('#fef3c7')]);
-    SheetCache_clear(csSheet);
-
-    const tracker = installFormatTracker(csSheet);
-    const res1 = callOp('system.standardizeClassSessionsDateTime', {});
-    expect(res1.success).toBe(true);
-    expect(res1.data.updatedRows).toBe(2);
-    expect(csSheet.rows[1][2]).toBe('19/01/2026');
-    expect(csSheet.rows[1][3]).toBe('6:00 PM');
-    expect(csSheet.rows[2][2]).toBe('20/01/2026');
-    expect(csSheet.rows[2][3]).toBe('10:30 AM');
-    expect(csSheet.rows[3][2]).toBe('21/01/2026');
-    expect(csSheet.rows[3][3]).toBe('12:00 PM');
-    expect(csSheet.rows[1][8]).toBe('note 1');
-    expect(csSheet.getRange(2, 1, 3, 1).getBackgrounds().map((r: string[]) => r[0])).toEqual(['#dcfce7', '#ffffff', '#fef3c7']);
-
-    // Second run via system.standardizeClassSessionsDateTimeDisplay alias changes nothing
-    const callsBefore = tracker.calls.setValuesCount;
-    const res2 = callOp('system.standardizeClassSessionsDateTimeDisplay', {});
-    expect(res2.success).toBe(true);
-    expect(res2.data.updatedRows).toBe(0);
-    expect(tracker.calls.setValuesCount).toBe(callsBefore);
-  });
 });

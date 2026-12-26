@@ -79,7 +79,7 @@ describe('ClassDiary v81', () => {
       expect(sUpcoming.data.session_status).toBe('SCHEDULED');
     });
 
-    it('repaints legacy yellow (#fef9c3) unmarked rows to white (#ffffff) once via PropertiesService hook', () => {
+    it('does not trigger legacy one-time v81_recolored migration during normal Classes_getAll reads', () => {
       const csSheet = spreadsheet.getSheetByName(SheetRegistry.SHEET_NAMES.CLASS_SESSIONS);
       csSheet.appendRow(['S_OLD', 'Old Student', '2026-12-22', '18:00', 'NOT_MARKED', 'SCHEDULED', false, '', '']);
       csSheet.getRange(2, 1, 1, csSheet.getLastColumn()).setBackground('#fef9c3');
@@ -97,8 +97,8 @@ describe('ClassDiary v81', () => {
 
       try {
         ClassRepository.Classes_getAll(spreadsheet);
-        expect(store.v81_recolored).toBe('1');
-        expect(csSheet.getRange(2, 1, 1, 1).getBackgrounds()[0][0]).toBe('#ffffff');
+        expect(store.v81_recolored).toBeUndefined();
+        expect(csSheet.getRange(2, 1, 1, 1).getBackgrounds()[0][0]).toBe('#fef9c3');
       } finally {
         (globalThis as any).PropertiesService = origProps;
         (globalThis as any).recolorClassSessionsSheet = origRecolor;

@@ -431,8 +431,8 @@ function _readCoreCombinedData(spreadsheet) {
   var schedRes = (schedService && schedService.Schedules_list) ? schedService.Schedules_list(spreadsheet) : [];
   var schedules = (schedRes && Array.isArray(schedRes.data)) ? schedRes.data : (Array.isArray(schedRes) ? schedRes : []);
 
-  var feeSheet = spreadsheet.getSheetByName('Fees') || spreadsheet.getSheetByName('FeeObligations');
-  var fees = feeSheet ? _repRowReader.readAllRecords(feeSheet, _repMap) : [];
+  // Fees / FeeObligations tab is retired; return [] without querying a missing sheet on every load.
+  var fees = [];
 
   var todayIst = new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
   var lastAttendedNotes = {};

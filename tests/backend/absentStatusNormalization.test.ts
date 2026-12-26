@@ -22,6 +22,7 @@ describe('ABSENT stored attendance status normalization', () => {
       },
     });
     return {
+      ops,
       call: (op: string, payload: any = {}) =>
         ops[op]({
           spreadsheet,
@@ -70,56 +71,12 @@ describe('ABSENT stored attendance status normalization', () => {
     expect(stored).toEqual(['ABSENT', 'ABSENT']);
   });
 
-  it('renames existing ABSENT_UNEXCUSED rows to ABSENT idempotently without touching other columns or rows', () => {
-    const csSheet = spreadsheet.getSheetByName('ClassSessions');
-    csSheet.appendRow(['STU_1', 'One', '2026-12-01', '10:00', 'PRESENT', 'COMPLETED', true, '', 'Done']);
-    csSheet.appendRow(['STU_2', 'Two', '2026-12-02', '11:00', 'ABSENT_UNEXCUSED', 'COMPLETED', false, '', 'Parent informed']);
-    csSheet.appendRow(['STU_3', 'Three', '2026-12-03', '12:00', 'CANCELLED', 'CANCELLED', false, 'Travel', '']);
-    csSheet.appendRow(['STU_4', 'Four', '2026-12-04', '13:00', 'ABSENT_UNEXCUSED', 'COMPLETED', false, '', 'Holiday']);
-    csSheet.appendRow(['STU_5', 'Five', '2026-12-05', '14:00', 'NOT_MARKED', 'SCHEDULED', false, '', '']);
-    csSheet.getRange(3, 1, 1, 9).setBackground('#ffedd5');
-
+  it('confirms retired one-time migration routes are removed', () => {
     const api = makeSystemRouter();
-    const run1 = api.call('system.renameAbsentUnexcusedToAbsent');
-    expect(run1.success).toBe(true);
-    expect(run1.data.renamedCount).toBe(2);
-    expect(run1.data.rows.map((r: any) => r.rowNumber)).toEqual([3, 5]);
-
-    const attValues = csSheet.getRange(2, 5, 5, 1).getValues().map((r: any[]) => r[0]);
-    expect(attValues).toEqual(['PRESENT', 'ABSENT', 'CANCELLED', 'ABSENT', 'NOT_MARKED']);
-    expect(csSheet.getRange(3, 9, 1, 1).getValues()[0][0]).toBe('Parent informed');
-    expect(csSheet.getRange(5, 9, 1, 1).getValues()[0][0]).toBe('Holiday');
-    expect(csSheet.getRange(3, 1, 1, 1).getBackgrounds()[0][0]).toBe('#ffedd5');
-
-    // Second run is a no-op
-    const run2 = api.call('system.renameAbsentUnexcusedToAbsent');
-    expect(run2.success).toBe(true);
-    expect(run2.data.renamedCount).toBe(0);
-  });
-
-  it('converts CANCELLED attendance_status rows to ABSENT keeping reason and notes, and recolors red', () => {
-    const csSheet = spreadsheet.getSheetByName('ClassSessions');
-    csSheet.appendRow(['STU_1', 'One', '2026-12-01', '10:00', 'PRESENT', 'COMPLETED', true, '', 'Done']);
-    csSheet.appendRow(['STU_2', 'Two', '2026-12-02', '11:00', 'CANCELLED', 'CANCELLED', false, 'Travel', 'Keep note']);
-    csSheet.appendRow(['STU_3', 'Three', '2026-12-03', '12:00', 'NOT_MARKED', 'SCHEDULED', false, '', '']);
-    csSheet.appendRow(['STU_4', 'Four', '2026-12-04', '13:00', 'ABSENT', 'COMPLETED', false, '', 'Missed']);
-
-    const api = makeSystemRouter();
-    const run1 = api.call('system.convertCancelledToAbsent');
-    expect(run1.success).toBe(true);
-    expect(run1.data.convertedCount).toBe(1);
-    expect(run1.data.beforeCounts).toEqual({ PRESENT: 1, CANCELLED: 1, NOT_MARKED: 1, ABSENT: 1 });
-    expect(run1.data.afterCounts).toEqual({ PRESENT: 1, ABSENT: 2, NOT_MARKED: 1 });
-
-    expect(csSheet.getRange(3, 5, 1, 1).getValues()[0][0]).toBe('ABSENT');
-    expect(csSheet.getRange(3, 8, 1, 1).getValues()[0][0]).toBe('Travel');
-    expect(csSheet.getRange(3, 9, 1, 1).getValues()[0][0]).toBe('Keep note');
-    expect(csSheet.getRange(3, 1, 1, 1).getBackgrounds()[0][0]).toBe('#fee2e2');
-    expect(csSheet.getRange(5, 1, 1, 1).getBackgrounds()[0][0]).toBe('#fee2e2');
-
-    // Second run is a no-op
-    const run2 = api.call('system.convertCancelledToAbsent');
-    expect(run2.success).toBe(true);
-    expect(run2.data.convertedCount).toBe(0);
+    expect(api.ops['system.renameAbsentUnexcusedToAbsent']).toBeUndefined();
+    expect(api.ops['system.convertCancelledToAbsent']).toBeUndefined();
+    expect(api.ops['system.migratePaymentIdsToSheet']).toBeUndefined();
+    expect(api.ops['system.migrateRenewalMarkersToSheet']).toBeUndefined();
+    expect(api.ops['system.migratePendingMakeupsToSheet']).toBeUndefined();
   });
 });
