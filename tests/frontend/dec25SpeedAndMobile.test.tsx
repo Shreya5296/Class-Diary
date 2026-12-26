@@ -85,12 +85,13 @@ describe('Dec 25 Speed, Mobile & Layout Batch', () => {
     expect(html).toContain('Active');
   });
 
-  it('Item 4: Past classes rebalance STATUS narrower and NOTES wider without shrinking upcoming actions', () => {
-    expect(getClassColumnWidth('attendance', false, 'past')).toBe('11%');
-    expect(getClassColumnWidth('date', false, 'past')).toBe('13%');
-    expect(getClassColumnWidth('classesConsumed', false, 'past')).toBe('12%');
-    expect(getClassColumnWidth('notes', false, 'past')).toBe('40%');
-    expect(getClassColumnWidth('notes', true, 'past')).toBe('36%');
+  it('Item 4: Past classes rebalance columns to prevent header/date truncation while keeping upcoming actions intact', () => {
+    expect(getClassColumnWidth('attendance', false, 'past')).toBe('13%');
+    expect(getClassColumnWidth('date', false, 'past')).toBe('16%');
+    expect(getClassColumnWidth('classesConsumed', false, 'past')).toBe('15%');
+    expect(getClassColumnWidth('classesRemaining', false, 'past')).toBe('16%');
+    expect(getClassColumnWidth('notes', false, 'past')).toBe('26%');
+    expect(getClassColumnWidth('notes', true, 'past')).toBe('22%');
     expect(getClassColumnWidth('attendance', false, 'upcoming')).toBe('21%');
     expect(getClassColumnWidth('notes', false, 'upcoming')).toBe('19%');
 
@@ -100,7 +101,7 @@ describe('Dec 25 Speed, Mobile & Layout Batch', () => {
       handleUpdateStatus: async () => {},
       batchSelection: { isSelectable: () => true, isSelected: () => false, onToggle: () => {} },
     });
-    expect(pastCols.find((c) => c.key === 'attendance')?.width).toBe('11%');
-    expect(pastCols.find((c) => c.key === 'notes')?.width).toBe('36%');
+    expect(pastCols.find((c) => c.key === 'attendance')?.width).toBe('13%');
+    expect(pastCols.find((c) => c.key === 'notes')?.width).toBe('22%');
   });
 });

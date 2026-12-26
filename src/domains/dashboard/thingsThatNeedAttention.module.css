@@ -68,7 +68,7 @@
 
 .zeroState {
   display: flex; align-items: center; gap: var(--space-3); padding: 0.875rem 1.125rem;
-  background: rgba(16, 185, 129, 0.06); border: 1px solid rgba(16, 185, 129, 0.22); border-radius: var(--radius-lg); margin-top: 0.75rem;
+  background: #f0fdf4; border: 1px solid #a7f3d0; border-radius: var(--radius-lg); margin-top: 0.75rem;
 }
 .zeroIcon {
   width: 32px; height: 32px; border-radius: var(--radius-full); background: #ffffff; color: #059669;

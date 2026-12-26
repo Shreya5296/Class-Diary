@@ -162,18 +162,22 @@ describe('Dec 25: Instant paint, optimistic saves, server timings, Past Classes 
     expect(fin.sheetReadCalls).toBe(1);
   });
 
-  it('Past Classes widths widen DATE and CLASSES CONSUMED without shrinking NOTES, and status badges never wrap', () => {
-    expect(CLASS_PAST_WIDTHS.notes).toBe('40%');
-    expect(getClassColumnWidth('notes', true, 'past')).toBe('36%');
-    expect(parseInt(CLASS_PAST_WIDTHS.date, 10)).toBeGreaterThanOrEqual(13);
-    expect(parseInt(CLASS_PAST_WIDTHS.classesConsumed, 10)).toBeGreaterThanOrEqual(12);
-    expect(parseInt(CLASS_PAST_WIDTHS.student, 10)).toBeGreaterThanOrEqual(12);
-    expect(parseInt(CLASS_PAST_WIDTHS.attendance, 10)).toBeGreaterThanOrEqual(11);
+  it('Past Classes widths prevent header/date truncation while capping NOTES, and status badges never wrap', () => {
+    expect(CLASS_PAST_WIDTHS.notes).toBe('26%');
+    expect(getClassColumnWidth('notes', true, 'past')).toBe('22%');
+    expect(parseInt(CLASS_PAST_WIDTHS.date, 10)).toBeGreaterThanOrEqual(16);
+    expect(parseInt(CLASS_PAST_WIDTHS.classesConsumed, 10)).toBeGreaterThanOrEqual(15);
+    expect(parseInt(CLASS_PAST_WIDTHS.classesRemaining, 10)).toBeGreaterThanOrEqual(16);
+    expect(parseInt(CLASS_PAST_WIDTHS.student, 10)).toBeGreaterThanOrEqual(14);
+    expect(parseInt(CLASS_PAST_WIDTHS.attendance, 10)).toBeGreaterThanOrEqual(13);
     const sum = Object.values(CLASS_PAST_WIDTHS).reduce((a, w) => a + parseInt(w, 10), 0);
     expect(sum).toBe(100);
     expect(getSessionStatusStyle('COMPLETED', 'PRESENT').badgeStyle.whiteSpace).toBe('nowrap');
-    expect(getSessionStatusStyle('COMPLETED', 'ABSENT_UNEXCUSED').badgeStyle.whiteSpace).toBe('nowrap');
+    expect(getSessionStatusStyle('COMPLETED', 'ABSENT').badgeStyle.whiteSpace).toBe('nowrap');
     expect(getSessionStatusStyle('SCHEDULED', 'NOT_MARKED').badgeStyle.whiteSpace).toBe('nowrap');
+    expect(getSessionStatusStyle('COMPLETED', 'PRESENT').rowBg).toBe('#F0FDF4');
+    expect(getSessionStatusStyle('COMPLETED', 'ABSENT').rowBg).toBe('#FEF2F2');
+    expect(getSessionStatusStyle('SCHEDULED', 'NOT_MARKED').rowBg).toBe('#FFFFFF');
   });
 
   it('optimistic student edit, add student, and schedule class roll back cleanly and emit error toasts on failure', () => {

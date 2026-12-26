@@ -34,7 +34,7 @@ export function getSessionStatusStyle(sessionStatus?: string, attendanceStatus?:
       bg: 'var(--color-success-bg)',
       color: 'var(--color-success-text)',
       border: 'var(--color-success-border)',
-      rowBg: 'rgba(5, 150, 105, 0.03)',
+      rowBg: '#F0FDF4',
       badgeStyle: {
         fontSize: 'var(--font-size-xs)',
         fontWeight: 600,
@@ -58,7 +58,7 @@ export function getSessionStatusStyle(sessionStatus?: string, attendanceStatus?:
       bg: 'var(--color-danger-bg)',
       color: 'var(--color-danger-text)',
       border: 'var(--color-danger-border)',
-      rowBg: 'rgba(220, 38, 38, 0.04)',
+      rowBg: '#FEF2F2',
       badgeStyle: {
         fontSize: 'var(--font-size-xs)',
         fontWeight: 600,
@@ -81,7 +81,7 @@ export function getSessionStatusStyle(sessionStatus?: string, attendanceStatus?:
     bg: '#ffffff',
     color: 'var(--color-text-main)',
     border: 'var(--color-border)',
-    rowBg: 'transparent',
+    rowBg: '#FFFFFF',
     badgeStyle: {
       fontSize: 'var(--font-size-xs)',
       fontWeight: 600,

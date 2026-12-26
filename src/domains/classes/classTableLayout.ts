@@ -44,12 +44,12 @@ export const CLASS_TABLE_COLUMNS = {
 } as const;
 
 export const CLASS_PAST_WIDTHS: Record<ClassTableColumnKey, string> = {
-  student: '12%',
-  date: '13%',
-  classesConsumed: '12%',
-  classesRemaining: '12%',
-  attendance: '11%',
-  notes: '40%',
+  student: '14%',
+  date: '16%',
+  classesConsumed: '15%',
+  classesRemaining: '16%',
+  attendance: '13%',
+  notes: '26%',
 };
 
 type ClassTableColumnKey = keyof typeof CLASS_TABLE_COLUMNS;
