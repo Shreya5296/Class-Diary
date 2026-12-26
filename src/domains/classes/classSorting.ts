@@ -77,7 +77,7 @@ export function splitAndSortSessions(
       const isCancelled =
         String(s.session_status || '').trim().toUpperCase() === 'CANCELLED' ||
         String(s.status || '').trim().toUpperCase() === 'CANCELLED';
-      if (ts >= nowMs && !isCancelled) {
+      if (ts > nowMs && !isCancelled) {
         upcomingWithTs.push({ session: s, ts });
       } else {
         pastWithTs.push({ session: s, ts });

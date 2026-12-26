@@ -20,6 +20,7 @@ import { useMakeupReschedule } from './useMakeupReschedule';
 import { resolveReplacementSession } from './makeupConfirmation';
 import { ClassScheduleMobileList } from './ClassScheduleMobileList';
 import { useIsMobile } from '../../hooks/useIsMobile';
+import { useNowTick } from '../../hooks/useNowTick';
 import styles from './classSchedule.module.css';
 
 interface ClassScheduleProps {
@@ -44,7 +45,7 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({ studentId, initial
   } = useClassScheduleData(renderedStudentId, token, activeTab, sharedData);
   const activeTz = 'Asia/Kolkata';
   const todayKey = toInputDateFormat(new Date(), activeTz);
-  const nowMs = useMemo(() => Date.now(), [sessions]);
+  const nowMs = useNowTick(true, 10000);
   const { upcoming, past, invalid } = useMemo(() => splitAndSortSessions(sessions, nowMs, activeTz), [sessions, nowMs, activeTz]);
   const monthOptions = useMemo(() => getPastMonthOptions(past, activeTz), [past, activeTz]);
   useEffect(() => { setPastPage(1); }, [renderedStudentId, selectedMonth]);

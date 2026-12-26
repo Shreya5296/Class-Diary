@@ -28,7 +28,7 @@ export const AttendanceControl: React.FC<AttendanceControlProps> = ({
   // Live "has the class started?" check: while the session is still in
   // the future the clock ticks so the buttons enable themselves at start
   // time. Attended / Not Attended are disabled until then.
-  const notStarted = isFutureSession(session, useNowTick(isFutureSession(session), 60000));
+  const notStarted = isFutureSession(session, useNowTick(isFutureSession(session), 10000));
 
   const handleOpenNotes = (outcome: AttendanceStatus) => {
     setErrorMessage(null);

@@ -12,6 +12,7 @@ import { splitAndSortSessions } from './classSorting';
 import { getStudentClassBalance } from '../packages/studentClassBalance';
 import { getCreditBookingSummary, CreditBookingSummary } from '../packages/creditBookingSummary';
 import { useOptionalAppData } from '../../context/AppDataContext';
+import { useNowTick } from '../../hooks/useNowTick';
 import { applyAttendancePatchToDashboard, applyCancelPatchToDashboard, applyCancelPatchToLists, applySessionsPatchToDashboard, CancelClassResponse } from './classCachePatch';
 
 export interface SharedScheduleData { classes: ClassSession[]; packages: Package[]; students: Student[]; loading?: boolean; onRefresh?: () => Promise<void>; }
@@ -80,7 +81,7 @@ export function useClassScheduleData(studentId?: string, token?: string | null, 
   }, [shared, fallback, studentId, patches]);
   const loading = sharedData?.loading !== undefined ? sharedData.loading : (shared.needsFetch && !fallback);
 
-  const nowMs = useMemo(() => Date.now(), [classes]);
+  const nowMs = useNowTick(true, 10000);
   const { upcoming, past } = useMemo(
     () => splitAndSortSessions(classes, nowMs, 'Asia/Kolkata'),
     [classes, nowMs]

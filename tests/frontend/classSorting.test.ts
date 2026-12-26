@@ -153,4 +153,12 @@ describe('classSorting', () => {
     expect(result.past.map((s) => s.session_id)).toContain('past_active');
     expect(result.upcoming).toHaveLength(1);
   });
+
+  it('places a class in past immediately at its exact start time (ts === nowMs)', () => {
+    const startMs = new Date('2026-12-26T19:55:00+05:30').getTime();
+    const s = baseSession('due_now', '2026-12-26', '19:55');
+    expect(splitAndSortSessions([s], startMs - 1000, 'Asia/Kolkata').upcoming.map((x) => x.session_id)).toEqual(['due_now']);
+    expect(splitAndSortSessions([s], startMs, 'Asia/Kolkata').past.map((x) => x.session_id)).toEqual(['due_now']);
+    expect(splitAndSortSessions([s], startMs, 'Asia/Kolkata').upcoming).toHaveLength(0);
+  });
 });
