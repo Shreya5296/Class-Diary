@@ -25,20 +25,11 @@ describe('normalizeAttendanceStatus', () => {
 
 // ── classifyAttendanceOutcome ──────────────────────────────────────────────
 describe('classifyAttendanceOutcome', () => {
-  it('ABSENT_UNEXCUSED -> NO_SHOW', () => {
-    expect(classifyAttendanceOutcome('COMPLETED', 'ABSENT_UNEXCUSED')).toBe('NO_SHOW');
-  });
-  it('NO_SHOW -> NO_SHOW', () => {
-    expect(classifyAttendanceOutcome('COMPLETED', 'NO_SHOW')).toBe('NO_SHOW');
+  it('NO_SHOW -> ABSENT', () => {
+    expect(classifyAttendanceOutcome('COMPLETED', 'NO_SHOW')).toBe('ABSENT');
   });
   it('ABSENT -> ABSENT', () => {
     expect(classifyAttendanceOutcome('COMPLETED', 'ABSENT')).toBe('ABSENT');
-  });
-  it('ABSENT_EXCUSED -> EXCUSED', () => {
-    expect(classifyAttendanceOutcome('COMPLETED', 'ABSENT_EXCUSED')).toBe('EXCUSED');
-  });
-  it('EXCUSED -> EXCUSED', () => {
-    expect(classifyAttendanceOutcome('COMPLETED', 'EXCUSED')).toBe('EXCUSED');
   });
   it('PRESENT -> ATTENDED', () => {
     expect(classifyAttendanceOutcome('COMPLETED', 'PRESENT')).toBe('ATTENDED');
@@ -46,33 +37,24 @@ describe('classifyAttendanceOutcome', () => {
   it('COMPLETED with no attendance -> ATTENDED', () => {
     expect(classifyAttendanceOutcome('COMPLETED', '')).toBe('ATTENDED');
   });
-  it('CANCELLED wins', () => {
-    expect(classifyAttendanceOutcome('CANCELLED', '')).toBe('CANCELLED');
-    expect(classifyAttendanceOutcome('COMPLETED', 'CANCELLED')).toBe('CANCELLED');
+  it('CANCELLED -> ABSENT (two-state attendance)', () => {
+    expect(classifyAttendanceOutcome('CANCELLED', '')).toBe('ABSENT');
+    expect(classifyAttendanceOutcome('COMPLETED', 'CANCELLED')).toBe('ABSENT');
   });
   it('un-normalised forms work', () => {
-    expect(classifyAttendanceOutcome('COMPLETED', 'no-show')).toBe('NO_SHOW');
-    expect(classifyAttendanceOutcome('COMPLETED', 'absent unexcused')).toBe('NO_SHOW');
+    expect(classifyAttendanceOutcome('COMPLETED', 'no-show')).toBe('ABSENT');
+    expect(classifyAttendanceOutcome('COMPLETED', 'absent')).toBe('ABSENT');
   });
 });
 
 // ── classifyCalendarEvent ──────────────────────────────────────────────────
-describe('classifyCalendarEvent — ABSENT_UNEXCUSED/NO_SHOW/EXCUSED never PAST_COMPLETED', () => {
-  const noShowCases: Array<[string, string]> = [
-    ['ABSENT_UNEXCUSED', 'PAST_NO_SHOW'],
+describe('classifyCalendarEvent — two-state attendance (no amber)', () => {
+  const notAttendedCases: Array<[string, string]> = [
+    ['ABSENT', 'PAST_NO_SHOW'],
     ['NO_SHOW', 'PAST_NO_SHOW'],
+    ['CANCELLED', 'PAST_NO_SHOW'],
   ];
-  for (const [att, expected] of noShowCases) {
-    it(`attendance ${att} -> ${expected}`, () => {
-      expect(classifyCalendarEvent({ sessionStatus: 'COMPLETED', attendanceStatus: att, isPast: true })).toBe(expected);
-    });
-  }
-  const absentCases: Array<[string, string]> = [
-    ['ABSENT', 'PAST_ABSENT'],
-    ['ABSENT_EXCUSED', 'PAST_ABSENT'],
-    ['EXCUSED', 'PAST_ABSENT'],
-  ];
-  for (const [att, expected] of absentCases) {
+  for (const [att, expected] of notAttendedCases) {
     it(`attendance ${att} -> ${expected}`, () => {
       expect(classifyCalendarEvent({ sessionStatus: 'COMPLETED', attendanceStatus: att, isPast: true })).toBe(expected);
     });
@@ -80,11 +62,8 @@ describe('classifyCalendarEvent — ABSENT_UNEXCUSED/NO_SHOW/EXCUSED never PAST_
   it('un-normalised "no-show" -> PAST_NO_SHOW', () => {
     expect(classifyCalendarEvent({ sessionStatus: 'COMPLETED', attendanceStatus: 'no-show', isPast: true })).toBe('PAST_NO_SHOW');
   });
-  it('un-normalised "absent unexcused" -> PAST_NO_SHOW', () => {
-    expect(classifyCalendarEvent({ sessionStatus: 'COMPLETED', attendanceStatus: 'absent unexcused', isPast: true })).toBe('PAST_NO_SHOW');
-  });
-  it('CANCELLED still -> CANCELLED', () => {
-    expect(classifyCalendarEvent({ sessionStatus: 'CANCELLED', attendanceStatus: '', isPast: true })).toBe('CANCELLED');
+  it('CANCELLED sessionStatus -> PAST_NO_SHOW', () => {
+    expect(classifyCalendarEvent({ sessionStatus: 'CANCELLED', attendanceStatus: '', isPast: true })).toBe('PAST_NO_SHOW');
   });
   it('COMPLETED + PRESENT -> PAST_COMPLETED', () => {
     expect(classifyCalendarEvent({ sessionStatus: 'COMPLETED', attendanceStatus: 'PRESENT', isPast: true })).toBe('PAST_COMPLETED');
@@ -92,14 +71,14 @@ describe('classifyCalendarEvent — ABSENT_UNEXCUSED/NO_SHOW/EXCUSED never PAST_
 });
 
 // ── classifySessionStatus ──────────────────────────────────────────────────
-describe('classifySessionStatus — ABSENT_UNEXCUSED and ABSENT_EXCUSED', () => {
-  it('COMPLETED + ABSENT_UNEXCUSED -> ALERT (Not Attended)', () => {
-    const r = classifySessionStatus('COMPLETED', 'ABSENT_UNEXCUSED');
+describe('classifySessionStatus — ABSENT and CANCELLED', () => {
+  it('COMPLETED + ABSENT -> ALERT (Not Attended)', () => {
+    const r = classifySessionStatus('COMPLETED', 'ABSENT');
     expect(r.category).toBe('ALERT');
     expect(r.label).toBe('Not Attended');
   });
-  it('COMPLETED + ABSENT_EXCUSED -> ALERT (Not Attended), not UPCOMING', () => {
-    const r = classifySessionStatus('COMPLETED', 'ABSENT_EXCUSED');
+  it('CANCELLED + ABSENT -> ALERT (Not Attended), not UPCOMING', () => {
+    const r = classifySessionStatus('CANCELLED', 'ABSENT');
     expect(r.category).toBe('ALERT');
     expect(r.label).toBe('Not Attended');
   });
@@ -179,7 +158,7 @@ describe('DayCalendarView — PAST_NO_SHOW red card no badge, PAST_ABSENT amber 
 });
 
 // ── DashboardCalendar past label ───────────────────────────────────────────
-describe('DashboardCalendar — COMPLETED + ABSENT_UNEXCUSED shows No-Show, not Attended', () => {
+describe('DashboardCalendar — COMPLETED + ABSENT shows Not Attended, not Attended', () => {
   // Use yesterday (within current week) so DashboardCalendar renders it
   const d = new Date();
   d.setDate(d.getDate() - 1);
@@ -188,7 +167,7 @@ describe('DashboardCalendar — COMPLETED + ABSENT_UNEXCUSED shows No-Show, not 
     session_id: 'sess_ns', student_id: 'S1', student_name: 'Test',
     schedule_date: pastDate, schedule_time: '10:00', start_time: '10:00',
     duration_minutes: 60, status: 'COMPLETED', session_status: 'COMPLETED',
-    attendance_status: 'ABSENT_UNEXCUSED',
+    attendance_status: 'ABSENT',
   };
 
   it('renders "Not Attended" pill, not "Attended"', () => {

@@ -39,7 +39,7 @@ describe('Dec 23b Fix Round', () => {
     const noShow = makeSession({ session_id: 's5', student_name: 'Miss', start_time: '16:00', schedule_time: '16:00', status: 'COMPLETED', session_status: 'COMPLETED', attendance_status: 'NO_SHOW' });
 
     expect(getClassStatusTag(later)).toBe('');
-    expect(getClassStatusTag(cancelled)).toBe('Cancelled');
+    expect(getClassStatusTag(cancelled)).toBe('Not Attended');
     expect(getClassStatusTag(attended)).toBe('Attended');
     expect(getClassStatusTag(noShow)).toBe('Not Attended');
 
@@ -47,7 +47,7 @@ describe('Dec 23b Fix Round', () => {
       <TodayClassesSection classes={[next, later, cancelled, attended, noShow]} selectedDateKey={todayKey} activeTz="Asia/Kolkata" />
     );
     expect(html).not.toMatch(/Scheduled</i);
-    expect(html).toContain('>Cancelled</span>');
+    expect(html).not.toContain('>Cancelled</span>');
     expect(html).toContain('>Attended</span>');
     expect(html).toContain('>Not Attended</span>');
   });

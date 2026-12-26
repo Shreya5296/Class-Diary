@@ -74,13 +74,13 @@ describe('Dec 22 Fix Round regression coverage', () => {
     expect(getAttendanceDisplayLabel('COMPLETED', 'PRESENT')).toBe('Attended');
     expect(getAttendanceDisplayTone('COMPLETED', 'PRESENT')).toBe('green');
 
-    for (const att of ['NO_SHOW', 'ABSENT', 'ABSENT_UNEXCUSED', 'ABSENT_EXCUSED', 'EXCUSED']) {
+    for (const att of ['NO_SHOW', 'ABSENT', 'CANCELLED']) {
       expect(getAttendanceDisplayState('COMPLETED', att)).toBe('NOT_ATTENDED');
       expect(getAttendanceDisplayLabel('COMPLETED', att)).toBe('Not Attended');
       expect(getAttendanceDisplayTone('COMPLETED', att)).toBe('red');
     }
-    expect(getAttendanceDisplayLabel('CANCELLED', 'CANCELLED')).toBe('Cancelled');
-    expect(getAttendanceDisplayLabel('COMPLETED', 'CANCELLED')).toBe('Cancelled');
+    expect(getAttendanceDisplayLabel('CANCELLED', 'CANCELLED')).toBe('Not Attended');
+    expect(getAttendanceDisplayLabel('COMPLETED', 'CANCELLED')).toBe('Not Attended');
     expect(getAttendanceDisplayTone('CANCELLED', 'CANCELLED')).toBe('red');
   });
 

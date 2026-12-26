@@ -12,34 +12,22 @@ import linkStyles from '../../src/domains/meeting-links/meetingLink.module.css';
 import calStyles from '../../src/domains/calendar/calendarViews.module.css';
 import weekStyles from '../../src/domains/calendar/weeklyTimeGrid.module.css';
 
-// ── A: classifyCalendarEvent split ────────────────────────────────────────
-describe('v101 A: classifyCalendarEvent PAST_NO_SHOW vs PAST_ABSENT', () => {
-  it('COMPLETED + ABSENT_UNEXCUSED -> PAST_NO_SHOW', () => {
-    expect(classifyCalendarEvent({ sessionStatus: 'COMPLETED', attendanceStatus: 'ABSENT_UNEXCUSED', isPast: true })).toBe('PAST_NO_SHOW');
-  });
+// ── A: classifyCalendarEvent two-state ────────────────────────────────────
+describe('v101 A: classifyCalendarEvent two-state (all non-attended -> PAST_NO_SHOW)', () => {
   it('COMPLETED + NO_SHOW -> PAST_NO_SHOW', () => {
     expect(classifyCalendarEvent({ sessionStatus: 'COMPLETED', attendanceStatus: 'NO_SHOW', isPast: true })).toBe('PAST_NO_SHOW');
   });
   it('un-normalised "no-show" -> PAST_NO_SHOW', () => {
     expect(classifyCalendarEvent({ sessionStatus: 'COMPLETED', attendanceStatus: 'no-show', isPast: true })).toBe('PAST_NO_SHOW');
   });
-  it('un-normalised "absent unexcused" -> PAST_NO_SHOW', () => {
-    expect(classifyCalendarEvent({ sessionStatus: 'COMPLETED', attendanceStatus: 'absent unexcused', isPast: true })).toBe('PAST_NO_SHOW');
+  it('COMPLETED + ABSENT -> PAST_NO_SHOW', () => {
+    expect(classifyCalendarEvent({ sessionStatus: 'COMPLETED', attendanceStatus: 'ABSENT', isPast: true })).toBe('PAST_NO_SHOW');
   });
-  it('COMPLETED + ABSENT -> PAST_ABSENT', () => {
-    expect(classifyCalendarEvent({ sessionStatus: 'COMPLETED', attendanceStatus: 'ABSENT', isPast: true })).toBe('PAST_ABSENT');
+  it('COMPLETED + MISSED -> PAST_NO_SHOW', () => {
+    expect(classifyCalendarEvent({ sessionStatus: 'MISSED', attendanceStatus: 'ABSENT', isPast: true })).toBe('PAST_NO_SHOW');
   });
-  it('COMPLETED + MISSED -> PAST_ABSENT', () => {
-    expect(classifyCalendarEvent({ sessionStatus: 'MISSED', attendanceStatus: 'ABSENT', isPast: true })).toBe('PAST_ABSENT');
-  });
-  it('COMPLETED + EXCUSED -> PAST_ABSENT', () => {
-    expect(classifyCalendarEvent({ sessionStatus: 'COMPLETED', attendanceStatus: 'EXCUSED', isPast: true })).toBe('PAST_ABSENT');
-  });
-  it('COMPLETED + ABSENT_EXCUSED -> PAST_ABSENT', () => {
-    expect(classifyCalendarEvent({ sessionStatus: 'COMPLETED', attendanceStatus: 'ABSENT_EXCUSED', isPast: true })).toBe('PAST_ABSENT');
-  });
-  it('CANCELLED -> CANCELLED', () => {
-    expect(classifyCalendarEvent({ sessionStatus: 'CANCELLED', attendanceStatus: '', isPast: true })).toBe('CANCELLED');
+  it('CANCELLED -> PAST_NO_SHOW', () => {
+    expect(classifyCalendarEvent({ sessionStatus: 'CANCELLED', attendanceStatus: '', isPast: true })).toBe('PAST_NO_SHOW');
   });
 });
 
@@ -131,12 +119,12 @@ describe('v101 A: MonthCalendarView NO_SHOW vs ABSENT/EXCUSED', () => {
     expect(html).toContain(', Not Attended');
   });
 
-  it('EXCUSED: amber pill with "Excused" tag and title ending ", Excused"', () => {
+  it('CANCELLED: red pill with title ending ", Not Attended"', () => {
     const html = renderToStaticMarkup(
       React.createElement(MonthCalendarView, {
         yearMonthStr: '2025-01',
         students,
-        sessions: [{ session_id: 'c3', student_id: 'S3', schedule_date: '2025-01-10', schedule_time: '12:00', start_time: '12:00', duration_minutes: 60, status: 'COMPLETED', session_status: 'COMPLETED', attendance_status: 'EXCUSED' } as any],
+        sessions: [{ session_id: 'c3', student_id: 'S3', schedule_date: '2025-01-10', schedule_time: '12:00', start_time: '12:00', duration_minutes: 60, status: 'CANCELLED', session_status: 'CANCELLED', attendance_status: 'CANCELLED' } as any],
         onSelectDate: () => {},
       })
     );
@@ -154,7 +142,7 @@ describe('v101 A: canJoin false for all marked outcomes', () => {
     duration_minutes: 60, status: 'COMPLETED', session_status: 'COMPLETED',
     meeting_url: 'https://meet.google.com/abc-def-ghi',
   };
-  for (const att of ['NO_SHOW', 'ABSENT_UNEXCUSED', 'ABSENT', 'EXCUSED', 'ABSENT_EXCUSED']) {
+  for (const att of ['NO_SHOW', 'ABSENT', 'CANCELLED']) {
     it(`canJoin false for ${att}`, () => {
       const cols = buildDayColumns({
         datedSessions: [{ ...base, attendance_status: att } as any],

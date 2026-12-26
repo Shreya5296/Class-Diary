@@ -46,22 +46,19 @@ export function isEventPast(
 }
 
 /**
- * Shared rule for the three visual treatments:
- * 1. Past class marked PRESENT / COMPLETED -> PAST_COMPLETED (muted green)
- * 2. Past or explicitly cancelled class -> CANCELLED (muted red)
- * 3. NO_SHOW / ABSENT_UNEXCUSED -> PAST_NO_SHOW (red, no label)
- * 4. ABSENT / EXCUSED -> PAST_ABSENT (amber, with label)
- * 5. Upcoming valid class (dated or recurring) -> UPCOMING (yellow/amber)
+ * Shared rule for calendar visual treatments (two attendance states):
+ * 1. PRESENT / ATTENDED -> PAST_COMPLETED (green)
+ * 2. ABSENT / NO_SHOW / CANCELLED -> PAST_NO_SHOW (red)
+ * 3. Past unmarked -> PAST_UNATTENDED (white)
+ * 4. Upcoming valid class -> UPCOMING (white)
  */
 export function classifyCalendarEvent(params: CalendarClassificationParams): CalendarDisplayCategory {
-  if (params.isCancelled) return 'CANCELLED';
+  if (params.isCancelled) return 'PAST_NO_SHOW';
 
   const sessStatus = params.sessionStatus || params.status || '';
   const outcome = classifyAttendanceOutcome(sessStatus, params.attendanceStatus);
 
-  if (outcome === 'CANCELLED') return 'CANCELLED';
-  if (outcome === 'NO_SHOW') return 'PAST_NO_SHOW';
-  if (outcome === 'ABSENT' || outcome === 'EXCUSED') return 'PAST_ABSENT';
+  if (outcome === 'ABSENT') return 'PAST_NO_SHOW';
   if (outcome === 'ATTENDED') return 'PAST_COMPLETED';
 
   if (params.isPast) return 'PAST_UNATTENDED';

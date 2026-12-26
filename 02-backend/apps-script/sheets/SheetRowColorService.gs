@@ -8,8 +8,9 @@
  *
  * - ClassSessions:
  *     attendance_status in ['ATTENDED', 'PRESENT'] -> Whole row Light Green (#dcfce7)
- *     session_status === 'CANCELLED' || attendance_status === 'RESCHEDULED' || cancellation_reason != '' -> Whole row Light Red (#fee2e2)
- *     attendance_status === 'NOT_MARKED' -> Whole row Light Yellow (#fef9c3)
+ *     attendance_status in ['ABSENT', 'NO_SHOW', 'CANCELLED', 'CANCELLED_LATE', 'RESCHEDULED']
+ *       || session_status === 'CANCELLED' || cancellation_reason != '' -> Whole row Light Red (#fee2e2)
+ *     otherwise (upcoming / NOT_MARKED) -> Whole row White (#ffffff)
  *
  * - Payments:
  *     Every row for a student+currency gets the same color based on current position:
@@ -19,8 +20,7 @@
  */
 
 var COLOR_GREEN = '#dcfce7';   // Light green (Attended)
-var COLOR_RED = '#fee2e2';     // Light red (Cancelled)
-var COLOR_ABSENT = '#ffedd5';  // Soft amber/peach (Absent / Excused / No-Show)
+var COLOR_RED = '#fee2e2';     // Light red (Not Attended / Cancelled)
 var COLOR_WHITE = '#ffffff';   // White (Upcoming / Not Marked / Default)
 
 function _getStudentRowColor(rawStatus) {
@@ -35,8 +35,7 @@ function _getClassSessionRowColor(attStatus, sessStatus, reason) {
   var sess = String(sessStatus || '').trim().toUpperCase();
   var rsn = String(reason || '').trim();
   if (att === 'ATTENDED' || att === 'PRESENT') return COLOR_GREEN;
-  if (sess === 'CANCELLED' || att === 'RESCHEDULED' || att === 'CANCELLED' || att === 'CANCELLED_LATE' || rsn !== '') return COLOR_RED;
-  if (att === 'NO_SHOW' || att === 'EXCUSED' || att.indexOf('ABSENT') === 0) return COLOR_ABSENT;
+  if (att === 'ABSENT' || att === 'NO_SHOW' || sess === 'CANCELLED' || att === 'RESCHEDULED' || att === 'CANCELLED' || att === 'CANCELLED_LATE' || rsn !== '') return COLOR_RED;
   return COLOR_WHITE;
 }
 

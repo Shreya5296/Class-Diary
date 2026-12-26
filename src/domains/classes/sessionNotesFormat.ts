@@ -1,5 +1,5 @@
 import { ClassSession } from './classTypes';
-import { classifyAttendanceOutcome, getAttendanceDisplayState, getAttendanceDisplayLabel } from './attendanceStatus';
+import { getAttendanceDisplayState, getAttendanceDisplayLabel } from './attendanceStatus';
 import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 
 /**
@@ -47,7 +47,6 @@ export function formatSessionNotesDisplay(
 
   let out = trimmed;
   if (
-    classifyAttendanceOutcome(session?.session_status || session?.status, session?.attendance_status) !== 'CANCELLED' &&
     getAttendanceDisplayState(session?.session_status || session?.status, session?.attendance_status) === 'NOT_ATTENDED' &&
     /^(absent|no[-\s]?show)\b/i.test(out)
   ) {

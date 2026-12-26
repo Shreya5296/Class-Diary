@@ -107,7 +107,7 @@
 .statusCancelled { background-color: #f8fafc; color: #64748b; border: 1px solid #cbd5e1; text-decoration: line-through; opacity: 0.75; }
 .statusAttended { background-color: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
 .statusAbsent { background-color: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
-.statusUnmarked { background-color: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+.statusUnmarked { background-color: #ffffff; color: #334155; border: 1px solid #cbd5e1; }
 
 @media (max-width: 640px) {
   .classCard { grid-template-columns: 1fr; gap: 8px; align-items: flex-start; }

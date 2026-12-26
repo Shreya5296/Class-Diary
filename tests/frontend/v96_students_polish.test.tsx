@@ -85,7 +85,7 @@ describe('v96: Students page & profile polish', () => {
     );
     expect(html).not.toContain(buttonStyles.primary);
     expect(html).toContain(buttonStyles.secondary);
-    expect(html).toContain(buttonStyles.dangerOutline);
+    expect(html).not.toContain(buttonStyles.dangerOutline);
     const modalsCss = fs.readFileSync(path.join(process.cwd(), 'src/domains/classes/classModals.module.css'), 'utf8');
     expect(modalsCss).toContain('flex-wrap: nowrap');
   });

@@ -47,8 +47,7 @@ function validateClassCompleteInput(data) {
 
   var att = data ? (data.attendance_status || data.outcome) : null;
   var validAttendance = [
-    'PRESENT', 'ATTENDED', 'ABSENT', 'EXCUSED', 'NO_SHOW',
-    'ABSENT_UNEXCUSED', 'ABSENT_EXCUSED', 'CANCELLED', 'NOT_MARKED'
+    'PRESENT', 'ATTENDED', 'ABSENT', 'NO_SHOW', 'CANCELLED', 'NOT_MARKED'
   ];
   if (att && validAttendance.indexOf(att) === -1) {
     errors.attendance_status = 'Invalid attendance status: ' + att;

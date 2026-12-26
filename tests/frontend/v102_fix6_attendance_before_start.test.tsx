@@ -71,7 +71,7 @@ describe('v102 Fix 6: Attended / No-Show not usable before the class starts', ()
       return re.test(html) ? 'disabled' : 'enabled';
     };
 
-    it('at 14:55 IST: Attended and No-Show present but disabled with title, Cancel enabled', () => {
+    it('at 14:55 IST: Attended and Not Attended present but disabled with title, no Cancel button', () => {
       vi.setSystemTime(new Date(BEFORE_START_IST));
       for (const session of [recSession, savedSession]) {
         const html = render(session);
@@ -80,7 +80,7 @@ describe('v102 Fix 6: Attended / No-Show not usable before the class starts', ()
         expect(buttonState(html, 'Attended')).toBe('disabled');
         expect(buttonState(html, 'Not Attended')).toBe('disabled');
         expect(html).toContain('Opens when the class starts');
-        expect(buttonState(html, 'Cancel')).toBe('enabled');
+        expect(buttonState(html, 'Cancel')).toBe('missing');
       }
     });
 

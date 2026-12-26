@@ -70,6 +70,74 @@ function ExtCalSync_isInFailureBackoff(cal, nowMs) {
   return !isNaN(failMs) && (nowMs - failMs) < _ecSyncConst.TTL_MS;
 }
 
+var _EXT_IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+
+function ExtCalSync_getWeekStartDateKey(nowMs) {
+  var ts = (typeof nowMs === 'number' && !isNaN(nowMs)) ? nowMs : Date.now();
+  var istDate = new Date(ts + _EXT_IST_OFFSET_MS);
+  var dow = istDate.getUTCDay(); // 0=Sun, 1=Mon, ..., 6=Sat
+  var daysFromMonday = (dow + 6) % 7;
+  var monday = new Date(Date.UTC(istDate.getUTCFullYear(), istDate.getUTCMonth(), istDate.getUTCDate() - daysFromMonday, 12, 0, 0));
+  var y = monday.getUTCFullYear();
+  var m = monday.getUTCMonth() + 1;
+  var d = monday.getUTCDate();
+  return y + '-' + (m < 10 ? '0' + m : String(m)) + '-' + (d < 10 ? '0' + d : String(d));
+}
+
+function ExtCalSync_filterFromDate(events, cutoffDateKey) {
+  var cutoff = String(cutoffDateKey || '').trim().slice(0, 10);
+  if (!cutoff || !Array.isArray(events)) return Array.isArray(events) ? events : [];
+  var kept = [];
+  for (var i = 0; i < events.length; i++) {
+    var dKey = String((events[i] && events[i].date_key) || '').trim().replace(/^'/, '').slice(0, 10);
+    if (dKey && dKey >= cutoff) kept.push(events[i]);
+  }
+  return kept;
+}
+
+function ExtCalSync_prunePastEvents(ss, cutoffDateKey) {
+  if (!ss) return { success: false, code: 'UNAVAILABLE', message: 'Spreadsheet unavailable' };
+  var cutoff = String(cutoffDateKey || ExtCalSync_getWeekStartDateKey(Date.now())).trim().slice(0, 10);
+  var sheet = _ecSyncUtil.ensureSheet(ss, _ecSyncConst.SHEETS.EVENTS, _ecSyncConst.EVT_HEADERS);
+  var existing = _ecSyncUtil.readRows(sheet, _ecSyncConst.EVT_HEADERS);
+  var beforeCount = existing.length;
+  var kept = [];
+  for (var i = 0; i < existing.length; i++) {
+    var dKey = _ecSyncUtil.normCell(existing[i].date_key).slice(0, 10);
+    if (dKey && dKey >= cutoff) {
+      kept.push(_ecSyncConst.EVT_HEADERS.map(function(h) { return existing[i][h] !== undefined ? existing[i][h] : ''; }));
+    }
+  }
+  var deletedCount = beforeCount - kept.length;
+  if (deletedCount > 0) {
+    var prevLastRow = sheet.getLastRow();
+    if (kept.length > 0) {
+      var range = sheet.getRange(2, 1, kept.length, _ecSyncConst.EVT_HEADERS.length);
+      if (range && typeof range.setNumberFormat === 'function') {
+        sheet.getRange(2, 8, kept.length, 3).setNumberFormat('@');
+      }
+      range.setValues(kept);
+    }
+    var extraRows = prevLastRow - (1 + kept.length);
+    if (extraRows > 0 && typeof sheet.deleteRows === 'function') {
+      sheet.deleteRows(2 + kept.length, extraRows);
+    } else if (extraRows > 0 && typeof sheet.deleteRow === 'function') {
+      for (var d = 0; d < extraRows; d++) sheet.deleteRow(2 + kept.length);
+    }
+    if (typeof SheetCache_clear === 'function') SheetCache_clear(sheet);
+    else if (sheet && sheet._cachedRows) delete sheet._cachedRows;
+  }
+  return {
+    success: true,
+    data: {
+      cutoffDateKey: cutoff,
+      beforeCount: beforeCount,
+      deletedCount: deletedCount,
+      afterCount: kept.length
+    }
+  };
+}
+
 function ExtCalSync_syncOne(ss, cal, force) {
   var nowMs = Date.now();
   if (!force && ExtCalSync_isFresh(cal, nowMs)) return { synced: false, ok: true, stale: false, error: '' };
@@ -83,10 +151,12 @@ function ExtCalSync_syncOne(ss, cal, force) {
     return { synced: true, ok: false, stale: true, error: res.message, code: res.code };
   }
   var syncedAt = new Date(nowMs).toISOString();
+  var weekStartKey = ExtCalSync_getWeekStartDateKey(nowMs);
+  var filteredEvents = ExtCalSync_filterFromDate(res.events, weekStartKey);
   _extClearLastFailAt(cal.calendar_id);
-  _ecSyncRepo.replaceEventsBatch(ss, cal.calendar_id, res.events, syncedAt);
-  _ecSyncRepo.updateCalendar(ss, cal.calendar_id, { last_synced_at: syncedAt, last_sync_status: 'OK', last_sync_error: '', event_count: res.events.length });
-  return { synced: true, ok: true, stale: false, error: '', last_synced_at: syncedAt, event_count: res.events.length, skipped: res.skipped };
+  _ecSyncRepo.replaceEventsBatch(ss, cal.calendar_id, filteredEvents, syncedAt);
+  _ecSyncRepo.updateCalendar(ss, cal.calendar_id, { last_synced_at: syncedAt, last_sync_status: 'OK', last_sync_error: '', event_count: filteredEvents.length });
+  return { synced: true, ok: true, stale: false, error: '', last_synced_at: syncedAt, event_count: filteredEvents.length, skipped: res.skipped, cutoff_date: weekStartKey };
 }
 
 function ExtCalSync_listEventsForCalendars(ss, calendars, from, to) {
@@ -138,6 +208,8 @@ if (typeof module !== 'undefined' && module.exports) {
     ExtCalSync_fetchAndParse: ExtCalSync_fetchAndParse, ExtCalSync_isFresh: ExtCalSync_isFresh,
     ExtCalSync_isInFailureBackoff: ExtCalSync_isInFailureBackoff, ExtCalSync_syncOne: ExtCalSync_syncOne,
     ExtCalSync_syncEnabled: ExtCalSync_syncEnabled, ExtCalSync_listEventsForCalendars: ExtCalSync_listEventsForCalendars,
+    ExtCalSync_getWeekStartDateKey: ExtCalSync_getWeekStartDateKey, ExtCalSync_filterFromDate: ExtCalSync_filterFromDate,
+    ExtCalSync_prunePastEvents: ExtCalSync_prunePastEvents,
     _extClearLastFailAt: _extClearLastFailAt
   };
 }

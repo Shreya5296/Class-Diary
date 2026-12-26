@@ -53,7 +53,6 @@ export const ClassScheduleMobileList: React.FC<ClassScheduleMobileListProps> = (
           status={status}
           creditEffect={c.class_credit_effect || 'PENDING'}
           session={c}
-          showCancel={false}
           hideFutureButtons={isFutureDay}
           onUpdateStatus={(outcome, reason, notes) => handleUpdateStatus(c.session_id, outcome, reason, notes)}
         />

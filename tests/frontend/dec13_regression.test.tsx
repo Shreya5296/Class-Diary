@@ -245,7 +245,7 @@ describe('Dec 13 Regression Suite (Items 3–18)', () => {
       />
     );
     expect(html).not.toContain('Restore Credit');
-    expect(html).toContain('Cancelled');
+    expect(html).toContain('Not Attended');
   });
 
   it('payment ke baad invalidate hone par bhi Finance cards pe Rs 0 na aaye (retains previous numbers)', () => {
@@ -333,7 +333,7 @@ describe('Dec 13 Regression Suite (Items 3–18)', () => {
 
     // No-Show note format
     const noteOut = formatSessionNotesDisplay('Absent, marked on 09/12', {
-      schedule_date: '2026-12-08', session_status: 'COMPLETED', attendance_status: 'ABSENT_UNEXCUSED',
+      schedule_date: '2026-12-08', session_status: 'COMPLETED', attendance_status: 'ABSENT',
     });
     expect(noteOut).toBe('Not Attended, marked on 09-12-2026');
 

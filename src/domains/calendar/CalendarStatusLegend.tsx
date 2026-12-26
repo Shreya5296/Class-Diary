@@ -8,7 +8,7 @@ interface CalendarStatusLegendProps {
 const ITEMS = [
   { key: 'upcoming', label: 'Upcoming', swatchClass: styles.swatchUpcoming },
   { key: 'attended', label: 'Attended', swatchClass: styles.swatchAttended },
-  { key: 'notAttended', label: 'Not Attended / Cancelled', swatchClass: styles.swatchCancelled },
+  { key: 'notAttended', label: 'Not Attended', swatchClass: styles.swatchCancelled },
   { key: 'unrecorded', label: 'Unrecorded', swatchClass: styles.swatchUnrecorded },
 ] as const;
 

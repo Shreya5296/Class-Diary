@@ -118,12 +118,12 @@ describe('Items 4, 5, 6: Apps Script Ambiguous Session, Time Round-trip & Sheet 
       expect(bg[1][0]).toBe('#fee2e2'); // Red
     });
 
-    it('colors ClassSessions rows (ATTENDED green, CANCELLED/RESCHEDULED red, ABSENT/EXCUSED/NO_SHOW amber, NOT_MARKED white)', () => {
+    it('colors ClassSessions rows (ATTENDED green, CANCELLED/RESCHEDULED/ABSENT red, NOT_MARKED white)', () => {
       const csSheet = spreadsheet.getSheetByName(SheetRegistry.SHEET_NAMES.CLASS_SESSIONS);
       csSheet.appendRow(['S1', 'Stu 1', '2026-12-01', '10:00', 'ATTENDED', 'COMPLETED', true, '', '']);
       csSheet.appendRow(['S1', 'Stu 1', '2026-12-02', '10:00', 'RESCHEDULED', 'SCHEDULED', false, 'Sick', '']);
       csSheet.appendRow(['S1', 'Stu 1', '2026-12-03', '10:00', 'NOT_MARKED', 'SCHEDULED', false, '', '']);
-      csSheet.appendRow(['S1', 'Stu 1', '2026-12-04', '10:00', 'ABSENT_EXCUSED', 'COMPLETED', false, '', 'Informed']);
+      csSheet.appendRow(['S1', 'Stu 1', '2026-12-04', '10:00', 'ABSENT', 'COMPLETED', false, '', 'Informed']);
 
       const count = SheetRowColorService.recolorClassSessionsSheet(csSheet);
       expect(count).toBe(4);
@@ -132,7 +132,7 @@ describe('Items 4, 5, 6: Apps Script Ambiguous Session, Time Round-trip & Sheet 
       expect(bg[0][0]).toBe('#dcfce7'); // Green
       expect(bg[1][0]).toBe('#fee2e2'); // Red
       expect(bg[2][0]).toBe('#ffffff'); // White
-      expect(bg[3][0]).toBe('#ffedd5'); // Amber/peach (Absent/Excused/No-Show)
+      expect(bg[3][0]).toBe('#fee2e2'); // Red (two-state: no amber)
     });
 
     it('colors Payments rows from current total position per currency (all rows green when paid in full)', () => {

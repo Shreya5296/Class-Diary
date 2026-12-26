@@ -23,5 +23,5 @@ export function getMonthSessionStyle(sess: ClassSession, isPast: boolean): Month
   if (cat === 'PAST_COMPLETED') {
     return { bg: '#e5f4ea', border: '1px solid #b7dfc4', color: '#276749', opacity: 0.82 };
   }
-  return { bg: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', opacity: 1 };
+  return { bg: '#ffffff', border: '1px solid #e2e8f0', color: '#334155', opacity: 1 };
 }

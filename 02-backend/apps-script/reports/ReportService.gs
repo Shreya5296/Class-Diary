@@ -443,7 +443,7 @@ function _readCoreCombinedData(spreadsheet) {
     if (!lDate || lDate > todayIst) continue;
     var lAtt = String(lc.attendance_status || '').trim().toUpperCase();
     var lSt = String(lc.session_status || lc.status || '').trim().toUpperCase();
-    var isAttended = (lAtt === 'PRESENT' || lAtt === 'ATTENDED' || (lSt === 'COMPLETED' && lAtt !== 'NO_SHOW' && lAtt !== 'ABSENT' && lAtt !== 'ABSENT_UNEXCUSED' && lAtt !== 'ABSENT_EXCUSED' && lAtt !== 'EXCUSED' && lAtt !== 'CANCELLED'));
+    var isAttended = (lAtt === 'PRESENT' || lAtt === 'ATTENDED' || (lSt === 'COMPLETED' && lAtt !== 'NO_SHOW' && lAtt !== 'ABSENT' && lAtt !== 'CANCELLED'));
     if (!isAttended) continue;
     var lTime = (repFmtC && repFmtC.normalizeTime ? repFmtC.normalizeTime(lc.schedule_time || lc.start_time || lc.scheduled_start) : '') || String(lc.schedule_time || lc.start_time || '00:00').slice(0, 5);
     var sortKey = lDate + '__' + (lTime || '00:00');
@@ -755,7 +755,7 @@ function Reports_getPageDashboard(spreadsheet) {
     var sTime = String((repFmtD && repFmtD.normalizeTime ? repFmtD.normalizeTime(rc.schedule_time || rc.start_time) : '') || rc.schedule_time || '00:00').slice(0, 5);
     var att = String(rc.attendance_status || '').trim().toUpperCase();
     var st = String(rc.session_status || rc.status || '').trim().toUpperCase();
-    var isAttended = (att === 'PRESENT' || att === 'ATTENDED' || (st === 'COMPLETED' && att !== 'NO_SHOW' && att !== 'ABSENT' && att !== 'ABSENT_UNEXCUSED' && att !== 'ABSENT_EXCUSED' && att !== 'EXCUSED' && att !== 'CANCELLED'));
+    var isAttended = (att === 'PRESENT' || att === 'ATTENDED' || (st === 'COMPLETED' && att !== 'NO_SHOW' && att !== 'ABSENT' && att !== 'CANCELLED'));
     if (isAttended && sDate && sDate <= todayIst) {
       var sk = sDate + '__' + sTime;
       if (!latestKey[rc.student_id] || sk >= latestKey[rc.student_id]) {

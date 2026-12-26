@@ -52,7 +52,7 @@ describe('ClassDiary v81', () => {
   });
 
   describe('Item 1: Sheet ClassSessions color rules & automatic legacy yellow cleanup', () => {
-    it('colors upcoming white (#ffffff), Attended green (#dcfce7), Absent/Excused/No-Show amber (#ffedd5), Cancelled red (#fee2e2)', () => {
+    it('colors upcoming white (#ffffff), Attended green (#dcfce7), Absent/No-Show and Cancelled red (#fee2e2)', () => {
       const api = makeRouter();
       const stu = StudentService.Students_create(spreadsheet, { student_name: 'Color V81', parent_name: 'P', parent_phone: '9990001111' }, actor).data;
       const csSheet = spreadsheet.getSheetByName(SheetRegistry.SHEET_NAMES.CLASS_SESSIONS);
@@ -66,11 +66,11 @@ describe('ClassDiary v81', () => {
 
       const sNoShow = api.call('classes.create', { student_id: stu.student_id, schedule_date: '2026-01-11', schedule_time: '10:00' });
       api.call('classes.complete', { class_session_id: sNoShow.data.session_id, attendance_status: 'NO_SHOW', session_notes: 'Absent' });
-      expect(csSheet.getRange(4, 1, 1, 1).getBackgrounds()[0][0]).toBe('#ffedd5');
+      expect(csSheet.getRange(4, 1, 1, 1).getBackgrounds()[0][0]).toBe('#fee2e2');
 
-      const sExcused = api.call('classes.create', { student_id: stu.student_id, schedule_date: '2026-01-12', schedule_time: '10:00' });
-      api.call('classes.complete', { class_session_id: sExcused.data.session_id, attendance_status: 'ABSENT_EXCUSED', session_notes: 'Sick' });
-      expect(csSheet.getRange(5, 1, 1, 1).getBackgrounds()[0][0]).toBe('#ffedd5');
+      const sAbsent = api.call('classes.create', { student_id: stu.student_id, schedule_date: '2026-01-12', schedule_time: '10:00' });
+      api.call('classes.complete', { class_session_id: sAbsent.data.session_id, attendance_status: 'ABSENT', session_notes: 'Sick' });
+      expect(csSheet.getRange(5, 1, 1, 1).getBackgrounds()[0][0]).toBe('#fee2e2');
 
       const sCancel = api.call('classes.create', { student_id: stu.student_id, schedule_date: '2026-12-25', schedule_time: '17:00' });
       api.call('classes.cancel', { session_id: sCancel.data.session_id, cancellation_reason: 'Holiday' });

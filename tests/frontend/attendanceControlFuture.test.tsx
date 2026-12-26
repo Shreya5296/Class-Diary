@@ -5,7 +5,7 @@ import { AttendanceControl } from '../../src/domains/classes/AttendanceControl';
 import { ClassSession } from '../../src/domains/classes/classTypes';
 
 describe('AttendanceControl Future Class Safety & Error Presentation', () => {
-  it('renders Attended, No-Show, and Cancel buttons for scheduled session', () => {
+  it('renders Attended and Not Attended buttons (no Cancel button) for scheduled session', () => {
     const futureSession: Partial<ClassSession> = {
       session_id: 's_future_1',
       scheduled_start: new Date(Date.now() + 86400000).toISOString(),
@@ -18,13 +18,12 @@ describe('AttendanceControl Future Class Safety & Error Presentation', () => {
         creditEffect="PENDING"
         session={futureSession}
         onUpdateStatus={vi.fn()}
-        onRestoreCredit={vi.fn()}
       />
     );
 
     expect(html).toContain('Attended');
     expect(html).toContain('Not Attended');
-    expect(html).toContain('Cancel');
+    expect(html).not.toContain('Cancel');
   });
 
   it('renders completed session status and restore button when consumed', () => {
@@ -70,7 +69,7 @@ describe('AttendanceControl Future Class Safety & Error Presentation', () => {
     const noShowSession: Partial<ClassSession> = {
       session_id: 's_noshow',
       status: 'COMPLETED',
-      attendance_status: 'ABSENT_UNEXCUSED',
+      attendance_status: 'ABSENT',
       class_credit_effect: 'NO_CONSUME',
     };
     const htmlNoShow = renderToString(
@@ -79,27 +78,25 @@ describe('AttendanceControl Future Class Safety & Error Presentation', () => {
         creditEffect="NO_CONSUME"
         session={noShowSession}
         onUpdateStatus={vi.fn()}
-        onRestoreCredit={vi.fn()}
       />
     );
     expect(htmlNoShow).toContain('Not Attended');
     expect(htmlNoShow).not.toContain('>COMPLETED<');
 
-    const excusedSession: Partial<ClassSession> = {
-      session_id: 's_excused',
-      status: 'COMPLETED',
-      attendance_status: 'ABSENT_EXCUSED',
+    const cancelledSession: Partial<ClassSession> = {
+      session_id: 's_cancelled',
+      status: 'CANCELLED',
+      attendance_status: 'CANCELLED',
       class_credit_effect: 'NO_CONSUME',
     };
-    const htmlExcused = renderToString(
+    const htmlCancelled = renderToString(
       <AttendanceControl
-        status="COMPLETED"
+        status="CANCELLED"
         creditEffect="NO_CONSUME"
-        session={excusedSession}
+        session={cancelledSession}
         onUpdateStatus={vi.fn()}
-        onRestoreCredit={vi.fn()}
       />
     );
-    expect(htmlExcused).toContain('Not Attended');
+    expect(htmlCancelled).toContain('Not Attended');
   });
 });

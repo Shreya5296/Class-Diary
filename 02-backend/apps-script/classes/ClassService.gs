@@ -1646,7 +1646,7 @@ function Classes_generateForPackage(spreadsheet, data, actor) {
 
 function _isNotAttendedOutcomeForMakeup(att) {
   var u = String(att || '').trim().toUpperCase();
-  return u === 'CANCELLED' || u === 'CANCELLED_LATE' || u === 'NO_SHOW' || u === 'ABSENT' || u === 'ABSENT_UNEXCUSED' || u === 'ABSENT_EXCUSED' || u === 'EXCUSED';
+  return u === 'CANCELLED' || u === 'CANCELLED_LATE' || u === 'NO_SHOW' || u === 'ABSENT';
 }
 
 function _createMakeupForSession(spreadsheet, session, allSessionsAfterMark, data, refTime) {
@@ -1939,7 +1939,7 @@ function Classes_complete(spreadsheet, data, actor) {
   var rawNotes = data.session_notes !== undefined ? data.session_notes : data.notes;
   var trimmedNotes = rawNotes !== undefined && rawNotes !== null ? String(rawNotes).trim() : '';
   if (
-    (rawUpper === 'NO_SHOW' || rawUpper === 'ABSENT' || rawUpper === 'ABSENT_UNEXCUSED' || rawUpper === 'ABSENT_EXCUSED' || rawUpper === 'EXCUSED') &&
+    (rawUpper === 'NO_SHOW' || rawUpper === 'ABSENT') &&
     !trimmedNotes
   ) {
     return { success: false, code: 'VALIDATION_ERROR', message: 'Notes are required when marking Absent or No-Show.' };
@@ -1948,8 +1948,7 @@ function Classes_complete(spreadsheet, data, actor) {
   return _runWithClassLock(function() {
     var sid = data.class_session_id || data.session_id;
     var att = rawUpper || 'PRESENT';
-    if (att === 'NO_SHOW' || att === 'ABSENT_UNEXCUSED') att = 'ABSENT';
-    else if (att === 'EXCUSED') att = 'ABSENT_EXCUSED';
+    if (att === 'NO_SHOW') att = 'ABSENT';
 
     var allMatches = (_clsRepo && typeof _clsRepo.Classes_getAllById === 'function')
       ? _clsRepo.Classes_getAllById(spreadsheet, sid)
@@ -2009,12 +2008,10 @@ function Classes_complete(spreadsheet, data, actor) {
     } else if (
       rawUpper === 'NO_SHOW' ||
       att === 'NO_SHOW' ||
-      att === 'ABSENT' ||
-      rawUpper === 'ABSENT_UNEXCUSED' ||
-      att === 'ABSENT_UNEXCUSED'
+      att === 'ABSENT'
     ) {
       deduct = data.deduct_class !== undefined ? Boolean(data.deduct_class) : false;
-    } else if (att === 'EXCUSED' || att === 'ABSENT_EXCUSED' || att === 'NOT_MARKED') {
+    } else if (att === 'NOT_MARKED') {
       deduct = false;
     } else if (data.deduct_class !== undefined) {
       deduct = Boolean(data.deduct_class);

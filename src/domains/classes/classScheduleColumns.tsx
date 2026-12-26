@@ -81,7 +81,6 @@ export function buildClassScheduleColumns(params: {
           status={c.session_status || c.status}
           creditEffect={c.class_credit_effect || 'PENDING'}
           session={c}
-          showCancel={false}
           hideFutureButtons={isFutureDay(c)}
           stackButtons={activeTab === 'past'}
           onUpdateStatus={(outcome, reason, notes) => handleUpdateStatus(c.session_id, outcome, reason, notes)}

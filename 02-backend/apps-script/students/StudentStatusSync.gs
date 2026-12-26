@@ -65,7 +65,7 @@ function _sssCountDeductibleConsumed(studentSessions, studentId) {
       continue;
     }
     if (notDeducted) continue;
-    if (!isDeducted && (aStat === 'NO_SHOW' || aStat === 'EXCUSED' || aStat.indexOf('ABSENT') === 0)) continue;
+    if (!isDeducted && (aStat === 'NO_SHOW' || aStat === 'ABSENT')) continue;
     if (stat === 'COMPLETED' || aStat === 'PRESENT' || aStat === 'ATTENDED' || isDeducted || s.class_credit_effect === 'CONSUME') {
       totalConsumed++;
     }

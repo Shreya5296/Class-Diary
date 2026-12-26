@@ -155,7 +155,7 @@ describe('v77 Follow-ups', () => {
       csSheet.appendRow(['S1', 'Stu 1', '2026-12-01', '10:00', 'ATTENDED', 'COMPLETED', true, '', '']);
       csSheet.appendRow(['S1', 'Stu 1', '2026-12-02', '10:00', 'CANCELLED', 'CANCELLED', false, 'Sick', '']);
       csSheet.appendRow(['S1', 'Stu 1', '2026-12-03', '10:00', 'NOT_MARKED', 'SCHEDULED', false, '', '']);
-      csSheet.appendRow(['S1', 'Stu 1', '2026-12-04', '10:00', 'ABSENT_UNEXCUSED', 'COMPLETED', false, '', 'Absent']);
+      csSheet.appendRow(['S1', 'Stu 1', '2026-12-04', '10:00', 'ABSENT', 'COMPLETED', false, '', 'Absent']);
 
       expect(SheetRowColorService.recolorClassSessionsRow(csSheet, 2)).toBe(1);
       expect(SheetRowColorService.recolorClassSessionsRow(csSheet, 3)).toBe(1);
@@ -165,7 +165,7 @@ describe('v77 Follow-ups', () => {
       expect(csBg[0][0]).toBe('#dcfce7'); // attended -> green
       expect(csBg[1][0]).toBe('#fee2e2'); // cancelled -> red
       expect(csBg[2][0]).toBe('#ffffff'); // not-marked -> white
-      expect(csBg[3][0]).toBe('#ffedd5'); // absent/no-show/excused -> amber/peach
+      expect(csBg[3][0]).toBe('#fee2e2'); // absent -> red (no amber)
 
       const stuSheet = spreadsheet.getSheetByName('Students');
       stuSheet.appendRow(['S1', 'Stu 1', 'P', '999', 'p@x.com', '', '', 'Math', 'ACTIVE', '']);

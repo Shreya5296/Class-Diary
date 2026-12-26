@@ -29,7 +29,7 @@
 .chipPending {
   background: rgba(245, 158, 11, 0.08);
   border-color: rgba(245, 158, 11, 0.28);
-  color: #92400e;
+  color: #334155;
 }
 
 .chipUpcoming {
@@ -52,7 +52,7 @@
 }
 
 .chipCritical .chipDot { background: #dc2626; box-shadow: 0 0 5px rgba(220, 38, 38, 0.4); }
-.chipPending .chipDot { background: #d97706; box-shadow: 0 0 5px rgba(217, 119, 6, 0.4); }
+.chipPending .chipDot { background: #64748b; }
 .chipUpcoming .chipDot { background: #6366f1; box-shadow: 0 0 5px rgba(99, 102, 241, 0.4); }
 .chipZero .chipDot { background: #94a3b8; }
 

@@ -157,7 +157,7 @@ describe('v79 Follow-ups', () => {
       expect(viaComplete.code).toBe('VALIDATION_ERROR');
     });
 
-    it('rejects NO_SHOW, ABSENT_UNEXCUSED, ABSENT_EXCUSED without non-empty notes', () => {
+    it('rejects NO_SHOW and ABSENT without non-empty notes', () => {
       const api = makeRouter();
       const stu = StudentService.Students_create(spreadsheet, {
         student_name: 'Notes Req Stu',
@@ -170,7 +170,7 @@ describe('v79 Follow-ups', () => {
         schedule_time: '17:00',
       });
 
-      for (const outcome of ['NO_SHOW', 'ABSENT', 'ABSENT_UNEXCUSED', 'ABSENT_EXCUSED', 'EXCUSED']) {
+      for (const outcome of ['NO_SHOW', 'ABSENT']) {
         const missing = api.call('classes.recordAttendance', {
           session_id: created.data.session_id,
           outcome,

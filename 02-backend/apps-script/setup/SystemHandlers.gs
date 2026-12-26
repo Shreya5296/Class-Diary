@@ -145,6 +145,23 @@ function registerSystemOperations(router) {
     return fn(ss);
   });
 
+  reg('system.convertCancelledToAbsent', function(ctx) {
+    var ss = ctx.spreadsheet;
+    if (!ss) return { success: false, code: 'UNAVAILABLE', message: 'Spreadsheet unavailable' };
+    var fn = typeof convertCancelledToAbsent === 'function' ? convertCancelledToAbsent : (typeof require !== 'undefined' ? require('../sheets/SheetDataAuditService.gs').convertCancelledToAbsent : null);
+    if (!fn) return { success: false, code: 'NOT_FOUND', message: 'convertCancelledToAbsent function not found' };
+    return fn(ss);
+  });
+
+  reg('system.prunePastExternalCalendarEvents', function(ctx) {
+    var ss = ctx.spreadsheet;
+    if (!ss) return { success: false, code: 'UNAVAILABLE', message: 'Spreadsheet unavailable' };
+    var fn = typeof ExtCalSync_prunePastEvents === 'function' ? ExtCalSync_prunePastEvents : (typeof require !== 'undefined' ? require('../externalCalendar/ExternalCalendarSync.gs').ExtCalSync_prunePastEvents : null);
+    if (!fn) return { success: false, code: 'NOT_FOUND', message: 'ExtCalSync_prunePastEvents function not found' };
+    var cutoff = ctx.payload && ctx.payload.cutoffDateKey ? String(ctx.payload.cutoffDateKey) : undefined;
+    return fn(ss, cutoff);
+  });
+
   var standardizeClassSessionsHandler = function(ctx) {
     var ss = ctx.spreadsheet;
     if (!ss) return { success: false, code: 'UNAVAILABLE', message: 'Spreadsheet unavailable' };

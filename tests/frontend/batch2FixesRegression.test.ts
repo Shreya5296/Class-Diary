@@ -213,13 +213,13 @@ describe('Fix Batch 2 Comprehensive Verification', () => {
       expect(style.color).toContain('success');
     });
 
-    it('maps Upcoming to yellow/amber category', () => {
+    it('maps Upcoming to white/neutral category (no amber)', () => {
       expect(classifySessionStatus('SCHEDULED').category).toBe('UPCOMING');
       expect(classifySessionStatus('UPCOMING').category).toBe('UPCOMING');
 
       const style = getSessionStatusStyle('SCHEDULED');
-      expect(style.bg).toContain('warning');
-      expect(style.color).toContain('warning');
+      expect(style.bg).toBe('#ffffff');
+      expect(style.color).toContain('text-main');
     });
 
     it('maps Cancelled, Missed, and No Show to red/alert category', () => {

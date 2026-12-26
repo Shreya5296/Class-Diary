@@ -162,8 +162,8 @@ describe('Fix Batch 3 — Attendance, Rescheduling, Student Details & Global Tab
       { session_id: 's2', student_id: 'st1', session_status: 'SCHEDULED', attendance_status: 'NOT_MARKED', start_time: '10:00', duration_minutes: 30, status: 'SCHEDULED' },
       false // isPast
     );
-    expect(upcomingStyle.bg).toBe('#fffbeb');
-    expect(upcomingStyle.border).toContain('#fde68a');
+    expect(upcomingStyle.bg).toBe('#ffffff');
+    expect(upcomingStyle.border).toContain('#e2e8f0');
     expect(upcomingStyle.opacity).toBe(1);
   });
 

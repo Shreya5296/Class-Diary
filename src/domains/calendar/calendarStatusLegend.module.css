@@ -41,6 +41,6 @@
 }
 
 .swatchUnrecorded {
-  background: var(--color-warning-bg);
-  border-color: var(--color-warning);
+  background: #ffffff;
+  border-color: var(--color-border-strong);
 }

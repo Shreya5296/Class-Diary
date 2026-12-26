@@ -110,7 +110,7 @@ describe('UI/UX Refinements (Time, Sidebar, Date, Dynamic Subjects & Mandatory A
       );
       expect(html).toContain('Attended');
       expect(html).toContain('Not Attended');
-      expect(html).toContain('Cancel');
+      expect(html).not.toContain('Cancel');
     });
   });
 });

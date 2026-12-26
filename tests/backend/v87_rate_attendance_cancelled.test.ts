@@ -312,7 +312,7 @@ describe('v87 Item 3: Cancelled class balance display and status normalization',
     expect(html).not.toContain('2 consumed');
     expect(html).not.toContain('30 remaining');
     expect(html).not.toContain('— / 32');
-    expect(html).toContain('Cancelled');
+    expect(html).toContain('Not Attended');
   });
 
   it('normalizes attendance_status to CANCELLED on read when session_status is CANCELLED and attendance_status is NOT_MARKED', () => {

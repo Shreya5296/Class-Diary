@@ -135,16 +135,16 @@ describe('Phase 5 — Classes, Credits, Meeting Links, and Notes', () => {
     bal = PackageService.Packages_enrichWithBalance(spreadsheet, PackageRepository.Packages_getById(spreadsheet, pkgId));
     expect(bal.remaining_classes).toBe(9);
 
-    // 2. Excused Absence (outcome: 'EXCUSED') preserves credit
+    // 2. Absent (outcome: 'ABSENT') preserves credit
     const clsExcused = ClassService.Classes_schedule(spreadsheet, {
       student_id: studentId, package_id: pkgId, class_title: 'Physics Lab 2',
       scheduled_start: '2026-03-11T10:00:00.000Z', scheduled_end: '2026-03-11T11:00:00.000Z'
     }, actor);
     const compExcused = ClassService.Classes_complete(spreadsheet, {
-      class_session_id: clsExcused.data.class_session_id, outcome: 'EXCUSED', session_notes: 'Medical excuse provided'
+      class_session_id: clsExcused.data.class_session_id, outcome: 'ABSENT', session_notes: 'Medical excuse provided'
     }, actor);
     expect(compExcused.data.class_credit_effect).toBe('NO_CONSUME');
-    expect(compExcused.data.attendance_status).toBe('ABSENT_EXCUSED');
+    expect(compExcused.data.attendance_status).toBe('ABSENT');
 
     bal = PackageService.Packages_enrichWithBalance(spreadsheet, PackageRepository.Packages_getById(spreadsheet, pkgId));
     expect(bal.remaining_classes).toBe(9);

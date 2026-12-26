@@ -172,7 +172,7 @@ describe('Calendar Final Fix — Correct Time Slots and Consistent Event Colors'
       expect(style.opacity).toBe(0.82);
     });
 
-    it('Past CANCELLED event is classified as CANCELLED (muted red)', () => {
+    it('Past CANCELLED event is classified as PAST_NO_SHOW (muted red)', () => {
       const cat = classifyCalendarEvent({
         status: 'CANCELLED',
         sessionStatus: 'CANCELLED',
@@ -180,7 +180,7 @@ describe('Calendar Final Fix — Correct Time Slots and Consistent Event Colors'
         isCancelled: true,
         isPast: true,
       });
-      expect(cat).toBe('CANCELLED');
+      expect(cat).toBe('PAST_NO_SHOW');
 
       const style = getMonthSessionStyle({ session_status: 'CANCELLED' } as ClassSession, true);
       expect(style.bg).toBe('#fbe7e7');
@@ -189,7 +189,7 @@ describe('Calendar Final Fix — Correct Time Slots and Consistent Event Colors'
       expect(style.opacity).toBe(0.82);
     });
 
-    it('Upcoming valid class is classified as UPCOMING (yellow/amber)', () => {
+    it('Upcoming valid class is classified as UPCOMING (white)', () => {
       const cat = classifyCalendarEvent({
         status: 'SCHEDULED',
         sessionStatus: 'SCHEDULED',
@@ -200,9 +200,9 @@ describe('Calendar Final Fix — Correct Time Slots and Consistent Event Colors'
       expect(cat).toBe('UPCOMING');
 
       const style = getMonthSessionStyle({ session_status: 'SCHEDULED', attendance_status: 'NOT_MARKED' } as ClassSession, false);
-      expect(style.bg).toBe('#fffbeb');
-      expect(style.color).toBe('#92400e');
-      expect(style.border).toContain('#fde68a');
+      expect(style.bg).toBe('#ffffff');
+      expect(style.color).toBe('#334155');
+      expect(style.border).toContain('#e2e8f0');
       expect(style.opacity).toBe(1);
     });
 
@@ -231,14 +231,14 @@ describe('Calendar Final Fix — Correct Time Slots and Consistent Event Colors'
 
       expect(getMonthSessionStyle(pastCompSess, true).color).toBe('#276749');
       expect(getMonthSessionStyle(cancSess, true).color).toBe('#a63f3f');
-      expect(getMonthSessionStyle(upcomingSess, false).color).toBe('#92400e');
+      expect(getMonthSessionStyle(upcomingSess, false).color).toBe('#334155');
 
       const catComp = classifyCalendarEvent({ sessionStatus: 'COMPLETED', attendanceStatus: 'PRESENT', isPast: true });
       const catCanc = classifyCalendarEvent({ sessionStatus: 'CANCELLED', isPast: true });
       const catUpc = classifyCalendarEvent({ sessionStatus: 'SCHEDULED', isPast: false });
 
       expect(catComp).toBe('PAST_COMPLETED');
-      expect(catCanc).toBe('CANCELLED');
+      expect(catCanc).toBe('PAST_NO_SHOW');
       expect(catUpc).toBe('UPCOMING');
     });
 
@@ -281,7 +281,7 @@ describe('Calendar Final Fix — Correct Time Slots and Consistent Event Colors'
       expect(cols[0].events).toHaveLength(1);
       const evt = cols[0].events[0];
       expect(evt.isCancelled).toBe(true);
-      expect(evt.category).toBe('CANCELLED');
+      expect(evt.category).toBe('PAST_NO_SHOW');
       expect(evt.startHour).toBe(14);
       expect(evt.startMinute).toBe(0);
       expect(evt.durationMinutes).toBe(60);
@@ -366,8 +366,8 @@ describe('Calendar Final Fix — Correct Time Slots and Consistent Event Colors'
       expect(markup).toContain('Akshara');
       expect(markup).toContain('Math');
       expect(markup).toContain('2:00 - 3:00 PM');
-      // Renders Cancelled badge on the red card
-      expect(markup).toContain('>Cancelled<');
+      // Renders Not Attended badge on the red card
+      expect(markup).toContain('>Not Attended<');
       expect(markup).toContain('badgeCancelled');
     });
   });

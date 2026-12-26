@@ -39,14 +39,14 @@ describe('Dec 22 Follow-up Round C (Cancelled label & derived student status)', 
     SpreadsheetBootstrap.bootstrapSpreadsheet(spreadsheet, SheetRegistry, '1.0.0');
   });
 
-  it('Item 1: Cancelled renders "Cancelled" everywhere its status label appears while No-Show/Absent stay "Not Attended"', () => {
-    expect(getAttendanceDisplayLabel('CANCELLED', 'CANCELLED')).toBe('Cancelled');
-    expect(getAttendanceDisplayLabel('CANCELLED', 'NOT_MARKED')).toBe('Cancelled');
-    expect(getAttendanceDisplayLabel('COMPLETED', 'CANCELLED')).toBe('Cancelled');
-    expect(OUTCOME_LABEL.CANCELLED).toBe('Cancelled');
+  it('Item 1: Cancelled and Absent/No-Show all render "Not Attended" in red everywhere (two-state attendance)', () => {
+    expect(getAttendanceDisplayLabel('CANCELLED', 'CANCELLED')).toBe('Not Attended');
+    expect(getAttendanceDisplayLabel('CANCELLED', 'NOT_MARKED')).toBe('Not Attended');
+    expect(getAttendanceDisplayLabel('COMPLETED', 'CANCELLED')).toBe('Not Attended');
+    expect(OUTCOME_LABEL.ABSENT).toBe('Not Attended');
     expect(getAttendanceDisplayTone('CANCELLED', 'CANCELLED')).toBe('red');
 
-    for (const att of ['NO_SHOW', 'ABSENT', 'ABSENT_UNEXCUSED', 'ABSENT_EXCUSED', 'EXCUSED']) {
+    for (const att of ['NO_SHOW', 'ABSENT', 'CANCELLED']) {
       expect(getAttendanceDisplayLabel('COMPLETED', att)).toBe('Not Attended');
       expect(getAttendanceDisplayTone('COMPLETED', att)).toBe('red');
     }
@@ -59,8 +59,8 @@ describe('Dec 22 Follow-up Round C (Cancelled label & derived student status)', 
         onUpdateStatus={async () => {}}
       />
     );
-    expect(cancelledBadge).toContain('>Cancelled<');
-    expect(cancelledBadge).not.toContain('Not Attended');
+    expect(cancelledBadge).toContain('>Not Attended<');
+    expect(cancelledBadge).not.toContain('>Cancelled<');
 
     const dayHtml = renderToStaticMarkup(
       <DayCalendarView
@@ -74,8 +74,8 @@ describe('Dec 22 Follow-up Round C (Cancelled label & derived student status)', 
       />
     );
     const dayBody = dayHtml.split('aria-label="Calendar status legend"')[0];
-    expect(dayBody).toContain('>Cancelled<');
-    expect(dayBody).not.toContain('Not Attended');
+    expect(dayBody).toContain('>Not Attended<');
+    expect(dayBody).not.toContain('>Cancelled<');
 
     const progress = buildSessionProgressMap(
       [{ session_id: 'sc1', student_id: 'S1', schedule_date: '2026-12-11', schedule_time: '17:00', status: 'CANCELLED', session_status: 'CANCELLED', attendance_status: 'CANCELLED', deduct_class: false } as any],
@@ -83,7 +83,7 @@ describe('Dec 22 Follow-up Round C (Cancelled label & derived student status)', 
     );
     expect(progress.get('sc1')?.remainingDisplay).toBe('Cancelled, not counted');
 
-    expect(formatSessionNotesDisplay('Absent note', { session_status: 'CANCELLED', attendance_status: 'CANCELLED' })).toBe('Absent note');
+    expect(formatSessionNotesDisplay('Absent note', { session_status: 'CANCELLED', attendance_status: 'CANCELLED' })).toBe('Not Attended note');
     expect(formatSessionNotesDisplay('Absent note', { session_status: 'COMPLETED', attendance_status: 'NO_SHOW' })).toBe('Not Attended note');
   });
 

@@ -235,11 +235,11 @@ describe('Dec 22d Fix Round (Items 1–8)', () => {
     expect(attHtml).toContain('Not Attended');
     expect(attHtml).not.toContain('Cancel');
 
-    // Default AttendanceControl still retains Cancel button for other surfaces
+    // Standalone AttendanceControl also omits Cancel button (two-state attendance)
     const standaloneHtml = renderToStaticMarkup(
       <AttendanceControl status="SCHEDULED" creditEffect="PENDING" onUpdateStatus={async () => {}} />
     );
-    expect(standaloneHtml).toContain('Cancel');
+    expect(standaloneHtml).not.toContain('Cancel');
 
     const pastBalHtml = renderToStaticMarkup(<ClassBalanceCell consumed={27} purchased={30} variant="past" />);
     expect(pastBalHtml).toContain('27/30');
