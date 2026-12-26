@@ -6,10 +6,10 @@ import { formatCurrency } from '../../src/lib/currencyFormat';
 import { ClassSession } from '../../src/domains/classes/classTypes';
 
 describe('Fix Batch 4 — Calendar, Tables, Finance Currency & Navigation', () => {
-  it('Fix 2: formatWeekRangeTitle formats human-friendly week titles with month names', () => {
-    expect(formatWeekRangeTitle('2026-09-28', '2026-10-04')).toBe('28 Sep – 04 Oct 2026');
-    expect(formatWeekRangeTitle('2026-10-26', '2026-10-31')).toBe('26 – 31 Oct 2026');
-    expect(formatWeekRangeTitle('2026-12-28', '2027-01-03')).toBe('28 Dec 2026 – 03 Jan 2027');
+  it('Fix 2: formatWeekRangeTitle formats week titles as DD/MM/YYYY – DD/MM/YYYY', () => {
+    expect(formatWeekRangeTitle('2026-09-28', '2026-10-04')).toBe('28/09/2026 – 04/10/2026');
+    expect(formatWeekRangeTitle('2026-10-26', '2026-10-31')).toBe('26/10/2026 – 31/10/2026');
+    expect(formatWeekRangeTitle('2026-12-28', '2027-01-03')).toBe('28/12/2026 – 03/01/2027');
   });
 
   it('Fix 2: formatDateDdMmYyyy formats full dates as dd/mm/yyyy', () => {

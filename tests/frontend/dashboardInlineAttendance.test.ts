@@ -18,10 +18,10 @@ vi.mock('../../src/auth/AuthProvider', () => ({
 }));
 
 describe('Dashboard Inline Attendance — Class Date & Multiple Sessions', () => {
-  it('formats class date consistently into weekday, day month year', () => {
-    expect(formatAlertClassDate('2026-11-18')).toBe('Wednesday, 18 November 2026');
-    expect(formatAlertClassDate('2026-11-16')).toBe('Monday, 16 November 2026');
-    expect(formatAlertClassDate('2026-01-01')).toBe('Thursday, 1 January 2026');
+  it('formats class date consistently into weekday, DD/MM/YYYY', () => {
+    expect(formatAlertClassDate('2026-11-18')).toBe('Wednesday, 18/11/2026');
+    expect(formatAlertClassDate('2026-11-16')).toBe('Monday, 16/11/2026');
+    expect(formatAlertClassDate('2026-01-01')).toBe('Thursday, 01/01/2026');
     expect(formatAlertClassDate('')).toBe('');
     expect(formatAlertClassDate(undefined)).toBe('');
   });
@@ -71,13 +71,13 @@ describe('Dashboard Inline Attendance — Class Date & Multiple Sessions', () =>
     expect(alert18).toBeDefined();
     expect(alert18?.studentName).toBe('Krishnavi');
     expect(alert18?.classDate).toBe('2026-11-18');
-    expect(alert18?.formattedClassDate).toBe('Wednesday, 18 November 2026');
+    expect(alert18?.formattedClassDate).toBe('Wednesday, 18/11/2026');
 
     const alert16 = attAlerts.find((a) => a.sessionId === 'sess_kri_16');
     expect(alert16).toBeDefined();
     expect(alert16?.studentName).toBe('Krishnavi');
     expect(alert16?.classDate).toBe('2026-11-16');
-    expect(alert16?.formattedClassDate).toBe('Monday, 16 November 2026');
+    expect(alert16?.formattedClassDate).toBe('Monday, 16/11/2026');
   });
 
   it('handles missing class date safely without inventing dates', () => {

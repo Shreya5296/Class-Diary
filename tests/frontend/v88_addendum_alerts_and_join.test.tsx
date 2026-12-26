@@ -55,7 +55,7 @@ describe('v88 Addendum Item 1: Dashboard attendance alert grouping', () => {
     expect(attAlerts[0].unmarkedCount).toBe(10);
     expect(attAlerts[0].oldestDate).toBe('2026-04-12');
     expect(attAlerts[0].newestDate).toBe('2026-12-04');
-    expect(attAlerts[0].formattedDateRange).toBe('12 Apr 2026 to 4 Dec 2026');
+    expect(attAlerts[0].formattedDateRange).toBe('12/04/2026 to 04/12/2026');
     expect(attAlerts[0].actionLabel).toBe('Open Past Classes');
     expect(attAlerts[0].urgency).toBe('pending');
 
@@ -64,7 +64,7 @@ describe('v88 Addendum Item 1: Dashboard attendance alert grouping', () => {
     );
     expect(html).toContain('Aarav Rao');
     expect(html).toContain('10 past classes not marked');
-    expect(html).toContain('12 Apr 2026 to 4 Dec 2026');
+    expect(html).toContain('12/04/2026 to 04/12/2026');
     expect(html).toContain('Open Past Classes →');
     // Badge count equals number of alerts shown (1)
     expect(html).toContain('>1</span>');

@@ -45,18 +45,14 @@ describe('Fix 4 — Calendar Views & Navigation', () => {
 
   it('formats human readable titles for month and day views', () => {
     expect(formatMonthTitle('2026-10')).toBe('October 2026');
-    const dayTitle = formatDayTitle('2026-10-26');
-    expect(dayTitle).toContain('Monday');
-    expect(dayTitle).toContain('26');
-    expect(dayTitle).toContain('October');
-    expect(dayTitle).toContain('2026');
+    expect(formatDayTitle('2026-10-26')).toBe('Monday, 26/10/2026');
   });
 
-  it('formats week view date ranges following MMM D -D, YYYY pattern', () => {
-    expect(formatWeekHeading('2026-11-16', '2026-11-22')).toBe('Nov 16 -22, 2026');
-    expect(formatWeekHeading('2026-11-23', '2026-11-29')).toBe('Nov 23 -29, 2026');
-    expect(formatWeekHeading('2026-11-30', '2026-12-06')).toBe('Nov 30 - Dec 6, 2026');
-    expect(formatWeekHeading('2026-12-28', '2027-01-03')).toBe('Dec 28, 2026 - Jan 3, 2027');
+  it('formats week view date ranges as DD/MM/YYYY – DD/MM/YYYY', () => {
+    expect(formatWeekHeading('2026-11-16', '2026-11-22')).toBe('16/11/2026 – 22/11/2026');
+    expect(formatWeekHeading('2026-11-23', '2026-11-29')).toBe('23/11/2026 – 29/11/2026');
+    expect(formatWeekHeading('2026-11-30', '2026-12-06')).toBe('30/11/2026 – 06/12/2026');
+    expect(formatWeekHeading('2026-12-28', '2027-01-03')).toBe('28/12/2026 – 03/01/2027');
   });
 
   it('generates Monday-to-Sunday month grids of 35 or 42 days', () => {

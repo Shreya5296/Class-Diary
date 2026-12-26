@@ -8,15 +8,8 @@ import { AttentionAlert } from './attentionAlertTypes';
 
 function formatAlertShortDate(dateKey?: string): string {
   if (!dateKey || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey.trim())) return '';
-  const [y, m, d] = dateKey.trim().split('-').map(Number);
-  const utcDate = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
-  try {
-    return new Intl.DateTimeFormat('en-GB', {
-      day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
-    }).format(utcDate);
-  } catch {
-    return dateKey;
-  }
+  const [y, m, d] = dateKey.trim().split('-');
+  return `${d}/${m}/${y}`;
 }
 
 export function buildAttendanceAttentionAlerts(params: {

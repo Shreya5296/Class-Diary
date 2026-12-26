@@ -84,10 +84,10 @@ export function formatDateTime12Hour(isoString: string | null | undefined, timeZ
     const d = new Date(clean);
     if (isNaN(d.getTime())) return '—';
 
-    return new Intl.DateTimeFormat('en-IN', {
+    return new Intl.DateTimeFormat('en-GB', {
       timeZone,
       day: '2-digit',
-      month: 'short',
+      month: '2-digit',
       year: 'numeric',
       hour: 'numeric',
       minute: '2-digit',

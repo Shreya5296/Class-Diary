@@ -29,49 +29,29 @@ export function formatMonthTitle(yearMonthStr: string): string {
   return new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(dt);
 }
 
-const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const isoToDmy = (iso: string): string => {
+  const [y, m, d] = String(iso || '').slice(0, 10).split('-').map(Number);
+  if (!y || !m || !d) return iso;
+  return `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y}`;
+};
 
 export function formatWeekHeading(startDateStr: string, endDateStr: string): string {
-  const [y1, m1, d1] = startDateStr.split('-').map(Number);
-  const [y2, m2, d2] = endDateStr.split('-').map(Number);
-  const mo1 = MONTHS_SHORT[m1 - 1] || '';
-  const mo2 = MONTHS_SHORT[m2 - 1] || '';
-
-  if (y1 === y2 && m1 === m2) {
-    return `${mo1} ${d1} -${d2}, ${y1}`;
-  }
-  if (y1 === y2) {
-    return `${mo1} ${d1} - ${mo2} ${d2}, ${y1}`;
-  }
-  return `${mo1} ${d1}, ${y1} - ${mo2} ${d2}, ${y2}`;
+  return `${isoToDmy(startDateStr)} – ${isoToDmy(endDateStr)}`;
 }
 
 export function formatWeekRangeTitle(startDateStr: string, endDateStr: string): string {
-  const [y1, m1, d1] = startDateStr.split('-').map(Number);
-  const [y2, m2, d2] = endDateStr.split('-').map(Number);
-  const d1Str = String(d1).padStart(2, '0');
-  const d2Str = String(d2).padStart(2, '0');
-  const mo1 = MONTHS_SHORT[m1 - 1] || '';
-  const mo2 = MONTHS_SHORT[m2 - 1] || '';
-
-  if (y1 === y2 && m1 === m2) {
-    return `${d1Str} – ${d2Str} ${mo1} ${y1}`;
-  }
-  if (y1 === y2) {
-    return `${d1Str} ${mo1} – ${d2Str} ${mo2} ${y1}`;
-  }
-  return `${d1Str} ${mo1} ${y1} – ${d2Str} ${mo2} ${y2}`;
+  return `${isoToDmy(startDateStr)} – ${isoToDmy(endDateStr)}`;
 }
 
 export function formatDayTitle(dateStr: string, timeZone = 'UTC'): string {
   const [y, m, d] = dateStr.split('-').map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+  const dmy = isoToDmy(dateStr);
   try {
-    return new Intl.DateTimeFormat('en-US', {
-      weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone,
-    }).format(dt);
+    const weekday = new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone }).format(dt);
+    return `${weekday}, ${dmy}`;
   } catch {
-    return dateStr;
+    return dmy;
   }
 }
 

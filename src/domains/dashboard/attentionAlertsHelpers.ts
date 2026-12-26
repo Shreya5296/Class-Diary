@@ -60,7 +60,9 @@ export function checkFeeAlert(
   const dueMs = new Date(dueDate).getTime();
   const diffDays = Math.round((dueMs - todayMs) / (1000 * 60 * 60 * 24));
   if (diffDays >= 0 && diffDays <= 10) {
-    return { isAlert: true, reason: `Fee due on ${dueDate}: ${amtStr}`, severity: 'warning', urgency: 'upcoming' };
+    const [yy, mm, dd] = dueDate.split('-');
+    const dueDmy = (yy && mm && dd) ? `${dd}/${mm}/${yy}` : dueDate;
+    return { isAlert: true, reason: `Fee due on ${dueDmy}: ${amtStr}`, severity: 'warning', urgency: 'upcoming' };
   }
   return null;
 }
@@ -69,12 +71,12 @@ export function formatAlertClassDate(dateKey?: string): string {
   if (!dateKey || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey.trim())) return '';
   const [y, m, d] = dateKey.trim().split('-').map(Number);
   const utcDate = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+  const dmy = `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y}`;
   try {
-    return new Intl.DateTimeFormat('en-GB', {
-      weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
-    }).format(utcDate);
+    const weekday = new Intl.DateTimeFormat('en-GB', { weekday: 'long', timeZone: 'UTC' }).format(utcDate);
+    return `${weekday}, ${dmy}`;
   } catch {
-    return dateKey;
+    return dmy;
   }
 }
 

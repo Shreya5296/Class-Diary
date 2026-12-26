@@ -47,14 +47,14 @@ describe('Dashboard Schedule Date Navigation & Boundaries', () => {
     expect(shiftDateKey('2027-01-01', -1)).toBe('2026-12-31');
   });
 
-  it('formats selected date display to uppercase WEEKDAY, DAY MONTH YEAR', () => {
-    expect(formatSelectedDateDisplay('2026-11-19')).toBe('THURSDAY, 19 NOVEMBER 2026');
-    expect(formatSelectedDateDisplay('2026-01-01')).toBe('THURSDAY, 1 JANUARY 2026');
+  it('formats selected date display to uppercase WEEKDAY, DD/MM/YYYY', () => {
+    expect(formatSelectedDateDisplay('2026-11-19')).toBe('THURSDAY, 19/11/2026');
+    expect(formatSelectedDateDisplay('2026-01-01')).toBe('THURSDAY, 01/01/2026');
   });
 
   it('formats dynamic empty state dates correctly', () => {
-    expect(formatEmptyStateDate('2026-11-18')).toBe('Wednesday, 18 November');
-    expect(formatEmptyStateDate('2026-11-20')).toBe('Friday, 20 November');
+    expect(formatEmptyStateDate('2026-11-18')).toBe('Wednesday, 18/11/2026');
+    expect(formatEmptyStateDate('2026-11-20')).toBe('Friday, 20/11/2026');
   });
 });
 
@@ -170,7 +170,7 @@ describe('Dashboard Things That Need Attention - Expanded Monitoring', () => {
     );
     expect(dueSoon?.severity).toBe('warning');
     expect(dueSoon?.urgency).toBe('upcoming');
-    expect(dueSoon?.reason).toBe('Fee due on 2026-11-23: ₹3,500');
+    expect(dueSoon?.reason).toBe('Fee due on 23/11/2026: ₹3,500');
 
     // Due in 15 days (> 7 days) -> no alert
     const dueFar = checkFeeAlert(

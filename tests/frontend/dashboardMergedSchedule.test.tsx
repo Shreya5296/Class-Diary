@@ -102,7 +102,7 @@ describe('Dashboard Merged Schedule', () => {
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
     expect(html).not.toContain('My Classes');
     expect(html).not.toContain('External Classes');
-    expect(html).toContain('WEDNESDAY, 23 DECEMBER 2026 · 5 CLASSES, 2 WITH BAMBINOS');
+    expect(html).toContain('WEDNESDAY, 23/12/2026 · 5 CLASSES, 2 WITH BAMBINOS');
   });
 
   it('includes both internal and external counts in the header label', () => {
@@ -119,7 +119,7 @@ describe('Dashboard Merged Schedule', () => {
       />
     );
     expect(html).toContain('Today&#x27;s Schedule');
-    expect(html).toContain('WEDNESDAY, 23 DECEMBER 2026 · 3 CLASSES, 1 WITH BAMBINOS');
+    expect(html).toContain('WEDNESDAY, 23/12/2026 · 3 CLASSES, 1 WITH BAMBINOS');
   });
 
   it('renders external rows with Bambinos purple tokens (never pink plum), outlined tag, soft filled duration chip, and zero action buttons', () => {
