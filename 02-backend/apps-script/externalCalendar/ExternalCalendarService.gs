@@ -23,24 +23,31 @@ function _extPublicCalendar(cal) {
   };
 }
 
-function _extIdemp(key, value) {
-  if (!key || typeof PropertiesService === 'undefined' || !PropertiesService.getScriptProperties) return null;
-  try {
-    var props = PropertiesService.getScriptProperties();
-    if (value !== undefined) { props.setProperty('extcal_idemp_' + key, JSON.stringify(value)); return value; }
-    var raw = props.getProperty('extcal_idemp_' + key);
-    return raw ? JSON.parse(raw) : null;
-  } catch (e) { return null; }
-}
-
 function ExtCalSvc_list(ss) {
   return { success: true, data: _ecSvcRepo.listCalendars(ss).map(_extPublicCalendar) };
 }
 
 function ExtCalSvc_add(ss, payload, idempotencyKey) {
   var p = payload || {};
-  var cached = _extIdemp(idempotencyKey);
-  if (cached) return { success: true, data: cached };
+  var cleanKey = idempotencyKey ? String(idempotencyKey).trim() : '';
+  var derivedCalId = cleanKey ? ('extcal_k_' + cleanKey) : '';
+
+  var existing = _ecSvcRepo.listCalendars(ss);
+  if (derivedCalId) {
+    for (var k = 0; k < existing.length; k++) {
+      if (existing[k].calendar_id === derivedCalId) {
+        return {
+          success: true,
+          data: {
+            calendar: _extPublicCalendar(existing[k]),
+            event_count: Number(existing[k].event_count) || 0,
+            skipped: 0,
+            idempotentRetry: true
+          }
+        };
+      }
+    }
+  }
 
   var name = String(p.name || '').trim();
   var colourKey = String(p.colour_key || '').trim().toLowerCase();
@@ -49,7 +56,6 @@ function ExtCalSvc_add(ss, payload, idempotencyKey) {
   if (!_ecSvcConst.isValidColour(colourKey)) return { success: false, code: 'VALIDATION_ERROR', message: 'Choose one of the two supported colours.', retryable: false };
   if (!feedUrl) return { success: false, code: 'VALIDATION_ERROR', message: 'A valid .ics feed link is required.', retryable: false };
 
-  var existing = _ecSvcRepo.listCalendars(ss);
   for (var i = 0; i < existing.length; i++) {
     if (existing[i].feed_url.trim() === feedUrl) {
       return { success: false, code: 'DUPLICATE_FEED', message: 'This calendar feed is already linked.', retryable: false };
@@ -60,14 +66,13 @@ function ExtCalSvc_add(ss, payload, idempotencyKey) {
 
   var nowIso = new Date().toISOString();
   var cal = {
-    calendar_id: _ecSvcId.generateId(_ecSvcConst.ID_PREFIX), name: name, colour_key: colourKey,
+    calendar_id: derivedCalId || _ecSvcId.generateId(_ecSvcConst.ID_PREFIX), name: name, colour_key: colourKey,
     feed_url: feedUrl, enabled: true, created_at: nowIso, last_synced_at: nowIso,
     last_sync_status: 'OK', last_sync_error: '', event_count: parsed.events.length
   };
   _ecSvcRepo.addCalendar(ss, cal);
   _ecSvcRepo.replaceEventsBatch(ss, cal.calendar_id, parsed.events, nowIso);
   var result = { calendar: _extPublicCalendar(cal), event_count: parsed.events.length, skipped: parsed.skipped };
-  _extIdemp(idempotencyKey, result);
   return { success: true, data: result };
 }
 

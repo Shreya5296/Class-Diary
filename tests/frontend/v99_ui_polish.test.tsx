@@ -10,7 +10,9 @@ import { StudentBalanceTable } from '../../src/domains/finances/StudentBalanceTa
 import { formatClassBalance } from '../../src/domains/students/classBalanceFormatter';
 import { STUDENT_TABLE_COLUMNS, STUDENT_TABLE_GRID_TEMPLATE } from '../../src/domains/students/studentTableLayout';
 import { MeetingLinkButton } from '../../src/domains/meeting-links/MeetingLinkButton';
-import { buildSessionProgressMap } from '../../src/domains/classes/sessionProgressCalculator';
+// @ts-ignore
+import ClassEntitlementService from '../../02-backend/apps-script/classes/ClassEntitlementService.gs';
+const buildSessionProgressMap = ClassEntitlementService.buildSessionProgressMap;
 import { isFinishedSessionStatus } from '../../src/domains/classes/sessionStatusStyles';
 import { ClassSchedule } from '../../src/domains/classes/ClassSchedule';
 import { ClassSessionForm } from '../../src/domains/classes/ClassSessionForm';

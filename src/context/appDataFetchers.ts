@@ -1,5 +1,5 @@
 import { DashboardCombinedData, FinancesCombinedData } from '../api/combinedApi';
-import { ExternalDateRange, PageScope, fetchPageData, rangeCovers, widenExternalRange } from '../api/appCombinedApi';
+import { ExternalDateRange, PageScope, computeClassesWindowRange, computeDashboardWindowRange, fetchPageData, rangeCovers, widenExternalRange } from '../api/appCombinedApi';
 import { savePersistedAppData, clearPersistedAppData } from './appDataPersist';
 import { createScopeFetcher, ScopeFetcher, APP_DATA_MAX_AGE_MS } from './appDataScopeFetcher';
 import { hasActiveUserInteraction, APP_DATA_VISIBILITY_STALE_MS } from './appDataVisibility';
@@ -15,6 +15,14 @@ const detectScope = (): PageScope => {
   if (h.startsWith('#classes')) return 'classes';
   if (h.startsWith('#finances')) return 'finances';
   return 'dashboard';
+};
+
+const todayIstIso = (): string => new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
+const defaultRangeForScope = (scope: PageScope, extRange: ExternalDateRange | null): ExternalDateRange | undefined => {
+  if (scope === 'calendar') return extRange || undefined;
+  if (scope === 'dashboard') return computeDashboardWindowRange(todayIstIso());
+  if (scope === 'classes') return computeClassesWindowRange(todayIstIso());
+  return undefined;
 };
 
 export interface AppDataSnapshot {
@@ -54,7 +62,7 @@ export class AppDataController {
   constructor(opts: AppDataControllerOptions) {
     this.userKeyGetter = opts.userKey; this.onReset = opts.onReset;
     this.app = createScopeFetcher<DashboardCombinedData>({
-      fetcher: (token) => { const sc = detectScope(); return this.fetchAndMergeScope(sc, token, sc === 'calendar' ? (this.externalRange || undefined) : undefined); },
+      fetcher: (token) => { const sc = detectScope(); return this.fetchAndMergeScope(sc, token, defaultRangeForScope(sc, this.externalRange)); },
       persist: (data) => { const r = readRangeFromData(data); if (r) this.externalRange = r; savePersistedAppData(this.userKeyGetter(), 'app', data); },
     });
   }
@@ -80,7 +88,7 @@ export class AppDataController {
     const needFull = FULL_CLASSES_SCOPES.has(scope) && !this.hasFullClasses;
     const wrongInFlight = this.app.isInFlight() && this.inFlightScope !== scope && needFull;
     if (wrongInFlight || (!force && this.app.read().data && !this.loadedScopes.has(scope))) {
-      const p = this.app.runCustom(() => this.fetchAndMergeScope(scope, token, scope === 'calendar' ? (this.externalRange || undefined) : undefined)).finally(() => this.emit());
+      const p = this.app.runCustom(() => this.fetchAndMergeScope(scope, token, defaultRangeForScope(scope, this.externalRange))).finally(() => this.emit());
       this.emit(); return p;
     }
     const p = this.app.get(token ?? null, force);

@@ -985,7 +985,7 @@ function Classes_schedule(spreadsheet, data, actor) {
     var pendingConsumeFn = typeof PendingMakeups_consumeOldest === 'function'
       ? PendingMakeups_consumeOldest
       : (_clsPendingStore && _clsPendingStore.PendingMakeups_consumeOldest);
-    var hadPendingMakeup = Boolean(pendingCountFn && pendingCountFn(record.student_id) > 0);
+    var hadPendingMakeup = Boolean(pendingCountFn && pendingCountFn(record.student_id, spreadsheet) > 0);
     if (hadPendingMakeup) {
       record.is_makeup = true;
     }
@@ -1011,7 +1011,14 @@ function Classes_schedule(spreadsheet, data, actor) {
       };
     }
 
-    var clearedPending = (hadPendingMakeup && pendingConsumeFn) ? pendingConsumeFn(record.student_id) : null;
+    var clearedPending = (hadPendingMakeup && pendingConsumeFn) ? pendingConsumeFn(record.student_id, spreadsheet) : null;
+    if (clearedPending && clearedPending.failed) {
+      return {
+        success: false,
+        code: 'PERSISTENCE_ERROR',
+        message: clearedPending.error || 'Failed to clear pending make-up from PendingMakeups sheet.'
+      };
+    }
 
     var csSheetNew = spreadsheet.getSheetByName(_clsReg.SHEET_NAMES.CLASS_SESSIONS || 'ClassSessions');
     if (csSheetNew) _clsRecolorAfterWrite(spreadsheet, csSheetNew.getLastRow());
@@ -1781,11 +1788,16 @@ function _createMakeupForSession(spreadsheet, session, allSessionsAfterMark, dat
                 var srcSessionId = String(session.class_session_id || session.session_id || (session.student_id + '__' + cancelledDateStr + '__' + cancelledTimeStr)).trim();
                 pendingMakeupResult = pendingAddFn(session.student_id, {
                   source_session_id: srcSessionId,
-                  package_id: cancelPkgId || '',
-                  reason: 'No free own-slot day before package end date'
-                });
+                  package_id: cancelPkgId || ''
+                }, spreadsheet);
+                if (pendingMakeupResult && pendingMakeupResult.failed) {
+                  yearlyCancelWarning = pendingMakeupResult.error || 'Failed saving pending make-up.';
+                } else {
+                  yearlyCancelWarning = 'No free own-slot day before end date, make-up recorded as pending';
+                }
+              } else {
+                yearlyCancelWarning = 'No free own-slot day before end date, make-up store unavailable';
               }
-              yearlyCancelWarning = 'No free own-slot day before end date, make-up recorded as pending';
             }
           }
         } else {
@@ -2060,6 +2072,13 @@ function Classes_complete(spreadsheet, data, actor) {
       var makeupRes = _createMakeupForSession(spreadsheet, session, allAfterAtt, data, new Date());
       if (makeupRes.replacementSession) returnData.replacement_session = makeupRes.replacementSession;
       if (makeupRes.pendingMakeup) {
+        if (makeupRes.pendingMakeup.failed) {
+          return {
+            success: false,
+            code: 'PERSISTENCE_ERROR',
+            message: makeupRes.pendingMakeup.error || 'Failed saving pending make-up to PendingMakeups sheet.'
+          };
+        }
         returnData.pending_makeup = makeupRes.pendingMakeup.entry;
         returnData.pending_makeups_count = makeupRes.pendingMakeup.count;
       }
@@ -2203,6 +2222,13 @@ function Classes_cancel(spreadsheet, data, actor) {
       replacement_session: makeupResC.replacementSession
     });
     if (makeupResC.pendingMakeup) {
+      if (makeupResC.pendingMakeup.failed) {
+        return {
+          success: false,
+          code: 'PERSISTENCE_ERROR',
+          message: makeupResC.pendingMakeup.error || 'Failed saving pending make-up to PendingMakeups sheet.'
+        };
+      }
       returnData.pending_makeup = makeupResC.pendingMakeup.entry;
       returnData.pending_makeups_count = makeupResC.pendingMakeup.count;
     }

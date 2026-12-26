@@ -22,6 +22,7 @@ export interface ClassSession {
   session_status?: string;
   attendance_status?: string;
   deduct_class?: boolean;
+  counts_toward_package?: boolean;
   class_credit_effect?: 'CONSUME' | 'NO_CONSUME' | 'CREDIT_BACK' | 'PENDING';
   credit_restoration_for_session_id?: string;
   cancellation_reason?: string;

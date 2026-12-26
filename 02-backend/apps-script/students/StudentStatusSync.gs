@@ -50,27 +50,13 @@ function _sssToDateKey(val) {
   return m ? m[1] : '';
 }
 
+var _sssEntSvc = (typeof isClassSessionDeductible === 'function' && typeof computeStudentCreditCounts === 'function')
+  ? { isClassSessionDeductible: isClassSessionDeductible, computeStudentCreditCounts: computeStudentCreditCounts }
+  : (typeof require !== 'undefined' ? require('../classes/ClassEntitlementService.gs') : null);
+
 function _sssCountDeductibleConsumed(studentSessions, studentId) {
-  var totalConsumed = 0;
-  for (var i = 0; i < studentSessions.length; i++) {
-    var s = studentSessions[i];
-    if (!s || (studentId && s.student_id !== studentId)) continue;
-    var stat = String(s.session_status || s.status || '').trim().toUpperCase();
-    var aStat = String(s.attendance_status || '').trim().toUpperCase();
-    var rawDeduct = s.deduct_class;
-    var isDeducted = rawDeduct === true || rawDeduct === 'TRUE' || rawDeduct === 'true' || rawDeduct === 1;
-    var notDeducted = rawDeduct === false || rawDeduct === 'FALSE' || rawDeduct === 'false' || rawDeduct === 0;
-    if (stat === 'CANCELLED' || aStat === 'CANCELLED') {
-      if (isDeducted) totalConsumed++;
-      continue;
-    }
-    if (notDeducted) continue;
-    if (!isDeducted && (aStat === 'NO_SHOW' || aStat === 'ABSENT')) continue;
-    if (stat === 'COMPLETED' || aStat === 'PRESENT' || aStat === 'ATTENDED' || isDeducted || s.class_credit_effect === 'CONSUME') {
-      totalConsumed++;
-    }
-  }
-  return totalConsumed;
+  var counts = _sssEntSvc.computeStudentCreditCounts([], studentSessions, studentId);
+  return counts.consumed;
 }
 
 function deriveStudentStatusFromPackages(student, studentPackages, studentSessions, refDate) {
@@ -161,10 +147,16 @@ function applyDerivedStatusToStudents(spreadsheet, students, preloaded) {
   return students.map(function(stu) {
     if (!stu || !stu.student_id) return stu;
     var sid = String(stu.student_id).trim();
-    var derived = deriveStudentStatusFromPackages(stu, pkgsByStudent[sid] || [], sessByStudent[sid] || [], todayKey);
+    var stuPkgs = pkgsByStudent[sid] || [];
+    var stuSess = sessByStudent[sid] || [];
+    var derived = deriveStudentStatusFromPackages(stu, stuPkgs, stuSess, todayKey);
+    var creditCounts = _sssEntSvc.computeStudentCreditCounts(stuPkgs, stuSess, sid);
     var copy = Object.assign({}, stu);
     copy.status = derived;
     if (copy.student_status !== undefined) copy.student_status = derived;
+    copy.total_purchased_classes = creditCounts.totalPurchased;
+    copy.consumed_classes = creditCounts.consumed;
+    copy.remaining_classes = creditCounts.remaining;
     return copy;
   });
 }

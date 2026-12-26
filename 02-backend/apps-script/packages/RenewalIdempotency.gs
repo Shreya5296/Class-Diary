@@ -1,18 +1,153 @@
-// RenewalIdempotency: Multi-tier durable idempotency and intent tracking for renewals.
+// RenewalIdempotency: Durable idempotency and intent tracking for renewals backed by the single IdempotencyMarkers sheet tab.
+var IDEMP_MARKERS_SHEET_NAME = 'IdempotencyMarkers';
+var IDEMP_MARKERS_HEADERS = ['marker_key', 'scope', 'status', 'payload_json', 'updated_at'];
+
 function _getIdempMem() {
   if (typeof globalThis !== 'undefined') { if (!globalThis.__renewalIdempCache) globalThis.__renewalIdempCache = {}; return globalThis.__renewalIdempCache; }
   return {};
 }
 
-function _getDurableStore() {
-  if (typeof PropertiesService !== 'undefined' && PropertiesService.getScriptProperties) {
-    try { var sp = PropertiesService.getScriptProperties(); if (sp) return sp; } catch (e) {}
+function _getActiveSpreadsheetFallback() {
+  if (typeof getSpreadsheet === 'function') {
+    try { var gs = getSpreadsheet(); if (gs && typeof gs.getSheetByName === 'function') return gs; } catch (e) {}
   }
-  if (typeof globalThis === 'undefined') return null;
-  if (!globalThis.__renewalDurableStore) {
-    globalThis.__renewalDurableStore = { _d: {}, getProperty: function(k) { return this._d.hasOwnProperty(k) ? this._d[k] : null; }, setProperty: function(k, v) { this._d[k] = String(v); }, deleteProperty: function(k) { delete this._d[k]; }, getProperties: function() { return Object.assign({}, this._d); } };
+  if (typeof SpreadsheetApp !== 'undefined' && SpreadsheetApp && typeof SpreadsheetApp.getActiveSpreadsheet === 'function') {
+    try { var active = SpreadsheetApp.getActiveSpreadsheet(); if (active && typeof active.getSheetByName === 'function') return active; } catch (e) {}
   }
-  return globalThis.__renewalDurableStore;
+  if (typeof require !== 'undefined') {
+    try {
+      var prov = require('../sheets/SpreadsheetProvider.gs');
+      if (prov && typeof prov.getSpreadsheet === 'function') {
+        var ps = prov.getSpreadsheet();
+        if (ps && typeof ps.getSheetByName === 'function') return ps;
+      }
+    } catch (e) {}
+  }
+  return null;
+}
+
+function _ensureIdempMarkersSheet(spreadsheet, createIfMissing) {
+  var ss = spreadsheet || _getActiveSpreadsheetFallback();
+  if (!ss || typeof ss.getSheetByName !== 'function') return null;
+  var sheet = ss.getSheetByName(IDEMP_MARKERS_SHEET_NAME);
+  if (!sheet && createIfMissing && typeof ss.insertSheet === 'function') {
+    sheet = ss.insertSheet(IDEMP_MARKERS_SHEET_NAME);
+    if (sheet && typeof sheet.getRange === 'function') {
+      sheet.getRange(1, 1, 1, IDEMP_MARKERS_HEADERS.length).setValues([IDEMP_MARKERS_HEADERS]);
+    } else if (sheet && typeof sheet.appendRow === 'function') {
+      sheet.appendRow(IDEMP_MARKERS_HEADERS);
+    }
+  }
+  if (sheet && typeof sheet.getLastRow === 'function' && sheet.getLastRow() === 0 && typeof sheet.getRange === 'function') {
+    sheet.getRange(1, 1, 1, IDEMP_MARKERS_HEADERS.length).setValues([IDEMP_MARKERS_HEADERS]);
+  }
+  return sheet;
+}
+
+function _readIdempRows(sheet) {
+  if (!sheet) return [];
+  if (typeof sheet.getDataRange === 'function') {
+    var rng = sheet.getDataRange();
+    if (rng && typeof rng.getValues === 'function') return rng.getValues() || [];
+  }
+  if (typeof sheet.getLastRow === 'function' && typeof sheet.getLastColumn === 'function' && typeof sheet.getRange === 'function') {
+    var lr = sheet.getLastRow();
+    var lc = sheet.getLastColumn();
+    if (lr > 0 && lc > 0) return sheet.getRange(1, 1, lr, lc).getValues() || [];
+  }
+  if (Array.isArray(sheet.rows)) return sheet.rows;
+  return [];
+}
+
+function _getMarkerStoreForSpreadsheet(spreadsheet) {
+  var ss = spreadsheet || _getActiveSpreadsheetFallback();
+  if (ss && typeof ss.getSheetByName === 'function') {
+    if (ss.__idempMarkerStore) return ss.__idempMarkerStore;
+    var store = {
+      getProperty: function(k) {
+        var sheet = _ensureIdempMarkersSheet(ss, false);
+        if (!sheet) return null;
+        var rows = _readIdempRows(sheet);
+        for (var r = 1; r < rows.length; r++) {
+          if (String(rows[r][0] || '').trim() === k) {
+            return rows[r][3] !== undefined && rows[r][3] !== null ? String(rows[r][3]) : null;
+          }
+        }
+        return null;
+      },
+      setProperty: function(k, v) {
+        var sheet = _ensureIdempMarkersSheet(ss, true);
+        if (!sheet) throw new Error('IdempotencyMarkers sheet unavailable');
+        var raw = String(v);
+        var status = '';
+        try {
+          var parsed = JSON.parse(raw);
+          status = parsed.outcome || parsed.status || (parsed.inProgress ? 'STARTED' : 'RECORDED');
+        } catch (e) {}
+        var nowIso = new Date().toISOString();
+        var scope = k.indexOf('renewal_idemp_') === 0 ? 'renewal' : 'other';
+        var rowVals = [k, scope, status, raw, nowIso];
+        var rows = _readIdempRows(sheet);
+        for (var r = 1; r < rows.length; r++) {
+          if (String(rows[r][0] || '').trim() === k) {
+            if (typeof sheet.getRange === 'function') {
+              sheet.getRange(r + 1, 1, 1, IDEMP_MARKERS_HEADERS.length).setValues([rowVals]);
+            } else if (Array.isArray(sheet.rows)) {
+              sheet.rows[r] = rowVals;
+            }
+            return;
+          }
+        }
+        if (typeof sheet.appendRow === 'function') {
+          sheet.appendRow(rowVals);
+        } else if (typeof sheet.getRange === 'function') {
+          var nextRow = Math.max(2, (rows.length || 1) + 1);
+          sheet.getRange(nextRow, 1, 1, IDEMP_MARKERS_HEADERS.length).setValues([rowVals]);
+        }
+      },
+      deleteProperty: function(k) {
+        var sheet = _ensureIdempMarkersSheet(ss, false);
+        if (!sheet) return;
+        var rows = _readIdempRows(sheet);
+        for (var r = rows.length - 1; r >= 1; r--) {
+          if (String(rows[r][0] || '').trim() === k) {
+            if (typeof sheet.deleteRow === 'function') sheet.deleteRow(r + 1);
+            else if (Array.isArray(sheet.rows)) sheet.rows.splice(r, 1);
+          }
+        }
+      },
+      getProperties: function() {
+        var sheet = _ensureIdempMarkersSheet(ss, false);
+        var out = {};
+        if (!sheet) return out;
+        var rows = _readIdempRows(sheet);
+        for (var r = 1; r < rows.length; r++) {
+          var mk = String(rows[r][0] || '').trim();
+          if (mk) out[mk] = rows[r][3] !== undefined && rows[r][3] !== null ? String(rows[r][3]) : '';
+        }
+        return out;
+      }
+    };
+    ss.__idempMarkerStore = store;
+    return store;
+  }
+  return null;
+}
+
+function _getDurableStore(spreadsheet) {
+  if (typeof globalThis !== 'undefined' && globalThis.__renewalDurableStoreOverride) {
+    return globalThis.__renewalDurableStoreOverride;
+  }
+  var sheetStore = _getMarkerStoreForSpreadsheet(spreadsheet);
+  if (sheetStore) return sheetStore;
+  // Unit-test fallback only when no spreadsheet is available (never used in Apps Script with a spreadsheet)
+  if (typeof globalThis !== 'undefined') {
+    if (!globalThis.__renewalDurableStore) {
+      globalThis.__renewalDurableStore = { _d: {}, getProperty: function(k) { return this._d.hasOwnProperty(k) ? this._d[k] : null; }, setProperty: function(k, v) { this._d[k] = String(v); }, deleteProperty: function(k) { delete this._d[k]; }, getProperties: function() { return Object.assign({}, this._d); } };
+    }
+    return globalThis.__renewalDurableStore;
+  }
+  return null;
 }
 
 function _normalizeScheduleKey(data) {
@@ -26,10 +161,8 @@ function _normalizeScheduleKey(data) {
 
 function _checkRenewalIdempotency(spreadsheet, key, data) {
   if (!key) return null;
-  var ds = _getDurableStore();
+  var ds = _getDurableStore(spreadsheet);
   var rec = null;
-  // An in-memory fallback is never treated as durable recovery state:
-  // Durable recovery state must be verified in the durable property store (ScriptProperties).
   if (ds && typeof ds.getProperty === 'function') {
     try {
       var raw = ds.getProperty('renewal_idemp_' + key);
@@ -152,8 +285,8 @@ function _recordRenewalInitiated(spreadsheet, key, studentId, initialPurchased, 
     })(),
     inProgress: true, outcome: 'STARTED'
   };
-  var ds = _getDurableStore();
-  if (!ds) return { success: false, code: 'DURABLE_INTENT_FAILED', message: 'Durable property store unavailable' };
+  var ds = _getDurableStore(spreadsheet);
+  if (!ds) return { success: false, code: 'DURABLE_INTENT_FAILED', message: 'Durable marker store unavailable' };
   try { ds.setProperty('renewal_idemp_' + key, JSON.stringify(summary)); } catch (err) { return { success: false, code: 'DURABLE_INTENT_FAILED', message: 'Failed writing durable intent: ' + (err.message || String(err)) }; }
   _getIdempMem()[key] = summary;
   if (typeof CacheService !== 'undefined' && CacheService.getScriptCache) { try { CacheService.getScriptCache().put('renewal_idemp_' + key, JSON.stringify(summary), 21600); } catch (e) {} }
@@ -174,8 +307,8 @@ function _saveRenewalIdempotency(spreadsheet, key, studentId, record, actor, dat
     payment_amount: payAmt, payment_currency: pay.currency ? String(pay.currency).trim().toUpperCase() : '', in_inr: pay.in_inr !== undefined && pay.in_inr !== null && pay.in_inr !== '' ? Number(pay.in_inr) : null,
     reference_number: pay.reference_number || '', payment_date: pay.payment_date || '', record_payment: pay.record_payment !== undefined ? Boolean(pay.record_payment) : (payAmt > 0 || Boolean(record && record.payment))
   };
-  var ds = _getDurableStore();
-  if (!ds) return { success: false, code: 'DURABLE_PERSIST_FAILED', message: 'Durable property store unavailable' };
+  var ds = _getDurableStore(spreadsheet);
+  if (!ds) return { success: false, code: 'DURABLE_PERSIST_FAILED', message: 'Durable marker store unavailable' };
   try { ds.setProperty('renewal_idemp_' + key, JSON.stringify(entry)); } catch (e) { return { success: false, code: 'DURABLE_PERSIST_FAILED', message: 'Failed saving completion state: ' + (e.message || String(e)) }; }
   _getIdempMem()[key] = entry;
   if (typeof CacheService !== 'undefined' && CacheService.getScriptCache) { try { CacheService.getScriptCache().put('renewal_idemp_' + key, JSON.stringify(entry), 21600); } catch (e) {} }
@@ -184,9 +317,9 @@ function _saveRenewalIdempotency(spreadsheet, key, studentId, record, actor, dat
 
 function _recordRenewalPackageRow(spreadsheet, key, rowIndex) {
   if (!key || !rowIndex) return { success: false, code: 'VALIDATION_ERROR', message: 'Missing key or rowIndex' };
-  var ds = _getDurableStore();
+  var ds = _getDurableStore(spreadsheet);
   if (!ds || typeof ds.getProperty !== 'function' || typeof ds.setProperty !== 'function') {
-    return { success: false, code: 'DURABLE_PERSIST_FAILED', message: 'Durable property store unavailable' };
+    return { success: false, code: 'DURABLE_PERSIST_FAILED', message: 'Durable marker store unavailable' };
   }
   try {
     var raw = ds.getProperty('renewal_idemp_' + key);
@@ -204,13 +337,79 @@ function _recordRenewalPackageRow(spreadsheet, key, rowIndex) {
   }
 }
 
+function migrateRenewalMarkersToSheet(spreadsheet) {
+  var ss = spreadsheet || _getActiveSpreadsheetFallback();
+  if (!ss) return { success: false, code: 'UNAVAILABLE', message: 'Spreadsheet unavailable' };
+  var props = (typeof PropertiesService !== 'undefined' && PropertiesService.getScriptProperties)
+    ? PropertiesService.getScriptProperties()
+    : null;
+  if (!props || typeof props.getProperties !== 'function') {
+    return { success: false, code: 'UNAVAILABLE', message: 'ScriptProperties unavailable' };
+  }
+  var allProps = props.getProperties() || {};
+  var markerStore = _getMarkerStoreForSpreadsheet(ss);
+  var keysToMigrate = Object.keys(allProps).filter(function(k) {
+    return k.indexOf('renewal_idemp_') === 0 || k.indexOf('extcal_idemp_') === 0;
+  }).sort();
+
+  var migratedRenewal = 0;
+  var deletedExtCal = 0;
+  for (var i = 0; i < keysToMigrate.length; i++) {
+    var k = keysToMigrate[i];
+    if (k.indexOf('renewal_idemp_') === 0) {
+      markerStore.setProperty(k, allProps[k]);
+      migratedRenewal++;
+    } else if (k.indexOf('extcal_idemp_') === 0) {
+      deletedExtCal++;
+    }
+  }
+
+  // Verify every renewal_idemp_* key exists in IdempotencyMarkers before deleting properties
+  var storedMap = markerStore.getProperties();
+  var verified = 0;
+  for (var v = 0; v < keysToMigrate.length; v++) {
+    var vk = keysToMigrate[v];
+    if (vk.indexOf('renewal_idemp_') === 0 && Object.prototype.hasOwnProperty.call(storedMap, vk)) {
+      verified++;
+    }
+  }
+  if (verified !== migratedRenewal) {
+    return {
+      success: false,
+      code: 'MIGRATION_VERIFY_FAILED',
+      message: 'Verified ' + verified + ' of ' + migratedRenewal + ' renewal markers in IdempotencyMarkers; properties NOT deleted.'
+    };
+  }
+
+  for (var d = 0; d < keysToMigrate.length; d++) {
+    props.deleteProperty(keysToMigrate[d]);
+  }
+
+  var remaining = Object.keys(props.getProperties() || {}).sort();
+  return {
+    success: true,
+    data: {
+      sheetName: IDEMP_MARKERS_SHEET_NAME,
+      migratedRenewalCount: migratedRenewal,
+      verifiedCount: verified,
+      deletedExtCalCount: deletedExtCal,
+      deletedPropertiesCount: keysToMigrate.length,
+      deletedProperties: keysToMigrate,
+      remainingPropertyKeys: remaining
+    }
+  };
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
+    IDEMP_MARKERS_SHEET_NAME: IDEMP_MARKERS_SHEET_NAME,
+    IDEMP_MARKERS_HEADERS: IDEMP_MARKERS_HEADERS,
     _normalizeScheduleKey: _normalizeScheduleKey,
     _checkRenewalIdempotency: _checkRenewalIdempotency,
     _recordRenewalInitiated: _recordRenewalInitiated,
     _recordRenewalPackageRow: _recordRenewalPackageRow,
     _saveRenewalIdempotency: _saveRenewalIdempotency,
-    _getDurableStore: _getDurableStore
+    _getDurableStore: _getDurableStore,
+    migrateRenewalMarkersToSheet: migrateRenewalMarkersToSheet
   };
 }

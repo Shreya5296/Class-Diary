@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { STUDENT_TABLE_COLUMNS } from '../../src/domains/students/studentTableLayout';
-import { buildSessionProgressMap, isSessionDeductible } from '../../src/domains/classes/sessionProgressCalculator';
+// @ts-ignore
+import ClassEntitlementService from '../../02-backend/apps-script/classes/ClassEntitlementService.gs';
+const isSessionDeductible = ClassEntitlementService.isClassSessionDeductible;
+const buildSessionProgressMap = ClassEntitlementService.buildSessionProgressMap;
 import { getSessionStatusStyle, classifySessionStatus } from '../../src/domains/classes/sessionStatusStyles';
 import { formatClassDate } from '../../src/domains/classes/classScheduleColumns';
 import { calculateEndTime } from '../../src/domains/classes/scheduleDurationCalculator';
@@ -94,9 +97,9 @@ describe('Fix Batch 2 Comprehensive Verification', () => {
       ];
 
       const sessions = [
-        { session_id: 'A_1', student_id: 'STU_A', schedule_date: '2026-02-01', schedule_time: '10:00' },
-        { session_id: 'B_1', student_id: 'STU_B', schedule_date: '2026-02-01', schedule_time: '11:00' },
-        { session_id: 'A_2', student_id: 'STU_A', schedule_date: '2026-02-02', schedule_time: '10:00' },
+        { session_id: 'A_1', student_id: 'STU_A', schedule_date: '2026-02-01', schedule_time: '10:00', session_status: 'COMPLETED', attendance_status: 'PRESENT', deduct_class: true },
+        { session_id: 'B_1', student_id: 'STU_B', schedule_date: '2026-02-01', schedule_time: '11:00', session_status: 'COMPLETED', attendance_status: 'PRESENT', deduct_class: true },
+        { session_id: 'A_2', student_id: 'STU_A', schedule_date: '2026-02-02', schedule_time: '10:00', session_status: 'COMPLETED', attendance_status: 'PRESENT', deduct_class: true },
       ];
 
       const progressMap = buildSessionProgressMap(sessions as any, packages as any);
@@ -108,8 +111,8 @@ describe('Fix Batch 2 Comprehensive Verification', () => {
     it('sorts sessions on same day chronologically by time', () => {
       const packages = [{ student_id: 'STU_SAME_DAY', classes_purchased: 10 }];
       const sessions = [
-        { session_id: 'afternoon', student_id: 'STU_SAME_DAY', schedule_date: '2026-02-01', schedule_time: '14:00' },
-        { session_id: 'morning', student_id: 'STU_SAME_DAY', schedule_date: '2026-02-01', schedule_time: '10:00' },
+        { session_id: 'afternoon', student_id: 'STU_SAME_DAY', schedule_date: '2026-02-01', schedule_time: '14:00', session_status: 'COMPLETED', attendance_status: 'PRESENT', deduct_class: true },
+        { session_id: 'morning', student_id: 'STU_SAME_DAY', schedule_date: '2026-02-01', schedule_time: '10:00', session_status: 'COMPLETED', attendance_status: 'PRESENT', deduct_class: true },
       ];
 
       const progressMap = buildSessionProgressMap(sessions as any, packages as any);

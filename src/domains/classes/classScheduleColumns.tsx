@@ -3,7 +3,6 @@ import { Column } from '../../components/tables/DataTable';
 import { AttendanceControl } from './AttendanceControl';
 import { ClassBalanceCell } from './ClassBalanceCell';
 import { Button } from '../../components/buttons/Button';
-import { SessionProgress } from './sessionProgressCalculator';
 import { formatSessionTimeRange } from './sessionTimeNormalizer';
 import { CLASS_TABLE_COLUMNS, CLASS_SELECT_COLUMN_WIDTH, getClassColumnWidth } from './classTableLayout';
 import { formatClassDate, formatSessionNotesDisplay, formatSystemNoteDates } from './sessionNotesFormat';
@@ -19,7 +18,6 @@ export function buildClassScheduleColumns(params: {
   getStudentConsumedClasses: (id: string) => { consumed: number; purchased: number };
   getStudentBookingSummary?: (id: string) => CreditBookingSummary;
   getStudentMeetingLink?: (id: string) => any;
-  getProgress?: (session: ClassSession) => SessionProgress | undefined;
   handleUpdateStatus: (sessionId: string, outcome: string, cancellationReason?: string, notes?: string) => Promise<void>;
   onEditNotes?: (session: ClassSession) => void;
   batchSelection?: {
@@ -29,7 +27,7 @@ export function buildClassScheduleColumns(params: {
     disabled?: boolean;
   };
 }): Column<ClassSession>[] {
-  const { todayKey, activeTab, hideStudentColumn = false, getStudentConsumedClasses, getStudentBookingSummary, getProgress, handleUpdateStatus, onEditNotes, batchSelection } = params;
+  const { todayKey, activeTab, hideStudentColumn = false, getStudentConsumedClasses, getStudentBookingSummary, handleUpdateStatus, onEditNotes, batchSelection } = params;
   const withSelect = Boolean(batchSelection);
   const isFutureDay = (c: ClassSession) => Boolean(activeTab === 'upcoming' && todayKey && String(c.schedule_date || c.class_date || c.scheduled_start || '').slice(0, 10) > todayKey);
 
@@ -64,14 +62,14 @@ export function buildClassScheduleColumns(params: {
       key: 'classesConsumed', header: CLASS_TABLE_COLUMNS.classesConsumed.header, headerClassName: styles.headerNoWrap, width: getClassColumnWidth('classesConsumed', withSelect, activeTab),
       render: (c) => {
         const { consumed, purchased } = getStudentConsumedClasses(c.student_id);
-        return <ClassBalanceCell progress={getProgress?.(c)} consumed={consumed} purchased={purchased} variant={activeTab === 'upcoming' ? 'upcoming' : 'past'} part="consumed" />;
+        return <ClassBalanceCell consumed={consumed} purchased={purchased} variant={activeTab === 'upcoming' ? 'upcoming' : 'past'} part="consumed" />;
       },
     },
     {
       key: 'classesRemaining', header: CLASS_TABLE_COLUMNS.classesRemaining.header, headerClassName: styles.headerNoWrap, width: getClassColumnWidth('classesRemaining', withSelect, activeTab),
       render: (c) => {
         const { consumed, purchased } = getStudentConsumedClasses(c.student_id);
-        return <ClassBalanceCell progress={getProgress?.(c)} consumed={consumed} purchased={purchased} bookingSummary={getStudentBookingSummary?.(c.student_id)} variant={activeTab === 'upcoming' ? 'upcoming' : 'past'} part="remaining" />;
+        return <ClassBalanceCell consumed={consumed} purchased={purchased} bookingSummary={getStudentBookingSummary?.(c.student_id)} variant={activeTab === 'upcoming' ? 'upcoming' : 'past'} part="remaining" />;
       },
     },
     {

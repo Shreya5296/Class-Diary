@@ -139,11 +139,13 @@ function _executeCleanupWrongMakeups(spreadsheet, props, deps) {
       clsSheet.deleteRow(rowIdx);
     }
     if (deps.pending && typeof deps.pending.PendingMakeups_add === 'function' && rec.student_id) {
-      deps.pending.PendingMakeups_add(rec.student_id, {
+      var pmRes = deps.pending.PendingMakeups_add(rec.student_id, {
         source_session_id: sid,
-        package_id: rec.package_id ? String(rec.package_id).trim() : '',
-        reason: 'Removed wrongly placed fallback make-up (' + matchedToDelete[di].date + ' ' + matchedToDelete[di].time + ')'
-      });
+        package_id: rec.package_id ? String(rec.package_id).trim() : ''
+      }, spreadsheet);
+      if (pmRes && pmRes.failed) {
+        throw new Error(pmRes.error || ('Failed to persist pending make-up for ' + rec.student_id));
+      }
     }
     removedSessionIds.push(sid);
     _cleanupLog('[CleanupWrongMakeups] Removed session ' + sid + ' (row ' + rowIdx + ') and recorded pending make-up for ' + rec.student_id);

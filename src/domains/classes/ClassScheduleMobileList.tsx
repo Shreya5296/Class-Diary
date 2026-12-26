@@ -3,7 +3,6 @@ import { ClassSession } from './classTypes';
 import { AttendanceControl } from './AttendanceControl';
 import { ClassBalanceCell } from './ClassBalanceCell';
 import { Button } from '../../components/buttons/Button';
-import { SessionProgress } from './sessionProgressCalculator';
 import { formatSessionTimeRange } from './sessionTimeNormalizer';
 import { formatClassDate, formatSessionNotesDisplay, formatSystemNoteDates } from './sessionNotesFormat';
 import { CreditBookingSummary } from '../packages/creditBookingSummary';
@@ -18,7 +17,6 @@ interface ClassScheduleMobileListProps {
   hideStudentColumn?: boolean;
   getStudentConsumedClasses: (id: string) => { consumed: number; purchased: number };
   getStudentBookingSummary?: (id: string) => CreditBookingSummary;
-  getProgress?: (session: ClassSession) => SessionProgress | undefined;
   handleUpdateStatus: (sessionId: string, outcome: string, cancellationReason?: string, notes?: string) => Promise<void>;
   onEditNotes?: (session: ClassSession) => void;
   batchSelection?: {
@@ -31,7 +29,7 @@ interface ClassScheduleMobileListProps {
 
 export const ClassScheduleMobileList: React.FC<ClassScheduleMobileListProps> = ({
   sessions, activeTab, todayKey, hideStudentColumn = false, getStudentConsumedClasses, getStudentBookingSummary,
-  getProgress, handleUpdateStatus, onEditNotes, batchSelection,
+  handleUpdateStatus, onEditNotes, batchSelection,
 }) => (
   <div className={styles.mobileList} data-testid="class-schedule-mobile-list">
     {sessions.map((c, idx) => {
@@ -91,7 +89,6 @@ export const ClassScheduleMobileList: React.FC<ClassScheduleMobileListProps> = (
                 <div className={styles.mobileBalanceItem}>
                   <span className={styles.mobileBalanceLabel}>Classes Consumed</span>
                   <ClassBalanceCell
-                    progress={getProgress ? getProgress(c) : undefined}
                     consumed={consumed}
                     purchased={purchased}
                     variant={activeTab === 'upcoming' ? 'upcoming' : 'past'}
@@ -101,7 +98,6 @@ export const ClassScheduleMobileList: React.FC<ClassScheduleMobileListProps> = (
                 <div className={styles.mobileBalanceItem}>
                   <span className={styles.mobileBalanceLabel}>Classes Remaining</span>
                   <ClassBalanceCell
-                    progress={getProgress ? getProgress(c) : undefined}
                     consumed={consumed}
                     purchased={purchased}
                     bookingSummary={getStudentBookingSummary ? getStudentBookingSummary(c.student_id) : undefined}

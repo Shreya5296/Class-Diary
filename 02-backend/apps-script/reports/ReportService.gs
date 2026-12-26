@@ -14,6 +14,7 @@ var _repMap = typeof createHeaderMap === 'function' ? { createHeaderMap: createH
 var _repPkgSvc = typeof Packages_enrichWithBalance === 'function' ? { Packages_enrichWithBalance: Packages_enrichWithBalance } : (typeof require !== 'undefined' ? require('../packages/PackageService.gs') : null);
 var _repStuStatus = typeof applyDerivedStatusToStudents === 'function' ? { applyDerivedStatusToStudents: applyDerivedStatusToStudents } : (typeof require !== 'undefined' ? require('../students/StudentStatusSync.gs') : null);
 var _repPendingStore = typeof PendingMakeups_getCountsMap === 'function' ? { PendingMakeups_getCountsMap: PendingMakeups_getCountsMap } : (typeof require !== 'undefined' ? (function() { try { return require('../classes/PendingMakeupStore.gs'); } catch (e) { return null; } })() : null);
+var _repEntSvc = typeof isClassSessionDeductible === 'function' ? { isClassSessionDeductible: isClassSessionDeductible } : (typeof require !== 'undefined' ? require('../classes/ClassEntitlementService.gs') : null);
 var _repFmtCache = null;
 function _getRepFmt() {
   if (_repFmtCache) return _repFmtCache;
@@ -343,7 +344,7 @@ function _readCoreCombinedData(spreadsheet) {
   var applyStatusDash = typeof applyDerivedStatusToStudents === 'function' ? applyDerivedStatusToStudents : (_repStuStatus && _repStuStatus.applyDerivedStatusToStudents);
   var rawDerivedStudents = applyStatusDash ? applyStatusDash(spreadsheet, students, { allPackages: packages, sessions: rawClasses }) : students;
   var pendingCountsFn = typeof PendingMakeups_getCountsMap === 'function' ? PendingMakeups_getCountsMap : (_repPendingStore && _repPendingStore.PendingMakeups_getCountsMap);
-  var pendingCounts = pendingCountsFn ? (pendingCountsFn() || {}) : {};
+  var pendingCounts = pendingCountsFn ? (pendingCountsFn(spreadsheet) || {}) : {};
   var derivedStudents = rawDerivedStudents.map(function(st) {
     if (!st || !st.student_id) return st;
     var pCount = pendingCounts[st.student_id] || 0;
@@ -640,6 +641,8 @@ function _slimClassRecord(c, pkgDurationMap, includeNotes) {
   var isDed = (c.deduct_class === true || c.deduct_class === 'true' || c.deduct_class === 'TRUE');
   var sUp = String(st).toUpperCase();
   var credit = isDed ? 'CONSUME' : (c.class_credit_effect === 'CREDIT_BACK' ? 'CREDIT_BACK' : ((sUp === 'SCHEDULED' || sUp === '' || sUp === 'NOT_MARKED') ? (c.class_credit_effect || 'PENDING') : (c.class_credit_effect || 'NO_CONSUME')));
+  var dedFn = typeof isClassSessionDeductible === 'function' ? isClassSessionDeductible : (_repEntSvc && _repEntSvc.isClassSessionDeductible);
+  var countsTowardPackage = Boolean(dedFn ? dedFn(c) : isDed);
   var out = {
     student_id: c.student_id,
     student_name: c.student_name || '',
@@ -648,6 +651,7 @@ function _slimClassRecord(c, pkgDurationMap, includeNotes) {
     attendance_status: att,
     session_status: st,
     deduct_class: isDed,
+    counts_toward_package: countsTowardPackage,
     duration_minutes: Number(c.duration_minutes) || pkgDurationMap[c.student_id] || 60,
     session_id: c.session_id || (c.student_id + '__' + sDate + '__' + sTime),
     class_credit_effect: credit
@@ -693,7 +697,7 @@ function _readDerivedStudents(spreadsheet, rawStudents, packages, rawClasses) {
   var applyFn = typeof applyDerivedStatusToStudents === 'function' ? applyDerivedStatusToStudents : (_repStuStatus && _repStuStatus.applyDerivedStatusToStudents);
   var derived = applyFn ? applyFn(spreadsheet, rawStudents, { allPackages: packages, sessions: rawClasses }) : rawStudents;
   var pendingFn = typeof PendingMakeups_getCountsMap === 'function' ? PendingMakeups_getCountsMap : (_repPendingStore && _repPendingStore.PendingMakeups_getCountsMap);
-  var pending = pendingFn ? (pendingFn() || {}) : {};
+  var pending = pendingFn ? (pendingFn(spreadsheet) || {}) : {};
   return derived.map(function(st) {
     if (!st || !st.student_id) return st;
     var pCount = pending[st.student_id] || 0;
@@ -731,7 +735,7 @@ function _shiftIsoDate(isoDate, deltaDays) {
   return dt.toISOString().slice(0, 10);
 }
 
-function Reports_getPageDashboard(spreadsheet) {
+function Reports_getPageDashboard(spreadsheet, payload) {
   var clsSheet = spreadsheet.getSheetByName(_repReg.SHEET_NAMES.CLASS_SESSIONS);
   var rawClasses = clsSheet ? _repRowReader.readAllRecords(clsSheet, _repMap) : [];
   var stuSheet = spreadsheet.getSheetByName(_repReg.SHEET_NAMES.STUDENTS);
@@ -744,7 +748,11 @@ function Reports_getPageDashboard(spreadsheet) {
   var durMap = _buildPkgDurationMap(packages);
   var repFmtD = _getRepFmt();
   var todayIst = new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
-  var minD = _shiftIsoDate(todayIst, -7), maxD = _shiftIsoDate(todayIst, 7);
+  var p = payload || {};
+  var defMinD = _shiftIsoDate(todayIst, -7), defMaxD = _shiftIsoDate(todayIst, 7);
+  var minD = _isIsoDateKey(p.from) ? String(p.from).trim() : defMinD;
+  var maxD = _isIsoDateKey(p.to) ? String(p.to).trim() : defMaxD;
+  if (minD > maxD) { minD = defMinD; maxD = defMaxD; }
 
   var lastAttendedNotes = {}, latestKey = {};
   var classes = [];
@@ -913,7 +921,16 @@ function Reports_getPageCalendar(spreadsheet, payload) {
   };
 }
 
-function Reports_getPageClasses(spreadsheet) {
+function Reports_getPageClasses(spreadsheet, payload) {
+  var p = payload || {};
+  var todayIst = new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
+  var defFrom = _shiftIsoDate(todayIst, -60);
+  var defTo = _shiftIsoDate(todayIst, 60);
+  var includeAll = Boolean(p.all === true);
+  var hasExplicitRange = _isIsoDateKey(p.from) && _isIsoDateKey(p.to) && String(p.from).trim() <= String(p.to).trim();
+  var from = hasExplicitRange ? String(p.from).trim() : defFrom;
+  var to = hasExplicitRange ? String(p.to).trim() : defTo;
+
   var stuSheet = spreadsheet.getSheetByName(_repReg.SHEET_NAMES.STUDENTS);
   var rawStudents = stuSheet ? _repRowReader.readAllRecords(stuSheet, _repMap) : [];
   var pkgSheet = spreadsheet.getSheetByName(_repReg.SHEET_NAMES.PACKAGES);
@@ -922,13 +939,27 @@ function Reports_getPageClasses(spreadsheet) {
   var rawClasses = clsSheet ? _repRowReader.readAllRecords(clsSheet, _repMap) : [];
   var students = _readDerivedStudents(spreadsheet, rawStudents, packages, rawClasses);
   var durMap = _buildPkgDurationMap(packages);
+  var repFmtCls = _getRepFmt();
+  var classes = [];
+  for (var i = 0; i < rawClasses.length; i++) {
+    var rc = rawClasses[i];
+    if (!rc) continue;
+    if (!includeAll) {
+      var sDate = String((repFmtCls && repFmtCls.normalizeDate ? repFmtCls.normalizeDate(rc.schedule_date || rc.class_date) : '') || rc.schedule_date || '').slice(0, 10);
+      if (!sDate || sDate < from || sDate > to) continue;
+    }
+    classes.push(_slimClassRecord(rc, durMap, true));
+  }
   return {
     success: true,
     data: {
       students: students,
       packages: packages,
       schedules: _readSchedulesList(spreadsheet),
-      classes: rawClasses.map(function(c) { return _slimClassRecord(c, durMap, true); })
+      classes: classes,
+      total_classes_count: rawClasses.length,
+      range_from: includeAll ? null : from,
+      range_to: includeAll ? null : to
     }
   };
 }

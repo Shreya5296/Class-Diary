@@ -20,7 +20,9 @@ import { ClassSessionForm } from '../../src/domains/classes/ClassSessionForm';
 import { ClassesPage } from '../../src/domains/classes/ClassesPage';
 import { StudentRow } from '../../src/domains/students/StudentRow';
 import { STUDENT_TABLE_COLUMNS, STUDENT_TABLE_GRID_TEMPLATE } from '../../src/domains/students/studentTableLayout';
-import { buildSessionProgressMap } from '../../src/domains/classes/sessionProgressCalculator';
+// @ts-ignore
+import ClassEntitlementService from '../../02-backend/apps-script/classes/ClassEntitlementService.gs';
+const buildSessionProgressMap = ClassEntitlementService.buildSessionProgressMap;
 import { isSessionSelectableForBatch } from '../../src/domains/classes/pastClassSelection';
 import * as authModule from '../../src/auth/AuthProvider';
 import * as studentApi from '../../src/domains/students/studentApi';

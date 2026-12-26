@@ -19,7 +19,9 @@ import ClassRepository from '../../02-backend/apps-script/classes/ClassRepositor
 // @ts-ignore
 import SheetCache from '../../02-backend/apps-script/sheets/SheetCache.gs';
 
-import { buildSessionProgressMap } from '../../src/domains/classes/sessionProgressCalculator';
+// @ts-ignore
+import ClassEntitlementService from '../../02-backend/apps-script/classes/ClassEntitlementService.gs';
+const buildSessionProgressMap = ClassEntitlementService.buildSessionProgressMap;
 import { CancelClassModal } from '../../src/domains/classes/CancelClassModal';
 import { AttendanceControl } from '../../src/domains/classes/AttendanceControl';
 import { formatSessionNotesDisplay } from '../../src/domains/classes/sessionNotesFormat';

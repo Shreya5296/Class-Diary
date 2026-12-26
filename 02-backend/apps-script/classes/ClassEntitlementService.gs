@@ -31,6 +31,52 @@ function calculatePendingReservations(allSessions, studentId) {
   return reserved;
 }
 
+function isClassSessionDeductible(s) {
+  if (!s) return false;
+  var stat = String(s.session_status || s.status || '').trim().toUpperCase();
+  var aStat = String(s.attendance_status || '').trim().toUpperCase();
+  var rawDeduct = s.deduct_class;
+  var isDeducted = rawDeduct === true || rawDeduct === 'TRUE' || rawDeduct === 'true' || rawDeduct === 1;
+  var notDeducted = rawDeduct === false || rawDeduct === 'FALSE' || rawDeduct === 'false' || rawDeduct === 0;
+  if (stat === 'CANCELLED' || aStat === 'CANCELLED') return isDeducted;
+  if (notDeducted) return false;
+  if (!isDeducted && (aStat === 'NO_SHOW' || aStat === 'ABSENT')) return false;
+  return (stat === 'COMPLETED' || aStat === 'PRESENT' || aStat === 'ATTENDED' || isDeducted || s.class_credit_effect === 'CONSUME');
+}
+
+function computeStudentCreditCounts(studentPackages, studentSessions, studentId) {
+  var pkgs = Array.isArray(studentPackages) ? studentPackages : [];
+  var totalPurchased = 0;
+  var pkgConsumedFallback = 0;
+  for (var i = 0; i < pkgs.length; i++) {
+    var vp = pkgs[i];
+    if (!vp) continue;
+    var pStat = String(vp.status || vp.package_status || 'ACTIVE').trim().toUpperCase();
+    if (pStat === 'VOID' || pStat === 'CANCELLED') continue;
+    var qty = Number(vp.classes_purchased !== undefined ? vp.classes_purchased : (vp.purchased_classes !== undefined ? vp.purchased_classes : vp.total_classes)) || 0;
+    totalPurchased += qty;
+    var c = Number(vp.consumed_classes !== undefined ? vp.consumed_classes : vp.classes_consumed) || 0;
+    pkgConsumedFallback += c;
+  }
+  var sessions = Array.isArray(studentSessions) ? studentSessions : [];
+  var totalConsumed = 0;
+  if (sessions.length > 0) {
+    for (var j = 0; j < sessions.length; j++) {
+      var s = sessions[j];
+      if (!s || (studentId && s.student_id !== studentId)) continue;
+      if (isClassSessionDeductible(s)) totalConsumed++;
+    }
+  } else {
+    totalConsumed = pkgConsumedFallback;
+  }
+  var remaining = Math.max(0, totalPurchased - totalConsumed);
+  return {
+    totalPurchased: totalPurchased,
+    consumed: totalConsumed,
+    remaining: remaining
+  };
+}
+
 function calculateChronologicalBalances(studentPkgs, allSessions, studentId, refDate) {
   var sortedPkgs = studentPkgs.slice().sort(function(a, b) {
     var da = String(a.start_date || a.package_id || '');
@@ -45,20 +91,7 @@ function calculateChronologicalBalances(studentPkgs, allSessions, studentId, ref
   for (var i = 0; i < allSessions.length; i++) {
     var s = allSessions[i];
     if (!s || s.student_id !== studentId) continue;
-    var stat = String(s.session_status || s.status || '').toUpperCase();
-    var aStat = String(s.attendance_status || '').toUpperCase();
-    var rawDeduct = s.deduct_class;
-    var isDeducted = rawDeduct === true || rawDeduct === 'TRUE' || rawDeduct === 'true' || rawDeduct === 1;
-    var notDeducted = rawDeduct === false || rawDeduct === 'FALSE' || rawDeduct === 'false' || rawDeduct === 0;
-    if (stat === 'CANCELLED' || aStat === 'CANCELLED') {
-      if (isDeducted) totalConsumed++;
-      continue;
-    }
-    if (notDeducted) continue;
-    if (!isDeducted && (aStat === 'NO_SHOW' || aStat === 'ABSENT')) continue;
-    if (stat === 'COMPLETED' || aStat === 'PRESENT' || aStat === 'ATTENDED' || isDeducted || s.class_credit_effect === 'CONSUME') {
-      totalConsumed++;
-    }
+    if (isClassSessionDeductible(s)) totalConsumed++;
   }
 
   var remainingToDeduct = totalConsumed;
@@ -135,9 +168,73 @@ function checkBookingEntitlement(spreadsheet, studentId, targetPkgId, allSession
   return { valid: true, hasEntitlement: true, available: available, availableCredits: available, consumed: chrono.totalConsumed, reserved: reserved, totalRemaining: chrono.totalRemaining };
 }
 
+function buildSessionProgressMap(sessions, packages) {
+  var map = new Map();
+  var packagesByStudent = {};
+  var pkgList = Array.isArray(packages) ? packages : [];
+  for (var p = 0; p < pkgList.length; p++) {
+    var pk = pkgList[p];
+    if (!pk || !pk.student_id) continue;
+    if (!packagesByStudent[pk.student_id]) packagesByStudent[pk.student_id] = [];
+    packagesByStudent[pk.student_id].push(pk);
+  }
+  var sessionsByStudent = {};
+  var sessList = Array.isArray(sessions) ? sessions : [];
+  for (var i = 0; i < sessList.length; i++) {
+    var s = sessList[i];
+    var sid = (s && s.student_id) ? s.student_id : 'UNKNOWN';
+    if (!sessionsByStudent[sid]) sessionsByStudent[sid] = [];
+    sessionsByStudent[sid].push(s);
+  }
+  for (var stuId in sessionsByStudent) {
+    if (!Object.prototype.hasOwnProperty.call(sessionsByStudent, stuId)) continue;
+    var stuSess = sessionsByStudent[stuId].slice().sort(function(a, b) {
+      var da = String(a.schedule_date || a.class_date || (a.scheduled_start ? String(a.scheduled_start).slice(0, 10) : ''));
+      var db = String(b.schedule_date || b.class_date || (b.scheduled_start ? String(b.scheduled_start).slice(0, 10) : ''));
+      if (da !== db) return da < db ? -1 : 1;
+      var ta = String(a.schedule_time || a.start_time || (a.scheduled_start ? String(a.scheduled_start).slice(11, 16) : ''));
+      var tb = String(b.schedule_time || b.start_time || (b.scheduled_start ? String(b.scheduled_start).slice(11, 16) : ''));
+      return ta < tb ? -1 : (ta > tb ? 1 : 0);
+    });
+    var stuPkgs = packagesByStudent[stuId] || [];
+    var pkgTotal = 0;
+    for (var k = 0; k < stuPkgs.length; k++) {
+      var stUp = String(stuPkgs[k].status || stuPkgs[k].package_status || 'ACTIVE').trim().toUpperCase();
+      if (stUp === 'VOID' || stUp === 'CANCELLED') continue;
+      pkgTotal += Number(stuPkgs[k].classes_purchased !== undefined ? stuPkgs[k].classes_purchased : (stuPkgs[k].total_classes || stuPkgs[k].purchased_classes)) || 0;
+    }
+    var running = 0;
+    for (var j = 0; j < stuSess.length; j++) {
+      var sess = stuSess[j];
+      var counts = isClassSessionDeductible(sess);
+      if (counts) running++;
+      var sessionNumber = pkgTotal > 0 ? Math.min(running, pkgTotal) : running;
+      var remaining = pkgTotal > 0 ? Math.max(0, pkgTotal - sessionNumber) : 0;
+      var sStat = String(sess.session_status || sess.status || '').toUpperCase();
+      var aStat = String(sess.attendance_status || '').toUpperCase();
+      var isCancelled = sStat === 'CANCELLED' || aStat === 'CANCELLED' || aStat === 'CANCELLED_LATE';
+      var display = pkgTotal > 0 ? (sessionNumber + ' / ' + pkgTotal) : (counts ? (sessionNumber + ' / —') : '— / —');
+      var remainingDisplay = (isCancelled && !counts) ? 'Cancelled, not counted' : ((isCancelled && counts) ? 'Cancelled, 1 credit used' : (pkgTotal > 0 ? (remaining + ' remaining') : 'No package'));
+      var key = sess.session_id || (sess.student_id + '__' + sess.schedule_date + '__' + sess.schedule_time);
+      map.set(key, {
+        sessionNumber: sessionNumber,
+        totalClasses: pkgTotal,
+        remainingAfterSession: remaining,
+        display: display,
+        remainingDisplay: remainingDisplay,
+        countsTowardPackage: counts
+      });
+    }
+  }
+  return map;
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     isPackageEligible: isPackageEligible,
+    isClassSessionDeductible: isClassSessionDeductible,
+    computeStudentCreditCounts: computeStudentCreditCounts,
+    buildSessionProgressMap: buildSessionProgressMap,
     calculatePendingReservations: calculatePendingReservations,
     calculateChronologicalBalances: calculateChronologicalBalances,
     checkBookingEntitlement: checkBookingEntitlement,

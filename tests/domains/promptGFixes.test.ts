@@ -6,7 +6,9 @@ import {
 } from '../../src/domains/packages/packagePlanCalculations';
 import { handleMockGenerateForPackage } from '../../src/api/mockPackageClassGenerator';
 import { MOCK_CLASSES, MOCK_PACKAGES, MOCK_SCHEDULES } from '../../src/api/mockDataInitial';
-import { buildSessionProgressMap } from '../../src/domains/classes/sessionProgressCalculator';
+// @ts-ignore
+import ClassEntitlementService from '../../02-backend/apps-script/classes/ClassEntitlementService.gs';
+const buildSessionProgressMap = ClassEntitlementService.buildSessionProgressMap;
 import { ClassSession } from '../../src/domains/classes/classTypes';
 import { Package } from '../../src/domains/packages/packageTypes';
 

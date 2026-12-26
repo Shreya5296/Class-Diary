@@ -190,6 +190,55 @@ function registerSystemOperations(router) {
     };
   });
 
+  reg('system.migrateRenewalMarkersToSheet', function(ctx) {
+    var ss = ctx.spreadsheet;
+    if (!ss) return { success: false, code: 'UNAVAILABLE', message: 'Spreadsheet unavailable' };
+    var fn = typeof migrateRenewalMarkersToSheet === 'function'
+      ? migrateRenewalMarkersToSheet
+      : (typeof require !== 'undefined' ? require('../packages/RenewalIdempotency.gs').migrateRenewalMarkersToSheet : null);
+    if (!fn) return { success: false, code: 'NOT_FOUND', message: 'migrateRenewalMarkersToSheet not found' };
+    return fn(ss);
+  });
+
+  reg('system.migratePendingMakeupsToSheet', function(ctx) {
+    var ss = ctx.spreadsheet;
+    if (!ss) return { success: false, code: 'UNAVAILABLE', message: 'Spreadsheet unavailable' };
+    var fn = typeof migratePendingMakeupsToSheet === 'function'
+      ? migratePendingMakeupsToSheet
+      : (typeof require !== 'undefined' ? require('../classes/PendingMakeupStore.gs').migratePendingMakeupsToSheet : null);
+    if (!fn) return { success: false, code: 'NOT_FOUND', message: 'migratePendingMakeupsToSheet not found' };
+    return fn(ss);
+  });
+
+  reg('system.setupRetentionTrigger', function() {
+    var fn = typeof setupDailyIdempotencyRetentionTrigger === 'function'
+      ? setupDailyIdempotencyRetentionTrigger
+      : (typeof require !== 'undefined' ? require('../packages/IdempotencyRetention.gs').setupDailyIdempotencyRetentionTrigger : null);
+    if (!fn) return { success: false, code: 'NOT_FOUND', message: 'setupDailyIdempotencyRetentionTrigger not found' };
+    return fn();
+  });
+
+  reg('system.runRetentionCheck', function(ctx) {
+    var p = ctx.payload || {};
+    var runFn = typeof runDailyIdempotencyRetention === 'function'
+      ? runDailyIdempotencyRetention
+      : (typeof require !== 'undefined' ? require('../packages/IdempotencyRetention.gs').runDailyIdempotencyRetention : null);
+    var usageFn = typeof getScriptPropertiesUsage === 'function'
+      ? getScriptPropertiesUsage
+      : (typeof require !== 'undefined' ? require('../packages/IdempotencyRetention.gs').getScriptPropertiesUsage : null);
+    var pruneFn = typeof pruneCompletedIdempotencyRecords === 'function'
+      ? pruneCompletedIdempotencyRecords
+      : (typeof require !== 'undefined' ? require('../packages/IdempotencyRetention.gs').pruneCompletedIdempotencyRecords : null);
+    if (p.live === true && runFn) return { success: true, data: runFn() };
+    return {
+      success: true,
+      data: {
+        usage: usageFn ? usageFn() : null,
+        dryRunPrune: pruneFn ? pruneFn(null, typeof p.retentionDays === 'number' ? p.retentionDays : 30, true) : null
+      }
+    };
+  });
+
   var standardizeClassSessionsHandler = function(ctx) {
     var ss = ctx.spreadsheet;
     if (!ss) return { success: false, code: 'UNAVAILABLE', message: 'Spreadsheet unavailable' };

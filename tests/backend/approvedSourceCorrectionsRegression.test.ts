@@ -28,6 +28,8 @@ describe('APPROVED BACKEND SOURCE CORRECTIONS REGRESSION SUITE', () => {
 
   beforeEach(() => {
     spreadsheet = new MockSpreadsheet();
+    // @ts-ignore
+    require('../../02-backend/apps-script/sheets/SpreadsheetProvider.gs').setMockSpreadsheet(spreadsheet);
 
     // Students sheet
     const stuSheet = spreadsheet.insertSheet('Students');

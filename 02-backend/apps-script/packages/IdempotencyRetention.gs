@@ -140,9 +140,107 @@ function pruneCompletedIdempotencyRecords(durableStore, retentionDays, dryRun, n
   return lockRes.result;
 }
 
+var PROPERTY_STORE_MAX_BYTES = 512000;
+var PROPERTY_STORE_MAX_KEYS = 500;
+var PROPERTY_STORE_WARN_RATIO = 0.7;
+var DAILY_RETENTION_DAYS = 30;
+var DAILY_RETENTION_HANDLER = 'runDailyIdempotencyRetention';
+
+function _utf8ByteLen(str) {
+  var s = String(str || '');
+  var bytes = 0;
+  for (var i = 0; i < s.length; i++) {
+    var code = s.charCodeAt(i);
+    if (code < 0x80) bytes += 1;
+    else if (code < 0x800) bytes += 2;
+    else if (code >= 0xd800 && code <= 0xdbff) { bytes += 4; i++; }
+    else bytes += 3;
+  }
+  return bytes;
+}
+
+function getScriptPropertiesUsage(durableStore) {
+  var store = durableStore || _getRetentionDurableStore();
+  if (!store || typeof store.getProperties !== 'function') {
+    return { available: false, keyCount: 0, totalBytes: 0, keyRatio: 0, byteRatio: 0, overWarningThreshold: false };
+  }
+  var all = store.getProperties() || {};
+  var keys = Object.keys(all);
+  var totalBytes = 0;
+  for (var i = 0; i < keys.length; i++) {
+    totalBytes += _utf8ByteLen(keys[i]) + _utf8ByteLen(all[keys[i]]);
+  }
+  var keyRatio = keys.length / PROPERTY_STORE_MAX_KEYS;
+  var byteRatio = totalBytes / PROPERTY_STORE_MAX_BYTES;
+  var overWarningThreshold = keyRatio >= PROPERTY_STORE_WARN_RATIO || byteRatio >= PROPERTY_STORE_WARN_RATIO;
+  if (overWarningThreshold) {
+    var warnMsg = '[PROPERTY_STORE_WARNING] Script Properties usage crossed 70%: ' +
+      keys.length + '/' + PROPERTY_STORE_MAX_KEYS + ' keys (' + Math.round(keyRatio * 100) + '%), ' +
+      totalBytes + '/' + PROPERTY_STORE_MAX_BYTES + ' bytes (' + Math.round(byteRatio * 100) + '%).';
+    if (typeof Logger !== 'undefined' && Logger && typeof Logger.log === 'function') Logger.log(warnMsg);
+    if (typeof console !== 'undefined' && typeof console.warn === 'function') console.warn(warnMsg);
+  }
+  return {
+    available: true,
+    keyCount: keys.length,
+    maxKeys: PROPERTY_STORE_MAX_KEYS,
+    totalBytes: totalBytes,
+    maxBytes: PROPERTY_STORE_MAX_BYTES,
+    keyRatio: Math.round(keyRatio * 1000) / 1000,
+    byteRatio: Math.round(byteRatio * 1000) / 1000,
+    overWarningThreshold: overWarningThreshold
+  };
+}
+
+function runDailyIdempotencyRetention() {
+  var store = _getRetentionDurableStore();
+  var pruneRes = pruneCompletedIdempotencyRecords(store, DAILY_RETENTION_DAYS, false);
+  var usage = getScriptPropertiesUsage(store);
+  return {
+    success: Boolean(pruneRes && pruneRes.success),
+    prune: pruneRes,
+    usage: usage
+  };
+}
+
+function setupDailyIdempotencyRetentionTrigger() {
+  if (typeof ScriptApp === 'undefined' || !ScriptApp || typeof ScriptApp.getProjectTriggers !== 'function') {
+    return { success: false, code: 'UNAVAILABLE', message: 'ScriptApp trigger API unavailable' };
+  }
+  var existing = ScriptApp.getProjectTriggers();
+  var removed = 0;
+  for (var i = 0; i < existing.length; i++) {
+    var trig = existing[i];
+    if (trig && typeof trig.getHandlerFunction === 'function' && trig.getHandlerFunction() === DAILY_RETENTION_HANDLER) {
+      ScriptApp.deleteTrigger(trig);
+      removed++;
+    }
+  }
+  var created = ScriptApp.newTrigger(DAILY_RETENTION_HANDLER)
+    .timeBased()
+    .everyDays(1)
+    .atHour(3)
+    .create();
+  return {
+    success: true,
+    data: {
+      handler: DAILY_RETENTION_HANDLER,
+      retentionDays: DAILY_RETENTION_DAYS,
+      schedule: 'daily at ~03:00 script timezone',
+      removedDuplicates: removed,
+      triggerId: created && typeof created.getUniqueId === 'function' ? created.getUniqueId() : null
+    }
+  };
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
+    DAILY_RETENTION_DAYS: DAILY_RETENTION_DAYS,
+    DAILY_RETENTION_HANDLER: DAILY_RETENTION_HANDLER,
     pruneCompletedIdempotencyRecords: pruneCompletedIdempotencyRecords,
+    getScriptPropertiesUsage: getScriptPropertiesUsage,
+    runDailyIdempotencyRetention: runDailyIdempotencyRetention,
+    setupDailyIdempotencyRetentionTrigger: setupDailyIdempotencyRetentionTrigger,
     _getRetentionDurableStore: _getRetentionDurableStore
   };
 }

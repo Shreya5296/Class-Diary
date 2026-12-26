@@ -112,12 +112,14 @@ export function useClassScheduleData(studentId?: string, token?: string | null, 
   const refetch = useCallback(async () => { await (sharedData?.onRefresh ? sharedData.onRefresh() : loadBaseData()); }, [sharedData?.onRefresh, loadBaseData]);
 
   const getStudentConsumedClasses = useCallback((sid: string) => {
-    const bal = getStudentClassBalance(packages, sessions, sid);
+    const stu = students.find((s) => s.student_id === sid) || null;
+    const bal = getStudentClassBalance(packages, sessions, sid, stu as any);
     return { consumed: bal.totalConsumed, purchased: bal.totalPurchased };
-  }, [packages, sessions]);
+  }, [packages, sessions, students]);
   const getStudentBookingSummary = useCallback((sid: string): CreditBookingSummary => {
-    const bal = getStudentClassBalance(packages, sessions, sid);
-    const pending = students.find((s) => s.student_id === sid)?.pending_makeups_count || 0;
+    const stu = students.find((s) => s.student_id === sid) || null;
+    const bal = getStudentClassBalance(packages, sessions, sid, stu as any);
+    const pending = stu?.pending_makeups_count || 0;
     return getCreditBookingSummary(sessions, sid, bal.remaining, nowMs, pending);
   }, [packages, sessions, students, nowMs]);
   const getStudentSchedule = useCallback((sid: string): WeeklyScheduleEntry[] => {

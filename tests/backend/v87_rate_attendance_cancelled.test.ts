@@ -19,7 +19,9 @@ import { isSessionSelectableForBatch } from '../../src/domains/classes/pastClass
 import { buildClassScheduleColumns } from '../../src/domains/classes/classScheduleColumns';
 import { PastClassesBatchBar } from '../../src/domains/classes/PastClassesBatchBar';
 import { DataTable } from '../../src/components/tables/DataTable';
-import { buildSessionProgressMap } from '../../src/domains/classes/sessionProgressCalculator';
+// @ts-ignore
+import ClassEntitlementService from '../../02-backend/apps-script/classes/ClassEntitlementService.gs';
+const buildSessionProgressMap = ClassEntitlementService.buildSessionProgressMap;
 import * as packageApi from '../../src/domains/packages/packageApi';
 import * as studentApi from '../../src/domains/students/studentApi';
 import * as studentRegisterApi from '../../src/domains/students/studentRegisterApi';

@@ -28,6 +28,20 @@ export function computeDefaultExternalRange(todayIso: string): ExternalDateRange
   };
 }
 
+function shiftIso(todayIso: string, deltaDays: number): string {
+  const parts = String(todayIso || '').slice(0, 10).split('-').map(Number);
+  const dt = new Date(Date.UTC(parts[0] || 2026, (parts[1] || 1) - 1, (parts[2] || 1) + deltaDays, 12, 0, 0));
+  return dt.toISOString().slice(0, 10);
+}
+
+export function computeDashboardWindowRange(todayIso: string): ExternalDateRange {
+  return { from: shiftIso(todayIso, -7), to: shiftIso(todayIso, 7) };
+}
+
+export function computeClassesWindowRange(todayIso: string): ExternalDateRange {
+  return { from: shiftIso(todayIso, -60), to: shiftIso(todayIso, 60) };
+}
+
 export function rangeCovers(
   outer: ExternalDateRange | null | undefined,
   innerFrom: string,

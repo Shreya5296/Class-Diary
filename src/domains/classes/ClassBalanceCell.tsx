@@ -1,12 +1,10 @@
 import React from 'react';
-import { SessionProgress } from './sessionProgressCalculator';
 import { CreditBookingSummary } from '../packages/creditBookingSummary';
 import { formatClassBalance } from '../students/classBalanceFormatter';
 import { formatClassCount } from '../../lib/textFormat';
 import styles from './classSchedule.module.css';
 
 interface ClassBalanceCellProps {
-  progress?: SessionProgress;
   consumed: number;
   purchased: number;
   bookingSummary?: CreditBookingSummary;

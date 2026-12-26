@@ -2,7 +2,10 @@ import { describe, it, expect } from 'vitest';
 import { buildDayColumns } from '../../src/domains/calendar/calendarGridBuilder';
 import { getMonthSessionStyle } from '../../src/domains/calendar/monthEventStyle';
 import { filterStudentsByTab, isStudentActive } from '../../src/domains/students/studentStatusClassifier';
-import { buildSessionProgressMap, isSessionDeductible } from '../../src/domains/classes/sessionProgressCalculator';
+// @ts-ignore
+import ClassEntitlementService from '../../02-backend/apps-script/classes/ClassEntitlementService.gs';
+const isSessionDeductible = ClassEntitlementService.isClassSessionDeductible;
+const buildSessionProgressMap = ClassEntitlementService.buildSessionProgressMap;
 import { Student } from '../../src/domains/students/studentTypes';
 import { ClassSession } from '../../src/domains/classes/classTypes';
 import { Package } from '../../src/domains/packages/packageTypes';

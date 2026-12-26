@@ -7,7 +7,6 @@ import { EmptyState } from '../../components/feedback/EmptyState';
 import { useClassScheduleData, SharedScheduleData } from './useClassScheduleData';
 import { toInputDateFormat } from '../../lib/dateFormat';
 import { buildClassScheduleColumns } from './classScheduleColumns';
-import { buildSessionProgressMap } from './sessionProgressCalculator';
 import { getSessionStatusStyle, isFinishedSessionStatus } from './sessionStatusStyles';
 import { EditSessionNotesModal } from './EditSessionNotesModal';
 import { splitAndSortSessions } from './classSorting';
@@ -41,12 +40,11 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({ studentId, initial
   const isFilterLocked = isPending || renderedStudentId !== studentId;
   useEffect(() => { startTransition(() => { setRenderedStudentId(studentId); }); }, [studentId]);
   const {
-    sessions, packages, loading, refetch, patchSessionNotes, patchSessionsById, applyCancelUpdate, applyAttendanceUpdate, applyBatchSessionsUpdate, getStudentConsumedClasses, getStudentBookingSummary, getStudentMeetingLink,
+    sessions, loading, refetch, patchSessionNotes, patchSessionsById, applyCancelUpdate, applyAttendanceUpdate, applyBatchSessionsUpdate, getStudentConsumedClasses, getStudentBookingSummary, getStudentMeetingLink,
   } = useClassScheduleData(renderedStudentId, token, activeTab, sharedData);
   const activeTz = 'Asia/Kolkata';
   const todayKey = toInputDateFormat(new Date(), activeTz);
   const nowMs = useMemo(() => Date.now(), [sessions]);
-  const progressMap = useMemo(() => buildSessionProgressMap(sessions, packages), [sessions, packages]);
   const { upcoming, past, invalid } = useMemo(() => splitAndSortSessions(sessions, nowMs, activeTz), [sessions, nowMs, activeTz]);
   const monthOptions = useMemo(() => getPastMonthOptions(past, activeTz), [past, activeTz]);
   useEffect(() => { setPastPage(1); }, [renderedStudentId, selectedMonth]);
@@ -55,7 +53,6 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({ studentId, initial
   const filteredPast = useMemo(() => filterPastClasses(past, { studentId: renderedStudentId, monthKey: selectedMonth }, activeTz), [past, renderedStudentId, selectedMonth, activeTz]);
   const pagedPast = useMemo(() => filteredPast.slice(0, pastPage * 50), [filteredPast, pastPage]);
   const displayedSessions = activeTab === 'upcoming' ? upcoming : pagedPast;
-  const getProgress = (s: ClassSession) => progressMap.get(s.session_id) || progressMap.get(`${s.student_id}__${s.schedule_date}__${s.schedule_time}`);
   const batch = usePastClassBatchSelection({ displayedPastSessions: pagedPast, nowMs, activeTz, token, patchSessionsById, applyBatchSessionsUpdate, refetch });
 
   const makeup = useMakeupReschedule(token, refetch);
@@ -75,7 +72,7 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({ studentId, initial
     : undefined;
   const colArgs = {
     todayKey, nowMs, activeTab, hideStudentColumn, getStudentConsumedClasses, getStudentBookingSummary,
-    getProgress, handleUpdateStatus, onEditNotes: (s: ClassSession) => { if (!isFilterLocked) setNotesSession(s); }, batchSelection: batchSel,
+    handleUpdateStatus, onEditNotes: (s: ClassSession) => { if (!isFilterLocked) setNotesSession(s); }, batchSelection: batchSel,
   };
   const columns = buildClassScheduleColumns({ ...colArgs, getStudentMeetingLink });
   const hasFutureUpcoming = activeTab === 'upcoming' && upcoming.some((s) => String(s.schedule_date || s.class_date || s.scheduled_start || '').slice(0, 10) > todayKey);

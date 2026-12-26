@@ -54,11 +54,16 @@ describe('Dec 25 Speed, Mobile & Layout Batch', () => {
     expect(calRes.classes.length).toBe(1);
     expect(calRes.classes[0].schedule_date).toBe('2026-12-25');
 
-    const clsRes = ReportService.Reports_getPageClasses(ss).data;
-    expect(clsRes.externalCalendar).toBeUndefined();
-    expect(clsRes.payments).toBeUndefined();
+    const clsResDefault = ReportService.Reports_getPageClasses(ss).data;
+    expect(clsResDefault.externalCalendar).toBeUndefined();
+    expect(clsResDefault.payments).toBeUndefined();
+    expect(clsResDefault.classes.length).toBe(1);
+    expect(clsResDefault.classes[0].schedule_date).toBe('2026-12-25');
+    expect(clsResDefault.classes[0].session_notes).toBe('Intro lesson');
+    expect(clsResDefault.total_classes_count).toBe(2);
+
+    const clsRes = ReportService.Reports_getPageClasses(ss, { all: true }).data;
     expect(clsRes.classes.length).toBe(2);
-    expect(clsRes.classes.find((c: any) => c.schedule_date === '2026-12-25').session_notes).toBe('Intro lesson');
   });
 
   it('Item 2(a): StudentMobileList renders readable stacked card per student', () => {

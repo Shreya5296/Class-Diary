@@ -22,7 +22,9 @@ import { getAttendanceDisplayLabel, OUTCOME_LABEL, getAttendanceDisplayTone } fr
 import { AttendanceControl } from '../../src/domains/classes/AttendanceControl';
 import { DayCalendarView } from '../../src/domains/calendar/DayCalendarView';
 import { formatSessionNotesDisplay } from '../../src/domains/classes/sessionNotesFormat';
-import { buildSessionProgressMap } from '../../src/domains/classes/sessionProgressCalculator';
+// @ts-ignore
+import ClassEntitlementService from '../../02-backend/apps-script/classes/ClassEntitlementService.gs';
+const buildSessionProgressMap = ClassEntitlementService.buildSessionProgressMap;
 import { computeActiveStudentsRatio } from '../../src/domains/dashboard/activeStudentsRatio';
 import { filterStudentsByTab, deriveStudentStatus } from '../../src/domains/students/studentStatusClassifier';
 import { getStudentClassBalance } from '../../src/domains/packages/studentClassBalance';

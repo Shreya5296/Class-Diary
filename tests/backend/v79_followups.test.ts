@@ -36,7 +36,9 @@ import PackageService from '../../02-backend/apps-script/packages/PackageService
 import PackageRepository from '../../02-backend/apps-script/packages/PackageRepository.gs';
 import { handleMockClassRecordAttendance } from '../../src/api/mockClassOperations';
 import { MOCK_CLASSES } from '../../src/api/mockDataInitial';
-import { isSessionDeductible } from '../../src/domains/classes/sessionProgressCalculator';
+// @ts-ignore
+import ClassEntitlementService from '../../02-backend/apps-script/classes/ClassEntitlementService.gs';
+const isSessionDeductible = ClassEntitlementService.isClassSessionDeductible;
 import { isSessionDeductibleOrConsumed } from '../../src/domains/calendar/extraClassAccounting';
 import { isSessionCreditConsumed } from '../../src/domains/packages/packageRenewalTypes';
 

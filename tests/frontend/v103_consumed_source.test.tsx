@@ -3,7 +3,9 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createRawDashboardCombinedFixture, FIXTURE_REF_DATE } from '../fixtures/dashboardCombinedShape';
 import { getStudentClassBalance } from '../../src/domains/packages/studentClassBalance';
-import { buildSessionProgressMap } from '../../src/domains/classes/sessionProgressCalculator';
+// @ts-ignore
+import ClassEntitlementService from '../../02-backend/apps-script/classes/ClassEntitlementService.gs';
+const buildSessionProgressMap = ClassEntitlementService.buildSessionProgressMap;
 import { generateAttentionAlerts } from '../../src/domains/dashboard/attentionAlerts';
 import { AppDataContext, AppDataContextValue } from '../../src/context/AppDataContext';
 import { useStudentAggregates } from '../../src/domains/students/useStudentAggregates';

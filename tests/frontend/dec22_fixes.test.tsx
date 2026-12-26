@@ -12,7 +12,9 @@ import {
   getAttendanceDisplayLabel,
   getAttendanceDisplayTone,
 } from '../../src/domains/classes/attendanceStatus';
-import { buildSessionProgressMap } from '../../src/domains/classes/sessionProgressCalculator';
+// @ts-ignore
+import ClassEntitlementService from '../../02-backend/apps-script/classes/ClassEntitlementService.gs';
+const buildSessionProgressMap = ClassEntitlementService.buildSessionProgressMap;
 import { buildClassScheduleColumns } from '../../src/domains/classes/classScheduleColumns';
 import { DataTable } from '../../src/components/tables/DataTable';
 import { DayCalendarView } from '../../src/domains/calendar/DayCalendarView';
