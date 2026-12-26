@@ -38,17 +38,19 @@ export const AppShell: React.FC<AppShellProps> = ({
         displayName={displayName}
       />
       <div className={styles.mainArea}>
-        <button
-          type="button"
-          className={styles.mobileMenuToggle}
-          onClick={() => setMobileMenuOpen(true)}
-          aria-label="Toggle navigation menu"
-          aria-expanded={mobileMenuOpen}
-          title="Toggle navigation menu"
-        >
-          <MenuIcon size={18} />
-          <span>Menu</span>
-        </button>
+        <div className={styles.mobileTopBar}>
+          <button
+            type="button"
+            className={styles.mobileMenuToggle}
+            onClick={() => setMobileMenuOpen(true)}
+            aria-label="Toggle navigation menu"
+            aria-expanded={mobileMenuOpen}
+            title="Toggle navigation menu"
+          >
+            <MenuIcon size={18} />
+            <span>Menu</span>
+          </button>
+        </div>
         <main className={styles.content}>
           <GlowOrbs activeKey={activeSection || 'not-found'} />
           <div className={styles.contentInner}>{children}</div>

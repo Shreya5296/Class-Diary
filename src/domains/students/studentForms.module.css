@@ -23,7 +23,7 @@
 .hintSm { font-size: 11px; color: var(--color-text-muted); }
 .hintSubtle { font-size: 11px; color: var(--color-text-subtle); margin-right: 8px; }
 .italicMuted { font-size: 12px; color: var(--color-text-muted); font-style: italic; margin: 0; }
-.previewRow { margin-top: 8px; min-height: 28px; display: flex; align-items: center; }
+.previewRow { margin-top: 8px; min-height: 28px; display: flex; align-items: flex-start; flex-wrap: wrap; gap: 6px; }
 
 .deletePrompt { margin: 0 0 12px; font-size: 14px; color: var(--color-text-main); }
 .deleteHeading { font-weight: 600; margin-bottom: 6px; }
@@ -51,9 +51,10 @@
 .pkgHeaderTitle { margin: 0; font-size: var(--font-size-base); font-weight: 600; }
 .pkgHeaderBtns { display: flex; gap: 8px; }
 .pkgBold { font-weight: 600; }
-.pkgTabular { }
-.pkgTabularBold { font-weight: 600; }
-.pkgStatusPill { font-size: var(--font-size-xs); font-weight: 600; padding: 2px 8px; border-radius: var(--radius-full); border: 1px solid var(--color-border); }
+.pkgTabular { white-space: nowrap; }
+.pkgTabularBold { font-weight: 600; white-space: nowrap; }
+.pkgNoWrap { white-space: nowrap; }
+.pkgStatusPill { display: inline-flex; align-items: center; white-space: nowrap; font-size: var(--font-size-xs); font-weight: 600; padding: 2px 8px; border-radius: var(--radius-full); border: 1px solid var(--color-border); }
 .pkgStatusActive { background-color: var(--color-success-bg); color: var(--color-success-text); border-color: var(--color-success-border); }
 .pkgStatusInactive { background-color: var(--color-danger-bg); color: var(--color-danger-text); border-color: var(--color-danger-border); }
 .pkgStatusOther { background-color: var(--color-bg-subtle); color: var(--color-text-muted); }

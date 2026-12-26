@@ -79,3 +79,4 @@
   .balanceTableWrap ::-webkit-scrollbar { height: 6px; -webkit-appearance: none; }
   .balanceTableWrap ::-webkit-scrollbar-thumb { background: var(--color-border-strong); border-radius: var(--radius-pill); }
 }
+.cellNoWrap { white-space: nowrap; }

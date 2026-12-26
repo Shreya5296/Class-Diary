@@ -15,7 +15,7 @@
 
 .mainGrid {
   display: grid;
-  grid-template-columns: minmax(0, 1.9fr) minmax(300px, 1fr);
+  grid-template-columns: minmax(0, 1.55fr) minmax(380px, 1fr);
   gap: var(--space-6);
   align-items: stretch;
   position: relative;

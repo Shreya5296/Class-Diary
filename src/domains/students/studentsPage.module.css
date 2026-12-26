@@ -115,8 +115,8 @@
 .deleteError { padding: 10px; background-color: var(--color-danger-bg); border: 1px solid var(--color-danger-border); border-radius: var(--radius-md); color: var(--color-danger-text); font-size: 13px; margin-bottom: 12px; }
 .pkgModeCard { padding: 8px 12px; background-color: var(--color-success-bg); border: 1px solid var(--color-success-border); border-radius: var(--radius-control); font-size: var(--font-size-xs); color: var(--color-success-text); }
 .pkgModeTitle { font-weight: 700; }
-.pkgModeRadios { margin-top: 6px; display: flex; gap: var(--space-4); }
-.pkgModeLabel { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.pkgModeRadios { margin-top: 6px; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
+.pkgModeLabel { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap; }
 .pkgModeLabel[data-selected="true"] { font-weight: 600; }
 .schedWarn { padding: 6px 12px; background-color: var(--color-warning-bg); border: 1px solid var(--color-warning-border); border-radius: var(--radius-control); font-size: 12px; color: var(--color-warning-text); }
 .schedBox { padding: 10px 14px; background: var(--card-bg-inner); border-radius: var(--radius-control); border: 1px solid var(--color-border-subtle); display: flex; flex-direction: column; gap: var(--space-2); }

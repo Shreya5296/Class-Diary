@@ -78,12 +78,12 @@ export const PackageList: React.FC<PackageListProps> = ({ studentId, studentStat
   };
 
   const columns: Column<Package>[] = [
-    { key: 'package_name', header: 'Package Name', width: '22%', render: (p) => <span className={formCss.pkgBold}>{p.package_name || p.plan_name || p.plan_type || '—'}</span> },
+    { key: 'package_name', header: 'Package Name', width: '18%', render: (p) => <span className={formCss.pkgBold}>{p.package_name || p.plan_name || p.plan_type || '—'}</span> },
     {
       key: 'total_classes',
       header: 'Classes',
       headerTitle: 'Total Classes in Plan',
-      width: '11%',
+      width: '12%',
       render: (p) => {
         const d = getPackagePlanDetails(p, undefined, sessions);
         return <span className={formCss.pkgTabular}>{formatClassCount(d.totalClasses)}</span>;
@@ -98,13 +98,13 @@ export const PackageList: React.FC<PackageListProps> = ({ studentId, studentStat
         return <span className={formCss.pkgTabularBold}>{d.ratePerClass > 0 ? formatRateAmount(d.ratePerClass, true, p.currency) : '—'}</span>;
       },
     },
-    { key: 'price', header: 'Package Price', width: '14%', render: (p) => <span className={formCss.pkgTabularBold}>{formatCurrency(Number((p.package_price !== undefined && p.package_price !== null && (p.package_price as unknown) !== '' ? p.package_price : p.price) ?? 0), true, p.currency)}</span> },
-    { key: 'start_date', header: 'Start Date', width: '13%', render: (p) => formatDateDdMmYyyy(p.start_date) },
-    { key: 'end_date', header: 'End Date', width: '13%', render: (p) => formatDateDdMmYyyy(p.end_date || p.expiry_date) },
+    { key: 'price', header: 'Package Price', width: '13%', render: (p) => <span className={formCss.pkgTabularBold}>{formatCurrency(Number((p.package_price !== undefined && p.package_price !== null && (p.package_price as unknown) !== '' ? p.package_price : p.price) ?? 0), true, p.currency)}</span> },
+    { key: 'start_date', header: 'Start Date', width: '14%', render: (p) => <span className={formCss.pkgNoWrap}>{formatDateDdMmYyyy(p.start_date)}</span> },
+    { key: 'end_date', header: 'End Date', width: '14%', render: (p) => <span className={formCss.pkgNoWrap}>{formatDateDdMmYyyy(p.end_date || p.expiry_date)}</span> },
     {
       key: 'status',
       header: 'Status',
-      width: '12%',
+      width: '14%',
       render: (p) => {
         const st = resolvePackageDisplayStatus(p, studentStatus);
         const cls = st === 'ACTIVE' ? formCss.pkgStatusActive : st === 'INACTIVE' ? formCss.pkgStatusInactive : formCss.pkgStatusOther;
@@ -137,7 +137,7 @@ export const PackageList: React.FC<PackageListProps> = ({ studentId, studentStat
 
       {loading && <StudentsTableSkeleton />}
       {!loading && packages.length === 0 && <EmptyState title="No packages allocated" description="Create a package to assign classes to this student." />}
-      {!loading && packages.length > 0 && <DataTable fixedLayout minWidth="720px" columns={columns} data={packages} keyExtractor={(p) => p.package_id || `${p.student_id}_${p.start_date}`} />}
+      {!loading && packages.length > 0 && <DataTable fixedLayout minWidth="880px" columns={columns} data={packages} keyExtractor={(p) => p.package_id || `${p.student_id}_${p.start_date}`} />}
     </div>
   );
 };

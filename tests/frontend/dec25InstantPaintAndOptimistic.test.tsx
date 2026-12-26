@@ -163,10 +163,11 @@ describe('Dec 25: Instant paint, optimistic saves, server timings, Past Classes 
   });
 
   it('Past Classes widths widen DATE and CLASSES CONSUMED without shrinking NOTES, and status badges never wrap', () => {
-    expect(CLASS_PAST_WIDTHS.notes).toBe('41%');
-    expect(getClassColumnWidth('notes', true, 'past')).toBe('37%');
+    expect(CLASS_PAST_WIDTHS.notes).toBe('40%');
+    expect(getClassColumnWidth('notes', true, 'past')).toBe('36%');
     expect(parseInt(CLASS_PAST_WIDTHS.date, 10)).toBeGreaterThanOrEqual(13);
-    expect(parseInt(CLASS_PAST_WIDTHS.classesConsumed, 10)).toBeGreaterThanOrEqual(13);
+    expect(parseInt(CLASS_PAST_WIDTHS.classesConsumed, 10)).toBeGreaterThanOrEqual(12);
+    expect(parseInt(CLASS_PAST_WIDTHS.student, 10)).toBeGreaterThanOrEqual(12);
     expect(parseInt(CLASS_PAST_WIDTHS.attendance, 10)).toBeGreaterThanOrEqual(11);
     const sum = Object.values(CLASS_PAST_WIDTHS).reduce((a, w) => a + parseInt(w, 10), 0);
     expect(sum).toBe(100);

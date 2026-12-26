@@ -9,11 +9,13 @@
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.35rem 0.75rem;
+  gap: 0.35rem;
+  padding: 0.3rem 0.65rem;
   border-radius: var(--radius-full);
   font-size: var(--font-size-xs);
   font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
   border: 1px solid transparent;
   transition: all 120ms ease;
 }

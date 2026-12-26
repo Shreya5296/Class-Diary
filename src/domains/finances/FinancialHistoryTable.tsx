@@ -25,12 +25,12 @@ export const FinancialHistoryTable: React.FC<FinancialHistoryTableProps> = ({ pa
       key: 'payment_date',
       header: 'Payment Date',
       width: '18%',
-      render: (p) => formatDate(p.payment_date),
+      render: (p) => <span className={styles.cellNoWrap}>{formatDate(p.payment_date)}</span>,
     },
     {
       key: 'student_name',
       header: 'Student',
-      width: '28%',
+      width: '26%',
       render: (p) => (
         <div>
           <span className={styles.cellPrimary}>{p.student_name || p.student_id || '—'}</span>
@@ -41,25 +41,25 @@ export const FinancialHistoryTable: React.FC<FinancialHistoryTableProps> = ({ pa
     {
       key: 'amount',
       header: 'Amount',
-      width: '18%',
+      width: '17%',
       render: (p) => (
-        <span className={styles.cellSuccess}>{formatCurrency(p.amount, true, p.currency || 'INR')}</span>
+        <span className={`${styles.cellSuccess} ${styles.cellNoWrap}`}>{formatCurrency(p.amount, true, p.currency || 'INR')}</span>
       ),
     },
     {
       key: 'currency',
       header: 'Currency',
-      width: '16%',
-      render: (p) => <span className={styles.cellCurr}>{String(p.currency || 'INR').toUpperCase()}</span>,
+      width: '15%',
+      render: (p) => <span className={`${styles.cellCurr} ${styles.cellNoWrap}`}>{String(p.currency || 'INR').toUpperCase()}</span>,
     },
     {
       key: 'in_inr',
       header: 'Recorded INR Equivalent',
-      width: '20%',
+      width: '24%',
       render: (p) => {
         const hasInr = p.in_inr !== undefined && p.in_inr !== null && Number(p.in_inr) > 0;
         if (!hasInr) return <span className={styles.cellMuted}>—</span>;
-        return <span className={styles.cellNum}>{formatCurrency(Number(p.in_inr), true, 'INR')}</span>;
+        return <span className={`${styles.cellNum} ${styles.cellNoWrap}`}>{formatCurrency(Number(p.in_inr), true, 'INR')}</span>;
       },
     },
   ];
@@ -67,6 +67,7 @@ export const FinancialHistoryTable: React.FC<FinancialHistoryTableProps> = ({ pa
   return (
     <DataTable
       fixedLayout
+      minWidth="680px"
       columns={columns}
       data={payments}
       keyExtractor={(p: Payment, idx?: number) => `${p.student_id || 'stu'}_${p.payment_date || 'date'}_${p.amount || 0}_${idx ?? 0}`}

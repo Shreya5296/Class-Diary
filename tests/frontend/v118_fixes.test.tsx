@@ -118,7 +118,7 @@ describe('v118 Fix Round', () => {
 
     const css = fs.readFileSync(path.join(process.cwd(), 'src/domains/calendar/weeklyTimeGrid.module.css'), 'utf8');
     expect(css).toMatch(/\.compactInfoStacked\s*\{[^}]*flex-direction:\s*column;/);
-    expect(css).toMatch(/\.joinBtnCompact\s*\{[^}]*padding:\s*1px 5px;[^}]*font-size:\s*9px;/);
+    expect(css).toMatch(/\.joinBtnCompact\s*\{[^}]*min-height:\s*22px;[^}]*padding:\s*2px 8px;[^}]*font-size:\s*10px;/);
   });
 
   it('Item 4 (v120): Dashboard rows render compactly in two rows — name+time on row 1, LAST CLASS strip+Join on row 2', () => {

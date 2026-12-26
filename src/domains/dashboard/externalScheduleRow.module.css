@@ -108,6 +108,8 @@
   .externalCard {
     padding: 0.6rem 0.75rem;
   }
-  .externalTop { flex-wrap: wrap; gap: 2px var(--space-2); }
-  .externalTitle { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.3; }
+  .externalTop { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .externalMain { width: 100%; flex: 1 1 auto; flex-wrap: wrap; gap: 4px 6px; }
+  .externalTitle { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.3; flex: 1 1 auto; min-width: 0; }
+  .externalTime { margin-left: 0; text-align: left; }
 }

@@ -68,6 +68,7 @@
 }
 .menuToggle:hover { background: rgba(37, 99, 235, 0.08); color: var(--color-sidebar-active-text); }
 .menuToggle:focus-visible { outline: 2px solid #f5ad16; outline-offset: 2px; }
+.mobileTopBar { display: none; }
 .mobileMenuToggle { display: none; }
 
 .content {
@@ -94,13 +95,17 @@
   }
   .sidebarClosed { transform: translateX(-100%); }
   .menuToggle { display: flex; align-items: center; justify-content: center; position: absolute; right: 0.75rem; }
+  .mobileTopBar {
+    display: flex; align-items: center; flex-shrink: 0; z-index: 35;
+    padding: 0.625rem 1rem; background: var(--app-bg-base);
+    border-bottom: 1px solid var(--color-border-subtle);
+  }
   .mobileMenuToggle {
     display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1);
-    position: fixed; top: 0.75rem; left: 0.75rem; z-index: 35;
     background: var(--card-bg-solid); border: 1px solid var(--color-border);
     border-radius: var(--radius-md); padding: var(--space-1) var(--space-3);
     color: var(--color-text-main); cursor: pointer; box-shadow: var(--shadow-sm);
     font-family: var(--font-sans); font-size: var(--font-size-xs); font-weight: 600;
   }
-  .content { padding: 3.25rem 1rem 2rem; }
+  .content { padding: 0.75rem 1rem 2rem; }
 }
