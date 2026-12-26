@@ -125,7 +125,7 @@ describe('Prompt A: Block Attended on Future Classes & isFutureSession predicate
       }, actor);
 
       expect(compNoShow.success).toBe(true);
-      expect(compNoShow.data.attendance_status).toBe('ABSENT_UNEXCUSED');
+      expect(compNoShow.data.attendance_status).toBe('ABSENT');
       expect(compNoShow.data.session_status).toBe('COMPLETED');
       expect(compNoShow.data.class_credit_effect).toBe('NO_CONSUME');
 

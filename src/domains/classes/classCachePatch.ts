@@ -112,7 +112,7 @@ export function buildAttendancePatchFromResponse(
   const isPresent = up === 'PRESENT' || up === 'ATTENDED';
   return {
     status: 'COMPLETED', session_status: 'COMPLETED',
-    attendance_status: res?.attendance_status || (isPresent ? 'PRESENT' : 'ABSENT_UNEXCUSED'),
+    attendance_status: res?.attendance_status || (isPresent ? 'PRESENT' : 'ABSENT'),
     deduct_class: res?.deduct_class !== undefined ? Boolean(res.deduct_class) : isPresent,
     class_credit_effect: res?.class_credit_effect || (isPresent ? 'CONSUME' : 'NO_CONSUME'),
     ...(notes !== undefined ? { session_notes: notes, notes } : {}),

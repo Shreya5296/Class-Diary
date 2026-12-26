@@ -137,6 +137,14 @@ function registerSystemOperations(router) {
     return fn(ss);
   });
 
+  reg('system.renameAbsentUnexcusedToAbsent', function(ctx) {
+    var ss = ctx.spreadsheet;
+    if (!ss) return { success: false, code: 'UNAVAILABLE', message: 'Spreadsheet unavailable' };
+    var fn = typeof renameAbsentUnexcusedToAbsent === 'function' ? renameAbsentUnexcusedToAbsent : (typeof require !== 'undefined' ? require('../sheets/SheetDataAuditService.gs').renameAbsentUnexcusedToAbsent : null);
+    if (!fn) return { success: false, code: 'NOT_FOUND', message: 'renameAbsentUnexcusedToAbsent function not found' };
+    return fn(ss);
+  });
+
   var standardizeClassSessionsHandler = function(ctx) {
     var ss = ctx.spreadsheet;
     if (!ss) return { success: false, code: 'UNAVAILABLE', message: 'Spreadsheet unavailable' };

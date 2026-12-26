@@ -1948,7 +1948,7 @@ function Classes_complete(spreadsheet, data, actor) {
   return _runWithClassLock(function() {
     var sid = data.class_session_id || data.session_id;
     var att = rawUpper || 'PRESENT';
-    if (att === 'NO_SHOW') att = 'ABSENT_UNEXCUSED';
+    if (att === 'NO_SHOW' || att === 'ABSENT_UNEXCUSED') att = 'ABSENT';
     else if (att === 'EXCUSED') att = 'ABSENT_EXCUSED';
 
     var allMatches = (_clsRepo && typeof _clsRepo.Classes_getAllById === 'function')

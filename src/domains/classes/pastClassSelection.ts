@@ -44,7 +44,7 @@ function buildAttendancePatch(
     };
   }
   const isPresent = up === 'PRESENT' || up === 'ATTENDED';
-  const att = isPresent ? 'PRESENT' : 'ABSENT_UNEXCUSED';
+  const att = isPresent ? 'PRESENT' : 'ABSENT';
   const deduct = backendRow?.deduct_class !== undefined ? Boolean(backendRow.deduct_class) : isPresent;
   return {
     status: 'COMPLETED',

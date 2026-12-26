@@ -118,7 +118,7 @@ describe('Phase 5 — Classes, Credits, Meeting Links, and Notes', () => {
       class_session_id: clsNoShow.data.class_session_id, outcome: 'NO_SHOW', session_notes: 'Student did not join'
     }, actor);
     expect(compNoShow.data.class_credit_effect).toBe('NO_CONSUME');
-    expect(compNoShow.data.attendance_status).toBe('ABSENT_UNEXCUSED');
+    expect(compNoShow.data.attendance_status).toBe('ABSENT');
 
     let bal = PackageService.Packages_enrichWithBalance(spreadsheet, PackageRepository.Packages_getById(spreadsheet, pkgId));
     expect(bal.remaining_classes).toBe(10); // Does not consume credit by default

@@ -217,9 +217,78 @@ function repairClassSessionsLegacyValues(spreadsheet) {
   };
 }
 
+function renameAbsentUnexcusedToAbsent(spreadsheet) {
+  var ss = spreadsheet || (typeof SpreadsheetApp !== 'undefined' ? SpreadsheetApp.getActiveSpreadsheet() : null);
+  if (!ss) return { success: false, code: 'UNAVAILABLE', message: 'Spreadsheet unavailable' };
+
+  var csSheet = ss.getSheetByName('ClassSessions');
+  if (!csSheet) return { success: false, code: 'SHEET_NOT_FOUND', message: 'ClassSessions sheet not found' };
+
+  var lastRow = csSheet.getLastRow();
+  var lastCol = csSheet.getLastColumn();
+  if (lastRow <= 1 || lastCol <= 0) {
+    return { success: true, data: { renamedCount: 0, totalRows: 0, rows: [] } };
+  }
+
+  var headers = csSheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function(h) {
+    return String(h || '').trim().toLowerCase();
+  });
+  var stuIdx = headers.indexOf('student_id');
+  var nameIdx = headers.indexOf('student_name');
+  var dateIdx = headers.indexOf('schedule_date');
+  var timeIdx = headers.indexOf('schedule_time');
+  var attIdx = headers.indexOf('attendance_status');
+  if (attIdx === -1) {
+    return { success: false, code: 'MISSING_COLUMN', message: 'attendance_status column not found in ClassSessions' };
+  }
+
+  var numDataRows = lastRow - 1;
+  var values = csSheet.getRange(2, 1, numDataRows, lastCol).getValues();
+  var attColValues = [];
+  var renamedRows = [];
+  var rFmt = _getAuditFmt();
+
+  for (var r = 0; r < numDataRows; r++) {
+    var row = values[r];
+    var rawAtt = row[attIdx];
+    var normAtt = String(rawAtt || '').trim().toUpperCase();
+    if (normAtt === 'ABSENT_UNEXCUSED') {
+      attColValues.push(['ABSENT']);
+      renamedRows.push({
+        rowNumber: r + 2,
+        student_id: stuIdx !== -1 ? String(row[stuIdx] || '').trim() : '',
+        student_name: nameIdx !== -1 ? String(row[nameIdx] || '').trim() : '',
+        schedule_date: dateIdx !== -1 ? String((rFmt && rFmt.normalizeDate ? rFmt.normalizeDate(row[dateIdx]) : '') || row[dateIdx] || '').trim() : '',
+        schedule_time: timeIdx !== -1 ? String((rFmt && rFmt.normalizeTime ? rFmt.normalizeTime(row[timeIdx]) : '') || row[timeIdx] || '').trim() : '',
+        previousValue: String(rawAtt || '').trim(),
+        newValue: 'ABSENT'
+      });
+    } else {
+      attColValues.push([rawAtt]);
+    }
+  }
+
+  if (renamedRows.length > 0) {
+    csSheet.getRange(2, attIdx + 1, numDataRows, 1).setValues(attColValues);
+    delete csSheet._cachedRows;
+    var clearFn = typeof SheetCache_clear === 'function' ? SheetCache_clear : _auditClearCache;
+    if (clearFn) clearFn(csSheet);
+  }
+
+  return {
+    success: true,
+    data: {
+      renamedCount: renamedRows.length,
+      totalRows: numDataRows,
+      rows: renamedRows
+    }
+  };
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     auditSpreadsheetData: auditSpreadsheetData,
-    repairClassSessionsLegacyValues: repairClassSessionsLegacyValues
+    repairClassSessionsLegacyValues: repairClassSessionsLegacyValues,
+    renameAbsentUnexcusedToAbsent: renameAbsentUnexcusedToAbsent
   };
 }
