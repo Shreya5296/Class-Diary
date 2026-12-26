@@ -52,6 +52,9 @@ export interface RenewalResult {
   package: Package;
   payment?: Payment | null;
   sessions_created: number;
+  unscheduled_count?: number;
+  unscheduled_dates?: string[];
+  unscheduled_message?: string;
 }
 
 export function isSessionCreditConsumed(session: any): boolean {

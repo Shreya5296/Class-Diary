@@ -49,7 +49,8 @@ function Packages_getByStudentId(spreadsheet, studentId) {
   matches.sort(function(a, b) {
     var da = a.start_date || '';
     var db = b.start_date || '';
-    return da < db ? 1 : (da > db ? -1 : 0);
+    if (da !== db) return da < db ? 1 : -1;
+    return Number(b._rowIndex || 0) - Number(a._rowIndex || 0);
   });
   return matches;
 }

@@ -22,7 +22,7 @@ var _renClsRepo = typeof Classes_getAll === 'function' ? { Classes_getAll: Class
 var _renPaySvc = typeof Payments_record === 'function' ? { Payments_record: Payments_record } : (typeof require !== 'undefined' ? require('../payments/PaymentService.gs') : null);
 var _renSchedSvc = typeof Schedules_save === 'function' ? { Schedules_save: Schedules_save } : (typeof require !== 'undefined' ? require('../classes/ClassScheduleService.gs') : null);
 var _renLock = typeof withLock === 'function' ? { withLock: withLock } : (typeof require !== 'undefined' ? require('../sheets/LockManager.gs') : null);
-var _renTrans = typeof _cancelFutureSessionsOnRenewal === 'function' ? { _countConsumedCredits: _countConsumedCredits, _cancelFutureSessionsOnRenewal: _cancelFutureSessionsOnRenewal, _planRenewalSlots: _planRenewalSlots, _generateNewRenewalSessions: _generateNewRenewalSessions } : (typeof require !== 'undefined' ? require('./RenewalSessionTransition.gs') : null);
+var _renTrans = typeof _cancelFutureSessionsOnRenewal === 'function' ? { _countConsumedCredits: _countConsumedCredits, _cancelFutureSessionsOnRenewal: _cancelFutureSessionsOnRenewal, _planRenewalSlots: _planRenewalSlots, _planRenewalSlotsDetailed: (typeof _planRenewalSlotsDetailed === 'function' ? _planRenewalSlotsDetailed : null), _formatDmyForMsg: (typeof _formatDmyForMsg === 'function' ? _formatDmyForMsg : null), _generateNewRenewalSessions: _generateNewRenewalSessions } : (typeof require !== 'undefined' ? require('./RenewalSessionTransition.gs') : null);
 var _renIdemp = typeof _checkRenewalIdempotency === 'function' ? { _checkRenewalIdempotency: _checkRenewalIdempotency, _recordRenewalInitiated: _recordRenewalInitiated, _saveRenewalIdempotency: _saveRenewalIdempotency } : (typeof require !== 'undefined' ? require('./RenewalIdempotency.gs') : null);
 var _renClearCache = typeof SheetCache_clear === 'function' ? SheetCache_clear : (typeof require !== 'undefined' ? (function() { try { return require('../sheets/SheetCache.gs').SheetCache_clear; } catch(e) { return null; } })() : null);
 
@@ -284,11 +284,26 @@ function Packages_renew(spreadsheet, data, actor) {
       : ((data.class_schedule && _renPkgSvc && _renPkgSvc._parseScheduleString) ? _renPkgSvc._parseScheduleString(data.class_schedule, dur || 60) : []);
     var schedStr = data.class_schedule || ((effectiveSchedules.length > 0) ? _renPkgSvc._formatScheduleString(effectiveSchedules) : (exPkg ? exPkg.class_schedule || '' : ''));
     var isYearlyPlan = _renPkgSvc._isYearlyPlanType ? _renPkgSvc._isYearlyPlanType(pType) : /annual|yearly|early/i.test(String(pType || ''));
-    if (!isYearlyPlan && (!eDate || !nDueDate) && sDate && effectiveSchedules.length > 0) {
+    var planEndCap = isYearlyPlan ? eDate : '';
+    var planDetail = (effectiveSchedules.length > 0 && _renTrans._planRenewalSlotsDetailed)
+      ? _renTrans._planRenewalSlotsDetailed(allSessions, studentId, effectiveSchedules, sDate, newPurchased, planEndCap, origOldSchedule, {})
+      : { slots: (effectiveSchedules.length > 0 ? _renTrans._planRenewalSlots(allSessions, studentId, effectiveSchedules, sDate, newPurchased, planEndCap, origOldSchedule, {}) : []), skippedDates: [] };
+    var targetSlots = planDetail.slots;
+    if (!isYearlyPlan && targetSlots.length > 0) {
+      eDate = targetSlots[targetSlots.length - 1].schedule_date;
+      nDueDate = targetSlots[Math.max(0, targetSlots.length - 5)].schedule_date;
+    } else if (!isYearlyPlan && (!eDate || !nDueDate) && sDate && effectiveSchedules.length > 0) {
       var calculated = _renPkgSvc._calcPkgDates(sDate, effectiveSchedules.map(function(s) { return s.day_of_week; }), newPurchased);
       if (calculated) { if (!eDate) eDate = calculated.endDate; if (!nDueDate) nDueDate = calculated.nextDueDate; }
     }
-    var targetSlots = (effectiveSchedules.length > 0) ? _renTrans._planRenewalSlots(allSessions, studentId, effectiveSchedules, sDate, newPurchased, eDate, origOldSchedule, {}) : [];
+    var unscheduledCount = (effectiveSchedules.length > 0 && newPurchased > 0) ? Math.max(0, newPurchased - targetSlots.length) : 0;
+    var unscheduledDates = unscheduledCount > 0 ? planDetail.skippedDates.slice(0, unscheduledCount) : [];
+    var unscheduledMsg = '';
+    if (unscheduledCount > 0) {
+      var dmyFn = _renTrans._formatDmyForMsg || function(iso) { var p = String(iso || '').slice(0, 10).split('-'); return p.length === 3 ? (p[2] + '/' + p[1] + '/' + p[0]) : String(iso || ''); };
+      var noun = unscheduledCount === 1 ? 'class' : 'classes';
+      unscheduledMsg = unscheduledCount + ' ' + noun + ' could not be scheduled' + (unscheduledDates.length > 0 ? (': no free slot on ' + unscheduledDates.map(dmyFn).join(', ')) : '');
+    }
 
     var expectedSnapshot = {
       student_id: studentId,
@@ -571,6 +586,11 @@ function Packages_renew(spreadsheet, data, actor) {
       payment: paymentResult && paymentResult.success ? paymentResult.data : null,
       sessions_created: sessionsCreatedCount
     };
+    if (unscheduledCount > 0) {
+      resultData.unscheduled_count = unscheduledCount;
+      resultData.unscheduled_dates = unscheduledDates;
+      resultData.unscheduled_message = unscheduledMsg;
+    }
 
     if (_renIdemp) {
       var saveRes = _renIdemp._saveRenewalIdempotency(spreadsheet, idempKey, studentId, resultData, actor, data);

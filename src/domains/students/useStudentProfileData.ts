@@ -66,7 +66,10 @@ export function useStudentProfileData(studentId: string, token?: string | null):
     return (dash.packages || [])
       .filter((p) => p && p.student_id === studentId)
       .slice()
-      .sort((a, b) => String(b.start_date || '').localeCompare(String(a.start_date || '')));
+      .sort((a, b) => {
+        const d = String(b.start_date || '').localeCompare(String(a.start_date || ''));
+        return d !== 0 ? d : Number((b as any)._rowIndex || 0) - Number((a as any)._rowIndex || 0);
+      });
   }, [dash?.packages, studentId]);
 
   const sharedPayments = useMemo(() => {

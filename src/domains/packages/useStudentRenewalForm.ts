@@ -111,7 +111,7 @@ export function useStudentRenewalForm(initialStudent: Student | null | undefined
           end_date: '', next_due_date: '',
           payment: { ...prev.payment, currency: cur },
         };
-        return applyRenewalDerivedFields(base);
+        return applyRenewalDerivedFields(base, { sessions: cls, studentId: student.student_id, oldScheduleStr: exPkg?.class_schedule });
       });
       setLoadingSummary(false);
     };

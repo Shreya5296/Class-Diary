@@ -736,12 +736,13 @@ describe('Final Targeted Verification: Student Package Renewal Safety Gates', ()
     }, adminActor);
 
     expect(renewalResult.success).toBe(true);
-    // Stored end_date from start_date 2026-11-02 + 3 Mondays = 2026-11-16; occupied 11-02 is skipped and generation stops at 11-16 (2 classes booked, never runs past end_date)
-    expect(renewalResult.data.sessions_created).toBe(2);
+    // Occupied 2026-11-02 is skipped; all 3 purchased classes are placed (Nov 9, 16, 23) and end_date follows the last class (2026-11-23)
+    expect(renewalResult.data.sessions_created).toBe(3);
+    expect(renewalResult.data.package.end_date).toBe('2026-11-23');
 
     const allSessions = ClassRepository.Classes_getAll(spreadsheet).filter((sess: any) => sess.student_id === sid);
-    // Total sessions must be 1 (unrelated) + 2 (renewal within end_date) = 3 sessions
-    expect(allSessions.length).toBe(3);
+    // Total sessions must be 1 (unrelated) + 3 (renewal) = 4 sessions
+    expect(allSessions.length).toBe(4);
 
     // 1. Existing unrelated session on 2026-11-02 17:00 must remain completely unchanged
     const originalSlotSession = allSessions.find((sess: any) => sess.schedule_date === '2026-11-02' && sess.schedule_time === '17:00');
@@ -749,10 +750,10 @@ describe('Final Targeted Verification: Student Package Renewal Safety Gates', ()
     expect(originalSlotSession.cancellation_reason).toBe('Unrelated makeup session');
     expect(originalSlotSession.session_status).toBe('SCHEDULED');
 
-    // 2. Renewal sessions stop at package end_date (2026-11-16) and never book 2026-11-23
+    // 2. All 3 renewal sessions placed on free Mondays (Nov 9, 16, 23)
     expect(allSessions.find((sess: any) => sess.schedule_date === '2026-11-09' && sess.schedule_time === '17:00')).toBeDefined();
     expect(allSessions.find((sess: any) => sess.schedule_date === '2026-11-16' && sess.schedule_time === '17:00')).toBeDefined();
-    expect(allSessions.find((sess: any) => sess.schedule_date === '2026-11-23' && sess.schedule_time === '17:00')).toBeUndefined();
+    expect(allSessions.find((sess: any) => sess.schedule_date === '2026-11-23' && sess.schedule_time === '17:00')).toBeDefined();
 
     // 3. No duplicate records for (student_id, schedule_date, schedule_time)
     const compositeKeys = allSessions.map((sess: any) => `${sess.student_id}__${sess.schedule_date}__${sess.schedule_time}`);

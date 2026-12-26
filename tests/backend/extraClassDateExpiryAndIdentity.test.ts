@@ -38,12 +38,13 @@ describe('Date-Based Expiry & Row Identity Matching (Iteration 1.9)', () => {
 
     const persistedPkgs = PackageRepository.Packages_getByStudentId(env.spreadsheet, env.studentAId);
     expect(persistedPkgs.length).toBe(2);
-    expect(persistedPkgs[0]._rowIndex).toBe(2);
-    expect(persistedPkgs[1]._rowIndex).toBe(3);
+    // Newer package row sits on top when start_date is tied
+    expect(persistedPkgs[0]._rowIndex).toBe(3);
+    expect(persistedPkgs[1]._rowIndex).toBe(2);
 
-    // Verify both enriched records independently
-    const enr1 = PackageService.Packages_enrichWithBalance(env.spreadsheet, persistedPkgs[0]);
-    const enr2 = PackageService.Packages_enrichWithBalance(env.spreadsheet, persistedPkgs[1]);
+    // Verify both enriched records independently (row 2 chronological first, row 3 second)
+    const enr1 = PackageService.Packages_enrichWithBalance(env.spreadsheet, persistedPkgs[1]);
+    const enr2 = PackageService.Packages_enrichWithBalance(env.spreadsheet, persistedPkgs[0]);
 
     expect(enr1.consumed_classes).toBe(5);
     expect(enr1.remaining_classes).toBe(0);

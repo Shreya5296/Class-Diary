@@ -1,5 +1,6 @@
 import { ClassSession } from '../classes/classTypes';
 import { WeeklyScheduleEntry } from '../classes/scheduleApi';
+import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 
 const DAY_MAP: Record<string, number> = {
   SUNDAY: 0, MONDAY: 1, TUESDAY: 2, WEDNESDAY: 3, THURSDAY: 4, FRIDAY: 5, SATURDAY: 6,
@@ -50,13 +51,23 @@ export interface PlannedRenewalSlot {
 
 export interface RenewalScheduleImpact {
   plannedSlots: PlannedRenewalSlot[];
+  derivedEndDate: string;
   shortfall: number;
+  unscheduledDates: string[];
   sessionsToCancel: Array<{ session_id: string; schedule_date: string; schedule_time: string }>;
 }
 
+export function formatUnscheduledRenewalMessage(shortfall: number, unscheduledDates: string[]): string {
+  if (shortfall <= 0) return '';
+  const noun = shortfall === 1 ? 'class' : 'classes';
+  const dates = unscheduledDates.slice(0, shortfall).map((d) => formatDateDdMmYyyy(d)).join(', ');
+  return `${shortfall} ${noun} could not be scheduled${dates ? `: no free slot on ${dates}` : ''}.`;
+}
+
 /**
- * Mirrors backend _planRenewalSlots (capped at endDate) and _cancelFutureSessionsOnRenewal
- * so the confirmation step discloses exact cancellations and any end-date shortfall.
+ * Mirrors backend _planRenewalSlotsDetailed and _cancelFutureSessionsOnRenewal.
+ * When `capToEndDate` is false, all purchased classes are placed on free slots
+ * and `derivedEndDate` equals the date of the last scheduled class.
  */
 export function previewRenewalImpact(params: {
   sessions?: ClassSession[];
@@ -67,10 +78,12 @@ export function previewRenewalImpact(params: {
   startDate?: string;
   endDate?: string;
   newClassesPurchased: number;
+  capToEndDate?: boolean;
 }): RenewalScheduleImpact {
-  const { sessions = [], studentId, oldScheduleStr, newSchedules, startDate, endDate, newClassesPurchased } = params;
+  const { sessions = [], studentId, oldScheduleStr, newSchedules, startDate, endDate, newClassesPurchased, capToEndDate } = params;
   const cleanStart = normDate(startDate);
   const cleanEnd = normDate(endDate);
+  const applyEndCap = capToEndDate ?? Boolean(cleanEnd);
   const oldSlotKeys = parseOldSlotKeys(oldScheduleStr);
   const isSuperseded = (ex: ClassSession): boolean => {
     if (newSchedules.length === 0 || String(ex.session_status || ex.status || '').toUpperCase() !== 'SCHEDULED') return false;
@@ -92,6 +105,7 @@ export function previewRenewalImpact(params: {
   }
 
   const plannedSlots: PlannedRenewalSlot[] = [];
+  const skippedDates: string[] = [];
   if (newSchedules.length > 0 && cleanStart && newClassesPurchased > 0) {
     const sorted = [...newSchedules].sort((a, b) => String(a.start_time || '').localeCompare(String(b.start_time || '')));
     const [y, m, d] = cleanStart.split('-').map(Number);
@@ -99,7 +113,7 @@ export function previewRenewalImpact(params: {
       const curr = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
       for (let safety = 0; plannedSlots.length < newClassesPurchased && safety < 730; safety++, curr.setUTCDate(curr.getUTCDate() + 1)) {
         const dStr = curr.toISOString().slice(0, 10);
-        if (cleanEnd && dStr > cleanEnd) break;
+        if (applyEndCap && cleanEnd && dStr > cleanEnd) break;
         const dow = curr.getUTCDay();
         for (const entry of sorted) {
           if (plannedSlots.length >= newClassesPurchased) break;
@@ -108,13 +122,17 @@ export function previewRenewalImpact(params: {
           if (!occupied.has(`${dStr}__${tStr}`)) {
             plannedSlots.push({ schedule_date: dStr, schedule_time: tStr });
             occupied.add(`${dStr}__${tStr}`);
+          } else {
+            skippedDates.push(dStr);
           }
         }
       }
     }
   }
 
-  const shortfall = (newSchedules.length > 0 && cleanEnd && newClassesPurchased > 0) ? Math.max(0, newClassesPurchased - plannedSlots.length) : 0;
+  const derivedEndDate = plannedSlots.length > 0 ? plannedSlots[plannedSlots.length - 1].schedule_date : '';
+  const shortfall = (newSchedules.length > 0 && cleanStart && newClassesPurchased > 0) ? Math.max(0, newClassesPurchased - plannedSlots.length) : 0;
+  const unscheduledDates = shortfall > 0 ? skippedDates.slice(0, shortfall) : [];
   const sessionsToCancel = sessions
     .filter((s) => s && (!studentId || s.student_id === studentId) && isSuperseded(s))
     .map((s) => {
@@ -124,5 +142,5 @@ export function previewRenewalImpact(params: {
     })
     .sort((a, b) => a.schedule_date.localeCompare(b.schedule_date) || a.schedule_time.localeCompare(b.schedule_time));
 
-  return { plannedSlots, shortfall, sessionsToCancel };
+  return { plannedSlots, derivedEndDate, shortfall, unscheduledDates, sessionsToCancel };
 }

@@ -180,13 +180,13 @@ describe('All 17 ClassDiary Fixes Regression Suite', () => {
       schedules: [{ day_of_week: 'TUESDAY', start_time: '17:00', end_time: '18:00' }],
     }, actor);
     expect(ren.success).toBe(true);
-    // 4 Tuesdays starting Feb 2 = Feb 2, 9 (occupied), 16, 23; stops at end_date 2027-02-27 so 3 fit and Mar 2 is NOT booked
-    expect(ren.data.sessions_created).toBe(3);
+    // 4 Tuesdays starting Feb 2 with Feb 9 occupied -> places Feb 2, 16, 23, Mar 2 and sets end_date to 2027-03-02
+    expect(ren.data.sessions_created).toBe(4);
+    expect(ren.data.package.end_date).toBe('2027-03-02');
 
     const sessions = ClassRepository.Classes_getAll(ss).filter((c: any) => c.student_id === stu.student_id);
     const newRen = sessions.filter((c: any) => c.schedule_time === '17:00' && c.session_status === 'SCHEDULED');
-    expect(newRen.every((c: any) => c.schedule_date <= '2027-02-27')).toBe(true);
-    expect(newRen.find((c: any) => c.schedule_date === '2027-03-02')).toBeUndefined();
+    expect(newRen.find((c: any) => c.schedule_date === '2027-03-02')).toBeDefined();
     const cancelled = sessions.find((c: any) => c.schedule_date === '2027-02-02' && c.schedule_time === '16:00');
     expect(cancelled.cancellation_reason).toBe('Superseded by renewal schedule');
   });
@@ -224,7 +224,8 @@ describe('All 17 ClassDiary Fixes Regression Suite', () => {
     );
     expect(html).toContain('Existing classes to be cancelled &amp; replaced (1):');
     expect(html).toContain('02/02/2027');
-    expect(html).toContain('Only 3 of 4 classes can fit on or before 27/02/2027');
+    expect(html).toContain('Package ends: 02/03/2027');
+    expect(html).not.toContain('Only 3 of 4 classes');
   });
 
   it('Item 6: INR rates round to whole rupees while foreign rates keep exact decimals in Finances table', () => {

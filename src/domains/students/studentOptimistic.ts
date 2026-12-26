@@ -110,7 +110,7 @@ export function startOptimisticRenewal(
   const tempPay = payAmt > 0 ? buildOptimisticPayment(sid, student.student_name || sid, payAmt, formData.payment.currency || formData.currency, Number(formData.payment.in_inr || payAmt), formData.payment.payment_date) : null;
   appData.updateDashboardCache((prev) => prev ? {
     ...prev,
-    packages: [...(prev.packages || []), optPkg],
+    packages: [optPkg, ...(prev.packages || [])],
     payments: tempPay ? [tempPay, ...(prev.payments || [])] : (prev.payments || []),
     students: (prev.students || []).map((s) => (s.student_id === sid ? { ...s, status: 'ACTIVE' } : s)),
   } : prev);
@@ -121,7 +121,7 @@ export function startOptimisticRenewal(
       if (!cleaned) return null;
       return {
         ...cleaned,
-        packages: res.package ? [...(cleaned.packages || []), res.package as Package] : (cleaned.packages || []),
+        packages: res.package ? [res.package as Package, ...(cleaned.packages || [])] : (cleaned.packages || []),
         payments: res.payment ? [res.payment as Payment, ...(cleaned.payments || [])] : (cleaned.payments || []),
         students: (cleaned.students || []).map((s) => (s.student_id === sid ? { ...s, status: res.status || 'ACTIVE' } : s)),
       };

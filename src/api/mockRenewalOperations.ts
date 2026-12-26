@@ -5,7 +5,7 @@ import { isSessionCreditConsumed } from '../domains/packages/packageRenewalTypes
 
 const DAY_MAP: Record<string, number> = { SUNDAY: 0, MONDAY: 1, TUESDAY: 2, WEDNESDAY: 3, THURSDAY: 4, FRIDAY: 5, SATURDAY: 6 };
 
-function createMockRenewalSessions(sid: string, sName: string, subj: string, scheds: Array<{ day_of_week: string; start_time: string; end_time?: string }>, sDate: string, eDate: string, count: number, dur: number): number {
+function createMockRenewalSessions(sid: string, sName: string, subj: string, scheds: Array<{ day_of_week: string; start_time: string; end_time?: string }>, sDate: string, eDate: string, count: number, dur: number): { created: number; lastDate: string } {
   const classesList = MOCK_CLASSES as unknown as Record<string, unknown>[];
   const [y, m, d] = (sDate || new Date().toISOString().slice(0, 10)).split('-').map(Number);
   const curr = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
@@ -18,6 +18,7 @@ function createMockRenewalSessions(sid: string, sName: string, subj: string, sch
     }
   }
   let created = 0;
+  let lastDate = '';
   let safety = 0;
   while (created < count && safety < 730) {
     const dow = curr.getUTCDay();
@@ -40,12 +41,13 @@ function createMockRenewalSessions(sid: string, sName: string, subj: string, sch
           attendance_status: 'NOT_MARKED', deduct_class: false, class_credit_effect: 'PENDING',
         });
         created++;
+        lastDate = dStr;
       }
     }
     curr.setUTCDate(curr.getUTCDate() + 1);
     safety++;
   }
-  return created;
+  return { created, lastDate };
 }
 
 const MOCK_RENEWAL_IDEMP: Record<string, any> = {};
@@ -125,7 +127,10 @@ export function handleMockRenewal<T>(payload: Record<string, unknown>, reqId: st
         }
       }
     }
-    sessionsCreated = createMockRenewalSessions(sid, stu.student_name, stu.subject, scheds, sDate, eDate, newPurchased, dur);
+    const isYearly = /annual|yearly|early/i.test(String(newPkg.plan_type || ''));
+    const res = createMockRenewalSessions(sid, stu.student_name, stu.subject, scheds, sDate, isYearly ? eDate : '', newPurchased, dur);
+    sessionsCreated = res.created;
+    if (!isYearly && res.lastDate) newPkg.end_date = res.lastDate;
   }
 
   const resultData = {

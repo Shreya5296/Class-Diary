@@ -25,14 +25,16 @@ interface PackageListProps {
 }
 
 export function resolvePackageDisplayStatus(
-  pkg: Pick<Package, 'status' | 'package_status'>,
+  pkg: Pick<Package, 'status' | 'package_status'> & { is_exhausted?: boolean },
   studentStatus?: string
 ): string {
   const stuStatus = String(studentStatus || '').trim().toUpperCase();
   if (stuStatus === 'INACTIVE' || stuStatus === 'ARCHIVED') {
     return 'INACTIVE';
   }
-  return String(pkg.status || pkg.package_status || 'ACTIVE').trim().toUpperCase();
+  const base = String(pkg.status || pkg.package_status || 'ACTIVE').trim().toUpperCase();
+  if (base === 'ACTIVE' && pkg.is_exhausted === true) return 'EXHAUSTED';
+  return base;
 }
 
 export const PackageList: React.FC<PackageListProps> = ({ studentId, studentStatus, onRenew, sharedData }) => {

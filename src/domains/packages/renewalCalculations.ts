@@ -1,5 +1,13 @@
 import { calculateYearlyOccurrencesCount, isYearlyPackage } from './yearlyPackageCalculations';
 import type { RenewalFormData } from './packageRenewalTypes';
+import type { ClassSession } from '../classes/classTypes';
+import { previewRenewalImpact } from './renewalSchedulePreview';
+
+export interface RenewalDerivedContext {
+  sessions?: ClassSession[];
+  studentId?: string;
+  oldScheduleStr?: string | null;
+}
 
 const DAY_MAP: Record<string, number> = {
   SUNDAY: 0, MONDAY: 1, TUESDAY: 2, WEDNESDAY: 3, THURSDAY: 4, FRIDAY: 5, SATURDAY: 6,
@@ -78,7 +86,7 @@ export function computeRenewalEndDate(
  * Computes derived renewal form fields without overwriting user input in Yearly mode
  * and without ever falling back to a previous package's end date.
  */
-export function applyRenewalDerivedFields(prev: RenewalFormData): RenewalFormData {
+export function applyRenewalDerivedFields(prev: RenewalFormData, ctx?: RenewalDerivedContext): RenewalFormData {
   if (isYearlyPackage(prev.plan_type)) {
     if (!prev.start_date || !prev.end_date || prev.schedules.length === 0) return prev;
     const derivedCount = calculateYearlyOccurrencesCount(prev.start_date, prev.end_date, prev.schedules);
@@ -89,7 +97,24 @@ export function applyRenewalDerivedFields(prev: RenewalFormData): RenewalFormDat
     if (prev.new_classes_purchased === nextCountStr && prev.package_price === nextPrice) return prev;
     return { ...prev, new_classes_purchased: nextCountStr, package_price: nextPrice };
   }
-  const { endDate, nextDueDate } = computeRenewalDates(prev.start_date, prev.schedules, prev.new_classes_purchased);
+  const count = Number(prev.new_classes_purchased) || 0;
+  let endDate = '';
+  let nextDueDate = '';
+  if (ctx?.sessions && ctx.sessions.length > 0 && prev.start_date && prev.schedules.length > 0 && count > 0) {
+    const impact = previewRenewalImpact({
+      sessions: ctx.sessions, studentId: ctx.studentId || prev.student?.student_id,
+      oldScheduleStr: ctx.oldScheduleStr, newSchedules: prev.schedules,
+      startDate: prev.start_date, newClassesPurchased: count, capToEndDate: false,
+    });
+    if (impact.plannedSlots.length > 0) {
+      endDate = impact.derivedEndDate;
+      nextDueDate = impact.plannedSlots[Math.max(0, impact.plannedSlots.length - 5)].schedule_date;
+    }
+  } else {
+    const dates = computeRenewalDates(prev.start_date, prev.schedules, prev.new_classes_purchased);
+    endDate = dates.endDate;
+    nextDueDate = dates.nextDueDate;
+  }
   if (prev.end_date === endDate && prev.next_due_date === nextDueDate) return prev;
   return { ...prev, end_date: endDate, next_due_date: nextDueDate };
 }

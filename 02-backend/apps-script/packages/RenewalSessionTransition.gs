@@ -124,8 +124,13 @@ function _normEndDate(endDate) {
   return clean.slice(0, 10);
 }
 
-function _planRenewalSlots(existingSessions, studentId, schedules, startDate, count, endDate, oldScheduleStr, newPackageIds) {
-  if (!schedules || !schedules.length || !startDate || count <= 0) return [];
+function _formatDmyForMsg(iso) {
+  var p = String(iso || '').slice(0, 10).split('-');
+  return p.length === 3 ? (p[2] + '/' + p[1] + '/' + p[0]) : String(iso || '');
+}
+
+function _planRenewalSlotsDetailed(existingSessions, studentId, schedules, startDate, count, endDate, oldScheduleStr, newPackageIds) {
+  if (!schedules || !schedules.length || !startDate || count <= 0) return { slots: [], skippedDates: [] };
   var DAY_MAP = {
     SUNDAY: 0, MONDAY: 1, TUESDAY: 2, WEDNESDAY: 3, THURSDAY: 4, FRIDAY: 5, SATURDAY: 6,
     SUN: 0, MON: 1, TUE: 2, WED: 3, THU: 4, FRI: 5, SAT: 6
@@ -148,8 +153,8 @@ function _planRenewalSlots(existingSessions, studentId, schedules, startDate, co
 
   var cleanEnd = _normEndDate(endDate);
   var parts = cleanStart.split('-').map(Number);
-  if (!parts[0] || !parts[1] || !parts[2]) return [];
-  var curr = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2], 12, 0, 0)), slots = [], safety = 0;
+  if (!parts[0] || !parts[1] || !parts[2]) return { slots: [], skippedDates: [] };
+  var curr = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2], 12, 0, 0)), slots = [], skippedDates = [], safety = 0;
   while (slots.length < count && safety < 730) {
     var dow = curr.getUTCDay(), cy = curr.getUTCFullYear(), cm = String(curr.getUTCMonth() + 1), cd = String(curr.getUTCDate());
     var dStr = cy + '-' + (cm.length < 2 ? '0' + cm : cm) + '-' + (cd.length < 2 ? '0' + cd : cd);
@@ -160,12 +165,21 @@ function _planRenewalSlots(existingSessions, studentId, schedules, startDate, co
       var entryDay = String(entry.day_of_week || '').trim().toUpperCase();
       if (DAY_MAP[entryDay] === dow) {
         var tStr = String(entry.start_time || '00:00').slice(0, 5);
-        if (!occMap[dStr + '__' + tStr]) { slots.push({ schedule_date: dStr, schedule_time: tStr, target_key: studentId + '__' + dStr + '__' + tStr }); occMap[dStr + '__' + tStr] = true; }
+        if (!occMap[dStr + '__' + tStr]) {
+          slots.push({ schedule_date: dStr, schedule_time: tStr, target_key: studentId + '__' + dStr + '__' + tStr });
+          occMap[dStr + '__' + tStr] = true;
+        } else {
+          skippedDates.push(dStr);
+        }
       }
     }
     curr.setUTCDate(curr.getUTCDate() + 1); safety++;
   }
-  return slots;
+  return { slots: slots, skippedDates: skippedDates };
+}
+
+function _planRenewalSlots(existingSessions, studentId, schedules, startDate, count, endDate, oldScheduleStr, newPackageIds) {
+  return _planRenewalSlotsDetailed(existingSessions, studentId, schedules, startDate, count, endDate, oldScheduleStr, newPackageIds).slots;
 }
 
 function _generateNewRenewalSessions(spreadsheet, studentId, studentName, schedules, startDate, count, duration, endDate, alreadyCreatedIds, targetSlots, packageId) {
@@ -217,6 +231,8 @@ if (typeof module !== 'undefined' && module.exports) {
     _countConsumedCredits: _countConsumedCredits,
     _cancelFutureSessionsOnRenewal: _cancelFutureSessionsOnRenewal,
     _planRenewalSlots: _planRenewalSlots,
+    _planRenewalSlotsDetailed: _planRenewalSlotsDetailed,
+    _formatDmyForMsg: _formatDmyForMsg,
     _generateNewRenewalSessions: _generateNewRenewalSessions
   };
 }

@@ -5,7 +5,8 @@ import { calculatePerClassRate } from './packageCalculations';
 import { formatClassCount } from '../../lib/textFormat';
 import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 import { formatWeeklySchedule } from '../students/scheduleFormatter';
-import { previewRenewalImpact } from './renewalSchedulePreview';
+import { previewRenewalImpact, formatUnscheduledRenewalMessage } from './renewalSchedulePreview';
+import { isYearlyPackage } from './yearlyPackageCalculations';
 import styles from './renewalModal.module.css';
 
 interface RenewalConfirmationStepProps {
@@ -22,11 +23,13 @@ export const RenewalConfirmationStep: React.FC<RenewalConfirmationStepProps> = (
   const newAvailable = prevAvailable + newPurchased;
   const curr = data.currency || 'INR';
   const displayRate = calculatePerClassRate(Number(data.package_price), newPurchased) || Number(data.per_class) || 0;
+  const yearly = isYearlyPackage(data.plan_type);
   const impact = previewRenewalImpact({
     sessions: summary.sessions, studentId: data.student?.student_id || summary.student.student_id,
     oldScheduleStr: summary.package?.class_schedule, oldPackageId: summary.package?.package_id, newSchedules: data.schedules,
-    startDate: data.start_date, endDate: data.end_date, newClassesPurchased: newPurchased,
+    startDate: data.start_date, endDate: yearly ? data.end_date : undefined, newClassesPurchased: newPurchased, capToEndDate: yearly,
   });
+  const effectiveEndDate = yearly ? data.end_date : (impact.derivedEndDate || data.end_date);
 
   return (
     <div className={styles.stepWrap}>
@@ -71,7 +74,7 @@ export const RenewalConfirmationStep: React.FC<RenewalConfirmationStepProps> = (
           <div className={styles.infoBoxTitle}>New Weekly Schedule</div>
           <div>{formatWeeklySchedule(data.schedules)}</div>
           <div className={styles.hintText}>Effective from: {data.start_date ? formatDateDdMmYyyy(data.start_date) : 'immediate'}</div>
-          <div className={styles.hintText}>Package ends: {data.end_date ? formatDateDdMmYyyy(data.end_date) : '—'}</div>
+          <div className={styles.hintText}>Package ends: {effectiveEndDate ? formatDateDdMmYyyy(effectiveEndDate) : '—'}</div>
         </div>
 
         <div className={styles.detailCard}>
@@ -96,7 +99,7 @@ export const RenewalConfirmationStep: React.FC<RenewalConfirmationStepProps> = (
       )}
       {impact.shortfall > 0 && (
         <div role="alert" className={styles.serverError}>
-          <strong>Schedule capacity warning:</strong> Only {impact.plannedSlots.length} of {newPurchased} classes can fit on or before {formatDateDdMmYyyy(data.end_date)} ({impact.shortfall} cannot fit before the end date because dates are already occupied).
+          {formatUnscheduledRenewalMessage(impact.shortfall, impact.unscheduledDates)} You can still apply this renewal; only the classes that fit will be scheduled.
         </div>
       )}
 

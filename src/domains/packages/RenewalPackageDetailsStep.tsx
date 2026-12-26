@@ -5,7 +5,7 @@ import { formatRateAmount } from '../../lib/currencyFormat';
 import { DateField } from '../../components/forms/DateField';
 import { CLASS_DURATION_OPTIONS } from './packageDurations';
 import { isYearlyPackage } from './yearlyPackageCalculations';
-import { applyRenewalDerivedFields, computeRenewalEndDate, computeTotalFromRate } from './renewalCalculations';
+import { applyRenewalDerivedFields, computeRenewalEndDate, computeTotalFromRate, RenewalDerivedContext } from './renewalCalculations';
 import formStyles from '../../components/forms/forms.module.css';
 import styles from './renewalModal.module.css';
 
@@ -13,6 +13,7 @@ interface RenewalPackageDetailsStepProps {
   data: RenewalFormData;
   onChange: (field: keyof RenewalFormData, value: any) => void;
   errors?: Record<string, string>;
+  derivedCtx?: RenewalDerivedContext;
 }
 
 /**
@@ -22,7 +23,8 @@ interface RenewalPackageDetailsStepProps {
 export function applyPackageDetailsEdit(
   data: RenewalFormData,
   field: 'package_price' | 'new_classes_purchased' | 'per_class' | 'start_date' | 'end_date' | 'plan_type',
-  value: string
+  value: string,
+  derivedCtx?: RenewalDerivedContext
 ): RenewalFormData {
   if (field === 'package_price') {
     const count = Number(data.new_classes_purchased);
@@ -33,7 +35,7 @@ export function applyPackageDetailsEdit(
     const count = Number(value);
     const rate = Number(data.per_class);
     const nextPrice = count > 0 && rate > 0 ? computeTotalFromRate(count, rate) : '';
-    return applyRenewalDerivedFields({ ...data, new_classes_purchased: value, package_price: nextPrice });
+    return applyRenewalDerivedFields({ ...data, new_classes_purchased: value, package_price: nextPrice }, derivedCtx);
   }
   if (field === 'per_class') {
     const rate = Number(value);
@@ -44,13 +46,13 @@ export function applyPackageDetailsEdit(
   if (field === 'plan_type') {
     const switchingToYearly = isYearlyPackage(value) && !isYearlyPackage(data.plan_type);
     const base: RenewalFormData = { ...data, plan_type: value, ...(switchingToYearly ? { end_date: '', next_due_date: '' } : {}) };
-    return applyRenewalDerivedFields(base);
+    return applyRenewalDerivedFields(base, derivedCtx);
   }
-  return applyRenewalDerivedFields({ ...data, [field]: value });
+  return applyRenewalDerivedFields({ ...data, [field]: value }, derivedCtx);
 }
 
 export const RenewalPackageDetailsStep: React.FC<RenewalPackageDetailsStepProps> = ({
-  data, onChange, errors = {},
+  data, onChange, errors = {}, derivedCtx,
 }) => {
   const yearly = isYearlyPackage(data.plan_type);
   const emit = (next: RenewalFormData, fields: Array<keyof RenewalFormData>) => {
@@ -59,16 +61,16 @@ export const RenewalPackageDetailsStep: React.FC<RenewalPackageDetailsStepProps>
     }
   };
 
-  const handlePriceChange = (val: string) => emit(applyPackageDetailsEdit(data, 'package_price', val), ['package_price', 'per_class']);
-  const handleClassesChange = (val: string) => emit(applyPackageDetailsEdit(data, 'new_classes_purchased', val), ['new_classes_purchased', 'package_price', 'end_date', 'next_due_date']);
-  const handlePerClassChange = (val: string) => emit(applyPackageDetailsEdit(data, 'per_class', val), ['per_class', 'package_price']);
-  const handlePlanTypeChange = (val: string) => emit(applyPackageDetailsEdit(data, 'plan_type', val), ['plan_type', 'end_date', 'next_due_date', 'new_classes_purchased', 'package_price']);
-  const handleStartDateChange = (val: string) => emit(applyPackageDetailsEdit(data, 'start_date', val), ['start_date', 'end_date', 'next_due_date', 'new_classes_purchased', 'package_price']);
-  const handleEndDateChange = (val: string) => emit(applyPackageDetailsEdit(data, 'end_date', val), ['end_date', 'new_classes_purchased', 'package_price']);
+  const handlePriceChange = (val: string) => emit(applyPackageDetailsEdit(data, 'package_price', val, derivedCtx), ['package_price', 'per_class']);
+  const handleClassesChange = (val: string) => emit(applyPackageDetailsEdit(data, 'new_classes_purchased', val, derivedCtx), ['new_classes_purchased', 'package_price', 'end_date', 'next_due_date']);
+  const handlePerClassChange = (val: string) => emit(applyPackageDetailsEdit(data, 'per_class', val, derivedCtx), ['per_class', 'package_price']);
+  const handlePlanTypeChange = (val: string) => emit(applyPackageDetailsEdit(data, 'plan_type', val, derivedCtx), ['plan_type', 'end_date', 'next_due_date', 'new_classes_purchased', 'package_price']);
+  const handleStartDateChange = (val: string) => emit(applyPackageDetailsEdit(data, 'start_date', val, derivedCtx), ['start_date', 'end_date', 'next_due_date', 'new_classes_purchased', 'package_price']);
+  const handleEndDateChange = (val: string) => emit(applyPackageDetailsEdit(data, 'end_date', val, derivedCtx), ['end_date', 'new_classes_purchased', 'package_price']);
 
   const displayedEndDate = yearly
     ? data.end_date
-    : (computeRenewalEndDate(data.start_date, data.schedules, data.new_classes_purchased) || '');
+    : (applyRenewalDerivedFields(data, derivedCtx).end_date || computeRenewalEndDate(data.start_date, data.schedules, data.new_classes_purchased) || '');
   const displayRate = calculatePerClassRate(Number(data.package_price), Number(data.new_classes_purchased)) || Number(data.per_class) || 0;
 
   return (

@@ -73,12 +73,14 @@ export const StudentRenewalModal: React.FC<StudentRenewalModalProps> = ({ initia
     setSubmitting(true);
     const effectiveKey = idempKey || getOrInitIdempKey(sid);
     setIdempKey(effectiveKey);
-    const opt = (appData?.dashboardData && student) ? startOptimisticRenewal(appData, student, formData) : null;
+    const derivedCtx = { sessions: summary?.sessions, studentId: student?.student_id, oldScheduleStr: summary?.package?.class_schedule };
+    const submitData = applyRenewalDerivedFields(formData, derivedCtx);
+    const opt = (appData?.dashboardData && student) ? startOptimisticRenewal(appData, student, submitData) : null;
     try {
-      const res = await renewStudentPackage(formData, token, effectiveKey);
+      const res = await renewStudentPackage(submitData, token, effectiveKey);
       clearActiveIdempKey(sid);
       if (opt) opt.commit(res);
-      await onSuccess(res, `Renewal confirmed for ${res.student_name}: ${res.new_classes_purchased} classes added. New available balance: ${res.new_available_balance} classes.`);
+      await onSuccess(res, `Renewal confirmed for ${res.student_name}: ${res.new_classes_purchased} classes added. New available balance: ${res.new_available_balance} classes.${res.unscheduled_message ? ` ${res.unscheduled_message}` : ''}`);
       if (opt) try { await (appData?.refreshAppData ? appData.refreshAppData(token) : refreshAppDataStore()); } catch { /* cached */ }
       onClose();
     } catch (err: unknown) {
@@ -91,13 +93,7 @@ export const StudentRenewalModal: React.FC<StudentRenewalModalProps> = ({ initia
   };
 
   return (
-    <ModalPortal
-      isOpen
-      onClose={handleSafeClose}
-      closeDisabled={submitting}
-      backdropClassName={modalStyles.modalBackdrop}
-      panelClassName={modalStyles.modalDialog}
-    >
+    <ModalPortal isOpen onClose={handleSafeClose} closeDisabled={submitting} backdropClassName={modalStyles.modalBackdrop} panelClassName={modalStyles.modalDialog}>
       <div className={modalStyles.modalHeader}>
           <div>
             <h3 className={modalStyles.modalTitle}>Student Package Renewal &amp; Re-enrolment</h3>
@@ -115,14 +111,14 @@ export const StudentRenewalModal: React.FC<StudentRenewalModalProps> = ({ initia
           {!loadingSummary && summary && (
             <>
               {step === 2 && <RenewalCurrentSummaryStep summary={summary} />}
-              {step === 3 && <RenewalPackageDetailsStep data={formData} onChange={(f, v) => setFormData((p) => ({ ...p, [f]: v }))} />}
+              {step === 3 && <RenewalPackageDetailsStep data={formData} derivedCtx={{ sessions: summary.sessions, studentId: student?.student_id, oldScheduleStr: summary.package?.class_schedule }} onChange={(f, v) => setFormData((p) => ({ ...p, [f]: v }))} />}
               {step === 4 && (
                 <RenewalScheduleStep
                   schedules={formData.schedules}
                   classDuration={formData.class_duration}
                   startDate={formData.start_date}
-                  onChangeSchedules={(s) => setFormData((p) => applyRenewalDerivedFields({ ...p, schedules: s }))}
-                  onStartDateChange={(d) => setFormData((p) => applyRenewalDerivedFields({ ...p, start_date: d }))}
+                  onChangeSchedules={(s) => setFormData((p) => applyRenewalDerivedFields({ ...p, schedules: s }, { sessions: summary.sessions, studentId: student?.student_id, oldScheduleStr: summary.package?.class_schedule }))}
+                  onStartDateChange={(d) => setFormData((p) => applyRenewalDerivedFields({ ...p, start_date: d }, { sessions: summary.sessions, studentId: student?.student_id, oldScheduleStr: summary.package?.class_schedule }))}
                 />
               )}
               {step === 5 && <RenewalPaymentStep payment={formData.payment} packagePrice={formData.package_price} currency={formData.currency} onChange={(pay) => setFormData((p) => ({ ...p, payment: pay }))} />}
