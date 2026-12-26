@@ -13,7 +13,8 @@ function runScheduledExternalCalendarSync() {
   var syncFn = typeof ExtCalSvc_sync === 'function'
     ? ExtCalSvc_sync
     : require('./ExternalCalendarService.gs').ExtCalSvc_sync;
-  var res = syncFn(ss, false);
+  // Allow 2-minute tolerance for Apps Script time-based trigger jitter so every 15-min tick runs.
+  var res = syncFn(ss, false, { jitterMs: 2 * 60 * 1000 });
   if (typeof Logger !== 'undefined' && Logger.log) {
     Logger.log('External calendar scheduled sync: ' + JSON.stringify(res && res.data ? res.data : res));
   }

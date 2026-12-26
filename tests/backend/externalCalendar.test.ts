@@ -331,8 +331,43 @@ describe('External Calendar Backend', () => {
     expect(semiEv.summary).toBe('Math; Science; Lab');
 
     const bsEv = parsed.events.find((e: any) => e.uid === 'uid-backslash');
-    expect(bsEv.summary).toBe('Path C:\\new\\,end:ok next line');
+    expect(parsed.events.find((e: any) => e.uid === 'uid-backslash').summary).toBe('Path C:\\new\\,end:ok next line');
     expect(bsEv.location).toBe('Room A, Floor 2; Wing B North');
     expect(bsEv.description).toBe('Line 1\nLine 2\nLine 3\\nLiteral, here; donex');
+  });
+
+  it('stamps last_synced_at and OK status on HTTP 304 Not Modified and runs on jittered 15-min trigger ticks', () => {
+    fetchSpy.mockReturnValueOnce({
+      getResponseCode: () => 200,
+      getHeaders: () => ({ ETag: '"v1"', 'Last-Modified': 'Sat, 26 Dec 2026 12:00:00 GMT' }),
+      getContentText: () => FIXTURE_ICS,
+    });
+    const addRes = ExtSvc.ExtCalSvc_add(ss, { name: 'Bambinos', colour_key: 'plum', feed_url: FAKE_FEED_URL });
+    expect(addRes.success).toBe(true);
+    const calSheet = ss.getSheetByName('ExternalCalendars')!;
+    const earlierIso = new Date(Date.now() - 13.5 * 60 * 1000).toISOString();
+    calSheet.getRange(2, 7, 1, 1).setValue(earlierIso);
+
+    // Without jitterMs, 13.5m is skipped by 15m TTL
+    fetchSpy.mockClear();
+    expect(ExtSvc.ExtCalSvc_sync(ss, false).data.skipped_count).toBe(1);
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    // With scheduled-trigger jitterMs (2 min), 13.5m proceeds and 304 stamps last_synced_at + OK
+    fetchSpy.mockReturnValueOnce({
+      getResponseCode: () => 304,
+      getHeaders: () => ({ ETag: '"v1"' }),
+      getContentText: () => '',
+    });
+    const syncRes = ExtSvc.ExtCalSvc_sync(ss, false, { jitterMs: 2 * 60 * 1000 });
+    expect(syncRes.success).toBe(true);
+    expect(syncRes.data.synced_count).toBe(1);
+    expect(syncRes.data.failed_count).toBe(0);
+    expect(syncRes.data.stale).toBe(false);
+    expect(syncRes.data.last_synced_at).toBeTruthy();
+    expect(Date.parse(syncRes.data.last_synced_at)).toBeGreaterThan(Date.parse(earlierIso));
+    expect(calSheet.getRange(2, 7, 1, 1).getValues()[0][0]).toBe(syncRes.data.last_synced_at);
+    expect(calSheet.getRange(2, 8, 1, 1).getValues()[0][0]).toBe('OK');
+    expect(calSheet.getRange(2, 9, 1, 1).getValues()[0][0]).toBe('');
   });
 });

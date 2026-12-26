@@ -159,9 +159,9 @@ function ExtCalSvc_getSnapshot(ss, payload) {
   };
 }
 
-function ExtCalSvc_sync(ss, force) {
+function ExtCalSvc_sync(ss, force, options) {
   var enabled = _ecSvcRepo.listCalendars(ss).filter(function(c) { return c.enabled; });
-  return { success: true, data: _ecSvcSync.syncEnabled(ss, enabled, Boolean(force)) };
+  return { success: true, data: _ecSvcSync.syncEnabled(ss, enabled, Boolean(force), options) };
 }
 
 if (typeof module !== 'undefined' && module.exports) {

@@ -82,10 +82,11 @@ function ExtCalSync_fetchAndParse(feedUrl, conditional) {
   return { ok: true, events: parsed.events, skipped: parsed.skipped, rawCount: parsed.rawCount, safeUrl: val.safeUrl, etag: fetched.etag || '', lastModified: fetched.lastModified || '' };
 }
 
-function ExtCalSync_isFresh(cal, nowMs) {
+function ExtCalSync_isFresh(cal, nowMs, jitterMs) {
   if (!cal || !cal.last_synced_at || cal.last_sync_status === 'FAILED') return false;
   var lastMs = Date.parse(cal.last_synced_at);
-  return !isNaN(lastMs) && (nowMs - lastMs) < _ecSyncConst.TTL_MS;
+  var ttl = Math.max(0, _ecSyncConst.TTL_MS - (Number(jitterMs) || 0));
+  return !isNaN(lastMs) && (nowMs - lastMs) < ttl;
 }
 
 function ExtCalSync_isInFailureBackoff(cal, nowMs) {
@@ -164,9 +165,10 @@ function ExtCalSync_prunePastEvents(ss, cutoffDateKey) {
   };
 }
 
-function ExtCalSync_syncOne(ss, cal, force) {
+function ExtCalSync_syncOne(ss, cal, force, options) {
   var nowMs = Date.now();
-  if (!force && ExtCalSync_isFresh(cal, nowMs)) return { synced: false, ok: true, stale: false, error: '' };
+  var jitterMs = (options && Number(options.jitterMs) > 0) ? Number(options.jitterMs) : 0;
+  if (!force && ExtCalSync_isFresh(cal, nowMs, jitterMs)) return { synced: false, ok: true, stale: false, error: '' };
   if (!force && ExtCalSync_isInFailureBackoff(cal, nowMs)) {
     return { synced: false, ok: false, stale: true, skipped_backoff: true, error: cal.last_sync_error || 'Sync failed' };
   }
@@ -181,7 +183,10 @@ function ExtCalSync_syncOne(ss, cal, force) {
   _extClearLastFailAt(cal.calendar_id);
   if (res.notModified) {
     _extSaveValidators(cal.calendar_id, res.etag, res.lastModified);
-    _ecSyncRepo.updateCalendar(ss, cal.calendar_id, { last_synced_at: syncedAt, last_sync_status: 'OK', last_sync_error: '' });
+    var nmUpd = _ecSyncRepo.updateCalendar(ss, cal.calendar_id, { last_synced_at: syncedAt, last_sync_status: 'OK', last_sync_error: '' });
+    if (!nmUpd) {
+      return { synced: true, ok: false, stale: true, notModified: true, rowsWritten: 0, error: 'Could not stamp last_synced_at for calendar' };
+    }
     return { synced: true, ok: true, stale: false, notModified: true, rowsWritten: 0, error: '', last_synced_at: syncedAt };
   }
   var weekStartKey = ExtCalSync_getWeekStartDateKey(nowMs);
@@ -221,10 +226,10 @@ function ExtCalSync_listEventsForCalendars(ss, calendars, from, to) {
   return events;
 }
 
-function ExtCalSync_syncEnabled(ss, enabled, force) {
+function ExtCalSync_syncEnabled(ss, enabled, force, options) {
   var syncedCount = 0, skippedCount = 0, failedCount = 0, stale = false, syncError = '', lastSyncedAt = '';
   for (var i = 0; i < enabled.length; i++) {
-    var cal = enabled[i], sRes = ExtCalSync_syncOne(ss, cal, Boolean(force));
+    var cal = enabled[i], sRes = ExtCalSync_syncOne(ss, cal, Boolean(force), options);
     if (!sRes.synced) {
       skippedCount++;
       if (sRes.stale) { stale = true; if (!syncError) syncError = sRes.error || 'Sync failed'; }
