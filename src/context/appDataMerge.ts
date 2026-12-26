@@ -65,7 +65,7 @@ export function loadMergedPersistedSnapshot(
     merged = res.merged;
     hasFull = res.hasFullClasses;
   }
-  if (savedScope && !FULL_CLASSES_SCOPES.has(curScope)) {
+  if (savedScope && !FULL_CLASSES_SCOPES.has(curScope) && (!savedApp || savedScope.savedAt >= savedApp.savedAt)) {
     merged = mergeSliceByScope(merged, savedScope.data, curScope, hasFull).merged;
   }
   if (merged && savedApp && Array.isArray(savedApp.data.classes) && !hasFull) {

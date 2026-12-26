@@ -10,6 +10,7 @@ import { DashboardMiniCalendar } from './DashboardMiniCalendar';
 import { MakeupConfirmationHost } from '../classes/MakeupConfirmationHost';
 import { useMakeupReschedule } from '../classes/useMakeupReschedule';
 import { toInputDateFormat } from '../../lib/dateFormat';
+import { getSavedTimezone } from '../../lib/userPreferences';
 import { generateCalendarEvents } from './calendarEventGenerator';
 import styles from './dashboardPage.module.css';
 import { DashboardSkeleton } from '../../components/feedback/Skeleton';
@@ -31,23 +32,21 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
   } = useDashboardData(token);
   const makeup = useMakeupReschedule(token, refreshData);
 
-  const activeTz = 'Asia/Kolkata';
+  const activeTz = getSavedTimezone() || 'Asia/Kolkata';
   const todayKey = toInputDateFormat(new Date(), activeTz);
   const [selectedDateKey, setSelectedDateKey] = useState<string>(todayKey);
 
-  const selectedDateEvents = useMemo(() => {
-    if (schedules.length > 0 || packages.length > 0) {
-      return generateCalendarEvents({
-        datedSessions: classes,
-        recurringSchedules: schedules,
-        students,
-        packages,
-        weekDates: [selectedDateKey],
-        activeTz,
-      });
-    }
-    return classes;
-  }, [classes, schedules, students, packages, selectedDateKey, activeTz]);
+  const selectedDateEvents = useMemo(
+    () => generateCalendarEvents({
+      datedSessions: classes,
+      recurringSchedules: schedules,
+      students,
+      packages,
+      weekDates: [selectedDateKey],
+      activeTz,
+    }),
+    [classes, schedules, students, packages, selectedDateKey, activeTz]
+  );
 
   if (loading && !overview) {
     return <DashboardSkeleton />;
