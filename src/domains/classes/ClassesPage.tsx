@@ -46,37 +46,37 @@ export const ClassesPage: React.FC = () => {
 
   const handleScheduleSubmit = async (input: ClassSessionInput) => {
     setScheduleError(null);
-    if (appData?.dashboardData) {
-      const tempId = `opt_cls_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-      const stu = students.find((s) => s.student_id === input.student_id);
-      const optSession: ClassSession = {
-        ...(input as unknown as ClassSession),
-        session_id: tempId,
-        student_name: input.student_name || stu?.student_name || input.student_id,
-        session_status: 'SCHEDULED', status: 'SCHEDULED', attendance_status: 'NOT_MARKED',
-        deduct_class: false, class_credit_effect: 'PENDING',
-      };
-      appData.updateDashboardCache((prev) => (prev ? { ...prev, classes: upsertSessionInList(prev.classes || [], optSession) } : prev));
-      setIsScheduleOpen(false);
-      scheduleClass(input, token).then((created) => {
-        if (created && (created.session_id || created.schedule_date)) {
-          const merged: ClassSession = { ...optSession, ...created };
-          appData.updateDashboardCache((prev) => (prev ? { ...prev, classes: replaceSessionById(prev.classes || [], tempId, merged) } : prev));
-        }
-      }).catch((err: unknown) => {
-        appData.updateDashboardCache((prev) => (prev ? { ...prev, classes: removeSessionById(prev.classes || [], tempId) } : prev));
-        reportActionError('Class not saved', (err as Error)?.message || 'Failed to schedule class session. Changes were reverted.');
-      });
-      return;
-    }
     setFormLoading(true);
+    const hasDash = Boolean(appData?.dashboardData);
+    const tempId = hasDash ? `opt_cls_${Date.now()}_${Math.random().toString(36).slice(2, 6)}` : '';
+    const stu = students.find((s) => s.student_id === input.student_id);
+    const optSession: ClassSession | null = hasDash ? {
+      ...(input as unknown as ClassSession),
+      session_id: tempId,
+      student_name: input.student_name || stu?.student_name || input.student_id,
+      session_status: 'SCHEDULED', status: 'SCHEDULED', attendance_status: 'NOT_MARKED',
+      deduct_class: false, class_credit_effect: 'PENDING',
+    } : null;
+    if (hasDash && optSession) {
+      appData!.updateDashboardCache((prev) => (prev ? { ...prev, classes: upsertSessionInList(prev.classes || [], optSession) } : prev));
+    }
     try {
-      await scheduleClass(input, token);
-      invalidateAppData('dashboard');
+      const created = await scheduleClass(input, token);
+      if (hasDash && optSession) {
+        const merged: ClassSession = { ...optSession, ...(created || {}) };
+        appData!.updateDashboardCache((prev) => (prev ? { ...prev, classes: replaceSessionById(prev.classes || [], tempId, merged) } : prev));
+      } else {
+        invalidateAppData('dashboard');
+        setRefreshKey((k) => k + 1);
+      }
       setIsScheduleOpen(false);
-      setRefreshKey((k) => k + 1);
     } catch (err: unknown) {
-      setScheduleError((err as Error).message || 'Failed to schedule class session');
+      const msg = (err as Error)?.message || 'Failed to schedule class session';
+      if (hasDash) {
+        appData!.updateDashboardCache((prev) => (prev ? { ...prev, classes: removeSessionById(prev.classes || [], tempId) } : prev));
+      }
+      setScheduleError(msg);
+      reportActionError('Class not saved', msg);
     } finally {
       setFormLoading(false);
     }

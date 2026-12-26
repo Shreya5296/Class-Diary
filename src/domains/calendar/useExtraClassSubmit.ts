@@ -48,25 +48,15 @@ export function useExtraClassSubmit(params: UseExtraClassSubmitParams) {
       ...(allowBump && counts.lastClass?.session_id ? { bump_session_id: counts.lastClass.session_id } : {}),
     };
 
-    if (!allowBump && appData?.dashboardData) {
-      const tempId = `opt_extra_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-      const optSession: ClassSession = {
-        ...(payload as unknown as ClassSession),
-        session_id: tempId, session_status: 'SCHEDULED', status: 'SCHEDULED',
-        attendance_status: 'NOT_MARKED', deduct_class: false, class_credit_effect: 'PENDING',
-      };
-      appData.updateDashboardCache((prev) => (prev ? { ...prev, classes: upsertSessionInList(prev.classes || [], optSession) } : prev));
-      setSuccessMsg('Extra class scheduled.');
-      onClose();
-      scheduleClass(payload, token).then((created) => {
-        if (created && (created.session_id || created.schedule_date)) {
-          appData.updateDashboardCache((prev) => (prev ? { ...prev, classes: replaceSessionById(prev.classes || [], tempId, created) } : prev));
-        }
-      }).catch((err: unknown) => {
-        appData.updateDashboardCache((prev) => (prev ? { ...prev, classes: removeSessionById(prev.classes || [], tempId) } : prev));
-        reportActionError('Extra class not saved', (err as Error)?.message || 'Failed to schedule extra class. Changes were reverted.');
-      });
-      return;
+    const useOptimistic = !allowBump && Boolean(appData?.dashboardData);
+    const tempId = useOptimistic ? `opt_extra_${Date.now()}_${Math.random().toString(36).slice(2, 6)}` : '';
+    const optSession: ClassSession | null = useOptimistic ? {
+      ...(payload as unknown as ClassSession),
+      session_id: tempId, session_status: 'SCHEDULED', status: 'SCHEDULED',
+      attendance_status: 'NOT_MARKED', deduct_class: false, class_credit_effect: 'PENDING',
+    } : null;
+    if (useOptimistic && optSession) {
+      appData!.updateDashboardCache((prev) => (prev ? { ...prev, classes: upsertSessionInList(prev.classes || [], optSession) } : prev));
     }
 
     inFlightRef.current = true;
@@ -74,7 +64,10 @@ export function useExtraClassSubmit(params: UseExtraClassSubmitParams) {
     try {
       const created = await scheduleClass(payload, token);
       setSuccessMsg('Extra class scheduled successfully.');
-      if (!allowBump && appData?.dashboardData && created && (created.session_id || created.schedule_date)) {
+      if (useOptimistic && optSession) {
+        const merged: ClassSession = { ...optSession, ...(created || {}) };
+        appData!.updateDashboardCache((prev) => (prev ? { ...prev, classes: replaceSessionById(prev.classes || [], tempId, merged) } : prev));
+      } else if (!allowBump && appData?.dashboardData && created && (created.session_id || created.schedule_date)) {
         appData.updateDashboardCache((prev) => (prev ? { ...prev, classes: upsertSessionInList(prev.classes || [], created) } : prev));
       } else if (appData?.refreshAppData) {
         await appData.refreshAppData(token);
@@ -84,6 +77,9 @@ export function useExtraClassSubmit(params: UseExtraClassSubmitParams) {
       }
       onClose();
     } catch (err: unknown) {
+      if (useOptimistic) {
+        appData!.updateDashboardCache((prev) => (prev ? { ...prev, classes: removeSessionById(prev.classes || [], tempId) } : prev));
+      }
       const msg = (err as Error).message || 'Failed to schedule extra class.';
       if (!allowBump && (msg.includes('Insufficient package credits') || (err as any)?.code === 'INSUFFICIENT_PACKAGE_CREDITS')) {
         if (counts.lastClass) {
@@ -93,6 +89,7 @@ export function useExtraClassSubmit(params: UseExtraClassSubmitParams) {
         }
       }
       setError(msg);
+      reportActionError('Extra class not saved', msg);
     } finally {
       inFlightRef.current = false;
       setIsSubmitting(false);

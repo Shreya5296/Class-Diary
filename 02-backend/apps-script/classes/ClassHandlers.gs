@@ -26,15 +26,18 @@ function registerClassOperations(router) {
     var studentId = ctx.payload && (ctx.payload.studentId || ctx.payload.student_id);
     var scope = ctx.payload && ctx.payload.scope;
     var all = _clsRepoH.Classes_getAll(ctx.spreadsheet);
+    var nowMs = Date.now();
 
     var filtered = all.filter(function(c) {
       if (studentId && c.student_id !== studentId) return false;
-      if (scope === 'upcoming') {
-        var startMs = new Date(c.scheduled_start || (c.schedule_date + 'T' + (c.schedule_time || '00:00') + ':00+05:30')).getTime();
-        if (!isNaN(startMs) && startMs < Date.now() && c.session_status !== 'SCHEDULED') return false;
-      } else if (scope === 'past') {
-        var startMsP = new Date(c.scheduled_start || (c.schedule_date + 'T' + (c.schedule_time || '00:00') + ':00+05:30')).getTime();
-        if ((isNaN(startMsP) || startMsP >= Date.now()) || c.session_status === 'SCHEDULED') return false;
+      if (scope === 'upcoming' || scope === 'past') {
+        var rawStart = c.scheduled_start || (c.schedule_date + 'T' + (c.schedule_time || '00:00') + ':00+05:30');
+        var startMs = new Date(rawStart).getTime();
+        var isCancelled = String(c.session_status || c.status || '').trim().toUpperCase() === 'CANCELLED';
+        if (isNaN(startMs)) return false;
+        var isUpcoming = startMs >= nowMs && !isCancelled;
+        if (scope === 'upcoming' && !isUpcoming) return false;
+        if (scope === 'past' && isUpcoming) return false;
       }
       return true;
     }).map(function(c) {

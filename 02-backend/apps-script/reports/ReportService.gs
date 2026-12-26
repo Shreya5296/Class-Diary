@@ -902,11 +902,12 @@ function Reports_getPageClasses(spreadsheet, payload) {
     if (sTime.length === 4) sTime = '0' + sTime;
     var isCancelled = String(rc.session_status || rc.status || '').trim().toUpperCase() === 'CANCELLED';
     var ts = (sDate && /^\d{4}-\d{2}-\d{2}$/.test(sDate)) ? new Date(sDate + 'T' + sTime + ':00+05:30').getTime() : NaN;
+    var isUpcoming = !isNaN(ts) && ts >= nowMs && !isCancelled;
     if (!isNaN(ts)) {
-      if (ts >= nowMs && !isCancelled) totalUpcomingCount++;
+      if (isUpcoming) totalUpcomingCount++;
       else totalPastCount++;
     }
-    if (!includeAll) {
+    if (!includeAll && !isUpcoming) {
       if (!sDate || sDate < from || sDate > to) continue;
     }
     classes.push(_slimClassRecord(rc, true));
@@ -922,7 +923,7 @@ function Reports_getPageClasses(spreadsheet, payload) {
       total_upcoming_count: totalUpcomingCount,
       total_past_count: totalPastCount,
       range_from: includeAll ? null : from,
-      range_to: includeAll ? null : to
+      range_to: null
     }
   };
 }
