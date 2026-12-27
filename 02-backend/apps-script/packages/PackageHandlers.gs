@@ -113,6 +113,7 @@ function registerPackageOperations(router) {
       actorId: ctx.actorId,
       email: ctx.verifiedEmail,
       verifiedEmail: ctx.verifiedEmail,
+      adminAuthorized: ctx.adminAuthorized === true,
       requestId: ctx.requestId
     });
   };

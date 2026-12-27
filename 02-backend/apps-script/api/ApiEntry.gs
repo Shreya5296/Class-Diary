@@ -134,6 +134,7 @@ function doPost(e) {
       idempotencyKey: req.idempotencyKey,
       verifiedEmail: auth.email,
       actorId: auth.actorId || ('usr_' + auth.email),
+      adminAuthorized: true,
       spreadsheet: spreadsheet
     };
 
