@@ -75,7 +75,7 @@ export async function executeClassStatusUpdate(params: {
       return { warning, replacementSession };
     }
   }
-  const refreshed = refreshAppDataStore();
-  if (!refreshed) void refetch(true);
+  void refreshAppDataStore();
+  void refetch(true);
   return { warning, replacementSession };
 }

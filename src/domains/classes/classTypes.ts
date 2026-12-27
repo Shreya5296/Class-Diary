@@ -62,3 +62,15 @@ export interface ClassSessionInput {
   allow_bump_last_reserved?: boolean;
   bump_session_id?: string;
 }
+
+export interface MaterializeAttendanceFields {
+  materialize: true;
+  student_id: string;
+  student_name?: string;
+  schedule_date: string;
+  schedule_time: string;
+  scheduled_start?: string;
+  scheduled_end?: string;
+  duration_minutes?: number;
+  topic?: string;
+}

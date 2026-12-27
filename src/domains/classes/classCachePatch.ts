@@ -110,12 +110,13 @@ export function buildAttendancePatchFromResponse(
   notes?: string
 ): Partial<ClassSession> {
   const isPresent = !isNotAttendedSession(undefined, outcome) && !isUnmarkedSession(undefined, outcome);
+  const resolvedNotes = res?.session_notes !== undefined ? res.session_notes : notes;
   return {
     status: 'COMPLETED', session_status: 'COMPLETED',
     attendance_status: res?.attendance_status || (isPresent ? 'Attended' : ATTENDANCE_NOT_ATTENDED),
     deduct_class: res?.deduct_class !== undefined ? Boolean(res.deduct_class) : isPresent,
     class_credit_effect: res?.class_credit_effect || (isPresent ? 'CONSUME' : 'NO_CONSUME'),
-    ...(notes !== undefined ? { session_notes: notes, notes } : {}),
+    ...(resolvedNotes !== undefined ? { session_notes: resolvedNotes, notes: resolvedNotes } : {}),
   };
 }
 

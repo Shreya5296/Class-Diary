@@ -9,6 +9,7 @@ import { CreditBookingSummary } from '../packages/creditBookingSummary';
 import { getSessionStatusStyle, isFinishedSessionStatus } from './sessionStatusStyles';
 import { getSessionSelectionKey } from './pastClassSelection';
 import { formatDisplayStudentId } from '../students/studentDisplayId';
+import { AttendanceRetryModal } from './useAttendanceSave';
 import styles from './classSchedule.module.css';
 
 interface ClassScheduleMobileListProps {
@@ -18,7 +19,10 @@ interface ClassScheduleMobileListProps {
   hideStudentColumn?: boolean;
   getStudentConsumedClasses: (id: string) => { consumed: number; purchased: number };
   getStudentBookingSummary?: (id: string) => CreditBookingSummary;
-  handleUpdateStatus: (sessionId: string, outcome: string, cancellationReason?: string, notes?: string) => Promise<void>;
+  handleUpdateStatus: (sessionId: string, outcome: string, cancellationReason?: string, notes?: string) => Promise<void> | void;
+  isSessionPending?: (sessionId: string) => boolean;
+  getSessionError?: (sessionId: string) => string | null;
+  retryModal?: AttendanceRetryModal | null;
   onEditNotes?: (session: ClassSession) => void;
   batchSelection?: {
     isSelectable: (session: ClassSession) => boolean;
@@ -30,7 +34,7 @@ interface ClassScheduleMobileListProps {
 
 export const ClassScheduleMobileList: React.FC<ClassScheduleMobileListProps> = ({
   sessions, activeTab, todayKey, hideStudentColumn = false, getStudentConsumedClasses, getStudentBookingSummary,
-  handleUpdateStatus, onEditNotes, batchSelection,
+  handleUpdateStatus, isSessionPending, getSessionError, retryModal, onEditNotes, batchSelection,
 }) => (
   <div className={styles.mobileList} data-testid="class-schedule-mobile-list">
     {sessions.map((c, idx) => {
@@ -53,6 +57,9 @@ export const ClassScheduleMobileList: React.FC<ClassScheduleMobileListProps> = (
           creditEffect={c.class_credit_effect || 'PENDING'}
           session={c}
           hideFutureButtons={isFutureDay}
+          isPending={isSessionPending?.(c.session_id)}
+          rowError={getSessionError?.(c.session_id)}
+          retryModal={retryModal?.sessionId === c.session_id ? retryModal : null}
           onUpdateStatus={(outcome, reason, notes) => handleUpdateStatus(c.session_id, outcome, reason, notes)}
         />
       );
