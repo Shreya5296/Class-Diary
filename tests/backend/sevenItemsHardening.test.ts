@@ -3,7 +3,6 @@ import { createRequire } from 'module';
 import { MockSpreadsheet } from '../mocks/mockSpreadsheet';
 
 const require = createRequire(import.meta.url);
-const RenewalIdempotency = require('../../02-backend/apps-script/packages/RenewalIdempotency.gs');
 const PendingMakeupStore = require('../../02-backend/apps-script/classes/PendingMakeupStore.gs');
 const ClassEntitlementService = require('../../02-backend/apps-script/classes/ClassEntitlementService.gs');
 const StudentStatusSync = require('../../02-backend/apps-script/students/StudentStatusSync.gs');
@@ -28,27 +27,6 @@ describe('Seven-item hardening verification', () => {
         getProperties: () => ({ ...(globalThis as any).__mockPropertiesStore })
       })
     };
-  });
-
-  it('Item 3: migrates renewal_idemp_* into single IdempotencyMarkers tab and deletes properties', () => {
-    const store = (globalThis as any).__mockPropertiesStore;
-    store['renewal_idemp_r1'] = JSON.stringify({ student_id: 'STU_1', outcome: 'SUCCESS', new_classes: 10 });
-    store['extcal_idemp_e1'] = JSON.stringify({ ok: true });
-    store['KEEP_ME'] = '1';
-
-    const res = RenewalIdempotency.migrateRenewalMarkersToSheet(ss);
-    expect(res.success).toBe(true);
-    expect(res.data.sheetName).toBe('IdempotencyMarkers');
-    expect(res.data.migratedRenewalCount).toBe(1);
-    expect(res.data.verifiedCount).toBe(1);
-    expect(res.data.deletedExtCalCount).toBe(1);
-    expect(res.data.remainingPropertyKeys).toEqual(['KEEP_ME']);
-
-    const sheet = ss.getSheetByName('IdempotencyMarkers');
-    expect(sheet.getLastRow()).toBe(2);
-    expect(sheet.getRange(1, 1, 1, 5).getValues()[0]).toEqual([
-      'marker_key', 'scope', 'status', 'payload_json', 'updated_at'
-    ]);
   });
 
   it('Item 4: migrates pending_makeups_v1 to PendingMakeups tab and surfaces write failures', () => {

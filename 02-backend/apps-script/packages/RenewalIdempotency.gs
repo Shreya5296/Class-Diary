@@ -337,69 +337,6 @@ function _recordRenewalPackageRow(spreadsheet, key, rowIndex) {
   }
 }
 
-function migrateRenewalMarkersToSheet(spreadsheet) {
-  var ss = spreadsheet || _getActiveSpreadsheetFallback();
-  if (!ss) return { success: false, code: 'UNAVAILABLE', message: 'Spreadsheet unavailable' };
-  var props = (typeof PropertiesService !== 'undefined' && PropertiesService.getScriptProperties)
-    ? PropertiesService.getScriptProperties()
-    : null;
-  if (!props || typeof props.getProperties !== 'function') {
-    return { success: false, code: 'UNAVAILABLE', message: 'ScriptProperties unavailable' };
-  }
-  var allProps = props.getProperties() || {};
-  var markerStore = _getMarkerStoreForSpreadsheet(ss);
-  var keysToMigrate = Object.keys(allProps).filter(function(k) {
-    return k.indexOf('renewal_idemp_') === 0 || k.indexOf('extcal_idemp_') === 0;
-  }).sort();
-
-  var migratedRenewal = 0;
-  var deletedExtCal = 0;
-  for (var i = 0; i < keysToMigrate.length; i++) {
-    var k = keysToMigrate[i];
-    if (k.indexOf('renewal_idemp_') === 0) {
-      markerStore.setProperty(k, allProps[k]);
-      migratedRenewal++;
-    } else if (k.indexOf('extcal_idemp_') === 0) {
-      deletedExtCal++;
-    }
-  }
-
-  // Verify every renewal_idemp_* key exists in IdempotencyMarkers before deleting properties
-  var storedMap = markerStore.getProperties();
-  var verified = 0;
-  for (var v = 0; v < keysToMigrate.length; v++) {
-    var vk = keysToMigrate[v];
-    if (vk.indexOf('renewal_idemp_') === 0 && Object.prototype.hasOwnProperty.call(storedMap, vk)) {
-      verified++;
-    }
-  }
-  if (verified !== migratedRenewal) {
-    return {
-      success: false,
-      code: 'MIGRATION_VERIFY_FAILED',
-      message: 'Verified ' + verified + ' of ' + migratedRenewal + ' renewal markers in IdempotencyMarkers; properties NOT deleted.'
-    };
-  }
-
-  for (var d = 0; d < keysToMigrate.length; d++) {
-    props.deleteProperty(keysToMigrate[d]);
-  }
-
-  var remaining = Object.keys(props.getProperties() || {}).sort();
-  return {
-    success: true,
-    data: {
-      sheetName: IDEMP_MARKERS_SHEET_NAME,
-      migratedRenewalCount: migratedRenewal,
-      verifiedCount: verified,
-      deletedExtCalCount: deletedExtCal,
-      deletedPropertiesCount: keysToMigrate.length,
-      deletedProperties: keysToMigrate,
-      remainingPropertyKeys: remaining
-    }
-  };
-}
-
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     IDEMP_MARKERS_SHEET_NAME: IDEMP_MARKERS_SHEET_NAME,
@@ -409,7 +346,6 @@ if (typeof module !== 'undefined' && module.exports) {
     _recordRenewalInitiated: _recordRenewalInitiated,
     _recordRenewalPackageRow: _recordRenewalPackageRow,
     _saveRenewalIdempotency: _saveRenewalIdempotency,
-    _getDurableStore: _getDurableStore,
-    migrateRenewalMarkersToSheet: migrateRenewalMarkersToSheet
+    _getDurableStore: _getDurableStore
   };
 }
