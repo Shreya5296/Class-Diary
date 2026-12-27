@@ -102,9 +102,27 @@ function registerClassOperations(router) {
   });
 
   var completeHandler = function(ctx) {
-    return _clsSvcH.Classes_complete(ctx.spreadsheet, ctx.payload, {
-      actorId: ctx.actorId, email: ctx.verifiedEmail, requestId: ctx.requestId
+    var p = ctx.payload || ctx.data || {};
+    var actor = { actorId: ctx.actorId, email: ctx.verifiedEmail, requestId: ctx.requestId };
+    if (!p.materialize) {
+      return _clsSvcH.Classes_complete(ctx.spreadsheet, p, actor);
+    }
+    var firstRes = _clsSvcH.Classes_complete(ctx.spreadsheet, p, actor);
+    if (!firstRes || firstRes.code !== 'RECORD_NOT_FOUND') {
+      return firstRes;
+    }
+    var schedRes = _clsSvcH.Classes_schedule(ctx.spreadsheet, p, actor);
+    if (!schedRes || !schedRes.success) {
+      return schedRes;
+    }
+    var created = schedRes.data || {};
+    var newSid = created.session_id || created.class_session_id;
+    var nextPayload = Object.assign({}, p, {
+      session_id: newSid,
+      class_session_id: newSid,
+      materialize: false
     });
+    return _clsSvcH.Classes_complete(ctx.spreadsheet, nextPayload, actor);
   };
   reg('classes.complete', completeHandler);
   reg('classes.recordAttendance', completeHandler);

@@ -21,6 +21,8 @@ import { resolveReplacementSession } from './makeupConfirmation';
 import { ClassScheduleMobileList } from './ClassScheduleMobileList';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { useNowTick } from '../../hooks/useNowTick';
+import { useAttendanceSave } from './useAttendanceSave';
+import { AttendanceStatus } from './classTypes';
 import styles from './classSchedule.module.css';
 
 interface ClassScheduleProps {
@@ -57,14 +59,19 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({ studentId, initial
   const batch = usePastClassBatchSelection({ displayedPastSessions: pagedPast, nowMs, activeTz, token, patchSessionsById, applyBatchSessionsUpdate, refetch });
 
   const makeup = useMakeupReschedule(token, refetch);
+  const attendanceSave = useAttendanceSave({ token, patchSessionsById, applyAttendanceUpdate, refetch, onMakeupCreated: makeup.showMakeupConfirmation, onWarning: setCancelWarning });
   const handleUpdateStatus = async (sessionId: string, outcome: string, cancellationReason?: string, notes?: string) => {
     setCancelWarning(null); setCancelNotice(null);
     const targetSession = sessions.find((s) => s.session_id === sessionId || s.class_session_id === sessionId);
-    const res = await executeClassStatusUpdate({ sessionId, outcome, cancellationReason, notes, token, patchSessionsById, applyCancelUpdate, applyAttendanceUpdate, refetch });
-    const rep = res?.replacementSession ? resolveReplacementSession({ replacement_session: res.replacementSession }, targetSession) : null;
-    if (rep) makeup.showMakeupConfirmation(rep);
-    else if (String(outcome).trim().toUpperCase().startsWith('CANCEL')) setCancelNotice('Class marked Not Attended. No credit cut.');
-    if (res?.warning) setCancelWarning(res.warning);
+    if (String(outcome).trim().toUpperCase().startsWith('CANCEL') && cancellationReason) {
+      const res = await executeClassStatusUpdate({ sessionId, outcome, cancellationReason, notes, token, patchSessionsById, applyCancelUpdate, applyAttendanceUpdate, refetch });
+      const rep = res?.replacementSession ? resolveReplacementSession({ replacement_session: res.replacementSession }, targetSession) : null;
+      if (rep) makeup.showMakeupConfirmation(rep);
+      else setCancelNotice('Class marked Not Attended. No credit cut.');
+      if (res?.warning) setCancelWarning(res.warning);
+      return;
+    }
+    attendanceSave.saveAttendance({ sessionId, session: targetSession, outcome: outcome as AttendanceStatus, notes: notes || '' });
   };
 
   const batchSel = activeTab === 'past' && batch.selectableCount > 0
@@ -72,7 +79,8 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({ studentId, initial
     : undefined;
   const colArgs = {
     todayKey, nowMs, activeTab, hideStudentColumn, getStudentConsumedClasses, getStudentBookingSummary,
-    handleUpdateStatus, onEditNotes: (s: ClassSession) => { setNotesSession(s); }, batchSelection: batchSel,
+    handleUpdateStatus, isSessionPending: attendanceSave.isPending, getSessionError: attendanceSave.getError, retryModal: attendanceSave.retryModal,
+    onEditNotes: (s: ClassSession) => { setNotesSession(s); }, batchSelection: batchSel,
   };
   const columns = buildClassScheduleColumns({ ...colArgs, getStudentMeetingLink });
   const hasFutureUpcoming = activeTab === 'upcoming' && upcoming.some((s) => String(s.schedule_date || s.class_date || s.scheduled_start || '').slice(0, 10) > todayKey);

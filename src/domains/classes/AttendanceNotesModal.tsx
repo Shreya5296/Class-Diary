@@ -11,7 +11,8 @@ interface AttendanceNotesModalProps {
   isOpen: boolean;
   outcome: AttendanceStatus | null;
   isLoading?: boolean;
-  onConfirm: (outcome: AttendanceStatus, notes: string) => Promise<void>;
+  initialNotes?: string;
+  onConfirm: (outcome: AttendanceStatus, notes: string) => Promise<void> | void;
   onCancel: () => void;
 }
 
@@ -19,6 +20,7 @@ export const AttendanceNotesModal: React.FC<AttendanceNotesModalProps> = ({
   isOpen,
   outcome,
   isLoading = false,
+  initialNotes = '',
   onConfirm,
   onCancel,
 }) => {
@@ -27,10 +29,10 @@ export const AttendanceNotesModal: React.FC<AttendanceNotesModalProps> = ({
 
   useEffect(() => {
     if (isOpen) {
-      setNotes('');
+      setNotes(initialNotes || '');
       setError(null);
     }
-  }, [isOpen]);
+  }, [isOpen, initialNotes]);
 
   if (!isOpen || !outcome) return null;
 

@@ -2044,6 +2044,33 @@ function Classes_complete(spreadsheet, data, actor) {
       return { success: false, code: 'CONFLICT', message: 'Cannot complete a class that is already marked Not Attended.' };
     }
 
+    var deduct = false;
+    if (att === _clsAtt.ATTENDANCE_ATTENDED) {
+      deduct = true;
+    } else if (att === _clsAtt.ATTENDANCE_NOT_ATTENDED) {
+      deduct = data.deduct_class !== undefined ? Boolean(data.deduct_class) : false;
+    } else if (att === _clsAtt.ATTENDANCE_NOT_MARKED) {
+      deduct = false;
+    } else if (data.deduct_class !== undefined) {
+      deduct = Boolean(data.deduct_class);
+    }
+
+    var effect = deduct ? 'CONSUME' : 'NO_CONSUME';
+
+    var existingStatusUp = String(session.session_status || session.status || '').trim().toUpperCase();
+    var existingAttNorm = _clsAtt.attendanceNormalize(session.attendance_status);
+    var existingDeduct = (session.deduct_class === true || session.deduct_class === 'true' || session.deduct_class === 'TRUE' || session.deduct_class === 1);
+    if (existingStatusUp === 'COMPLETED' && existingAttNorm === att && existingDeduct === deduct) {
+      return Object.assign({}, session, {
+        session_id: session.session_id || session.class_session_id || sid,
+        class_session_id: session.class_session_id || session.session_id || sid,
+        session_status: 'COMPLETED',
+        attendance_status: att,
+        deduct_class: deduct,
+        class_credit_effect: effect
+      });
+    }
+
     if (att === _clsAtt.ATTENDANCE_ATTENDED) {
       var startMs = NaN;
       if (session.scheduled_start) {
@@ -2063,19 +2090,6 @@ function Classes_complete(spreadsheet, data, actor) {
         return { success: false, code: 'VALIDATION_ERROR', message: 'Class is scheduled for the future and cannot be marked Attended yet.' };
       }
     }
-
-    var deduct = false;
-    if (att === _clsAtt.ATTENDANCE_ATTENDED) {
-      deduct = true;
-    } else if (att === _clsAtt.ATTENDANCE_NOT_ATTENDED) {
-      deduct = data.deduct_class !== undefined ? Boolean(data.deduct_class) : false;
-    } else if (att === _clsAtt.ATTENDANCE_NOT_MARKED) {
-      deduct = false;
-    } else if (data.deduct_class !== undefined) {
-      deduct = Boolean(data.deduct_class);
-    }
-
-    var effect = deduct ? 'CONSUME' : 'NO_CONSUME';
 
     var preDoneColor = att === _clsAtt.ATTENDANCE_ATTENDED ? '#dcfce7' : (att === _clsAtt.ATTENDANCE_NOT_ATTENDED ? '#fee2e2' : null);
     var updatePayload = {

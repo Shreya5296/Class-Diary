@@ -8,6 +8,7 @@ import { CLASS_TABLE_COLUMNS, CLASS_SELECT_COLUMN_WIDTH, getClassColumnWidth } f
 import { formatClassDate, formatSessionNotesDisplay, formatSystemNoteDates } from './sessionNotesFormat';
 import { CreditBookingSummary } from '../packages/creditBookingSummary';
 import { formatDisplayStudentId } from '../students/studentDisplayId';
+import { AttendanceRetryModal } from './useAttendanceSave';
 import styles from './classSchedule.module.css';
 
 export { formatClassDate };
@@ -19,7 +20,10 @@ export function buildClassScheduleColumns(params: {
   getStudentConsumedClasses: (id: string) => { consumed: number; purchased: number };
   getStudentBookingSummary?: (id: string) => CreditBookingSummary;
   getStudentMeetingLink?: (id: string) => any;
-  handleUpdateStatus: (sessionId: string, outcome: string, cancellationReason?: string, notes?: string) => Promise<void>;
+  handleUpdateStatus: (sessionId: string, outcome: string, cancellationReason?: string, notes?: string) => Promise<void> | void;
+  isSessionPending?: (sessionId: string) => boolean;
+  getSessionError?: (sessionId: string) => string | null;
+  retryModal?: AttendanceRetryModal | null;
   onEditNotes?: (session: ClassSession) => void;
   batchSelection?: {
     isSelectable: (session: ClassSession) => boolean;
@@ -28,7 +32,7 @@ export function buildClassScheduleColumns(params: {
     disabled?: boolean;
   };
 }): Column<ClassSession>[] {
-  const { todayKey, activeTab, hideStudentColumn = false, getStudentConsumedClasses, getStudentBookingSummary, handleUpdateStatus, onEditNotes, batchSelection } = params;
+  const { todayKey, activeTab, hideStudentColumn = false, getStudentConsumedClasses, getStudentBookingSummary, handleUpdateStatus, isSessionPending, getSessionError, retryModal, onEditNotes, batchSelection } = params;
   const withSelect = Boolean(batchSelection);
   const isFutureDay = (c: ClassSession) => Boolean(activeTab === 'upcoming' && todayKey && String(c.schedule_date || c.class_date || c.scheduled_start || '').slice(0, 10) > todayKey);
 
@@ -81,6 +85,9 @@ export function buildClassScheduleColumns(params: {
           session={c}
           hideFutureButtons={isFutureDay(c)}
           stackButtons={activeTab === 'past'}
+          isPending={isSessionPending?.(c.session_id)}
+          rowError={getSessionError?.(c.session_id)}
+          retryModal={retryModal?.sessionId === c.session_id ? retryModal : null}
           onUpdateStatus={(outcome, reason, notes) => handleUpdateStatus(c.session_id, outcome, reason, notes)}
         />
       ),

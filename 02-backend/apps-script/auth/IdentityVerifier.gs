@@ -6,6 +6,25 @@
 
 var _validateHmac = typeof validateHmacSessionToken === 'function' ? validateHmacSessionToken : (typeof require !== 'undefined' ? require('./TokenValidation.gs').validateHmacSessionToken : null);
 var _getAllowlist = typeof getAdminAllowlist === 'function' ? getAdminAllowlist : (typeof require !== 'undefined' ? require('./AdminAuthorization.gs').getAdminAllowlist : null);
+var _ivPropsService = null;
+var _ivScriptProps = null;
+var _ivSecretKey = null;
+
+function _getIvScriptProps() {
+  if (typeof PropertiesService === 'undefined') return null;
+  if (typeof globalThis !== 'undefined' && globalThis.__cdScriptPropsSvc === PropertiesService && globalThis.__cdScriptProps) {
+    return globalThis.__cdScriptProps;
+  }
+  if (_ivPropsService === PropertiesService && _ivScriptProps) return _ivScriptProps;
+  var props = PropertiesService.getScriptProperties();
+  _ivPropsService = PropertiesService;
+  _ivScriptProps = props;
+  if (typeof globalThis !== 'undefined') {
+    globalThis.__cdScriptPropsSvc = PropertiesService;
+    globalThis.__cdScriptProps = props;
+  }
+  return props;
+}
 
 function verifyIdentityToken(token) {
   if (!token || typeof token !== 'string') {
@@ -26,9 +45,17 @@ function verifyIdentityToken(token) {
 
   var secretKey = null;
   if (typeof PropertiesService !== 'undefined') {
-    var props = PropertiesService.getScriptProperties();
-    if (props) {
-      secretKey = props.getProperty('ADMIN_AUTH_KEY') || props.getProperty('ADMIN_SECRET_KEY');
+    if (_ivPropsService === PropertiesService && _ivSecretKey) {
+      secretKey = _ivSecretKey;
+    } else {
+      var props = _getIvScriptProps();
+      if (props) {
+        secretKey = props.getProperty('ADMIN_AUTH_KEY') || props.getProperty('ADMIN_SECRET_KEY');
+        if (secretKey) {
+          _ivPropsService = PropertiesService;
+          _ivSecretKey = secretKey;
+        }
+      }
     }
   }
 

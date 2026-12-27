@@ -1,6 +1,6 @@
 import { sendApiRequest } from '../../api/apiClient';
 import { ApiClientError } from '../../api/apiErrors';
-import { ClassSession, ClassSessionInput, AttendanceStatus } from './classTypes';
+import { ClassSession, ClassSessionInput, AttendanceStatus, MaterializeAttendanceFields } from './classTypes';
 import { ATTENDANCE_ATTENDED, ATTENDANCE_NOT_ATTENDED, isAttendedSession, isNotAttendedSession } from './attendanceStatus';
 
 export async function fetchClasses(
@@ -81,7 +81,8 @@ export async function recordAttendance(
   outcome: AttendanceStatus,
   token?: string | null,
   cancellationReason?: string,
-  sessionNotes?: string
+  sessionNotes?: string,
+  materialize?: MaterializeAttendanceFields
 ): Promise<ClassSession> {
   const normOutcome = isAttendedSession(undefined, outcome)
     ? ATTENDANCE_ATTENDED
@@ -91,12 +92,9 @@ export async function recordAttendance(
     outcome: normOutcome,
     attendance_status: normOutcome,
   };
-  if (cancellationReason) {
-    payload.cancellation_reason = cancellationReason;
-  }
-  if (sessionNotes) {
-    payload.session_notes = sessionNotes;
-  }
+  if (cancellationReason) payload.cancellation_reason = cancellationReason;
+  if (sessionNotes) payload.session_notes = sessionNotes;
+  if (materialize) Object.assign(payload, materialize);
   const response = await sendApiRequest<ClassSession>(
     'classes.recordAttendance',
     payload,

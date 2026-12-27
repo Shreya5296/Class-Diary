@@ -35,6 +35,12 @@
   color: var(--color-danger-text);
 }
 
+.savingIndicator {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
 .errorMsg {
   color: var(--color-danger);
   font-size: 11px;
