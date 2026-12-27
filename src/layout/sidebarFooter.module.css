@@ -1,7 +1,7 @@
 .sidebarFooter {
   padding: 0.875rem 0.75rem 0.75rem;
   border-top: 1px solid var(--color-sidebar-border);
-  background: rgba(255, 255, 255, 0.42);
+  background: var(--surface-white-42);
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -18,16 +18,16 @@
   width: 56px;
   height: 56px;
   border-radius: var(--radius-full);
-  background: linear-gradient(135deg, #2563eb, #3b82f6);
-  color: #ffffff;
+  background: var(--avatar-blue-gradient);
+  color: var(--card-bg-solid);
   font-weight: 700;
   font-size: 1.15rem;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  border: 2px solid rgba(255, 255, 255, 0.90);
-  box-shadow: 0 4px 12px rgba(30, 58, 138, 0.15);
+  border: 2px solid var(--surface-white-90);
+  box-shadow: 0 4px 12px var(--navy-deep-a15);
   overflow: hidden;
   margin-top: 0;
 }
@@ -79,11 +79,11 @@
   cursor: pointer;
   text-align: center;
   transition: all 140ms ease;
-  border: 1px solid rgba(37, 99, 235, 0.15);
+  border: 1px solid var(--blue-a15);
   background-color: var(--card-bg-solid);
   color: var(--brand-navy);
   box-sizing: border-box;
-  box-shadow: 0 2px 6px rgba(30, 58, 138, 0.06);
+  box-shadow: 0 2px 6px var(--navy-deep-a06);
 }
 .settingsAction:focus-visible,
 .logoutAction:focus-visible {
@@ -94,15 +94,15 @@
 .settingsAction:hover {
   background-color: var(--brand-ice);
   color: var(--brand-navy);
-  border-color: rgba(37, 99, 235, 0.25);
-  box-shadow: 0 4px 10px rgba(30, 58, 138, 0.10);
+  border-color: var(--blue-a25);
+  box-shadow: 0 4px 10px var(--navy-deep-a10);
 }
 
 .logoutAction:hover {
   background-color: var(--color-danger-bg);
   color: var(--color-danger);
   border-color: var(--color-danger-border);
-  box-shadow: 0 4px 10px rgba(220, 38, 38, 0.12);
+  box-shadow: 0 4px 10px var(--danger-a12);
 }
 
 .logoutAction:focus-visible {
@@ -113,8 +113,8 @@
 
 .settingsActionActive,
 .settingsActionActive:hover {
-  background: linear-gradient(135deg, #dbeafe 0%, #e0ecff 100%);
+  background: var(--nav-active-gradient);
   color: var(--brand-blue-hover);
-  border-color: rgba(37, 99, 235, 0.22);
-  box-shadow: inset 3px 0 0 var(--brand-gold), 0 4px 12px rgba(37, 99, 235, 0.15);
+  border-color: var(--blue-a22);
+  box-shadow: inset 3px 0 0 var(--brand-gold), 0 4px 12px var(--blue-a15);
 }

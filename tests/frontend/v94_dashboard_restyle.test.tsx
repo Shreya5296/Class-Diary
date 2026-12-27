@@ -125,12 +125,12 @@ describe('v94 Dashboard Restyle', () => {
     expect(tokens).toContain('--color-sidebar-text: #1e3a8a;');
     expect(tokens).toContain('--color-sidebar-active: #dbeafe;');
     expect(tokens).toContain('--app-bg-base: #eaf2ff;');
-    expect(layoutCss).toContain('linear-gradient(180deg, #f4f8ff 0%, #eaf2ff 60%, #fff6dd 100%)');
+    expect(layoutCss).toContain('background: var(--sidebar-bg-gradient);');
     expect(layoutCss).toContain('var(--app-bg-base)');
     expect(layoutCss).not.toContain('139, 92, 246');
     expect(layoutCss).not.toContain('13, 148, 136');
-    expect(layoutCss).toContain('inset 3px 0 0 #f5ad16');
-    expect(layoutCss).toContain('outline: 2px solid #f5ad16;');
+    expect(layoutCss).toContain('inset 3px 0 0 var(--brand-gold)');
+    expect(layoutCss).toContain('outline: var(--focus-ring-gold);');
     expect(layoutCss).toContain('min-height: 44px;');
     expect(layoutCss).toContain('width: var(--sidebar-width);');
     expect(layoutCss).toContain('height: 48px;');
@@ -142,7 +142,7 @@ describe('v94 Dashboard Restyle', () => {
     expect(footerCss).not.toContain('Collapsed');
     expect(footerCss).toContain('background-color: var(--card-bg-solid);');
     expect(clockCss).toContain('color: var(--brand-slate);');
-    expect(clockCss).toContain('background: rgba(245, 173, 22, 0.22);');
+    expect(clockCss).toContain('background: var(--gold-a22);');
   });
 
   it('sidebar has no collapse button and always shows all navigation labels', () => {

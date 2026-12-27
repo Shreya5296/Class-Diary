@@ -36,18 +36,25 @@ for (const file of tsFiles) {
 }
 
 const undefinedRefs = [];
+const hardcodedColors = [];
+const COLOR_LITERAL_RE = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\s*\(/g;
 for (const file of cssFiles) {
+  const rel = path.relative(ROOT, file).replace(/\\/g, '/');
+  const isTokenFile = rel === 'src/styles/tokens.css';
   const content = fs.readFileSync(file, 'utf8');
   const lines = content.split(/\r?\n/);
   lines.forEach((line, idx) => {
     for (const match of line.matchAll(/var\(\s*(--[a-zA-Z0-9_-]+)/g)) {
       const varName = match[1];
       if (!definedVars.has(varName)) {
-        undefinedRefs.push({
-          file: path.relative(ROOT, file),
-          line: idx + 1,
-          varName,
-        });
+        undefinedRefs.push({ file: rel, line: idx + 1, varName });
+      }
+    }
+    if (!isTokenFile) {
+      const withoutDataUri = line.replace(/url\(["']?data:[^)"']+["']?\)/g, '');
+      const colorMatches = withoutDataUri.match(COLOR_LITERAL_RE);
+      if (colorMatches) {
+        hardcodedColors.push({ file: rel, line: idx + 1, matches: colorMatches.join(', ') });
       }
     }
   });
@@ -61,4 +68,11 @@ if (undefinedRefs.length > 0) {
   }
   process.exit(1);
 }
-console.log('[CSS Token Check PASSED] All var(--*) references resolve.');
+if (hardcodedColors.length > 0) {
+  console.error(`[CSS Token Check FAILED] Found ${hardcodedColors.length} line(s) with hardcoded colors outside src/styles/tokens.css:`);
+  for (const hit of hardcodedColors) {
+    console.error(`  - ${hit.file}:${hit.line} -> ${hit.matches}`);
+  }
+  process.exit(1);
+}
+console.log('[CSS Token Check PASSED] All var(--*) references resolve and no hardcoded color literals exist outside tokens.css.');

@@ -21,28 +21,28 @@
 }
 
 .chipCritical {
-  background: #fef2f2;
-  border-color: #fecaca;
-  color: #b91c1c;
+  background: var(--color-danger-bg);
+  border-color: var(--color-danger-border);
+  color: var(--color-danger-hover);
 }
 
 .chipPending {
-  background: rgba(245, 158, 11, 0.08);
-  border-color: rgba(245, 158, 11, 0.28);
-  color: #334155;
+  background: var(--amber-a08);
+  border-color: var(--amber-a28);
+  color: var(--slate-700);
 }
 
 .chipUpcoming {
-  background: rgba(99, 102, 241, 0.08);
-  border-color: rgba(99, 102, 241, 0.25);
-  color: #4338ca;
+  background: var(--indigo-a08);
+  border-color: var(--indigo-a25);
+  color: var(--indigo-700);
 }
 
 .chipZero {
   opacity: 0.9;
-  background: rgba(148, 163, 184, 0.10);
-  border-color: rgba(148, 163, 184, 0.28);
-  color: #475569;
+  background: var(--slate-a10);
+  border-color: var(--slate-a28);
+  color: var(--color-text-muted);
 }
 
 .chipDot {
@@ -51,16 +51,16 @@
   border-radius: var(--radius-full);
 }
 
-.chipCritical .chipDot { background: #dc2626; box-shadow: 0 0 5px rgba(220, 38, 38, 0.4); }
-.chipPending .chipDot { background: #64748b; }
-.chipUpcoming .chipDot { background: #6366f1; box-shadow: 0 0 5px rgba(99, 102, 241, 0.4); }
-.chipZero .chipDot { background: #94a3b8; }
+.chipCritical .chipDot { background: var(--color-danger); box-shadow: 0 0 5px var(--danger-a40); }
+.chipPending .chipDot { background: var(--color-text-subtle); }
+.chipUpcoming .chipDot { background: var(--indigo-500); box-shadow: 0 0 5px var(--indigo-a40); }
+.chipZero .chipDot { background: var(--slate-400); }
 
 .chipLabel { font-weight: 600; }
 .chipCount {
   font-weight: 700;
   padding: 1px 6px;
   border-radius: var(--radius-full);
-  background: rgba(255, 255, 255, 0.85);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  background: var(--glass-bg-hover);
+  box-shadow: 0 1px 2px var(--black-a05);
 }

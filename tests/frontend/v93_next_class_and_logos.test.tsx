@@ -195,7 +195,7 @@ describe('v93 Items 2 & 4: Login screen logo & favicon', () => {
     const tokensCss = fs.readFileSync(path.join(root, 'src/styles/tokens.css'), 'utf8');
     expect(adminCss).toContain('var(--page-bg-image)');
     expect(tokensCss).toContain('linear-gradient(180deg, #dcebff 0%, #eaf2ff 45%, #fff6dd 100%)');
-    expect(adminCss).toContain('background: #ffffff;');
+    expect(adminCss).toContain('background: var(--card-bg-solid);');
     expect(adminCss).toContain('prefers-reduced-motion: reduce');
     expect(adminCss).toContain('overflow-x: hidden;');
     expect(adminCss).toContain('flex-wrap: nowrap;');
@@ -316,15 +316,15 @@ describe('v93 Items 2 & 4: Login screen logo & favicon', () => {
     expect(shouldAutoFocusField()).toBe(true);
     vi.unstubAllGlobals();
 
-    expect(adminCss).toContain('linear-gradient(135deg, #2563eb 0%, #1e3a8a 100%)');
+    expect(adminCss).toContain('background: var(--btn-brand-gradient);');
     expect(adminCss).toContain('.submitBtn.submitBtn:disabled:not(.submitBtnLoading)');
-    expect(adminCss).toContain('background: #cbd5e1; color: #64748b; opacity: 1;');
+    expect(adminCss).toContain('background: var(--slate-300); color: var(--color-text-subtle); opacity: 1;');
     expect(adminCss).toContain('.submitBtn.submitBtn.submitBtnLoading');
     expect(adminCss).toContain('.submitBtn.submitBtn:focus-visible');
-    expect(adminCss).toContain('outline: 3px solid rgba(37, 99, 235, 0.45);');
+    expect(adminCss).toContain('outline: var(--focus-ring-outline);');
     expect(pwCss).toContain('.passwordInput:focus-visible');
-    expect(pwCss).toContain('box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.35);');
+    expect(pwCss).toContain('box-shadow: var(--focus-ring);');
     expect(pwCss).toContain('.eyeBtn:focus-visible');
-    expect(pwCss).toContain('outline: 2px solid #2563eb;');
+    expect(pwCss).toContain('outline: 2px solid var(--brand-blue);');
   });
 });

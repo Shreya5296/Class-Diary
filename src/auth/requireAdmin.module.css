@@ -22,38 +22,38 @@
 .cardTagline {
   margin: 0 0 20px; padding: 0;
   background: none; border: none; box-shadow: none;
-  font-size: clamp(0.95rem, 2.6vw, 1.1rem); font-weight: 600; color: #1e3a8a;
+  font-size: clamp(0.95rem, 2.6vw, 1.1rem); font-weight: 600; color: var(--brand-navy);
   letter-spacing: -0.01em; white-space: nowrap; text-align: center; line-height: 1.15;
 }
 
 .card {
   max-width: 400px; width: 100%; margin: 0 auto;
-  background: #ffffff; background: var(--card-bg); -webkit-backdrop-filter: var(--card-blur); backdrop-filter: var(--card-blur);
+  background: var(--card-bg-solid); background: var(--card-bg); -webkit-backdrop-filter: var(--card-blur); backdrop-filter: var(--card-blur);
   border: var(--card-border); box-shadow: var(--card-shadow); border-radius: var(--card-radius);
   padding: 28px; box-sizing: border-box;
 }
 .cardForm { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; background: none; border: none; box-shadow: none; }
 .errorBox {
-  color: #b91c1c; background-color: rgba(239, 68, 68, 0.1); padding: 0.625rem 0.875rem;
+  color: var(--color-danger-hover); background-color: var(--red-a10); padding: 0.625rem 0.875rem;
   border-radius: 10px; font-size: var(--font-size-xs); text-align: left;
-  border: 1px solid rgba(239, 68, 68, 0.35); box-shadow: none;
+  border: 1px solid var(--red-a35); box-shadow: none;
 }
 
 .submitBtn.submitBtn {
   width: 100%; height: 44px; border-radius: 12px; font-size: var(--font-size-sm); font-weight: 600;
-  border: none; box-shadow: none; color: #ffffff; opacity: 1;
-  background: linear-gradient(135deg, #2563eb 0%, #1e3a8a 100%);
+  border: none; box-shadow: none; color: var(--card-bg-solid); opacity: 1;
+  background: var(--btn-brand-gradient);
   transition: background 140ms ease, box-shadow 140ms ease, transform 140ms ease, opacity 140ms ease;
 }
 .submitBtn.submitBtn:disabled:not(.submitBtnLoading) {
-  background: #cbd5e1; color: #64748b; opacity: 1; border: none; box-shadow: none; cursor: not-allowed;
+  background: var(--slate-300); color: var(--color-text-subtle); opacity: 1; border: none; box-shadow: none; cursor: not-allowed;
 }
 .submitBtn.submitBtn.submitBtnLoading {
-  background: linear-gradient(135deg, #2563eb 0%, #1e3a8a 100%);
-  color: #ffffff; opacity: 1; border: none; box-shadow: none; cursor: wait;
+  background: var(--btn-brand-gradient);
+  color: var(--card-bg-solid); opacity: 1; border: none; box-shadow: none; cursor: wait;
 }
 .submitBtn.submitBtn:focus-visible {
-  outline: 3px solid rgba(37, 99, 235, 0.45);
+  outline: var(--focus-ring-outline);
   outline-offset: 2px;
 }
 
@@ -69,8 +69,8 @@
 @media (max-width: 480px), (max-height: 600px) { .container { transform: none; } }
 @media (hover: hover) {
   .submitBtn.submitBtn:not(:disabled):hover {
-    background: linear-gradient(135deg, #2563eb 0%, #1e3a8a 100%);
-    box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.18), 0 8px 20px rgba(37, 99, 235, 0.35);
+    background: var(--btn-brand-gradient);
+    box-shadow: 0 0 0 4px var(--blue-a18), 0 8px 20px var(--blue-a35);
     transform: translateY(-1px);
   }
 }

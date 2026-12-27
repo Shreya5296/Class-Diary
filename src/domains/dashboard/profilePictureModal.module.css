@@ -1,7 +1,7 @@
 .backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.65);
+  background: var(--slate-dark-a65);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   display: flex;
@@ -12,14 +12,14 @@
 }
 
 .modal {
-  background: #ffffff;
-  background: rgba(255, 255, 255, 0.95);
-  border: 1px solid rgba(220, 227, 240, 0.9);
+  background: var(--card-bg-solid);
+  background: var(--surface-white-95);
+  border: 1px solid var(--border-cool-90);
   border-radius: var(--radius-xl);
   padding: 1.5rem;
   max-width: 420px;
   width: 100%;
-  box-shadow: 0 20px 40px rgba(15, 23, 42, 0.2), 0 0 20px rgba(37, 99, 235, 0.12);
+  box-shadow: 0 20px 40px var(--slate-dark-a20), 0 0 20px var(--blue-a12);
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
@@ -66,12 +66,12 @@
   height: 120px;
   border-radius: var(--radius-full);
   overflow: hidden;
-  border: 3px solid #3b82f6;
-  box-shadow: 0 4px 16px rgba(37, 99, 235, 0.25);
+  border: 3px solid var(--blue-500);
+  box-shadow: 0 4px 16px var(--blue-a25);
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #eff6ff;
+  background: var(--blue-50);
 }
 
 .previewImg {
@@ -83,7 +83,7 @@
 .initialsFallback {
   font-size: 2.25rem;
   font-weight: 700;
-  color: #1e3a8a;
+  color: var(--brand-navy);
 }
 
 .previewHelp {
@@ -96,9 +96,9 @@
 .errorMessage {
   padding: 0.5rem 0.75rem;
   border-radius: var(--radius-md);
-  background: #fee2e2;
-  border: 1px solid #f87171;
-  color: #b91c1c;
+  background: var(--red-100);
+  border: 1px solid var(--red-400);
+  color: var(--color-danger-hover);
   font-size: var(--font-size-xs);
   text-align: center;
 }
@@ -109,7 +109,7 @@
   justify-content: flex-end;
   gap: 0.5rem;
   flex-wrap: wrap;
-  border-top: 1px solid rgba(220, 227, 240, 0.7);
+  border-top: 1px solid var(--border-cool-70);
   padding-top: 1rem;
 }
 

@@ -1,18 +1,18 @@
 .row {
   display: flex; flex-direction: column; gap: 0.4rem; padding: 0.65rem 0.85rem;
-  border-radius: var(--radius-md); background: rgba(255, 255, 255, 0.75);
+  border-radius: var(--radius-md); background: var(--surface-white-75);
   backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(220, 227, 240, 0.85); box-shadow: 0 2px 8px rgba(23, 37, 84, 0.04);
+  border: 1px solid var(--border-cool-85); box-shadow: 0 2px 8px var(--navy-a04);
   transition: all var(--transition-fast);
 }
-.row:hover { border-color: rgba(199, 210, 254, 0.9); box-shadow: 0 4px 12px rgba(23, 37, 84, 0.06); }
+.row:hover { border-color: var(--border-indigo-90); box-shadow: 0 4px 12px var(--navy-a06); }
 .unexpandedHeader {
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap;
 }
 .alertInfo { display: flex; align-items: flex-start; gap: 0.5rem; min-width: 0; flex: 1; }
 .dotPending {
-  width: 8px; height: 8px; border-radius: var(--radius-full); background: #64748b;
-  box-shadow: 0 0 5px rgba(217, 119, 6, 0.4); flex-shrink: 0; margin-top: 4px;
+  width: 8px; height: 8px; border-radius: var(--radius-full); background: var(--color-text-subtle);
+  box-shadow: 0 0 5px var(--amber-dark-a40); flex-shrink: 0; margin-top: 4px;
 }
 .alertDetails { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
 .alertStudent { font-size: var(--font-size-xs); font-weight: 700; color: var(--color-text-main); }
@@ -24,15 +24,15 @@
 }
 .notesInput {
   width: 100%; box-sizing: border-box;
-  padding: 0.35rem 0.55rem; font-size: var(--font-size-xs); border: 1px solid rgba(203, 213, 225, 0.9);
-  border-radius: var(--radius-md); background: #ffffff; color: var(--color-text-main);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.04);
+  padding: 0.35rem 0.55rem; font-size: var(--font-size-xs); border: 1px solid var(--border-slate-90);
+  border-radius: var(--radius-md); background: var(--card-bg-solid); color: var(--color-text-main);
+  box-shadow: inset 0 1px 2px var(--black-a04);
 }
 .notesInput:focus { outline: none; border-color: var(--color-primary); box-shadow: var(--focus-ring); }
-.inputError { border-color: var(--color-danger) !important; background: #fff5f5 !important; }
+.inputError { border-color: var(--color-danger) !important; background: var(--red-50-soft) !important; }
 .validationText { font-size: 11px; font-weight: 600; color: var(--color-danger); }
 .rescheduleSection {
-  margin-top: 0.25rem; padding-top: 0.4rem; border-top: 1px dashed rgba(220, 227, 240, 0.85);
+  margin-top: 0.25rem; padding-top: 0.4rem; border-top: 1px dashed var(--border-cool-85);
   display: flex; flex-direction: column; gap: 0.45rem;
 }
 .rescheduleInputs { display: flex; align-items: flex-end; gap: 0.65rem; flex-wrap: wrap; }
@@ -40,15 +40,15 @@
 .inputGroupGrow { flex: 1; min-width: 140px; }
 .inputLabel { font-size: 10px; font-weight: 700; color: var(--color-text-muted); text-transform: uppercase; }
 .inputField {
-  padding: 0.35rem 0.5rem; font-size: var(--font-size-xs); border: 1px solid rgba(203, 213, 225, 0.9);
-  border-radius: var(--radius-md); background: #ffffff; color: var(--color-text-main);
+  padding: 0.35rem 0.5rem; font-size: var(--font-size-xs); border: 1px solid var(--border-slate-90);
+  border-radius: var(--radius-md); background: var(--card-bg-solid); color: var(--color-text-main);
 }
 .inputField:focus { outline: none; border-color: var(--color-primary); box-shadow: var(--focus-ring); }
 .feedbackSuccess {
   font-size: var(--font-size-xs); font-weight: 600; padding: 0.35rem 0.65rem; border-radius: var(--radius-md);
-  background: #dcfce7; color: #166534; border: 1px solid #86efac;
+  background: var(--green-100); color: var(--green-800); border: 1px solid var(--green-300);
 }
 .feedbackError {
   font-size: var(--font-size-xs); font-weight: 600; padding: 0.35rem 0.65rem; border-radius: var(--radius-md);
-  background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5;
+  background: var(--red-100); color: var(--color-danger-text); border: 1px solid var(--red-300);
 }

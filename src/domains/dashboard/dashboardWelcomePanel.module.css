@@ -11,8 +11,8 @@
 }
 .welcomeCard::before {
   content: ''; position: absolute; inset: 0;
-  background: radial-gradient(circle at 86% 18%, rgba(245, 173, 22, 0.12), transparent 52%),
-              radial-gradient(circle at 10% 88%, rgba(37, 99, 235, 0.09), transparent 52%);
+  background: radial-gradient(circle at 86% 18%, var(--gold-a12), transparent 52%),
+              radial-gradient(circle at 10% 88%, var(--blue-a09), transparent 52%);
   pointer-events: none;
 }
 .welcomeCard:hover {
