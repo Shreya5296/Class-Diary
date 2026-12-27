@@ -287,6 +287,12 @@ describe('Item 1: Failed or uncommitted renewal never closes the dialog silently
     await act(async () => { root.render(React.createElement(Harness, { onSuccess: onSuccess2, onClose: onClose2 })); });
     for (let i = 0; i < 4; i++) await clickButtonByText(doc.body, 'Next Step');
     await checkConfirmBox(doc.body);
+    const textBeforeConfirm = getText(doc.body);
+    const effBefore = textBeforeConfirm.match(/Effective from:\s*[\d/]+/)?.[0];
+    const endBefore = textBeforeConfirm.match(/Package ends:\s*[\d/]+/)?.[0];
+    expect(effBefore).toBeTruthy();
+    expect(endBefore).toBeTruthy();
+
     await clickButtonByText(doc.body, 'Confirm & Apply Renewal');
 
     expect(onSuccess2).not.toHaveBeenCalled();
@@ -294,6 +300,12 @@ describe('Item 1: Failed or uncommitted renewal never closes the dialog silently
     const modalText = getText(doc.body);
     expect(modalText.includes('identical package already exists')).toBe(true);
     expect(cache).toEqual(snapshotBeforeSecond);
+
+    // Item 13: Dates and rollover summary stay EXACTLY as they were when Confirm was pressed
+    expect(modalText.match(/Effective from:\s*[\d/]+/)?.[0]).toBe(effBefore);
+    expect(modalText.match(/Package ends:\s*[\d/]+/)?.[0]).toBe(endBefore);
+    expect(modalText.includes('4')).toBe(true);
+    expect(modalText.includes('6 classes')).toBe(true);
 
     // Button is enabled again so she can retry
     const retryBtn = findNodes(doc.body, (n) => n.tagName === 'BUTTON' && getText(n).includes('Confirm & Apply Renewal'))[0];

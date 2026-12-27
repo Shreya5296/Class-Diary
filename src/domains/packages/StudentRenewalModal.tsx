@@ -41,7 +41,8 @@ export const StudentRenewalModal: React.FC<StudentRenewalModalProps> = ({ initia
   const { token } = useAuth();
   const appData = useOptionalAppData();
   const inFlightRef = React.useRef(false);
-  const { student, selectStudent, step, setStep, loadingSummary, summary, formData, setFormData } = useStudentRenewalForm(initialStudent, token, inFlightRef);
+  const frozenRef = React.useRef(false);
+  const { student, selectStudent, step, setStep, loadingSummary, summary, formData, setFormData } = useStudentRenewalForm(initialStudent, token, frozenRef);
   const [submitting, setSubmitting] = useState(false);
   const [frozenConfirm, setFrozenConfirm] = useState<{ summary: RenewalStudentSummary; formData: RenewalFormData } | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -57,7 +58,7 @@ export const StudentRenewalModal: React.FC<StudentRenewalModalProps> = ({ initia
     setStep((s) => Math.min(6, s + 1));
   };
 
-  const handleBack = () => { setServerError(null); setStep((s) => Math.max(1, s - 1)); };
+  const handleBack = () => { setServerError(null); frozenRef.current = false; setFrozenConfirm(null); setStep((s) => Math.max(1, s - 1)); };
   const handleSafeClose = () => { if (!submitting && !inFlightRef.current) onClose(); };
 
   const handleSubmit = async () => {
@@ -65,12 +66,13 @@ export const StudentRenewalModal: React.FC<StudentRenewalModalProps> = ({ initia
     if (!formData.confirmed) { setServerError('Please check the confirmation box to confirm the renewal.'); return; }
     setServerError(null);
     inFlightRef.current = true;
+    frozenRef.current = true;
     setSubmitting(true);
     const effectiveKey = idempKey || getOrInitIdempKey(sid);
     setIdempKey(effectiveKey);
     const derivedCtx = { sessions: summary?.sessions, studentId: student?.student_id, oldScheduleStr: summary?.package?.class_schedule };
-    const submitData = applyRenewalDerivedFields(formData, derivedCtx);
-    if (summary) setFrozenConfirm({ summary, formData: submitData });
+    const submitData = frozenConfirm ? { ...frozenConfirm.formData, confirmed: formData.confirmed } : applyRenewalDerivedFields(formData, derivedCtx);
+    if (!frozenConfirm && summary) setFrozenConfirm({ summary, formData: submitData });
     const opt = (appData?.dashboardData && student) ? startOptimisticRenewal(appData, student, submitData) : null;
     try {
       const res = await renewStudentPackage(submitData, token, effectiveKey);
@@ -85,7 +87,6 @@ export const StudentRenewalModal: React.FC<StudentRenewalModalProps> = ({ initia
     } catch (err: unknown) {
       if (opt) opt.rollback(err);
       inFlightRef.current = false;
-      setFrozenConfirm(null);
       setServerError((err as Error).message || 'Renewal failed. Please check inputs and retry.');
     } finally {
       setSubmitting(false);
@@ -106,7 +107,7 @@ export const StudentRenewalModal: React.FC<StudentRenewalModalProps> = ({ initia
 
         <div className={styles.modalBody}>
           {serverError && <div className={styles.serverError}>⚠️ {serverError}</div>}
-          {step === 1 && <RenewalStudentSelectStep selectedStudent={student} onSelectStudent={(s) => { selectStudent(s); setIdempKey(getOrInitIdempKey(s.student_id)); }} token={token} />}
+          {step === 1 && <RenewalStudentSelectStep selectedStudent={student} onSelectStudent={(s) => { frozenRef.current = false; setFrozenConfirm(null); selectStudent(s); setIdempKey(getOrInitIdempKey(s.student_id)); }} token={token} />}
           {loadingSummary && step > 1 && <FormSkeleton />}
           {!loadingSummary && summary && (
             <>
@@ -122,7 +123,7 @@ export const StudentRenewalModal: React.FC<StudentRenewalModalProps> = ({ initia
                 />
               )}
               {step === 5 && <RenewalPaymentStep payment={formData.payment} packagePrice={formData.package_price} currency={formData.currency} onChange={(pay) => setFormData((p) => ({ ...p, payment: pay }))} />}
-              {step === 6 && <RenewalConfirmationStep summary={frozenConfirm?.summary || summary} data={frozenConfirm?.formData || formData} onConfirmChange={(c) => setFormData((p) => ({ ...p, confirmed: c }))} />}
+              {step === 6 && <RenewalConfirmationStep summary={frozenConfirm?.summary || summary} data={frozenConfirm?.formData || formData} onConfirmChange={(c) => { setFormData((p) => ({ ...p, confirmed: c })); setFrozenConfirm((fc) => (fc ? { ...fc, formData: { ...fc.formData, confirmed: c } } : fc)); }} />}
             </>
           )}
         </div>
