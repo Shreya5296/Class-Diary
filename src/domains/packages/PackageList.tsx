@@ -17,18 +17,14 @@ import { Button } from '../../components/buttons/Button';
 import { StudentsTableSkeleton } from '../../components/feedback/Skeleton';
 import { EmptyState } from '../../components/feedback/EmptyState';
 import { getPackagePlanDetails } from './packagePlanCalculations';
+import { computePackageRowStatuses, resolvePackageDisplayStatus } from './packageDisplayStatus';
 import formCss from '../students/studentForms.module.css';
+
+export { resolvePackageDisplayStatus };
 
 interface PackageListProps {
   studentId: string; studentStatus?: string; onRenew?: () => void;
   sharedData?: { packages: Package[]; classes: ClassSession[]; loading: boolean; onRefresh?: () => Promise<void> };
-}
-
-export function resolvePackageDisplayStatus(pkg: Pick<Package, 'status' | 'package_status'> & { is_exhausted?: boolean }, studentStatus?: string, isSupersededByNewer = false): string {
-  const stuStatus = String(studentStatus || '').trim().toUpperCase();
-  if (stuStatus === 'INACTIVE' || stuStatus === 'ARCHIVED') return 'INACTIVE';
-  const base = String(pkg.status || pkg.package_status || 'ACTIVE').trim().toUpperCase();
-  return base === 'ACTIVE' && (pkg.is_exhausted === true || isSupersededByNewer) ? 'EXHAUSTED' : base;
 }
 
 export const PackageList: React.FC<PackageListProps> = ({ studentId, studentStatus, onRenew, sharedData }) => {
@@ -73,8 +69,11 @@ export const PackageList: React.FC<PackageListProps> = ({ studentId, studentStat
     } finally { setFormLoading(false); }
   };
 
-  const orderedPackages = useMemo(() => [...packages].sort((a, b) => String(b.start_date || '').localeCompare(String(a.start_date || '')) || (Number((b as any)._rowIndex || 0) - Number((a as any)._rowIndex || 0))), [packages]);
-  const newestPkg = orderedPackages[0];
+  const { orderedPackages, statusByIndex } = useMemo(
+    () => computePackageRowStatuses(packages, sessions, studentId, studentStatus),
+    [packages, sessions, studentId, studentStatus]
+  );
+  const indexByPkg = useMemo(() => new Map(orderedPackages.map((p, i) => [p, i])), [orderedPackages]);
   const columns: Column<Package>[] = [
     { key: 'package_name', header: 'Package Name', width: '18%', render: (p) => <span className={formCss.pkgBold}>{p.package_name || p.plan_name || p.plan_type || '—'}</span> },
     {
@@ -104,7 +103,8 @@ export const PackageList: React.FC<PackageListProps> = ({ studentId, studentStat
       header: 'Status',
       width: '14%',
       render: (p) => {
-        const st = resolvePackageDisplayStatus(p, studentStatus, Boolean(newestPkg && p !== newestPkg));
+        const idx = indexByPkg.get(p) ?? -1;
+        const st = idx >= 0 ? statusByIndex[idx] : resolvePackageDisplayStatus(p, studentStatus);
         const cls = st === 'ACTIVE' ? formCss.pkgStatusActive : st === 'INACTIVE' ? formCss.pkgStatusInactive : formCss.pkgStatusOther;
         return <span className={`${formCss.pkgStatusPill} ${cls}`}>{st}</span>;
       },
