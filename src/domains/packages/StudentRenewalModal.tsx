@@ -5,7 +5,7 @@ import { refreshAppDataStore } from '../../context/appDataState';
 import { startOptimisticRenewal } from '../students/studentOptimistic';
 import { Student } from '../students/studentTypes';
 import { formatDisplayStudentId } from '../students/studentDisplayId';
-import { RenewalResult } from './packageRenewalTypes';
+import { RenewalFormData, RenewalResult, RenewalStudentSummary } from './packageRenewalTypes';
 import { renewStudentPackage } from './renewalApi';
 import { useStudentRenewalForm } from './useStudentRenewalForm';
 import { applyRenewalDerivedFields } from './renewalCalculations';
@@ -29,15 +29,8 @@ interface StudentRenewalModalProps {
 
 function getOrInitIdempKey(sid?: string): string {
   const k = `renewal_idemp_key_${sid || 'pending'}`;
-  try {
-    const existing = sessionStorage.getItem(k);
-    if (existing) return existing;
-    const fresh = `idemp_ren_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-    sessionStorage.setItem(k, fresh);
-    return fresh;
-  } catch (e) {
-    return `idemp_ren_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-  }
+  const mk = () => `idemp_ren_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  try { return sessionStorage.getItem(k) || (() => { const f = mk(); sessionStorage.setItem(k, f); return f; })(); } catch { return mk(); }
 }
 
 function clearActiveIdempKey(sid?: string) {
@@ -50,6 +43,7 @@ export const StudentRenewalModal: React.FC<StudentRenewalModalProps> = ({ initia
   const inFlightRef = React.useRef(false);
   const { student, selectStudent, step, setStep, loadingSummary, summary, formData, setFormData } = useStudentRenewalForm(initialStudent, token, inFlightRef);
   const [submitting, setSubmitting] = useState(false);
+  const [frozenConfirm, setFrozenConfirm] = useState<{ summary: RenewalStudentSummary; formData: RenewalFormData } | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
   const sid = student?.student_id || initialStudent?.student_id;
   const [idempKey, setIdempKey] = useState(() => getOrInitIdempKey(sid));
@@ -76,6 +70,7 @@ export const StudentRenewalModal: React.FC<StudentRenewalModalProps> = ({ initia
     setIdempKey(effectiveKey);
     const derivedCtx = { sessions: summary?.sessions, studentId: student?.student_id, oldScheduleStr: summary?.package?.class_schedule };
     const submitData = applyRenewalDerivedFields(formData, derivedCtx);
+    if (summary) setFrozenConfirm({ summary, formData: submitData });
     const opt = (appData?.dashboardData && student) ? startOptimisticRenewal(appData, student, submitData) : null;
     try {
       const res = await renewStudentPackage(submitData, token, effectiveKey);
@@ -90,6 +85,7 @@ export const StudentRenewalModal: React.FC<StudentRenewalModalProps> = ({ initia
     } catch (err: unknown) {
       if (opt) opt.rollback(err);
       inFlightRef.current = false;
+      setFrozenConfirm(null);
       setServerError((err as Error).message || 'Renewal failed. Please check inputs and retry.');
     } finally {
       setSubmitting(false);
@@ -126,7 +122,7 @@ export const StudentRenewalModal: React.FC<StudentRenewalModalProps> = ({ initia
                 />
               )}
               {step === 5 && <RenewalPaymentStep payment={formData.payment} packagePrice={formData.package_price} currency={formData.currency} onChange={(pay) => setFormData((p) => ({ ...p, payment: pay }))} />}
-              {step === 6 && <RenewalConfirmationStep summary={summary} data={formData} onConfirmChange={(c) => setFormData((p) => ({ ...p, confirmed: c }))} />}
+              {step === 6 && <RenewalConfirmationStep summary={frozenConfirm?.summary || summary} data={frozenConfirm?.formData || formData} onConfirmChange={(c) => setFormData((p) => ({ ...p, confirmed: c }))} />}
             </>
           )}
         </div>

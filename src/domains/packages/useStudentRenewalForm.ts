@@ -86,7 +86,7 @@ export function useStudentRenewalForm(initialStudent: Student | null | undefined
     if (!student || freezeRef?.current) return;
     let active = true;
     const apply = (pkgs: Package[], cls: any[], pays: any[]) => {
-      if (!active) return;
+      if (!active || freezeRef?.current) return;
       const exPkg = resolveLatestActivePackage(pkgs);
       const balance = getStudentClassBalance(pkgs, cls, student.student_id);
       const purchased = balance.totalPurchased;
