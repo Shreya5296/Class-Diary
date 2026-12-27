@@ -71,15 +71,23 @@ function SheetCache_markPkgIdColVerified(sName) {
 
 function _chunkHelpers() {
   if (typeof _putChunked === 'function' && typeof _getChunked === 'function' && typeof _clearChunked === 'function') {
-    return { put: _putChunked, get: _getChunked, clear: _clearChunked, isBig: function (len) { return len >= 95000; } };
+    var globalTtl = typeof SHEET_CACHE_TTL_SECONDS === 'number' ? SHEET_CACHE_TTL_SECONDS : 300;
+    return { put: _putChunked, get: _getChunked, clear: _clearChunked, ttl: globalTtl, isBig: function (len) { return len >= 95000; } };
   }
   try {
     if (typeof require !== 'undefined') {
       var m = require('./SheetCacheChunks.gs');
-      return { put: m._putChunked, get: m._getChunked, clear: m._clearChunked, isBig: function (len) { return len >= m.SHEET_CACHE_SINGLE_KEY_MAX; } };
+      return { put: m._putChunked, get: m._getChunked, clear: m._clearChunked, ttl: m.SHEET_CACHE_TTL_SECONDS, isBig: function (len) { return len >= m.SHEET_CACHE_SINGLE_KEY_MAX; } };
     }
   } catch (e) {}
   return null;
+}
+
+function _isCacheTimestampFresh(tsStr, ttlSeconds) {
+  if (tsStr === null || tsStr === undefined || tsStr === '') return false;
+  var ts = Number(tsStr);
+  if (!isFinite(ts) || ts <= 0) return false;
+  return (Date.now() - ts) <= (ttlSeconds * 1000);
 }
 
 function _cacheEncodeRows(rows) {
@@ -145,14 +153,43 @@ function SheetCache_getRows(sheet) {
     try {
       var singleKey = 'sheet_data_' + sName;
       var manifestKey = singleKey + '__n';
+      var tsKey = singleKey + '__t';
+      var cacheTtl = chunks && typeof chunks.ttl === 'number' ? chunks.ttl : 300;
       var cachedStr = null;
+      var cachedTs = null;
       if (typeof sc.getAll === 'function' && chunks) {
-        var metaVals = sc.getAll([singleKey, manifestKey]);
+        var metaVals = sc.getAll([singleKey, manifestKey, tsKey]);
         cachedStr = metaVals[singleKey] || null;
-        if (!cachedStr && metaVals[manifestKey]) cachedStr = chunks.get(sc, sName, metaVals[manifestKey]);
+        cachedTs = metaVals[tsKey] !== undefined ? metaVals[tsKey] : null;
+        if (!cachedStr && metaVals[manifestKey]) {
+          if (_isCacheTimestampFresh(cachedTs, cacheTtl)) {
+            cachedStr = chunks.get(sc, sName, metaVals[manifestKey]);
+          } else {
+            chunks.clear(sc, sName);
+          }
+        } else if (cachedStr && !_isCacheTimestampFresh(cachedTs, cacheTtl)) {
+          cachedStr = null;
+          chunks.clear(sc, sName);
+        }
       } else {
         cachedStr = sc.get(singleKey);
-        if (!cachedStr && chunks) cachedStr = chunks.get(sc, sName);
+        cachedTs = sc.get(tsKey);
+        if (cachedStr) {
+          if (!_isCacheTimestampFresh(cachedTs, cacheTtl)) {
+            cachedStr = null;
+            if (chunks) chunks.clear(sc, sName);
+            else { try { sc.remove(singleKey); sc.remove(tsKey); } catch (e) {} }
+          }
+        } else if (chunks) {
+          var chunkManifest = sc.get(manifestKey);
+          if (chunkManifest) {
+            if (_isCacheTimestampFresh(cachedTs, cacheTtl)) {
+              cachedStr = chunks.get(sc, sName, chunkManifest);
+            } else {
+              chunks.clear(sc, sName);
+            }
+          }
+        }
       }
       if (cachedStr) {
         var parsed = JSON.parse(cachedStr);
@@ -204,11 +241,17 @@ function SheetCache_getRows(sheet) {
       var putErr = null;
       try {
         var jsonStr = JSON.stringify(_cacheEncodeRows(rows));
+        var putTtl = chunks && typeof chunks.ttl === 'number' ? chunks.ttl : 300;
         if (chunks) {
           if (chunks.isBig(jsonStr.length)) chunks.put(sc, sName, jsonStr);
-          else { chunks.clear(sc, sName); sc.put('sheet_data_' + sName, jsonStr, 300); }
+          else {
+            chunks.clear(sc, sName);
+            sc.put('sheet_data_' + sName, jsonStr, putTtl);
+            sc.put('sheet_data_' + sName + '__t', String(Date.now()), putTtl);
+          }
         } else if (jsonStr.length < 95000) {
-          sc.put('sheet_data_' + sName, jsonStr, 300);
+          sc.put('sheet_data_' + sName, jsonStr, putTtl);
+          sc.put('sheet_data_' + sName + '__t', String(Date.now()), putTtl);
         }
         if (scope) delete scope.cleared[sName];
       } catch (e) { putErr = e && e.message ? e.message : String(e); }
@@ -237,7 +280,7 @@ function SheetCache_clear(sheetOrName) {
   var chunks = _chunkHelpers();
   if (sc) {
     if (chunks) chunks.clear(sc, sName);
-    else { try { sc.remove('sheet_data_' + sName); } catch (e) {} }
+    else { try { sc.remove('sheet_data_' + sName); sc.remove('sheet_data_' + sName + '__t'); } catch (e) {} }
   }
   if (isGasRuntime && !isMockSheet && scope) scope.cleared[sName] = true;
 }

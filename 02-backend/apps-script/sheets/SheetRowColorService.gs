@@ -538,15 +538,21 @@ function onEdit(e) {
     }
     if (numRows <= 0) return;
 
-    if (name === 'Students') {
-      for (var r = 0; r < numRows; r++) {
-        recolorStudentsRow(sheet, startRow + r);
+    var isCachedSheet = name === 'Students' || name === 'ClassSessions' || name === 'Payments' || name === 'Packages';
+    if (isCachedSheet) _clearSheetCacheAfterColor(sheet);
+    try {
+      if (name === 'Students') {
+        for (var r = 0; r < numRows; r++) {
+          recolorStudentsRow(sheet, startRow + r);
+        }
+        _recolorPaymentsForEditedSheet(sheet, e, startRow, numRows);
+      } else if (name === 'ClassSessions') {
+        recolorClassSessionsRange(sheet, startRow, numRows);
+      } else if (name === 'Payments' || name === 'Packages') {
+        _recolorPaymentsForEditedSheet(sheet, e, startRow, numRows);
       }
-      _recolorPaymentsForEditedSheet(sheet, e, startRow, numRows);
-    } else if (name === 'ClassSessions') {
-      recolorClassSessionsRange(sheet, startRow, numRows);
-    } else if (name === 'Payments' || name === 'Packages') {
-      _recolorPaymentsForEditedSheet(sheet, e, startRow, numRows);
+    } finally {
+      if (isCachedSheet) _clearSheetCacheAfterColor(sheet);
     }
   } catch (err) {}
 }
