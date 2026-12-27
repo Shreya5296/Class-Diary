@@ -21,3 +21,8 @@ if (typeof globalThis.LockService === 'undefined') {
     getScriptLock: () => new DefaultMockScriptLock()
   };
 }
+
+// Provide a deterministic non-network stub URL when running tests without .env.local
+if (typeof import.meta !== 'undefined' && import.meta.env && !import.meta.env.VITE_APPS_SCRIPT_URL && !import.meta.env.VITE_APPS_SCRIPT_API_URL) {
+  import.meta.env.VITE_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/test-stub/exec';
+}

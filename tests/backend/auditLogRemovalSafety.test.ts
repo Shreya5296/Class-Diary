@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { MockSpreadsheet } from '../mocks/mockSpreadsheet';
+import { MockSpreadsheet } from '../mocks/MockSpreadsheet';
 // @ts-ignore
 import SheetRegistry from '../../02-backend/apps-script/sheets/SheetRegistry.gs';
 // @ts-ignore

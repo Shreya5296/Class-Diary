@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { createRequire } from 'module';
-import { MockSpreadsheet } from '../mocks/mockSpreadsheet';
+import { MockSpreadsheet } from '../mocks/MockSpreadsheet';
 
 const require = createRequire(import.meta.url);
 const RowReader = require('../../02-backend/apps-script/sheets/RowReader.gs');

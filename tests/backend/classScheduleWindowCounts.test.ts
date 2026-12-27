@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createRequire } from 'module';
-import { MockSpreadsheet } from '../mocks/mockSpreadsheet';
+import { MockSpreadsheet } from '../mocks/MockSpreadsheet';
 import { mergeSliceByScope } from '../../src/context/appDataMerge';
 
 const require = createRequire(import.meta.url);
