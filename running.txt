@@ -1,7 +1,7 @@
 # STUDENT MANAGEMENT DASHBOARD — CURRENT RUNNING PROJECT CONTROL
 
-**Document Version:** 5.0.0 (Canonical Four-Table Datastore & Unified Workflows)
-**Last Verified Date:** 2026-11-17
+**Document Version:** 5.1.0 (Current Production State — Core Four-Table Datastore + Operational Tabs)
+**Last Verified Date:** 2026-12-27
 **Status:** Authoritative Project Control Document
 **Historical Archive:** `docs/audits/running-historical-archive.md` (Preserves Phase 0–39 milestone logs)
 
@@ -30,7 +30,7 @@ The active application datastore consists of **strictly four physical Google She
 ### 3.1 Table 1: `Students` (10 columns)
 `student_id, student_name, parent_name, parent_phone, parent_email, student_phone, student_email, subject, status, primary_meeting_link`
 - `student_id`: Unique immutable identifier (`STU_001` to `STU_026` format). Primary key.
-- `status`: Enum (`ACTIVE`, `INACTIVE`, `ARCHIVED`).
+- `status`: Enum (`ACTIVE`, `HOLD`, `PAUSED`, `INACTIVE`, `ARCHIVED`). `HOLD`, `PAUSED`, and `ARCHIVED` are manual states and are never overwritten by automatic status sync.
 - `primary_meeting_link`: Embedded primary virtual classroom link. Managed directly in Students directory.
 
 ### 3.2 Table 2: `Packages` (12 columns)
@@ -52,7 +52,12 @@ The active application datastore consists of **strictly four physical Google She
 - End time is dynamically derived as `schedule_time + Packages.class_duration`.
 - `session_notes` stores pedagogical lesson coverage and remarks independently from `cancellation_reason`.
 
-### 3.5 Retired & Archived Sheets
+### 3.5 Operational & Feature Tabs (Alongside the Four Core Business Tables)
+- `IdempotencyMarkers`: Durable renewal idempotency and intent tracking (`marker_key, scope, status, payload_json, updated_at`).
+- `PendingMakeups`: Durable pending makeup-class queue (`student_id, source_session_id, package_id, created_at`).
+- **External Calendar (shipped 2026-12-23):** Read-only external ICS calendar overlay (e.g. Bambinos) managed via `ExternalCalendar*` backend modules and synced on schedule.
+
+### 3.6 Retired & Archived Sheets
 - Permanently retired from application management: `MeetingLinks`, `StudentNotes`, `Enrollments`, `FeeObligations`, `ClassSchedules`, `AppConfig`, `ImportBatches`, `ImportRowResults`.
 - Archived for reference in spreadsheet: `_Archived_Historical_Notes`, `_Archived_ClassSchedules`, `_Backup_PreFourTable_*`, `StudentId_Migration_Backup`.
 
@@ -103,22 +108,23 @@ The active application datastore consists of **strictly four physical Google She
 
 ---
 
-## 7. Production Deployment Restrictions
-- **Deployment Status:** Apps Script production backend deployment is **STRICTLY FROZEN** at deployment version **`@52`** (Deployment ID: `AKfycbx4d_VG4CsZIEAomX_OjNMuej06ktTYmKLME5ennLsI7mx3Fn5b-YBu9CRqe7NwrUVH3w`).
-- **Prohibited Deployment Actions:**
-  - DO NOT run `clasp push` or `clasp deploy`.
-  - DO NOT modify production Google Sheets live tabs directly.
-  - DO NOT execute Vercel production deployment without explicit authorization.
-- **Environment Distinction:** Code merged into `main` is authoritative in GitHub, but is not live in production until authorized deployment synchronization occurs.
+## 7. Production Deployment Status
+- **Deployment Status:** Active in-place Apps Script production deployment (no longer frozen at `@52`). Current deployed backend version as of this update is **`@173`** (from commit `66a5eb8`, Deployment ID: `AKfycbx4d_VG4CsZIEAomX_OjNMuej06ktTYmKLME5ennLsI7mx3Fn5b-YBu9CRqe7NwrUVH3w`).
+- **Deployment Rules:**
+  - Deploy backend updates in place using `clasp push --force && clasp deploy -i AKfycbx4d_VG4CsZIEAomX_OjNMuej06ktTYmKLME5ennLsI7mx3Fn5b-YBu9CRqe7NwrUVH3w` only when authorized.
+  - Never mutate live production student/package/payment/class rows during automated tests.
+  - Push frontend changes to `main` after passing `npm run check && npm run build`.
+- **Environment Distinction:** Code merged into `main` is authoritative in GitHub; production Apps Script reflects the version last deployed via `clasp deploy -i`.
 
 ---
 
 ## 8. Current Verified Project State
-- **Active Git Branch:** `docs/reconcile-project-documentation`
-- **Base Commit on `main`:** `620aaf7` (`merge: complete student, schedule, renewal, and payment workflows`)
+- **Active Git Branch:** `main` (synchronized with `origin/main`).
+- **Recent Features Shipped:** External calendar read-only ICS overlay (2026-12-23), single-source credit deduction (`ClassEntitlementService`), single-source outstanding calculation (`FeeService`), centralized `SheetCache` scope, shared IST date helpers, CSS token enforcement.
 - **Verification Metrics Gate (Exit code 0 on all checks):**
-  - Line-Limit Policy (`npm run check:lines`): **PASSED** (198 files across `src` and `public` $\le 149$ lines, 0 catch-all files)
-  - Full Vitest Suite (`npx vitest run`): **PASSED** (651/651 tests passed across 75 test files)
+  - Line-Limit Policy (`npm run check:lines`): **PASSED** (395 files across `src` and `public` <= 149 lines, 0 catch-all files)
+  - CSS Token Policy (`npm run check:tokens`): **PASSED** (59 CSS files, 295 defined variables, 0 hardcoded color literals outside `src/styles/tokens.css`)
+  - Full Vitest Suite (`npx vitest run`): **PASSED** (1597/1597 tests passed across 245 test files)
   - TypeScript Compiler (`npm run typecheck`): **PASSED** (`tsc --noEmit`, 0 errors)
   - Production Build (`npm run build`): **PASSED** (`tsc && vite build`, bundle generated in `dist/`)
   - Git Diff Check (`git diff --check`): **PASSED** (clean whitespace)

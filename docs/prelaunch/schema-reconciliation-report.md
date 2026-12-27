@@ -1,7 +1,10 @@
 # Class Diary — Read-Only Schema Reconciliation Report
 
+> **HISTORICAL DOCUMENT — DO NOT TREAT AS CURRENT.**
+> This pre-launch audit reflects the October 21, 2026 state (Apps Script `@21`, legacy 12-tab schema with `FeeObligations`, `MeetingLinks`, `StudentNotes`, `Enrollments`). The application has since migrated to the four core business tables (`Students`, `Packages`, `Payments`, `ClassSessions`) plus operational tabs (`IdempotencyMarkers`, `PendingMakeups`, external calendar overlay shipped 2026-12-23), supports `HOLD` and `PAUSED` student statuses, and runs on Apps Script `@173+`. See `running.txt` and `00-documentation/11-deployment-and-operations.md` for current state.
+
 **Document Version:** 1.0.0  
-**Status:** Complete Read-Only Audit (No Live Data, Schema, or Visibility Settings Modified)  
+**Status:** Historical Snapshot (Superseded — Read-Only Pre-Launch Audit)
 **Date:** October 21, 2026  
 **Canonical Master Spreadsheet ID:** `1cVQknq_Ix-T6igp7c-DwwuYHvgn60fVGbwTGZfGSii8`  
 **Deployment Target:** Apps Script Web App `@21` (`AKfycbx4d_VG4CsZIEAomX_OjNMuej06ktTYmKLME5ennLsI7mx3Fn5b-YBu9CRqe7NwrUVH3w`)

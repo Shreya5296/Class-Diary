@@ -5,8 +5,8 @@
 - **Product:** Class Diary
 - **Document ID:** 11
 - **Status:** Authoritative Deployment & Operations Runbook
-- **Version:** 5.0.0 (Canonical Four-Table Architecture)
-- **Last Verified Date:** 2026-11-17
+- **Version:** 5.1.0 (Current Production State — Core Four-Table + Operational Tabs & External Calendar)
+- **Last Verified Date:** 2026-12-27
 - **Audience:** DevOps, site reliability engineers, AI coding agents
 
 ---
@@ -108,17 +108,17 @@ Configure in Apps Script Project Settings $\rightarrow$ Script Properties:
 | `DEFAULT_CURRENCY` | `INR` |
 | `SCHEMA_VERSION` | `2.0.0` |
 
-### 4.4 Deployment Version Distinction & Frozen State
+### 4.4 Deployment Version Distinction & Current Production State
 The documentation strictly distinguishes five layers of project state:
-1. **GitHub Source Code:** Merged into `main` at commit `620aaf7`. Authoritative source of truth for all implementations and tests.
-2. **Apps Script Project Files:** Code uploaded via clasp. Changes merged into `main` are not pushed to Apps Script until authorized.
-3. **Active Production Deployment Version:** The active production deployment ID `AKfycbx4d_VG4CsZIEAomX_OjNMuej06ktTYmKLME5ennLsI7mx3Fn5b-YBu9CRqe7NwrUVH3w` is **STRICTLY FROZEN** at version **`@52`**.
-4. **Frontend Production Deployment:** Vercel SPA build serving client assets.
-5. **Local Verification:** Verified locally with 651 passing tests across 75 test files, 0 type errors, clean build, and clean line limits.
+1. **GitHub Source Code:** Authoritative `main` branch in `Shreya5296/Class-Diary` (synced with `origin/main`).
+2. **Apps Script Project Files:** Code pushed via `clasp push --force` from `02-backend/apps-script`.
+3. **Active Production Deployment Version:** The active production deployment ID `AKfycbx4d_VG4CsZIEAomX_OjNMuej06ktTYmKLME5ennLsI7mx3Fn5b-YBu9CRqe7NwrUVH3w` is deployed in place at version **`@173`** (from commit `66a5eb8`; the historical `@52` freeze is lifted).
+4. **Shipped Capabilities:** Student statuses include `ACTIVE`, `HOLD`, `PAUSED`, `INACTIVE`, and `ARCHIVED`; durable operational tabs (`IdempotencyMarkers`, `PendingMakeups`) are active alongside the four core business tables; read-only external calendar overlay (ICS sync) shipped 2026-12-23.
+5. **Local Verification:** Verified locally with 1597 passing tests across 245 test files, 0 type errors, clean build, strict line limits (`<= 149` lines across 395 files), and zero hardcoded CSS color literals outside `src/styles/tokens.css`.
 
-> [!WARNING]
-> **PRODUCTION DEPLOYMENT FREEZE:**
-> Production deployment `@52` is frozen. No developer or AI agent is authorized to execute `clasp push`, `clasp deploy`, or edit live Google Sheets without explicit owner authorization. Merged code in `main` must not be described as live in production until deployed and verified.
+> [!NOTE]
+> **In-Place Production Deployment:**
+> Always deploy backend updates in place using `clasp deploy -i AKfycbx4d_VG4CsZIEAomX_OjNMuej06ktTYmKLME5ennLsI7mx3Fn5b-YBu9CRqe7NwrUVH3w` so the Web App URL remains unchanged. Never mutate live production data during automated tests.
 
 ---
 
