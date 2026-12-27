@@ -73,7 +73,7 @@ export const StudentRenewalModal: React.FC<StudentRenewalModalProps> = ({ initia
     const derivedCtx = { sessions: summary?.sessions, studentId: student?.student_id, oldScheduleStr: summary?.package?.class_schedule };
     const submitData = frozenConfirm ? { ...frozenConfirm.formData, confirmed: formData.confirmed } : applyRenewalDerivedFields(formData, derivedCtx);
     if (!frozenConfirm && summary) setFrozenConfirm({ summary, formData: submitData });
-    const opt = (appData?.dashboardData && student) ? startOptimisticRenewal(appData, student, submitData) : null;
+    const opt = (appData?.dashboardData && student) ? startOptimisticRenewal(appData, student, submitData, { sessions: summary?.sessions, oldScheduleStr: summary?.package?.class_schedule }) : null;
     try {
       const res = await renewStudentPackage(submitData, token, effectiveKey);
       if (!res?.package || (res as { success?: boolean }).success === false || res.idempotentRetry) {

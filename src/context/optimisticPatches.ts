@@ -67,15 +67,48 @@ export function removeTempRenewal(
   studentId: string,
   tempPkgId: string,
   tempPayId: string | null,
-  prevStatus?: string
+  prevStatus?: string,
+  tempSessionIds?: string[]
 ): DashboardCombinedData | null {
   if (!prev) return null;
+  const tempSet = tempSessionIds && tempSessionIds.length > 0 ? new Set(tempSessionIds) : null;
   return {
     ...prev,
     packages: (prev.packages || []).filter((p) => p.package_id !== tempPkgId),
     payments: tempPayId ? (prev.payments || []).filter((p) => p.payment_id !== tempPayId) : (prev.payments || []),
+    classes: tempSet ? (prev.classes || []).filter((c) => !tempSet.has(c.session_id || '')) : (prev.classes || []),
     students: prevStatus
       ? (prev.students || []).map((s) => (s.student_id === studentId ? { ...s, status: prevStatus } : s))
       : (prev.students || []),
   };
+}
+
+export function mergeRenewalSessions(
+  existing: ClassSession[],
+  cancelledIds: string[],
+  created: ClassSession[]
+): ClassSession[] {
+  const cancelSet = new Set(cancelledIds);
+  const slotKey = (c: ClassSession) => {
+    const d = String(c.schedule_date || c.class_date || '').trim().slice(0, 10);
+    const t = String(c.schedule_time || c.start_time || '').trim().slice(0, 5);
+    return `${c.student_id || ''}__${d}__${t}`;
+  };
+  const base = existing.map((c) => {
+    const id = c.class_session_id || c.session_id || '';
+    if (cancelSet.size > 0 && (cancelSet.has(id) || cancelSet.has(slotKey(c)))) {
+      return { ...c, session_status: 'CANCELLED', attendance_status: 'CANCELLED', deduct_class: false };
+    }
+    return c;
+  });
+  const seenKeys = new Set(
+    base.filter((c) => String(c.session_status || c.status || '').toUpperCase() !== 'CANCELLED').map(slotKey)
+  );
+  const additions = created.filter((c) => {
+    const k = slotKey(c);
+    if (seenKeys.has(k)) return false;
+    seenKeys.add(k);
+    return true;
+  });
+  return additions.length > 0 ? [...base, ...additions] : base;
 }

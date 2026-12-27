@@ -557,14 +557,23 @@ function Packages_renew(spreadsheet, data, actor) {
     }
 
     var sessionsCreatedCount = 0;
+    var createdSessionsList = [];
+    var cancelledSessionIds = [];
     if (effectiveSchedules.length > 0) {
       _renSchedSvc.Schedules_save(spreadsheet, studentId, effectiveSchedules, actor, pkgRecord && pkgRecord._rowIndex ? { _rowIndex: pkgRecord._rowIndex } : undefined);
       var newPackageIds = _collectRenewalPackageIds(pkgRecord, studentId);
-      _renTrans._cancelFutureSessionsOnRenewal(spreadsheet, allSessions, studentId, sDate, origOldSchedule, targetSlots, newPackageIds);
+      var cancelRes = _renTrans._cancelFutureSessionsOnRenewal(spreadsheet, allSessions, studentId, sDate, origOldSchedule, targetSlots, newPackageIds);
+      if (Array.isArray(cancelRes)) cancelledSessionIds = cancelRes;
       var renPkgId = (pkgRecord && pkgRecord.package_id && pkgRecord.package_id !== ('pkg_' + studentId))
         ? pkgRecord.package_id
         : (pkgRecord && pkgRecord._rowIndex ? ('pkgrow_' + pkgRecord._rowIndex) : '');
-      sessionsCreatedCount = _renTrans._generateNewRenewalSessions(spreadsheet, studentId, studentName, effectiveSchedules, sDate, newPurchased, dur, eDate, createdSessionIds, targetSlots, renPkgId);
+      if (typeof _renTrans._generateNewRenewalSessionsDetailed === 'function') {
+        var genDetail = _renTrans._generateNewRenewalSessionsDetailed(spreadsheet, studentId, studentName, effectiveSchedules, sDate, newPurchased, dur, eDate, createdSessionIds, targetSlots, renPkgId);
+        sessionsCreatedCount = genDetail.count;
+        createdSessionsList = genDetail.createdSessions || [];
+      } else {
+        sessionsCreatedCount = _renTrans._generateNewRenewalSessions(spreadsheet, studentId, studentName, effectiveSchedules, sDate, newPurchased, dur, eDate, createdSessionIds, targetSlots, renPkgId);
+      }
     }
 
     var _renSyncFn = typeof syncStudentStatusFromPackages === 'function'
@@ -583,7 +592,9 @@ function Packages_renew(spreadsheet, data, actor) {
         remaining_classes: newPurchased - Math.max(0, consumedCredits - prevPurchased)
       }),
       payment: paymentResult && paymentResult.success ? paymentResult.data : null,
-      sessions_created: sessionsCreatedCount
+      sessions_created: sessionsCreatedCount,
+      created_sessions: createdSessionsList,
+      cancelled_session_ids: cancelledSessionIds
     };
     if (unscheduledCount > 0) {
       resultData.unscheduled_count = unscheduledCount;

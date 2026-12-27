@@ -77,6 +77,7 @@ function _isSupersededByRenewal(session, studentId, effectiveStartDate, oldSlots
 function _cancelFutureSessionsOnRenewal(spreadsheet, sessions, studentId, effectiveStartDate, oldScheduleStr, targetSlots, newPackageIds) {
   var oldSlots = _parseOldScheduleSlots(oldScheduleStr);
   var fmt = _getRstFmt();
+  var cancelledIds = [];
 
   for (var i = 0; i < sessions.length; i++) {
     var s = sessions[i];
@@ -87,7 +88,9 @@ function _cancelFutureSessionsOnRenewal(spreadsheet, sessions, studentId, effect
     var cancelUpdates = { session_status: 'CANCELLED', attendance_status: 'CANCELLED', cancellation_reason: 'Superseded by renewal schedule', deduct_class: false };
     if (s._rowIndex) { cancelUpdates._rowIndex = s._rowIndex; cancelUpdates.student_id = studentId; }
     _rstClsRepo.Classes_update(spreadsheet, sid, cancelUpdates);
+    cancelledIds.push(sid);
   }
+  return cancelledIds;
 }
 
 function _normEndDate(endDate) {
@@ -161,7 +164,7 @@ function _planRenewalSlots(existingSessions, studentId, schedules, startDate, co
   return _planRenewalSlotsDetailed(existingSessions, studentId, schedules, startDate, count, endDate, oldScheduleStr, newPackageIds).slots;
 }
 
-function _generateNewRenewalSessions(spreadsheet, studentId, studentName, schedules, startDate, count, duration, endDate, alreadyCreatedIds, targetSlots, packageId) {
+function _generateNewRenewalSessionsDetailed(spreadsheet, studentId, studentName, schedules, startDate, count, duration, endDate, alreadyCreatedIds, targetSlots, packageId) {
   var allSessions = _rstClsRepo.Classes_getAll(spreadsheet) || [], existingMap = {};
   var fmtG = _getRstFmt();
   for (var e = 0; e < allSessions.length; e++) {
@@ -169,11 +172,12 @@ function _generateNewRenewalSessions(spreadsheet, studentId, studentName, schedu
     if (ex && ex.student_id === studentId && (ex.session_status || ex.status) !== 'CANCELLED') {
       var ed = (fmtG && fmtG.normalizeDate ? fmtG.normalizeDate(ex.schedule_date || ex.class_date) : '') || String(ex.schedule_date || ex.class_date || '').trim().replace(/^'/, '');
       var et = (fmtG && fmtG.normalizeTime ? fmtG.normalizeTime(ex.schedule_time || ex.start_time) : '') || String(ex.schedule_time || ex.start_time || '').slice(0, 5);
-      existingMap[studentId + '__' + ed + '__' + et] = true;
+      existingMap[studentId + '__' + ed + '__' + et] = ex;
     }
   }
   var renDurRaw = Number(duration);
   var renDur = (renDurRaw === 30 || renDurRaw === 40 || renDurRaw === 60) ? renDurRaw : 60;
+  var createdSessions = [];
   if (targetSlots && targetSlots.length > 0) {
     var created = 0, existing = 0;
     for (var i = 0; i < targetSlots.length; i++) {
@@ -183,25 +187,32 @@ function _generateNewRenewalSessions(spreadsheet, studentId, studentName, schedu
       var sDate = (fmtG && fmtG.normalizeDate ? fmtG.normalizeDate(sDateRaw) : '') || sDateRaw;
       var sTime = (fmtG && fmtG.normalizeTime ? fmtG.normalizeTime(sTimeRaw) : '') || sTimeRaw;
       var compKey = studentId + '__' + sDate + '__' + sTime;
-      if (existingMap[compKey]) { existing++; } else {
+      if (existingMap[compKey]) { existing++; createdSessions.push(existingMap[compKey]); } else {
         var renRec = { student_id: studentId, student_name: studentName, schedule_date: sDate, schedule_time: sTime, attendance_status: 'NOT_MARKED', session_status: 'SCHEDULED', cancellation_reason: '', deduct_class: false, duration_minutes: renDur };
         if (packageId) renRec.package_id = packageId;
-        _rstClsRepo.Classes_insert(spreadsheet, renRec);
-        existingMap[compKey] = true; created++;
+        var inserted = _rstClsRepo.Classes_insert(spreadsheet, renRec);
+        var stored = (inserted && typeof inserted === 'object') ? inserted : Object.assign({ session_id: compKey, class_session_id: compKey }, renRec);
+        existingMap[compKey] = stored; createdSessions.push(stored); created++;
       }
     }
-    return created + existing;
+    return { count: created + existing, createdSessions: createdSessions };
   }
   var alreadyScheduled = (alreadyCreatedIds && Array.isArray(alreadyCreatedIds)) ? alreadyCreatedIds.length : 0;
   var planned = _planRenewalSlots(allSessions, studentId, schedules, startDate, Math.max(0, count - alreadyScheduled), endDate), createdCount = 0;
   for (var j = 0; j < planned.length; j++) {
     var p = planned[j];
+    var pKey = studentId + '__' + p.schedule_date + '__' + p.schedule_time;
     var renPlanRec = { student_id: studentId, student_name: studentName, schedule_date: p.schedule_date, schedule_time: p.schedule_time, attendance_status: 'NOT_MARKED', session_status: 'SCHEDULED', cancellation_reason: '', deduct_class: false, duration_minutes: renDur };
     if (packageId) renPlanRec.package_id = packageId;
-    _rstClsRepo.Classes_insert(spreadsheet, renPlanRec);
+    var insPlan = _rstClsRepo.Classes_insert(spreadsheet, renPlanRec);
+    createdSessions.push((insPlan && typeof insPlan === 'object') ? insPlan : Object.assign({ session_id: pKey, class_session_id: pKey }, renPlanRec));
     createdCount++;
   }
-  return createdCount + alreadyScheduled;
+  return { count: createdCount + alreadyScheduled, createdSessions: createdSessions };
+}
+
+function _generateNewRenewalSessions(spreadsheet, studentId, studentName, schedules, startDate, count, duration, endDate, alreadyCreatedIds, targetSlots, packageId) {
+  return _generateNewRenewalSessionsDetailed(spreadsheet, studentId, studentName, schedules, startDate, count, duration, endDate, alreadyCreatedIds, targetSlots, packageId).count;
 }
 
 if (typeof module !== 'undefined' && module.exports) {
@@ -211,6 +222,7 @@ if (typeof module !== 'undefined' && module.exports) {
     _planRenewalSlots: _planRenewalSlots,
     _planRenewalSlotsDetailed: _planRenewalSlotsDetailed,
     _formatDmyForMsg: _formatDmyForMsg,
-    _generateNewRenewalSessions: _generateNewRenewalSessions
+    _generateNewRenewalSessions: _generateNewRenewalSessions,
+    _generateNewRenewalSessionsDetailed: _generateNewRenewalSessionsDetailed
   };
 }

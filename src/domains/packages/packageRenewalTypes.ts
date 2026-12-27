@@ -52,6 +52,8 @@ export interface RenewalResult {
   package: Package;
   payment?: Payment | null;
   sessions_created: number;
+  created_sessions?: ClassSession[];
+  cancelled_session_ids?: string[];
   unscheduled_count?: number;
   unscheduled_dates?: string[];
   unscheduled_message?: string;

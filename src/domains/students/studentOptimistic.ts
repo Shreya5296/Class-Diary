@@ -8,9 +8,11 @@ import { ScheduleItem } from './registrationTypes';
 import { resolveRegistrationPackagePlan } from './registrationPackageHelpers';
 import { formatCanonicalScheduleString } from './scheduleFormatter';
 import { applyRegistrationBundleToDashboard, applyStudentEditPatchToDashboard } from './studentCachePatch';
-import { removeTempRenewal, removeTempStudentRecords, replacePaymentById, removePaymentById, restoreStudentSnapshot } from '../../context/optimisticPatches';
+import { removeTempRenewal, removeTempStudentRecords, replacePaymentById, removePaymentById, restoreStudentSnapshot, mergeRenewalSessions } from '../../context/optimisticPatches';
 import { reportActionError } from '../../context/actionErrorToast';
 import { RenewalFormData, RenewalResult } from '../packages/packageRenewalTypes';
+import { previewRenewalImpact } from '../packages/renewalSchedulePreview';
+import { ClassSession } from '../classes/classTypes';
 
 interface AppDataCacheLike {
   dashboardData: DashboardCombinedData | null;
@@ -92,42 +94,52 @@ export function applyOptimisticStudentEdit(
 }
 
 export function startOptimisticRenewal(
-  appData: AppDataCacheLike, student: Student, formData: RenewalFormData
+  appData: AppDataCacheLike, student: Student, formData: RenewalFormData,
+  previewCtx?: { sessions?: ClassSession[]; oldScheduleStr?: string | null }
 ): { optResult: RenewalResult; commit: (res: RenewalResult) => void; rollback: (err: unknown) => void } {
   const sid = student.student_id;
   const prevStatus = (appData.dashboardData?.students || []).find((s) => s.student_id === sid)?.status || student.status || 'INACTIVE';
   const tempPkgId = `opt_ren_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
   const count = Number(formData.new_classes_purchased) || 0;
+  const dur = Number(formData.class_duration) || 60;
   const optPkg: Package = {
     package_id: tempPkgId, student_id: sid, student_name: student.student_name || sid,
     package_name: `${student.student_name || sid} ${formData.plan_type}`,
     plan_type: formData.plan_type, currency: formData.currency,
     package_price: Number(formData.package_price || 0), price: Number(formData.package_price || 0),
     per_class: Number(formData.per_class || 0), classes_purchased: count, total_classes: count, purchased_classes: count,
-    class_duration: Number(formData.class_duration) || 60, start_date: formData.start_date, end_date: formData.end_date, status: 'ACTIVE',
+    class_duration: dur, start_date: formData.start_date, end_date: formData.end_date, status: 'ACTIVE',
   };
+  const impact = formData.schedules?.length > 0 ? previewRenewalImpact({ sessions: previewCtx?.sessions || appData.dashboardData?.classes || [], studentId: sid, oldScheduleStr: previewCtx?.oldScheduleStr, newSchedules: formData.schedules, startDate: formData.start_date, endDate: formData.end_date || undefined, newClassesPurchased: count }) : null;
+  const tempSessions: ClassSession[] = (impact?.plannedSlots || []).map((sl, i) => ({
+    session_id: `opt_cls_${tempPkgId}_${i}`, student_id: sid, student_name: student.student_name || sid,
+    schedule_date: sl.schedule_date, schedule_time: sl.schedule_time, start_time: sl.schedule_time, duration_minutes: dur,
+    attendance_status: 'NOT_MARKED', session_status: 'SCHEDULED', status: 'SCHEDULED', deduct_class: false, package_id: tempPkgId,
+  }));
+  const tempSessionIds = tempSessions.map((c) => c.session_id as string);
   const payAmt = formData.payment?.record_payment ? Number(formData.payment.amount || 0) : 0;
   const tempPay = payAmt > 0 ? buildOptimisticPayment(sid, student.student_name || sid, payAmt, formData.payment.currency || formData.currency, Number(formData.payment.in_inr || payAmt), formData.payment.payment_date) : null;
   appData.updateDashboardCache((prev) => prev ? {
-    ...prev,
-    packages: [optPkg, ...(prev.packages || [])],
+    ...prev, packages: [optPkg, ...(prev.packages || [])],
     payments: tempPay ? [tempPay, ...(prev.payments || [])] : (prev.payments || []),
+    classes: tempSessions.length > 0 ? [...(prev.classes || []), ...tempSessions] : (prev.classes || []),
     students: (prev.students || []).map((s) => (s.student_id === sid ? { ...s, status: 'ACTIVE' } : s)),
   } : prev);
   return {
     optResult: { student_id: sid, student_name: student.student_name || sid, new_classes_purchased: count, new_available_balance: count, status: 'ACTIVE', package: optPkg, payment: tempPay || undefined } as RenewalResult,
     commit: (res) => appData.updateDashboardCache((prev) => {
-      const cleaned = removeTempRenewal(prev, sid, tempPkgId, tempPay?.payment_id || null);
+      const cleaned = removeTempRenewal(prev, sid, tempPkgId, tempPay?.payment_id || null, undefined, tempSessionIds);
       if (!cleaned) return null;
+      const nextCreated = res.created_sessions && res.created_sessions.length > 0 ? res.created_sessions : tempSessions;
       return {
-        ...cleaned,
-        packages: res.package ? [res.package as Package, ...(cleaned.packages || [])] : (cleaned.packages || []),
+        ...cleaned, packages: res.package ? [res.package as Package, ...(cleaned.packages || [])] : (cleaned.packages || []),
         payments: res.payment ? [res.payment as Payment, ...(cleaned.payments || [])] : (cleaned.payments || []),
+        classes: mergeRenewalSessions(cleaned.classes || [], res.cancelled_session_ids || [], nextCreated),
         students: (cleaned.students || []).map((s) => (s.student_id === sid ? { ...s, status: res.status || 'ACTIVE' } : s)),
       };
     }),
     rollback: (err) => {
-      appData.updateDashboardCache((prev) => removeTempRenewal(prev, sid, tempPkgId, tempPay?.payment_id || null, prevStatus));
+      appData.updateDashboardCache((prev) => removeTempRenewal(prev, sid, tempPkgId, tempPay?.payment_id || null, prevStatus, tempSessionIds));
       reportActionError('Renewal not saved', (err as Error)?.message || 'The package renewal failed and was reverted.');
     },
   };
