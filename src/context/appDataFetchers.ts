@@ -5,6 +5,7 @@ import { createScopeFetcher, ScopeFetcher, APP_DATA_MAX_AGE_MS } from './appData
 import { hasActiveUserInteraction, APP_DATA_VISIBILITY_STALE_MS } from './appDataVisibility';
 import { deriveFinancesFromApp, readRangeFromData } from './appDataDerive';
 import { FULL_CLASSES_SCOPES, loadMergedPersistedSnapshot, mergeSliceByScope } from './appDataMerge';
+import { todayIstIso } from '../lib/dateFormat';
 export { APP_DATA_MAX_AGE_MS, APP_DATA_VISIBILITY_STALE_MS, deriveFinancesFromApp };
 
 const detectScope = (): PageScope => {
@@ -17,7 +18,6 @@ const detectScope = (): PageScope => {
   return 'dashboard';
 };
 
-const todayIstIso = (): string => new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
 const defaultRangeForScope = (scope: PageScope, extRange: ExternalDateRange | null): ExternalDateRange | undefined => {
   if (scope === 'calendar') return extRange || undefined;
   if (scope === 'dashboard') return computeDashboardWindowRange(todayIstIso());

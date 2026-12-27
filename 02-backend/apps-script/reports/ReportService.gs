@@ -22,11 +22,15 @@ var _repFmtCache = null;
 function _getRepFmt() {
   if (_repFmtCache) return _repFmtCache;
   if (typeof normalizeDate === 'function' && typeof normalizeTime === 'function') {
-    _repFmtCache = { normalizeDate: normalizeDate, normalizeTime: normalizeTime };
+    _repFmtCache = { normalizeDate: normalizeDate, normalizeTime: normalizeTime, todayIstIso: typeof todayIstIso === 'function' ? todayIstIso : null };
   } else if (typeof require !== 'undefined') {
     _repFmtCache = require('../shared/ClassDateTimeFormat.gs');
   }
   return _repFmtCache;
+}
+function _repTodayIst() {
+  var f = _getRepFmt();
+  return (f && f.todayIstIso) ? f.todayIstIso() : new Date().toISOString().slice(0, 10);
 }
 
 function Reports_getDashboardOverview(spreadsheet, preloaded) {
@@ -392,7 +396,7 @@ function _readCoreCombinedData(spreadsheet) {
   // Fees / FeeObligations tab is retired; return [] without querying a missing sheet on every load.
   var fees = [];
 
-  var todayIst = new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
+  var todayIst = _repTodayIst();
   var lastAttendedNotes = {};
   var latestAttendedKey = {};
   for (var ln = 0; ln < classes.length; ln++) {
@@ -679,7 +683,7 @@ function Reports_getPageDashboard(spreadsheet, payload) {
   var payments = paySheet ? _repRowReader.readAllRecords(paySheet, _repMap) : [];
   var students = _readDerivedStudents(spreadsheet, rawStudents, packages, rawClasses);
   var repFmtD = _getRepFmt();
-  var todayIst = new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
+  var todayIst = _repTodayIst();
   var p = payload || {};
   var defMinD = _shiftIsoDate(todayIst, -7), defMaxD = _shiftIsoDate(todayIst, 7);
   var minD = _isIsoDateKey(p.from) ? String(p.from).trim() : defMinD;
@@ -803,7 +807,7 @@ function Reports_getPageFinances(spreadsheet, payload) {
 }
 
 function Reports_getPageCalendar(spreadsheet, payload) {
-  var todayIst = new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
+  var todayIst = _repTodayIst();
   var p = payload || {};
   var rawFrom = p.from || p.externalFrom;
   var rawTo = p.to || p.externalTo;
@@ -865,7 +869,7 @@ function Reports_getPageCalendar(spreadsheet, payload) {
 
 function Reports_getPageClasses(spreadsheet, payload) {
   var p = payload || {};
-  var todayIst = new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
+  var todayIst = _repTodayIst();
   var defFrom = _shiftIsoDate(todayIst, -60);
   var defTo = _shiftIsoDate(todayIst, 60);
   var includeAll = Boolean(p.all === true);

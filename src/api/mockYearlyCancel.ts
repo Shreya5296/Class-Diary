@@ -1,4 +1,5 @@
 import { MOCK_SCHEDULES } from './mockDataInitial';
+import { todayIstIso, formatIstIsoTimestamp } from '../lib/dateFormat';
 import { ClassSession } from '../domains/classes/classTypes';
 import { parseCanonicalScheduleString } from '../domains/students/scheduleFormatter';
 import {
@@ -43,7 +44,7 @@ function handleMockYearlyCancel(
   if (target <= 0 || active.length >= target) return { replacement: null };
 
   const nowMs = payload.current_time ? new Date(String(payload.current_time)).getTime() : Date.now();
-  const todayStr = new Date(nowMs + 5.5 * 3600000).toISOString().slice(0, 10);
+  const todayStr = todayIstIso(nowMs);
   const tomorrowStr = addDaysIso(todayStr, 1);
   if (!eDt || tomorrowStr > eDt) {
     return { replacement: null, warning: 'No free day before end date, add the make-up manually or extend the end date' };
@@ -85,7 +86,7 @@ function handleMockYearlyCancel(
   if (!slot) return { replacement: null, warning: 'No free day before end date, add the make-up manually or extend the end date' };
 
   const startIso = `${slot.dateStr}T${slot.timeStr}:00+05:30`;
-  const endIso = new Date(new Date(startIso).getTime() + dur * 60000 + 5.5 * 3600000).toISOString().slice(0, 19) + '+05:30';
+  const endIso = formatIstIsoTimestamp(new Date(startIso).getTime() + dur * 60000);
   const rep: Record<string, unknown> = {
     session_id: `${sid}__${slot.dateStr}__${slot.timeStr}`, class_session_id: `${sid}__${slot.dateStr}__${slot.timeStr}`,
     student_id: sid, student_name: session.student_name, schedule_date: slot.dateStr, schedule_time: slot.timeStr,
@@ -133,7 +134,7 @@ export function handleMockReplacementCancel(
     }
     const nextId = `${session.student_id}__${nextD}__${nextT}`;
     const startIso = `${nextD}T${nextT}:00+05:30`;
-    const endIso = new Date(new Date(startIso).getTime() + dur * 60000 + 5.5 * 3600000).toISOString().slice(0, 19) + '+05:30';
+    const endIso = formatIstIsoTimestamp(new Date(startIso).getTime() + dur * 60000);
     const rep = {
       session_id: nextId, class_session_id: nextId, student_id: session.student_id, student_name: session.student_name,
       schedule_date: nextD, schedule_time: nextT, class_date: nextD, start_time: nextT,

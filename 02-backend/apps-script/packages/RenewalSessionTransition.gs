@@ -8,7 +8,7 @@ var _rstFmtCache = null;
 function _getRstFmt() {
   if (_rstFmtCache) return _rstFmtCache;
   if (typeof normalizeDate === 'function' && typeof normalizeTime === 'function') {
-    _rstFmtCache = { normalizeDate: normalizeDate, normalizeTime: normalizeTime };
+    _rstFmtCache = { normalizeDate: normalizeDate, normalizeTime: normalizeTime, todayIstIso: typeof todayIstIso === 'function' ? todayIstIso : null };
   } else if (typeof require !== 'undefined') {
     _rstFmtCache = require('../shared/ClassDateTimeFormat.gs');
   }
@@ -96,8 +96,8 @@ function _normEndDate(endDate) {
   if (clean.indexOf('T') !== -1) {
     var dt = new Date(clean);
     if (!isNaN(dt.getTime())) {
-      try { return Utilities.formatDate(dt, 'Asia/Kolkata', 'yyyy-MM-dd'); }
-      catch (e) { return new Date(dt.getTime() + 5.5 * 3600000).toISOString().slice(0, 10); }
+      var rstFmt = _getRstFmt();
+      return (rstFmt && rstFmt.todayIstIso) ? rstFmt.todayIstIso(dt.getTime()) : clean.slice(0, 10);
     }
   }
   return clean.slice(0, 10);

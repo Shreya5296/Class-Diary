@@ -107,12 +107,32 @@ function formatClassSessionRowForSheet(headerMap, rowValues) {
   return rowValues;
 }
 
+function todayIstIso(refMs) {
+  var d = (typeof refMs === 'number' && !isNaN(refMs)) ? new Date(refMs) : new Date();
+  return _formatIstPart(d, 'yyyy-MM-dd', 0, 10, /^\d{4}-\d{2}-\d{2}$/);
+}
+
+function formatIstIsoTimestamp(ms) {
+  var n = Number(ms);
+  if (isNaN(n)) return '';
+  return _formatIstPart(new Date(n), "yyyy-MM-dd'T'HH:mm:ss", 0, 19, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/) + '+05:30';
+}
+
+function formatIstTimeHm(ms) {
+  var n = Number(ms);
+  if (isNaN(n)) return '';
+  return _formatIstPart(new Date(n), 'HH:mm', 11, 16, /^\d{2}:\d{2}$/);
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     normalizeDate: normalizeDate,
     normalizeTime: normalizeTime,
     formatDateForSheet: formatDateForSheet,
     formatTimeForSheet: formatTimeForSheet,
-    formatClassSessionRowForSheet: formatClassSessionRowForSheet
+    formatClassSessionRowForSheet: formatClassSessionRowForSheet,
+    todayIstIso: todayIstIso,
+    formatIstIsoTimestamp: formatIstIsoTimestamp,
+    formatIstTimeHm: formatIstTimeHm
   };
 }

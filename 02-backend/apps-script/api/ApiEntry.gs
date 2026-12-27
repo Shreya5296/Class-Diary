@@ -61,7 +61,8 @@ function doPost(e) {
             var appRes = _getAppCombined(ss, req.payload);
             appData = (appRes && appRes.data) ? appRes.data : appRes;
             if (appData) {
-              var todayIst = new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
+              var todayIstFn = typeof todayIstIso === 'function' ? todayIstIso : (typeof require !== 'undefined' ? require('../shared/ClassDateTimeFormat.gs').todayIstIso : null);
+              var todayIst = todayIstFn ? todayIstFn() : new Date().toISOString().slice(0, 10);
               var extAll = appData.externalCalendar || { events: [], stale: false, last_synced_at: null, sync_error: null };
               dashData = {
                 overview: appData.overview,

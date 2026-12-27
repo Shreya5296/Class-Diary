@@ -1,4 +1,5 @@
 import type { Student } from './studentTypes';
+import { todayIstIso } from '../../lib/dateFormat';
 
 export interface StudentBalanceClassification {
   totalPurchased: number;
@@ -7,7 +8,7 @@ export interface StudentBalanceClassification {
 }
 
 function getTodayKeyIst(): string {
-  return new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
+  return todayIstIso();
 }
 
 function extractIsoDateKey(raw?: string): string {

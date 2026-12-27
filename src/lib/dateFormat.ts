@@ -71,6 +71,14 @@ export function formatTimeOnly(isoString: string | null | undefined, timeZone?: 
   }
 }
 
+export function todayIstIso(refMs: number = Date.now()): string {
+  return new Date(refMs + 5.5 * 3600000).toISOString().slice(0, 10);
+}
+
+export function formatIstIsoTimestamp(ms: number): string {
+  return new Date(ms + 5.5 * 3600000).toISOString().slice(0, 19) + '+05:30';
+}
+
 export function toInputDateFormat(date: Date = new Date(), timeZone?: string): string {
   try {
     const tz = timeZone || getSavedTimezone();

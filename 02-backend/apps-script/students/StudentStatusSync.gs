@@ -25,7 +25,9 @@ var _sssClsRepo = typeof Classes_getAll === 'function' ? {
   Classes_getAll: Classes_getAll
 } : (typeof require !== 'undefined' ? require('../classes/ClassRepository.gs') : null);
 
-var _sssDateFmt = typeof normalizeDate === 'function' ? { normalizeDate: normalizeDate } : (typeof require !== 'undefined' ? require('../shared/ClassDateTimeFormat.gs') : null);
+var _sssDateFmt = (typeof normalizeDate === 'function' && typeof todayIstIso === 'function')
+  ? { normalizeDate: normalizeDate, todayIstIso: todayIstIso }
+  : (typeof require !== 'undefined' ? require('../shared/ClassDateTimeFormat.gs') : null);
 
 var _sssColorSvc = typeof recolorStudentsRow === 'function' ? { recolorStudentsRow: recolorStudentsRow } : (typeof require !== 'undefined' ? (function() { try { return require('../sheets/SheetRowColorService.gs'); } catch (e) { return null; } })() : null);
 
@@ -36,18 +38,11 @@ var _sssReg = {
 };
 
 function _sssGetTodayKeyIst() {
-  return new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
+  return (_sssDateFmt && _sssDateFmt.todayIstIso) ? _sssDateFmt.todayIstIso() : new Date().toISOString().slice(0, 10);
 }
 
 function _sssToDateKey(val) {
-  if (!val) return '';
-  if (_sssDateFmt && typeof _sssDateFmt.normalizeDate === 'function') {
-    var norm = _sssDateFmt.normalizeDate(val);
-    if (norm && /^\d{4}-\d{2}-\d{2}$/.test(norm)) return norm;
-  }
-  var s = String(val).trim();
-  var m = /^(\d{4}-\d{2}-\d{2})/.exec(s);
-  return m ? m[1] : '';
+  return (_sssDateFmt && typeof _sssDateFmt.normalizeDate === 'function') ? _sssDateFmt.normalizeDate(val) : '';
 }
 
 var _sssEntSvc = (typeof isClassSessionDeductible === 'function' && typeof computeStudentCreditCounts === 'function')

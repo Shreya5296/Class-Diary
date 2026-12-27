@@ -44,8 +44,8 @@ function _clsSafeClear(sheet) {
 }
 
 function _toIstOffsetIso(ms) {
-  if (isNaN(ms)) return '';
-  return new Date(ms + 5.5 * 3600000).toISOString().slice(0, 19) + '+05:30';
+  var fmt = _getClsFmt();
+  return (fmt && fmt.formatIstIsoTimestamp) ? fmt.formatIstIsoTimestamp(ms) : '';
 }
 
 function _normalizeClsDuration(raw, fallback) {
