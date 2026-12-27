@@ -5,6 +5,7 @@ import { Button } from '../../components/buttons/Button';
 import { ModalPortal } from '../../components/overlays/ModalPortal';
 import { AttendanceStatus } from './classTypes';
 import { isAttendedSession } from './attendanceStatus';
+import { useSingleFlight } from './useSingleFlight';
 import modalStyles from './classModals.module.css';
 
 interface AttendanceNotesModalProps {
@@ -26,34 +27,38 @@ export const AttendanceNotesModal: React.FC<AttendanceNotesModalProps> = ({
 }) => {
   const [notes, setNotes] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const { locked, run, reset } = useSingleFlight();
 
   useEffect(() => {
     if (isOpen) {
       setNotes(initialNotes || '');
       setError(null);
+      reset();
     }
-  }, [isOpen, initialNotes]);
+  }, [isOpen, initialNotes, reset]);
 
   if (!isOpen || !outcome) return null;
 
   const isAttended = isAttendedSession(undefined, outcome);
   const actionLabel = isAttended ? 'Attended' : 'Not Attended';
+  const isBusy = isLoading || locked;
 
-  const handleConfirm = async () => {
+  const handleConfirm = () => {
+    if (isBusy) return;
     const trimmed = notes.trim();
     if (!trimmed) {
       setError('Please enter notes before marking attendance.');
       return;
     }
     setError(null);
-    await onConfirm(outcome, trimmed);
+    run(() => onConfirm(outcome, trimmed));
   };
 
   return (
     <ModalPortal
       isOpen={isOpen}
       onClose={onCancel}
-      closeDisabled={isLoading}
+      closeDisabled={isBusy}
       ariaLabelledBy="attendance-notes-dialog-title"
       backdropClassName={styles.backdrop}
       panelClassName={`${styles.dialog} ${modalStyles.modalWide}`}
@@ -80,7 +85,7 @@ export const AttendanceNotesModal: React.FC<AttendanceNotesModalProps> = ({
               if (error && e.target.value.trim()) setError(null);
             }}
             placeholder={isAttended ? 'e.g. Covered Chapter 4 exercises; completed homework.' : 'e.g. Student did not attend without prior notice.'}
-            disabled={isLoading}
+            disabled={isBusy}
             autoFocus
           />
           {error && (
@@ -91,14 +96,15 @@ export const AttendanceNotesModal: React.FC<AttendanceNotesModalProps> = ({
         </div>
 
         <div className={`${styles.actions} ${modalStyles.modalActionsEnd}`}>
-          <Button variant="secondary" onClick={onCancel} disabled={isLoading}>
+          <Button type="button" variant="secondary" onClick={onCancel} disabled={isBusy}>
             Cancel
           </Button>
           <Button
+            type="button"
             variant={isAttended ? 'primary' : 'danger'}
             onClick={handleConfirm}
-            isLoading={isLoading}
-            disabled={isLoading || !notes.trim()}
+            isLoading={isBusy}
+            disabled={isBusy || !notes.trim()}
             data-testid="confirm-attendance-notes-button"
           >
             Confirm {actionLabel}

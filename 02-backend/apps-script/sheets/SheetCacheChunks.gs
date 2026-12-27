@@ -11,6 +11,7 @@ var SHEET_CACHE_CHUNK_SIZE = 90000;
 var SHEET_CACHE_SINGLE_KEY_MAX = 95000;
 
 function _chunkManifestKey(sName) { return 'sheet_data_' + sName + '__n'; }
+function _chunkTimestampKey(sName) { return 'sheet_data_' + sName + '__t'; }
 function _chunkKey(sName, i) { return 'sheet_data_' + sName + '__' + i; }
 
 function _putChunked(sc, sName, jsonStr) {
@@ -21,6 +22,7 @@ function _putChunked(sc, sName, jsonStr) {
   for (var j = 0; j < chunks.length; j++) {
     sc.put(_chunkKey(sName, j), chunks[j], SHEET_CACHE_TTL_SECONDS);
   }
+  sc.put(_chunkTimestampKey(sName), String(Date.now()), SHEET_CACHE_TTL_SECONDS);
   sc.put(_chunkManifestKey(sName), String(chunks.length), SHEET_CACHE_TTL_SECONDS);
   try { sc.remove('sheet_data_' + sName); } catch (e) {} // never leave a stale small-key copy
   return chunks.length;
@@ -51,7 +53,7 @@ function _getChunked(sc, sName, preloadedNStr) {
 
 function _clearChunked(sc, sName) {
   var nStr = sc.get(_chunkManifestKey(sName));
-  var keys = ['sheet_data_' + sName];
+  var keys = ['sheet_data_' + sName, _chunkTimestampKey(sName)];
   if (nStr) {
     var n = parseInt(nStr, 10) || 0;
     for (var i = 0; i < n; i++) {
