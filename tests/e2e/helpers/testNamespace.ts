@@ -20,3 +20,8 @@ export function generateSyntheticStudent(id: string) {
     notes: `Automated E2E QA Record ${id}`,
   };
 }
+
+export function getFutureIsoDate(daysAhead: number = 7): string {
+  const d = new Date(Date.now() + daysAhead * 86400000);
+  return d.toISOString().slice(0, 10);
+}

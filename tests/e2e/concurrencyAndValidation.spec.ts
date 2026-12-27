@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { loginAsAdmin, navigateTo } from './helpers/authHelper';
+import { getFutureIsoDate } from './helpers/testNamespace';
 
 test.describe('E2E — Concurrency, Validation, and Responsive Layouts', () => {
   test.beforeEach(async ({ page }) => {
@@ -19,7 +20,7 @@ test.describe('E2E — Concurrency, Validation, and Responsive Layouts', () => {
     await page.getByLabel('Parent Phone').fill('+919876543299');
     await page.getByLabel('Package Price').fill('5000');
     await page.getByLabel('Classes Purchased').fill('10');
-    await page.getByLabel('First Class Date').fill('2026-11-20');
+    await page.getByLabel('First Class Date').fill(getFutureIsoDate(7));
 
     const submitBtn = page.locator('button[type="submit"]');
     await expect(submitBtn).toBeEnabled();

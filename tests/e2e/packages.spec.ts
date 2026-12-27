@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { loginAsAdmin, navigateTo } from './helpers/authHelper';
-import { generateSyntheticTestId, generateSyntheticStudent } from './helpers/testNamespace';
+import { generateSyntheticTestId, generateSyntheticStudent, getFutureIsoDate } from './helpers/testNamespace';
 
 test.describe('E2E — Enrollments & Packages Workflow', () => {
   test.beforeEach(async ({ page }) => {
@@ -23,7 +23,7 @@ test.describe('E2E — Enrollments & Packages Workflow', () => {
     await page.getByLabel('Parent Phone').fill(student.parent_phone);
     await page.getByLabel('Package Price').fill('5000');
     await page.getByLabel('Classes Purchased').fill('10');
-    await page.getByLabel('First Class Date').fill('2026-11-20');
+    await page.getByLabel('First Class Date').fill(getFutureIsoDate(7));
     await page.locator('button:has-text("Create Student")').click();
     await expect(page.locator('text=Loading students…')).toBeHidden({ timeout: 60000 });
     await expect(page.locator(`text=${student.full_name}`)).toBeVisible({ timeout: 45000 });

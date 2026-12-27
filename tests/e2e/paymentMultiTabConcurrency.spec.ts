@@ -35,7 +35,7 @@ test.describe('E2E — Multi-Tab Payment Concurrency & Reactive Sync', () => {
         amount: 2500,
         currency: 'INR',
         in_inr: 2500,
-        payment_date: '2026-11-15',
+        payment_date: new Date().toISOString().slice(0, 10),
         dispatched_at: Date.now(),
         persistence_class: 'AMBIGUOUS_OUTCOME',
       };
