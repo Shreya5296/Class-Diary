@@ -538,10 +538,8 @@ function Packages_renew(spreadsheet, data, actor) {
             var pSheet = spreadsheet.getSheetByName('Packages');
             if (pSheet && typeof pSheet.deleteRow === 'function') {
               pSheet.deleteRow(pkgRecord._rowIndex);
-              delete pSheet._cachedLastRow;
-              if (typeof globalThis !== 'undefined' && globalThis.__execSheetMeta && globalThis.__execSheetMeta['Packages']) {
-                delete globalThis.__execSheetMeta['Packages'].lastRow;
-              }
+              var scClrRen = typeof SheetCache_clearLastRow === 'function' ? SheetCache_clearLastRow : (typeof require !== 'undefined' ? require('../sheets/SheetCache.gs').SheetCache_clearLastRow : null);
+              if (scClrRen) scClrRen(pSheet); else delete pSheet._cachedLastRow;
               _renSafeClear(pSheet);
             }
           }

@@ -181,19 +181,19 @@ function _readHeaderRowInfo(sheet) {
   var sName = typeof sheet.getName === 'function' ? sheet.getName() : (sheet.name || '');
   var isMockSheet = typeof sheet.getData === 'function';
   var isGasRuntime = typeof SpreadsheetApp !== 'undefined';
-  if (isGasRuntime && !isMockSheet && typeof globalThis !== 'undefined') {
-    if (globalThis.__execSheetRowsCache && sName && Array.isArray(globalThis.__execSheetRowsCache[sName])) {
-      var execRows = globalThis.__execSheetRowsCache[sName];
+  if (isGasRuntime && !isMockSheet) {
+    var scExecRows = typeof SheetCache_getExecRows === 'function' ? SheetCache_getExecRows : (typeof require !== 'undefined' ? require('./SheetCache.gs').SheetCache_getExecRows : null);
+    var execRows = (scExecRows && sName) ? scExecRows(sName) : null;
+    if (execRows) {
       return {
         headerRow: execRows.length > 0 ? execRows[0] : null,
         lastRow: execRows.length
       };
     }
-    if (globalThis.__execSheetMeta && sName && globalThis.__execSheetMeta[sName]) {
-      var meta = globalThis.__execSheetMeta[sName];
-      if (meta.headerRow && meta.lastRow > 0) {
-        return { headerRow: meta.headerRow, lastRow: meta.lastRow };
-      }
+    var scGetMeta = typeof SheetCache_getMeta === 'function' ? SheetCache_getMeta : (typeof require !== 'undefined' ? require('./SheetCache.gs').SheetCache_getMeta : null);
+    var meta = (scGetMeta && sName) ? scGetMeta(sName) : null;
+    if (meta && meta.headerRow && meta.lastRow > 0) {
+      return { headerRow: meta.headerRow, lastRow: meta.lastRow };
     }
   }
   if (sheet._cachedHeaderRow && sheet._cachedLastRow > 0) {
@@ -206,9 +206,9 @@ function _readHeaderRowInfo(sheet) {
     var hdr = sheet.getRange(1, 1, 1, lc).getValues()[0];
     sheet._cachedHeaderRow = hdr;
     sheet._cachedLastRow = lr;
-    if (isGasRuntime && !isMockSheet && typeof globalThis !== 'undefined' && sName) {
-      globalThis.__execSheetMeta = globalThis.__execSheetMeta || {};
-      globalThis.__execSheetMeta[sName] = { headerRow: hdr, lastRow: lr };
+    if (isGasRuntime && !isMockSheet && sName) {
+      var scSetMeta1 = typeof SheetCache_setMeta === 'function' ? SheetCache_setMeta : (typeof require !== 'undefined' ? require('./SheetCache.gs').SheetCache_setMeta : null);
+      if (scSetMeta1) scSetMeta1(sName, { headerRow: hdr, lastRow: lr });
     }
     return { headerRow: hdr, lastRow: lr };
   }
@@ -229,17 +229,10 @@ function _readHeaderRowInfo(sheet) {
 function _updateMetaAfterAppend(sheet, headerRow, newLastRow) {
   sheet._cachedHeaderRow = headerRow;
   sheet._cachedLastRow = newLastRow;
-  if (typeof SpreadsheetApp !== 'undefined' && typeof sheet.getData !== 'function' && typeof globalThis !== 'undefined') {
+  if (typeof SpreadsheetApp !== 'undefined' && typeof sheet.getData !== 'function') {
     var sName = typeof sheet.getName === 'function' ? sheet.getName() : (sheet.name || '');
-    if (sName) {
-      globalThis.__execSheetMeta = globalThis.__execSheetMeta || {};
-      var prev = globalThis.__execSheetMeta[sName] || {};
-      globalThis.__execSheetMeta[sName] = {
-        headerRow: headerRow,
-        lastRow: newLastRow,
-        hasPackageIdCol: prev.hasPackageIdCol
-      };
-    }
+    var scSetMeta2 = typeof SheetCache_setMeta === 'function' ? SheetCache_setMeta : (typeof require !== 'undefined' ? require('./SheetCache.gs').SheetCache_setMeta : null);
+    if (scSetMeta2 && sName) scSetMeta2(sName, { headerRow: headerRow, lastRow: newLastRow });
   }
 }
 

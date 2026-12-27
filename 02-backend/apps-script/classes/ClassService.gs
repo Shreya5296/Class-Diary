@@ -168,11 +168,8 @@ function _deleteSheetRowsBatch(sheet, rowIndices) {
     }
     deletedCount = unique.length;
   }
-  delete sheet._cachedLastRow;
-  if (typeof globalThis !== 'undefined' && globalThis.__execSheetMeta) {
-    var delSName = typeof sheet.getName === 'function' ? sheet.getName() : (sheet.name || '');
-    if (delSName && globalThis.__execSheetMeta[delSName]) delete globalThis.__execSheetMeta[delSName].lastRow;
-  }
+  var scClearLr1 = typeof SheetCache_clearLastRow === 'function' ? SheetCache_clearLastRow : (typeof require !== 'undefined' ? require('../sheets/SheetCache.gs').SheetCache_clearLastRow : null);
+  if (scClearLr1) scClearLr1(sheet); else delete sheet._cachedLastRow;
   return deletedCount;
 }
 
@@ -962,9 +959,11 @@ function Classes_schedule(spreadsheet, data, actor) {
 
             var delRowIdx = Number(lastRow._rowIndex);
             var bumpSName = typeof csSheetBump.getName === 'function' ? csSheetBump.getName() : (csSheetBump.name || '');
-            var execMetaLastRow = (typeof globalThis !== 'undefined' && globalThis.__execSheetMeta && bumpSName && globalThis.__execSheetMeta[bumpSName])
-              ? Number(globalThis.__execSheetMeta[bumpSName].lastRow || 0)
-              : 0;
+            var scGetMB = typeof SheetCache_getMeta === 'function' ? SheetCache_getMeta : (typeof require !== 'undefined' ? require('../sheets/SheetCache.gs').SheetCache_getMeta : null);
+            var scSetMB = typeof SheetCache_setMeta === 'function' ? SheetCache_setMeta : (typeof require !== 'undefined' ? require('../sheets/SheetCache.gs').SheetCache_setMeta : null);
+            var scClrLB = typeof SheetCache_clearLastRow === 'function' ? SheetCache_clearLastRow : (typeof require !== 'undefined' ? require('../sheets/SheetCache.gs').SheetCache_clearLastRow : null);
+            var bumpMeta = (scGetMB && bumpSName) ? scGetMB(bumpSName) : null;
+            var execMetaLastRow = bumpMeta ? Number(bumpMeta.lastRow || 0) : 0;
             var prevBumpLastRow = (csSheetBump._cachedLastRow && csSheetBump._cachedLastRow > 0)
               ? csSheetBump._cachedLastRow
               : (execMetaLastRow > 0 ? execMetaLastRow : (csSheetBump._cachedRows ? csSheetBump._cachedRows.length : 0));
@@ -976,14 +975,9 @@ function Classes_schedule(spreadsheet, data, actor) {
               var nextBumpLastRow = prevBumpLastRow - 1;
               if (prevBumpHeaderRow) csSheetBump._cachedHeaderRow = prevBumpHeaderRow;
               csSheetBump._cachedLastRow = nextBumpLastRow;
-              if (typeof globalThis !== 'undefined' && globalThis.__execSheetMeta && bumpSName && globalThis.__execSheetMeta[bumpSName]) {
-                globalThis.__execSheetMeta[bumpSName].lastRow = nextBumpLastRow;
-              }
+              if (scSetMB && bumpSName) scSetMB(bumpSName, { lastRow: nextBumpLastRow });
             } else {
-              delete csSheetBump._cachedLastRow;
-              if (typeof globalThis !== 'undefined' && globalThis.__execSheetMeta && bumpSName && globalThis.__execSheetMeta[bumpSName]) {
-                delete globalThis.__execSheetMeta[bumpSName].lastRow;
-              }
+              if (scClrLB) scClrLB(csSheetBump); else delete csSheetBump._cachedLastRow;
             }
             _clsSvcSafeClear(csSheetBump);
             sessionsWithoutBump = sessionsWithoutBump.map(function(rs) {
@@ -2846,11 +2840,8 @@ function Classes_deleteSession(spreadsheet, data, actor) {
     if (typeof sheet.deleteRow === 'function') {
       sheet.deleteRow(target._rowIndex);
     }
-    delete sheet._cachedLastRow;
-    if (typeof globalThis !== 'undefined' && globalThis.__execSheetMeta) {
-      var dName = typeof sheet.getName === 'function' ? sheet.getName() : (sheet.name || '');
-      if (dName && globalThis.__execSheetMeta[dName]) delete globalThis.__execSheetMeta[dName].lastRow;
-    }
+    var scClrLD = typeof SheetCache_clearLastRow === 'function' ? SheetCache_clearLastRow : (typeof require !== 'undefined' ? require('../sheets/SheetCache.gs').SheetCache_clearLastRow : null);
+    if (scClrLD) scClrLD(sheet); else delete sheet._cachedLastRow;
     _clsSvcSafeClear(sheet);
 
     var remSessions = allSessions.filter(function(rs) {

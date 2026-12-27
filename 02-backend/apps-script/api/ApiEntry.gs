@@ -29,13 +29,8 @@ function _finishTimings(opName, opStartMs) {
 function doPost(e) {
   var opStartMs = new Date().getTime();
   if (_timingsReset) _timingsReset(opStartMs);
-  if (typeof globalThis !== 'undefined') {
-    globalThis.__execSheetRowsCache = {};
-    globalThis.__execPkgIdColVerified = {};
-    globalThis.__execSheetMeta = {};
-    globalThis.__execClearedSheets = {};
-    globalThis.__execSkipCachePut = {};
-  }
+  var scReset = typeof SheetCache_resetScope === 'function' ? SheetCache_resetScope : (typeof require !== 'undefined' ? require('../sheets/SheetCache.gs').SheetCache_resetScope : null);
+  if (scReset) scReset();
   var requestId = 'req_init';
   var opName = 'unknown';
   try {
@@ -46,10 +41,9 @@ function doPost(e) {
     }
     requestId = req.requestId;
     opName = req.operation;
-    if (typeof globalThis !== 'undefined') {
-      if (opName === 'classes.complete' || opName === 'classes.recordAttendance' || opName === 'classes.schedule' || opName === 'classes.create' || opName === 'classes.cancel') {
-        globalThis.__execSkipCachePut = { ClassSessions: true };
-      }
+    if (opName === 'classes.complete' || opName === 'classes.recordAttendance' || opName === 'classes.schedule' || opName === 'classes.create' || opName === 'classes.cancel') {
+      var scSkip = typeof SheetCache_setSkipPut === 'function' ? SheetCache_setSkipPut : (typeof require !== 'undefined' ? require('../sheets/SheetCache.gs').SheetCache_setSkipPut : null);
+      if (scSkip) scSkip({ ClassSessions: true });
     }
 
     // 2. Unauthenticated auth endpoint: Administrator login & Bootstrap

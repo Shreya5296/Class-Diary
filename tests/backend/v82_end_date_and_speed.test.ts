@@ -353,7 +353,7 @@ describe('ClassDiary v82: Package End Date Sync & Performance Optimizations', ()
 
       const origSsApp = (globalThis as any).SpreadsheetApp;
       (globalThis as any).SpreadsheetApp = {};
-      (globalThis as any).__execSheetRowsCache = {};
+      SheetCache.SheetCache_resetScope();
       try {
         const r1 = SheetCache.SheetCache_getRows(makeWrapper());
         const r2 = SheetCache.SheetCache_getRows(makeWrapper());
@@ -366,7 +366,7 @@ describe('ClassDiary v82: Package End Date Sync & Performance Optimizations', ()
         expect(getValuesCalls).toBe(2);
       } finally {
         (globalThis as any).SpreadsheetApp = origSsApp;
-        delete (globalThis as any).__execSheetRowsCache;
+        SheetCache.SheetCache_resetScope();
       }
     });
 

@@ -154,18 +154,18 @@ function _ensurePackageIdColumn(sheet, records) {
   } else if (sheet._cachedHeaderRow && sheet._cachedHeaderRow.length > 0) {
     headerRow = sheet._cachedHeaderRow;
   } else if (isGasNonMock) {
-    if (globalThis.__execPkgIdColVerified && globalThis.__execPkgIdColVerified[sName]) return;
-    if (globalThis.__execSheetMeta && globalThis.__execSheetMeta[sName]) {
-      if (globalThis.__execSheetMeta[sName].hasPackageIdCol) {
-        sheet._hasPackageIdCol = true;
-        return;
-      }
-      if (globalThis.__execSheetMeta[sName].headerRow) {
-        headerRow = globalThis.__execSheetMeta[sName].headerRow;
-      }
+    var scVer = typeof SheetCache_isPkgIdColVerified === 'function' ? SheetCache_isPkgIdColVerified : (typeof require !== 'undefined' ? require('../sheets/SheetCache.gs').SheetCache_isPkgIdColVerified : null);
+    var scMetaG = typeof SheetCache_getMeta === 'function' ? SheetCache_getMeta : (typeof require !== 'undefined' ? require('../sheets/SheetCache.gs').SheetCache_getMeta : null);
+    var scRowsG = typeof SheetCache_getExecRows === 'function' ? SheetCache_getExecRows : (typeof require !== 'undefined' ? require('../sheets/SheetCache.gs').SheetCache_getExecRows : null);
+    if (scVer && scVer(sName)) return;
+    var mInfo = scMetaG ? scMetaG(sName) : null;
+    if (mInfo) {
+      if (mInfo.hasPackageIdCol) { sheet._hasPackageIdCol = true; return; }
+      if (mInfo.headerRow) headerRow = mInfo.headerRow;
     }
-    if (!headerRow && globalThis.__execSheetRowsCache && globalThis.__execSheetRowsCache[sName] && globalThis.__execSheetRowsCache[sName].length > 0) {
-      headerRow = globalThis.__execSheetRowsCache[sName][0];
+    if (!headerRow && scRowsG) {
+      var eRows = scRowsG(sName);
+      if (eRows && eRows.length > 0) headerRow = eRows[0];
     }
   }
 
@@ -177,11 +177,8 @@ function _ensurePackageIdColumn(sheet, records) {
     sheet._cachedHeaderRow = headerRow;
     sheet._cachedLastRow = lastRow;
     if (isGasNonMock && sName) {
-      globalThis.__execSheetMeta = globalThis.__execSheetMeta || {};
-      globalThis.__execSheetMeta[sName] = Object.assign({}, globalThis.__execSheetMeta[sName] || {}, {
-        headerRow: headerRow,
-        lastRow: lastRow
-      });
+      var scSetM1 = typeof SheetCache_setMeta === 'function' ? SheetCache_setMeta : (typeof require !== 'undefined' ? require('../sheets/SheetCache.gs').SheetCache_setMeta : null);
+      if (scSetM1) scSetM1(sName, { headerRow: headerRow, lastRow: lastRow });
     }
   }
 
@@ -189,13 +186,10 @@ function _ensurePackageIdColumn(sheet, records) {
     if (String(headerRow[h] || '').trim() === 'package_id') {
       sheet._hasPackageIdCol = true;
       if (isGasNonMock && sName) {
-        globalThis.__execPkgIdColVerified = globalThis.__execPkgIdColVerified || {};
-        globalThis.__execPkgIdColVerified[sName] = true;
-        globalThis.__execSheetMeta = globalThis.__execSheetMeta || {};
-        globalThis.__execSheetMeta[sName] = Object.assign({}, globalThis.__execSheetMeta[sName] || {}, {
-          headerRow: headerRow,
-          hasPackageIdCol: true
-        });
+        var scMark = typeof SheetCache_markPkgIdColVerified === 'function' ? SheetCache_markPkgIdColVerified : (typeof require !== 'undefined' ? require('../sheets/SheetCache.gs').SheetCache_markPkgIdColVerified : null);
+        var scSetM2 = typeof SheetCache_setMeta === 'function' ? SheetCache_setMeta : (typeof require !== 'undefined' ? require('../sheets/SheetCache.gs').SheetCache_setMeta : null);
+        if (scMark) scMark(sName);
+        if (scSetM2) scSetM2(sName, { headerRow: headerRow, hasPackageIdCol: true });
       }
       return;
     }
@@ -484,10 +478,9 @@ function _insertRecordSorted(sheet, headers, record, preloadedAll) {
     try { _clsCacheClear(sheet); } catch (e) {}
   }
   delete sheet._cachedRows;
-  if (typeof globalThis !== 'undefined' && globalThis.__execSheetMeta) {
-    var sName = typeof sheet.getName === 'function' ? sheet.getName() : (sheet.name || '');
-    if (sName && globalThis.__execSheetMeta[sName]) globalThis.__execSheetMeta[sName].lastRow = lastRow + 1;
-  }
+  var sNameIns = typeof sheet.getName === 'function' ? sheet.getName() : (sheet.name || '');
+  var scSetM3 = typeof SheetCache_setMeta === 'function' ? SheetCache_setMeta : (typeof require !== 'undefined' ? require('../sheets/SheetCache.gs').SheetCache_setMeta : null);
+  if (scSetM3 && sNameIns) scSetM3(sNameIns, { lastRow: lastRow + 1 });
   return record;
 }
 

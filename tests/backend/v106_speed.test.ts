@@ -23,10 +23,7 @@ describe('ClassDiary v106: Cancel Confirm & Student Create Speed Optimizations',
     mockCacheStore = {};
     cacheGetAllCalls = 0;
     cacheRemoveAllCalls = 0;
-    (globalThis as any).__execSheetRowsCache = {};
-    (globalThis as any).__execSheetMeta = {};
-    (globalThis as any).__execClearedSheets = {};
-    (globalThis as any).__execPkgIdColVerified = {};
+    SheetCache.SheetCache_resetScope();
     (globalThis as any).CacheService = {
       getScriptCache: () => ({
         get: (key: string) => mockCacheStore[key] || null,
@@ -53,10 +50,7 @@ describe('ClassDiary v106: Cancel Confirm & Student Create Speed Optimizations',
   afterEach(() => {
     delete (globalThis as any).CacheService;
     delete (globalThis as any).getSpreadsheet;
-    delete (globalThis as any).__execSheetRowsCache;
-    delete (globalThis as any).__execSheetMeta;
-    delete (globalThis as any).__execClearedSheets;
-    delete (globalThis as any).__execPkgIdColVerified;
+    SheetCache.SheetCache_resetScope();
   });
 
   it('Students_register skips ClassSessions/Packages reads for brand-new student and caches header info cleanly', () => {

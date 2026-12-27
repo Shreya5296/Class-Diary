@@ -1,5 +1,5 @@
 /**
- * SheetCache: In-memory sheet instance and CacheService sheet-level caching.
+ * SheetCache: Single owner of in-memory, per-execution scope, and CacheService sheet caching.
  * Caches sheet rows for up to 300 seconds and clears cache after writes.
  * Big payloads (>= 95000 chars) are stored via SheetCacheChunks.
  * Preserves Date objects across CacheService JSON round-trips.
@@ -12,8 +12,63 @@ function SheetCache_getScriptCache() {
   return null;
 }
 
-// Chunk helpers live in SheetCacheChunks.gs (shared global scope in Apps Script,
-// require fallback under Node tests).
+function _getExecScope() {
+  if (typeof globalThis === 'undefined') return null;
+  if (!globalThis.__sheetExecScope) {
+    globalThis.__sheetExecScope = { rows: {}, meta: {}, cleared: {}, pkgIdColVerified: {}, skipPut: {} };
+  }
+  return globalThis.__sheetExecScope;
+}
+
+function SheetCache_resetScope() {
+  if (typeof globalThis !== 'undefined') {
+    globalThis.__sheetExecScope = { rows: {}, meta: {}, cleared: {}, pkgIdColVerified: {}, skipPut: {} };
+  }
+}
+
+function SheetCache_setSkipPut(namesMap) {
+  var scope = _getExecScope();
+  if (scope) scope.skipPut = namesMap || {};
+}
+
+function SheetCache_getExecRows(sName) {
+  var scope = _getExecScope();
+  return (scope && sName && Array.isArray(scope.rows[sName])) ? scope.rows[sName] : null;
+}
+
+function SheetCache_getMeta(sName) {
+  var scope = _getExecScope();
+  return (scope && sName && scope.meta[sName]) ? scope.meta[sName] : null;
+}
+
+function SheetCache_setMeta(sName, patch) {
+  var scope = _getExecScope();
+  if (!scope || !sName || !patch) return;
+  scope.meta[sName] = Object.assign({}, scope.meta[sName] || {}, patch);
+}
+
+function SheetCache_clearLastRow(sheetOrName) {
+  var sName = null;
+  if (sheetOrName && typeof sheetOrName === 'object') {
+    delete sheetOrName._cachedLastRow;
+    sName = typeof sheetOrName.getName === 'function' ? sheetOrName.getName() : (sheetOrName.name || null);
+  } else if (typeof sheetOrName === 'string') {
+    sName = sheetOrName;
+  }
+  var scope = _getExecScope();
+  if (scope && sName && scope.meta[sName]) delete scope.meta[sName].lastRow;
+}
+
+function SheetCache_isPkgIdColVerified(sName) {
+  var scope = _getExecScope();
+  return Boolean(scope && sName && scope.pkgIdColVerified[sName]);
+}
+
+function SheetCache_markPkgIdColVerified(sName) {
+  var scope = _getExecScope();
+  if (scope && sName) scope.pkgIdColVerified[sName] = true;
+}
+
 function _chunkHelpers() {
   if (typeof _putChunked === 'function' && typeof _getChunked === 'function' && typeof _clearChunked === 'function') {
     return { put: _putChunked, get: _getChunked, clear: _clearChunked, isBig: function (len) { return len >= 95000; } };
@@ -45,8 +100,7 @@ function _cacheDecodeRows(rows) {
   return rows.map(function(row) {
     if (!Array.isArray(row)) return row;
     return row.map(function(cell) {
-      if (cell && typeof cell === 'object' && typeof cell.__sheetDate === 'string'
-          && Object.keys(cell).length === 1) {
+      if (cell && typeof cell === 'object' && typeof cell.__sheetDate === 'string' && Object.keys(cell).length === 1) {
         return new Date(cell.__sheetDate);
       }
       return cell;
@@ -54,10 +108,8 @@ function _cacheDecodeRows(rows) {
   });
 }
 
-function _recordExecMeta(sName, rows) {
-  if (!sName || !Array.isArray(rows) || rows.length === 0) return;
-  if (typeof globalThis === 'undefined') return;
-  globalThis.__execSheetMeta = globalThis.__execSheetMeta || {};
+function _recordExecMeta(scope, sName, rows) {
+  if (!scope || !sName || !Array.isArray(rows) || rows.length === 0) return;
   var hdr = rows[0];
   var hasPkg = false;
   if (Array.isArray(hdr)) {
@@ -65,7 +117,7 @@ function _recordExecMeta(sName, rows) {
       if (String(hdr[i] || '').trim() === 'package_id') { hasPkg = true; break; }
     }
   }
-  globalThis.__execSheetMeta[sName] = { headerRow: hdr, lastRow: rows.length, hasPackageIdCol: hasPkg };
+  scope.meta[sName] = { headerRow: hdr, lastRow: rows.length, hasPackageIdCol: hasPkg };
 }
 
 function SheetCache_getRows(sheet) {
@@ -75,12 +127,10 @@ function SheetCache_getRows(sheet) {
   var sName = typeof sheet.getName === 'function' ? sheet.getName() : (sheet.name || 'default');
   var isMockSheet = typeof sheet.getData === 'function';
   var isGasRuntime = typeof SpreadsheetApp !== 'undefined';
-  var execCache = (isGasRuntime && !isMockSheet && typeof globalThis !== 'undefined')
-    ? (globalThis.__execSheetRowsCache = globalThis.__execSheetRowsCache || {})
-    : null;
-  if (execCache && Array.isArray(execCache[sName])) {
-    sheet._cachedRows = execCache[sName];
-    return execCache[sName];
+  var scope = (isGasRuntime && !isMockSheet) ? _getExecScope() : null;
+  if (scope && Array.isArray(scope.rows[sName])) {
+    sheet._cachedRows = scope.rows[sName];
+    return scope.rows[sName];
   }
 
   var sc = SheetCache_getScriptCache();
@@ -99,9 +149,7 @@ function SheetCache_getRows(sheet) {
       if (typeof sc.getAll === 'function' && chunks) {
         var metaVals = sc.getAll([singleKey, manifestKey]);
         cachedStr = metaVals[singleKey] || null;
-        if (!cachedStr && metaVals[manifestKey]) {
-          cachedStr = chunks.get(sc, sName, metaVals[manifestKey]);
-        }
+        if (!cachedStr && metaVals[manifestKey]) cachedStr = chunks.get(sc, sName, metaVals[manifestKey]);
       } else {
         cachedStr = sc.get(singleKey);
         if (!cachedStr && chunks) cachedStr = chunks.get(sc, sName);
@@ -111,10 +159,10 @@ function SheetCache_getRows(sheet) {
         if (Array.isArray(parsed) && parsed.length > 0) {
           var decoded = _cacheDecodeRows(parsed);
           sheet._cachedRows = decoded;
-          if (execCache) {
-            execCache[sName] = decoded;
-            _recordExecMeta(sName, decoded);
-            if (globalThis.__execClearedSheets) delete globalThis.__execClearedSheets[sName];
+          if (scope) {
+            scope.rows[sName] = decoded;
+            _recordExecMeta(scope, sName, decoded);
+            delete scope.cleared[sName];
           }
           if (_tHit) _tHit(sName, new Date().getTime() - cacheGetStart);
           return decoded;
@@ -146,26 +194,23 @@ function SheetCache_getRows(sheet) {
 
   if (Array.isArray(rows)) {
     sheet._cachedRows = rows;
-    if (execCache) {
-      execCache[sName] = rows;
-      _recordExecMeta(sName, rows);
+    if (scope) {
+      scope.rows[sName] = rows;
+      _recordExecMeta(scope, sName, rows);
     }
-    if (sc && rows.length > 0 && !(typeof globalThis !== 'undefined' && globalThis.__execSkipCachePut && globalThis.__execSkipCachePut[sName])) {
+    var skipPut = scope && scope.skipPut && scope.skipPut[sName];
+    if (sc && rows.length > 0 && !skipPut) {
       var putStart = new Date().getTime();
       var putErr = null;
       try {
         var jsonStr = JSON.stringify(_cacheEncodeRows(rows));
         if (chunks) {
-          if (chunks.isBig(jsonStr.length)) {
-            chunks.put(sc, sName, jsonStr);
-          } else {
-            chunks.clear(sc, sName); // drop any stale chunks from an older bigger copy
-            sc.put('sheet_data_' + sName, jsonStr, 300);
-          }
+          if (chunks.isBig(jsonStr.length)) chunks.put(sc, sName, jsonStr);
+          else { chunks.clear(sc, sName); sc.put('sheet_data_' + sName, jsonStr, 300); }
         } else if (jsonStr.length < 95000) {
           sc.put('sheet_data_' + sName, jsonStr, 300);
         }
-        if (execCache && globalThis.__execClearedSheets) delete globalThis.__execClearedSheets[sName];
+        if (scope) delete scope.cleared[sName];
       } catch (e) { putErr = e && e.message ? e.message : String(e); }
       if (_tPut) _tPut(new Date().getTime() - putStart, putErr, sName);
     }
@@ -183,33 +228,30 @@ function SheetCache_clear(sheetOrName) {
   } else if (typeof sheetOrName === 'string') {
     sName = sheetOrName;
   }
-  if (sName) {
-    var isGasRuntime = typeof SpreadsheetApp !== 'undefined';
-    if (typeof globalThis !== 'undefined' && globalThis.__execSheetRowsCache) {
-      delete globalThis.__execSheetRowsCache[sName];
-    }
-    if (isGasRuntime && !isMockSheet && typeof globalThis !== 'undefined' &&
-        globalThis.__execClearedSheets && globalThis.__execClearedSheets[sName]) {
-      return;
-    }
-    var sc = SheetCache_getScriptCache();
-    var chunks = _chunkHelpers();
-    if (sc) {
-      if (chunks) {
-        chunks.clear(sc, sName); // removes manifest, all chunks and the old single key
-      } else {
-        try { sc.remove('sheet_data_' + sName); } catch (e) {}
-      }
-    }
-    if (isGasRuntime && !isMockSheet && typeof globalThis !== 'undefined') {
-      globalThis.__execClearedSheets = globalThis.__execClearedSheets || {};
-      globalThis.__execClearedSheets[sName] = true;
-    }
+  if (!sName) return;
+  var isGasRuntime = typeof SpreadsheetApp !== 'undefined';
+  var scope = _getExecScope();
+  if (scope) delete scope.rows[sName];
+  if (isGasRuntime && !isMockSheet && scope && scope.cleared[sName]) return;
+  var sc = SheetCache_getScriptCache();
+  var chunks = _chunkHelpers();
+  if (sc) {
+    if (chunks) chunks.clear(sc, sName);
+    else { try { sc.remove('sheet_data_' + sName); } catch (e) {} }
   }
+  if (isGasRuntime && !isMockSheet && scope) scope.cleared[sName] = true;
 }
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
+    SheetCache_resetScope: SheetCache_resetScope,
+    SheetCache_setSkipPut: SheetCache_setSkipPut,
+    SheetCache_getExecRows: SheetCache_getExecRows,
+    SheetCache_getMeta: SheetCache_getMeta,
+    SheetCache_setMeta: SheetCache_setMeta,
+    SheetCache_clearLastRow: SheetCache_clearLastRow,
+    SheetCache_isPkgIdColVerified: SheetCache_isPkgIdColVerified,
+    SheetCache_markPkgIdColVerified: SheetCache_markPkgIdColVerified,
     SheetCache_getRows: SheetCache_getRows,
     SheetCache_clear: SheetCache_clear,
     _cacheEncodeRows: _cacheEncodeRows,

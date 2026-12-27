@@ -485,10 +485,8 @@ function _deleteStudentRowsFromSheet(sheet, studentId, sheetName, notes, spreads
   }
 
   delete sheet._cachedRows;
-  delete sheet._cachedLastRow;
-  if (typeof globalThis !== 'undefined' && globalThis.__execSheetMeta && sheetName && globalThis.__execSheetMeta[sheetName]) {
-    delete globalThis.__execSheetMeta[sheetName].lastRow;
-  }
+  var scClrStu = typeof SheetCache_clearLastRow === 'function' ? SheetCache_clearLastRow : (typeof require !== 'undefined' ? require('../sheets/SheetCache.gs').SheetCache_clearLastRow : null);
+  if (scClrStu) scClrStu(sheet); else delete sheet._cachedLastRow;
   if (typeof _stuCacheClear === 'function') {
     _stuCacheClear(sheet);
   }
