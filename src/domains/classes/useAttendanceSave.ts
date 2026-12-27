@@ -68,6 +68,7 @@ export function useAttendanceSave(opts: UseAttendanceSaveOptions = {}) {
   const saveAttendance = useCallback((args: SaveAttendanceArgs): void => {
     const { sessionId, session, outcome, notes, materialize, onCloseModal, onSuccess, onFailure } = args;
     if (!sessionId || pendingRef.current.has(sessionId)) return;
+    pendingRef.current.add(sessionId);
     onCloseModal?.();
     const dashBefore = appData?.dashboardData || null;
     const prevDashRow = dashBefore?.classes?.find((c) => matchesSid(c, sessionId)) || null;
@@ -79,7 +80,6 @@ export function useAttendanceSave(opts: UseAttendanceSaveOptions = {}) {
     opts.patchSessionsById?.([sessionId], optPatch);
     if (opts.applyAttendanceUpdate) opts.applyAttendanceUpdate(sessionId, optPatch);
     else if (dashBefore) appData!.updateDashboardCache((prev) => applyAttendancePatchToDashboard(prev, sessionId, optPatch));
-    pendingRef.current.add(sessionId);
     setPendingIds((prev) => ({ ...prev, [sessionId]: true }));
     setPendingOutcomes((prev) => ({ ...prev, [sessionId]: outcome }));
     clearError(sessionId);
