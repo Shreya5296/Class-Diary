@@ -123,7 +123,7 @@ export function useStudentAggregates(studentIds: string[], token?: string | null
   const getStudentMeetingLink = useCallback((_sid: string): any => undefined, []);
 
   const getStudentFinancials = useCallback((sid: string): StudentFinancialInfo => {
-    const currencyBalances = calculateStudentFinancialBalances(packages, payments, sid);
+    const currencyBalances = calculateStudentFinancialBalances(packages, payments, sid, ctx?.dashboardData?.outstandingByStudent);
     const primary = currencyBalances[0] || { currency: 'INR', totalPayable: 0, totalPaid: 0, outstanding: 0, availableCredit: 0 };
     let totalInInr = 0;
     const studentPays = payments.filter((p) => p.student_id === sid && p.status !== 'VOIDED' && p.payment_status !== 'VOIDED');
@@ -135,7 +135,7 @@ export function useStudentAggregates(studentIds: string[], token?: string | null
       availableCredit: primary.availableCredit, currency: primary.currency, inInr: totalInInr > 0 ? totalInInr : undefined,
       currencyBalances,
     };
-  }, [packages, payments]);
+  }, [packages, payments, ctx?.dashboardData?.outstandingByStudent]);
 
   return {
     packages, payments, classes, loading,

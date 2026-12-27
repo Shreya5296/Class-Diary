@@ -18,7 +18,8 @@ type StudentFinancialEntityPayment = OutstandingPaymentInput;
 export function calculateStudentFinancialBalances(
   packages: StudentFinancialEntityPackage[],
   payments: StudentFinancialEntityPayment[],
-  studentId: string
+  studentId: string,
+  backendByStudent?: Record<string, CurrencyFinancialBalance[]> | null
 ): CurrencyFinancialBalance[] {
-  return calculateStudentOutstanding(packages, payments, studentId);
+  return calculateStudentOutstanding(packages, payments, studentId, backendByStudent);
 }

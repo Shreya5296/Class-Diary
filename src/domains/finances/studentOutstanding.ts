@@ -52,9 +52,12 @@ function getLatestRateForCurrency(
 export function calculateStudentOutstanding(
   packages: Array<Package | OutstandingPackageInput>,
   payments: Array<Payment | OutstandingPaymentInput>,
-  studentId: string
+  studentId: string,
+  backendByStudent?: Record<string, StudentCurrencyOutstanding[]> | null
 ): StudentCurrencyOutstanding[] {
   if (!studentId) return [];
+  const pre = backendByStudent?.[studentId];
+  if (Array.isArray(pre)) return pre;
 
   const studentPkgs = packages.filter((p) => {
     if (String(p.student_id || '').trim() !== studentId) return false;

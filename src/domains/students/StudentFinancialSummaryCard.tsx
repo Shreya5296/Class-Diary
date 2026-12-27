@@ -8,6 +8,7 @@ import { fetchClasses } from '../classes/classApi';
 import { calculateStudentFinancialBalances, CurrencyFinancialBalance } from '../finances/studentFinancialAccounting';
 import { calculateStudentPerClassRate, StudentPerClassRateResult } from '../finances/packageRateCalculator';
 import { StudentFinancialCardView } from './StudentFinancialCardView';
+import { useOptionalAppData } from '../../context/AppDataContext';
 
 interface StudentFinancialSummaryCardProps {
   studentId: string;
@@ -24,6 +25,7 @@ interface StudentFinancialSummaryCardProps {
 export const StudentFinancialSummaryCard: React.FC<StudentFinancialSummaryCardProps> = ({
   studentId, token, refreshKey, sharedData,
 }) => {
+  const appData = useOptionalAppData();
   const [loading, setLoading] = useState(true);
   const [balances, setBalances] = useState<CurrencyFinancialBalance[]>([]);
   const [rateResult, setRateResult] = useState<StudentPerClassRateResult | null>(null);
@@ -46,8 +48,8 @@ export const StudentFinancialSummaryCard: React.FC<StudentFinancialSummaryCardPr
   }, [studentId, token, refreshKey, Boolean(sharedData)]);
 
   const sharedBalances = useMemo(
-    () => (sharedData ? calculateStudentFinancialBalances(sharedData.packages, sharedData.payments, studentId) : null),
-    [sharedData?.packages, sharedData?.payments, studentId]
+    () => (sharedData ? calculateStudentFinancialBalances(sharedData.packages, sharedData.payments, studentId, appData?.dashboardData?.outstandingByStudent) : null),
+    [sharedData?.packages, sharedData?.payments, studentId, appData?.dashboardData?.outstandingByStudent]
   );
   const sharedRate = useMemo(
     () => (sharedData ? calculateStudentPerClassRate(studentId, sharedData.packages, sharedData.payments, sharedData.classes) : null),

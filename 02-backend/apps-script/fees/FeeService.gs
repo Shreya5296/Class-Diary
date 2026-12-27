@@ -195,10 +195,156 @@ function FeeObligations_enrichWithBalances(spreadsheet, feeRecord) {
   return enriched;
 }
 
+function _getLatestPaymentRateForCurrency(studentPayments, currency) {
+  var cur = String(currency || '').trim().toUpperCase();
+  if (!cur || cur === 'INR') return null;
+  var candidates = [];
+  for (var i = 0; i < studentPayments.length; i++) {
+    var p = studentPayments[i];
+    if (String(p.currency || '').trim().toUpperCase() !== cur) continue;
+    if (Number(p.amount) > 0 && Number(p.in_inr) > 0) candidates.push(p);
+  }
+  if (candidates.length === 0) return null;
+  candidates.sort(function(a, b) { return String(b.payment_date || '').localeCompare(String(a.payment_date || '')); });
+  return Number(candidates[0].in_inr) / Number(candidates[0].amount);
+}
+
+/**
+ * Single authoritative backend calculation for a student's outstanding balance
+ * per currency (Outstanding = max(0, Total Package Payable - Total Payments)).
+ */
+function computeStudentOutstandingBalances(packages, payments, studentId) {
+  var sid = String(studentId || '').trim();
+  if (!sid) return [];
+  var pkgList = Array.isArray(packages) ? packages : [];
+  var payList = Array.isArray(payments) ? payments : [];
+  var studentPkgs = [];
+  var pkgCurrencies = {};
+  for (var i = 0; i < pkgList.length; i++) {
+    var pk = pkgList[i];
+    if (!pk || String(pk.student_id || '').trim() !== sid) continue;
+    var pSt = String(pk.status || pk.package_status || '').trim().toUpperCase();
+    if (pSt === 'VOID' || pSt === 'CANCELLED') continue;
+    studentPkgs.push(pk);
+    pkgCurrencies[String(pk.currency || 'INR').trim().toUpperCase()] = true;
+  }
+  var studentPays = [];
+  for (var j = 0; j < payList.length; j++) {
+    var py = payList[j];
+    if (!py || String(py.student_id || '').trim() !== sid) continue;
+    var ySt = String(py.status || py.payment_status || '').trim().toUpperCase();
+    if (ySt === 'VOID' || ySt === 'CANCELLED') continue;
+    studentPays.push(py);
+  }
+  var pkgCurKeys = Object.keys(pkgCurrencies);
+  var singlePkgCur = pkgCurKeys.length === 1 ? pkgCurKeys[0] : null;
+  var totals = {};
+  function ensure(cur) {
+    if (!totals[cur]) totals[cur] = { payable: 0, paid: 0, isReliable: true };
+    return totals[cur];
+  }
+  for (var a = 0; a < studentPkgs.length; a++) {
+    var pkg = studentPkgs[a];
+    var pkgCur = String(pkg.currency || 'INR').trim().toUpperCase();
+    var bucket = ensure(pkgCur);
+    var rawVal = (pkg.package_price !== undefined && pkg.package_price !== null && pkg.package_price !== '') ? pkg.package_price : pkg.price;
+    var numVal = Number(rawVal);
+    if (rawVal === undefined || rawVal === null || isNaN(numVal)) bucket.isReliable = false;
+    else bucket.payable += numVal;
+  }
+  for (var b = 0; b < studentPays.length; b++) {
+    var pay = studentPays[b];
+    var payCur = String(pay.currency || 'INR').trim().toUpperCase();
+    var rawAmt = pay.amount;
+    var numAmt = Number(rawAmt);
+    if (rawAmt === undefined || rawAmt === null || isNaN(numAmt)) {
+      ensure((pkgCurrencies[payCur] || !singlePkgCur) ? payCur : singlePkgCur).isReliable = false;
+      continue;
+    }
+    if (pkgCurKeys.length === 0 || pkgCurrencies[payCur]) {
+      ensure(payCur).paid += numAmt;
+      continue;
+    }
+    var rawInr = (pay.in_inr !== undefined && pay.in_inr !== null && pay.in_inr !== '') ? Number(pay.in_inr) : 0;
+    var inrVal = payCur === 'INR' ? numAmt : (isFinite(rawInr) && rawInr > 0 ? rawInr : 0);
+    if (pkgCurrencies.INR && inrVal > 0) {
+      ensure('INR').paid += inrVal;
+    } else if (singlePkgCur && singlePkgCur !== 'INR' && inrVal > 0) {
+      var rate = _getLatestPaymentRateForCurrency(studentPays, singlePkgCur);
+      if (rate && rate > 0) ensure(singlePkgCur).paid += inrVal / rate;
+      else ensure(payCur).paid += numAmt;
+    } else {
+      ensure(payCur).paid += numAmt;
+    }
+  }
+  var curs = Object.keys(totals).sort();
+  if (curs.length === 0) return [];
+  var out = [];
+  for (var c = 0; c < curs.length; c++) {
+    var curKey = curs[c];
+    var ent = totals[curKey];
+    var totalPayable = Math.round(ent.payable * 100) / 100;
+    var totalPaid = Math.round(ent.paid * 100) / 100;
+    var diff = Math.round((totalPayable - totalPaid) * 100) / 100;
+    out.push({
+      currency: curKey,
+      totalPayable: totalPayable,
+      totalPaid: totalPaid,
+      outstanding: Math.max(0, diff),
+      availableCredit: Math.max(0, -diff),
+      isReliable: ent.isReliable
+    });
+  }
+  return out;
+}
+
+function computeAllStudentsOutstanding(packages, payments) {
+  var ids = {};
+  var pkgList = Array.isArray(packages) ? packages : [];
+  var payList = Array.isArray(payments) ? payments : [];
+  for (var i = 0; i < pkgList.length; i++) {
+    var ps = pkgList[i] && String(pkgList[i].student_id || '').trim();
+    if (ps) ids[ps] = true;
+  }
+  for (var j = 0; j < payList.length; j++) {
+    var ys = payList[j] && String(payList[j].student_id || '').trim();
+    if (ys) ids[ys] = true;
+  }
+  var result = {};
+  var idKeys = Object.keys(ids);
+  for (var k = 0; k < idKeys.length; k++) {
+    var sid = idKeys[k];
+    var bal = computeStudentOutstandingBalances(pkgList, payList, sid);
+    if (bal.length > 0) result[sid] = bal;
+  }
+  return result;
+}
+
+function computeTotalOutstandingFromStudentMaps(billedByStudent, paymentsByStudent, totalBilled, totalReceived) {
+  var allKeys = {};
+  for (var bk in (billedByStudent || {})) allKeys[bk] = true;
+  for (var pk in (paymentsByStudent || {})) allKeys[pk] = true;
+  var keysList = Object.keys(allKeys);
+  var total = 0;
+  if (keysList.length > 0) {
+    for (var i = 0; i < keysList.length; i++) {
+      var sid = keysList[i];
+      var bal = (billedByStudent[sid] || 0) - (paymentsByStudent[sid] || 0);
+      if (bal > 0) total += bal;
+    }
+  } else {
+    total = Math.max(0, (Number(totalBilled) || 0) - (Number(totalReceived) || 0));
+  }
+  return Math.round(total * 100) / 100;
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     FeeObligations_create: FeeObligations_create,
     FeeObligations_void: FeeObligations_void,
-    FeeObligations_enrichWithBalances: FeeObligations_enrichWithBalances
+    FeeObligations_enrichWithBalances: FeeObligations_enrichWithBalances,
+    computeStudentOutstandingBalances: computeStudentOutstandingBalances,
+    computeAllStudentsOutstanding: computeAllStudentsOutstanding,
+    computeTotalOutstandingFromStudentMaps: computeTotalOutstandingFromStudentMaps
   };
 }

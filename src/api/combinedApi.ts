@@ -26,6 +26,7 @@ export interface DashboardCombinedData {
   students: Student[];
   packages: Package[];
   payments?: Payment[];
+  outstandingByStudent?: Record<string, import('../domains/finances/studentOutstanding').StudentCurrencyOutstanding[]>;
   fees: any[];
   lastAttendedNotes?: Record<string, string>;
   externalCalendars?: ExternalCalendar[];

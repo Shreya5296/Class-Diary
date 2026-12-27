@@ -15,6 +15,9 @@ var _repPkgSvc = typeof Packages_enrichWithBalance === 'function' ? { Packages_e
 var _repStuStatus = typeof applyDerivedStatusToStudents === 'function' ? { applyDerivedStatusToStudents: applyDerivedStatusToStudents } : (typeof require !== 'undefined' ? require('../students/StudentStatusSync.gs') : null);
 var _repPendingStore = typeof PendingMakeups_getCountsMap === 'function' ? { PendingMakeups_getCountsMap: PendingMakeups_getCountsMap } : (typeof require !== 'undefined' ? (function() { try { return require('../classes/PendingMakeupStore.gs'); } catch (e) { return null; } })() : null);
 var _repEntSvc = typeof isClassSessionDeductible === 'function' ? { isClassSessionDeductible: isClassSessionDeductible } : (typeof require !== 'undefined' ? require('../classes/ClassEntitlementService.gs') : null);
+var _repFeeSvc = (typeof computeTotalOutstandingFromStudentMaps === 'function' && typeof computeAllStudentsOutstanding === 'function')
+  ? { computeTotalOutstandingFromStudentMaps: computeTotalOutstandingFromStudentMaps, computeAllStudentsOutstanding: computeAllStudentsOutstanding }
+  : (typeof require !== 'undefined' ? require('../fees/FeeService.gs') : null);
 var _repFmtCache = null;
 function _getRepFmt() {
   if (_repFmtCache) return _repFmtCache;
@@ -258,30 +261,13 @@ function Reports_getFinancialSummary(spreadsheet, options, preloaded) {
   totalBilled = Math.round(totalBilled * 100) / 100;
   totalReceived = Math.round(totalReceived * 100) / 100;
 
-  // 3. Calculate Outstanding Balance per Student (prevents credit cross-subsidization)
-  var allStudentKeys = {};
-  for (var bKey in billedByStudent) allStudentKeys[bKey] = true;
-  for (var pKey in paymentsByStudent) allStudentKeys[pKey] = true;
-
-  var totalOutstanding = 0;
-  var keysList = Object.keys(allStudentKeys);
-
-  if (keysList.length > 0) {
-    for (var i = 0; i < keysList.length; i++) {
-      var studentId = keysList[i];
-      var sBilled = billedByStudent[studentId] || 0;
-      var sPaid = paymentsByStudent[studentId] || 0;
-      var sBalance = sBilled - sPaid;
-      // Balance cannot go below zero unless business rules explicitly allow negative debt
-      if (sBalance > 0) {
-        totalOutstanding += sBalance;
-      }
-    }
-  } else {
-    totalOutstanding = Math.max(0, totalBilled - totalReceived);
-  }
-
-  totalOutstanding = Math.round(totalOutstanding * 100) / 100;
+  // 3. Calculate Outstanding Balance per Student via shared FeeService helper
+  var sumOutFn = typeof computeTotalOutstandingFromStudentMaps === 'function'
+    ? computeTotalOutstandingFromStudentMaps
+    : (_repFeeSvc && _repFeeSvc.computeTotalOutstandingFromStudentMaps);
+  var totalOutstanding = sumOutFn
+    ? sumOutFn(billedByStudent, paymentsByStudent, totalBilled, totalReceived)
+    : Math.round(Math.max(0, totalBilled - totalReceived) * 100) / 100;
 
   return {
     success: true,
@@ -732,6 +718,7 @@ function Reports_getPageDashboard(spreadsheet, payload) {
     }
   } catch (e) {}
 
+  var allOutFnD = typeof computeAllStudentsOutstanding === 'function' ? computeAllStudentsOutstanding : (_repFeeSvc && _repFeeSvc.computeAllStudentsOutstanding);
   return {
     success: true,
     data: {
@@ -739,6 +726,7 @@ function Reports_getPageDashboard(spreadsheet, payload) {
       students: students,
       packages: packages,
       payments: payments,
+      outstandingByStudent: allOutFnD ? allOutFnD(packages, payments) : {},
       schedules: _readSchedulesList(spreadsheet),
       classes: classes,
       lastAttendedNotes: lastAttendedNotes,
@@ -765,12 +753,14 @@ function Reports_getPageStudents(spreadsheet) {
   var clsSheet = spreadsheet.getSheetByName(_repReg.SHEET_NAMES.CLASS_SESSIONS);
   var rawClasses = clsSheet ? _repRowReader.readAllRecords(clsSheet, _repMap) : [];
   var students = _readDerivedStudents(spreadsheet, rawStudents, packages, rawClasses);
+  var allOutFnS = typeof computeAllStudentsOutstanding === 'function' ? computeAllStudentsOutstanding : (_repFeeSvc && _repFeeSvc.computeAllStudentsOutstanding);
   return {
     success: true,
     data: {
       students: students,
       packages: packages,
       payments: payments,
+      outstandingByStudent: allOutFnS ? allOutFnS(packages, payments) : {},
       schedules: _readSchedulesList(spreadsheet),
       classes: rawClasses.map(function(c) { return _slimClassRecord(c, false); })
     }
@@ -798,6 +788,7 @@ function Reports_getPageFinances(spreadsheet, payload) {
       if (yearlySids[rawClasses[j].student_id]) classes.push(_slimClassRecord(rawClasses[j], false));
     }
   }
+  var allOutFnF = typeof computeAllStudentsOutstanding === 'function' ? computeAllStudentsOutstanding : (_repFeeSvc && _repFeeSvc.computeAllStudentsOutstanding);
   return {
     success: true,
     data: {
@@ -805,6 +796,7 @@ function Reports_getPageFinances(spreadsheet, payload) {
       payments: payments,
       packages: packages,
       students: students,
+      outstandingByStudent: allOutFnF ? allOutFnF(packages, payments) : {},
       classes: classes
     }
   };
