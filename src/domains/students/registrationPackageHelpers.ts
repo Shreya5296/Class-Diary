@@ -1,6 +1,7 @@
 import { Student } from './studentTypes';
 import { RegistrationFormData } from './registrationTypes';
 import { ClassSession, ClassSessionInput } from '../classes/classTypes';
+import { isNotAttendedSession } from '../classes/attendanceStatus';
 import { calculatePackageDates, calculatePerClassRate } from '../packages/packageCalculations';
 import { isYearlyPackage, getYearlyOccurrenceDates } from '../packages/yearlyPackageCalculations';
 import { generateProposedSessions, localToUtcIso } from '../classes/classGenerator';
@@ -61,7 +62,7 @@ export function validateRegistrationPackagePayload(formData: RegistrationFormDat
 function isDuplicateSession(existing: ClassSession[], studentId: string, dateStr: string, startTime: string): boolean {
   const t5 = startTime.slice(0, 5);
   return existing.some((ex) => {
-    if (ex.session_status === 'CANCELLED' || ex.status === 'CANCELLED') return false;
+    if (isNotAttendedSession(ex.session_status || ex.status, ex.attendance_status)) return false;
     if (ex.student_id !== studentId) return false;
     const exDate = ex.schedule_date || ex.class_date || (ex.scheduled_start ? String(ex.scheduled_start).slice(0, 10) : '');
     const exTime = ex.schedule_time || ex.start_time || (ex.scheduled_start ? String(ex.scheduled_start).slice(11, 16) : '');

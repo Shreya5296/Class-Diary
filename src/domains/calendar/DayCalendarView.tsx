@@ -22,10 +22,9 @@ interface DayCalendarViewProps {
 
 function getDayCardConfig(evt: CalendarEventItem) {
   const effectiveStatus = resolveDayEffectiveStatus(evt);
-  const effAtt = effectiveStatus === 'CANCELLED' ? 'CANCELLED' : evt.attendanceStatus;
-  const state = getAttendanceDisplayState(effectiveStatus, effAtt);
+  const state = getAttendanceDisplayState(effectiveStatus, evt.attendanceStatus);
   if (state === 'NOT_ATTENDED') {
-    return { cardCls: styles.dayCardCancelled, badgeCls: styles.badgeCancelled, badgeLabel: getAttendanceDisplayLabel(effectiveStatus, effAtt) };
+    return { cardCls: styles.dayCardNotAttended, badgeCls: styles.badgeNotAttended, badgeLabel: getAttendanceDisplayLabel(effectiveStatus, evt.attendanceStatus) };
   }
   if (state === 'ATTENDED') return { cardCls: styles.dayCardCompleted, badgeCls: styles.badgeCompleted, badgeLabel: 'Attended' };
   if (evt.category === 'PAST_UNATTENDED') return { cardCls: styles.dayCardUnrecorded, badgeCls: styles.badgeUnrecorded, badgeLabel: 'Unrecorded' };

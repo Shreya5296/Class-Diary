@@ -1,5 +1,6 @@
 import { formatCurrency } from '../../lib/currencyFormat';
 import { Payment } from '../payments/paymentTypes';
+import { isAttendedSession, isNotAttendedSession } from '../classes/attendanceStatus';
 
 export function formatDeletePaymentsSummary(payments: Array<Pick<Payment, 'currency' | 'amount' | 'in_inr'>>): string {
   if (!payments.length) return formatCurrency(0, true, 'INR');
@@ -32,10 +33,9 @@ export function classifyStudentClassesForDelete(
   let notAttended = 0;
   let upcomingUnmarked = 0;
   for (const c of classes) {
-    const sSt = String(c.session_status || c.status || '').trim().toUpperCase();
-    const aSt = String(c.attendance_status || '').trim().toUpperCase();
-    if (sSt === 'CANCELLED' || aSt === 'CANCELLED' || aSt === 'CANCELLED_LATE' || aSt === 'NO_SHOW' || aSt === 'ABSENT' || aSt === 'ABSENT_UNEXCUSED' || aSt === 'ABSENT_EXCUSED' || aSt === 'EXCUSED') notAttended++;
-    else if (aSt === 'PRESENT' || aSt === 'ATTENDED' || sSt === 'COMPLETED') attended++;
+    const sSt = c.session_status || c.status;
+    if (isNotAttendedSession(sSt, c.attendance_status)) notAttended++;
+    else if (isAttendedSession(sSt, c.attendance_status)) attended++;
     else upcomingUnmarked++;
   }
   return { total: classes.length, upcomingUnmarked, attended, notAttended };

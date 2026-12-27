@@ -1,5 +1,6 @@
 import { MOCK_CLASSES } from './mockDataInitial';
 import { ApiClientError } from './apiErrors';
+import { ATTENDANCE_ATTENDED, isNotAttendedSession, isUnmarkedSession } from '../domains/classes/attendanceStatus';
 
 export function handleMockMarkAttendedBatch(payload: Record<string, unknown>) {
   const rawIds = payload.session_ids || payload.sessionIds;
@@ -25,9 +26,9 @@ export function handleMockMarkAttendedBatch(payload: Record<string, unknown>) {
       skippedCount++;
       continue;
     }
-    const live = matches.filter((c) => String(c.session_status || c.status || '').toUpperCase() !== 'CANCELLED' && String(c.attendance_status || '').toUpperCase() !== 'CANCELLED');
+    const live = matches.filter((c) => !isNotAttendedSession(String(c.session_status || c.status || ''), String(c.attendance_status || '')));
     if (live.length === 0) {
-      results.push({ session_id: sid, status: 'skipped', reason: 'cancelled' });
+      results.push({ session_id: sid, status: 'skipped', reason: 'not attended' });
       skippedCount++;
       continue;
     }
@@ -37,9 +38,7 @@ export function handleMockMarkAttendedBatch(payload: Record<string, unknown>) {
       continue;
     }
     const session = live[0];
-    const st = String(session.session_status || session.status || '').toUpperCase();
-    const att = String(session.attendance_status || '').toUpperCase();
-    if (seen.has(session) || st === 'COMPLETED' || (att && att !== 'NOT_MARKED')) {
+    if (seen.has(session) || !isUnmarkedSession(String(session.session_status || session.status || ''), String(session.attendance_status || ''))) {
       results.push({ session_id: sid, status: 'skipped', reason: 'already marked' });
       skippedCount++;
       continue;
@@ -55,7 +54,7 @@ export function handleMockMarkAttendedBatch(payload: Record<string, unknown>) {
     seen.add(session);
     session.session_status = 'COMPLETED';
     session.status = 'COMPLETED';
-    session.attendance_status = 'PRESENT';
+    session.attendance_status = ATTENDANCE_ATTENDED;
     session.deduct_class = true;
     session.class_credit_effect = 'CONSUME';
     results.push({ session_id: sid, status: 'done' });

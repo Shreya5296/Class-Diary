@@ -9,7 +9,7 @@ import { invalidateAppData, useOptionalAppData } from '../../context/AppDataCont
 import { applyAttendancePatchToDashboard, applyCancelPatchToDashboard, buildAttendancePatchFromResponse, CancelClassResponse, upsertSessionInList } from '../classes/classCachePatch';
 import { TimePicker12 } from '../../components/forms/TimePicker12';
 import { DateField } from '../../components/forms/DateField';
-import { getAttendanceDisplayLabel } from '../classes/attendanceStatus';
+import { ATTENDANCE_ATTENDED, ATTENDANCE_NOT_ATTENDED, getAttendanceDisplayLabel } from '../classes/attendanceStatus';
 import { formatDateDdMmYyyy } from '../../lib/dateFormat';
 
 interface InlineAttendanceAlertRowProps {
@@ -39,7 +39,7 @@ export const InlineAttendanceAlertRow: React.FC<InlineAttendanceAlertRowProps> =
     return t;
   };
 
-  const submitStatus = async (outcome: 'PRESENT' | 'NO_SHOW', label: string) => {
+  const submitStatus = async (outcome: typeof ATTENDANCE_ATTENDED | typeof ATTENDANCE_NOT_ATTENDED, label: string) => {
     if (loading) return;
     const vNotes = getValidNotes();
     if (!vNotes) return;
@@ -113,8 +113,8 @@ export const InlineAttendanceAlertRow: React.FC<InlineAttendanceAlertRowProps> =
       {isExpanded && !isRescheduling && (
         <>
           <div className={styles.actionButtonsRow}>
-            <Button variant="successOutline" size="sm" onClick={() => submitStatus('PRESENT', getAttendanceDisplayLabel('COMPLETED', 'PRESENT'))} disabled={loading}>{loading ? 'Marking…' : 'Attended'}</Button>
-            <Button variant="dangerOutline" size="sm" onClick={() => submitStatus('NO_SHOW', getAttendanceDisplayLabel('COMPLETED', 'NO_SHOW'))} disabled={loading}>{loading ? 'Marking…' : 'Not Attended'}</Button>
+            <Button variant="successOutline" size="sm" onClick={() => submitStatus(ATTENDANCE_ATTENDED, getAttendanceDisplayLabel('COMPLETED', ATTENDANCE_ATTENDED))} disabled={loading}>{loading ? 'Marking…' : 'Attended'}</Button>
+            <Button variant="dangerOutline" size="sm" onClick={() => submitStatus(ATTENDANCE_NOT_ATTENDED, getAttendanceDisplayLabel('COMPLETED', ATTENDANCE_NOT_ATTENDED))} disabled={loading}>{loading ? 'Marking…' : 'Not Attended'}</Button>
             <Button variant="neutral" size="sm" onClick={handleCancel} disabled={loading}>Cancel</Button>
           </div>
           <div className={styles.notesContainer}>

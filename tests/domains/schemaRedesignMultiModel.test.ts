@@ -302,7 +302,7 @@ describe('Isolated Schema Redesign — Multi-Model Billing, Attendance & Safegua
       s.student_id === studentId &&
       s.package_id === perClassPkg.package_id &&
       s.session_status === 'COMPLETED' &&
-      s.attendance_status === 'ATTENDED'
+      s.attendance_status === 'Attended'
     );
     expect(studentOctSessions.length).toBe(3);
 

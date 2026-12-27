@@ -83,7 +83,7 @@ describe('Dec 22 Follow-up Round C (Cancelled label & derived student status)', 
       [{ session_id: 'sc1', student_id: 'S1', schedule_date: '2026-12-11', schedule_time: '17:00', status: 'CANCELLED', session_status: 'CANCELLED', attendance_status: 'CANCELLED', deduct_class: false } as any],
       [{ package_id: 'P1', student_id: 'S1', classes_purchased: 10, total_classes: 10, status: 'ACTIVE' } as any]
     );
-    expect(progress.get('sc1')?.remainingDisplay).toBe('Cancelled, not counted');
+    expect(progress.get('sc1')?.remainingDisplay).toBe('Not Attended, not counted');
 
     expect(formatSessionNotesDisplay('Absent note', { session_status: 'CANCELLED', attendance_status: 'CANCELLED' })).toBe('Not Attended note');
     expect(formatSessionNotesDisplay('Absent note', { session_status: 'COMPLETED', attendance_status: 'NO_SHOW' })).toBe('Not Attended note');

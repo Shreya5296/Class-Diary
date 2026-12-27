@@ -1242,7 +1242,8 @@ describe('Final Targeted Verification: Student Package Renewal Safety Gates', ()
       // Case A: The exact old recurring slot (Wed 17:00) was cancelled
       const caseA = all.find((c: any) => c.schedule_date === '2026-11-18' && String(c.schedule_time).slice(0, 5) === '17:00');
       expect(caseA).toBeDefined();
-      expect(caseA.session_status).toBe('CANCELLED');
+      expect(caseA.session_status).toBe('COMPLETED');
+      expect(caseA.attendance_status).toBe('Not Attended');
       expect(caseA.cancellation_reason).toContain('Superseded');
 
       // Case B: Same weekday, different time (Wed 15:00) remains untouched (SCHEDULED)

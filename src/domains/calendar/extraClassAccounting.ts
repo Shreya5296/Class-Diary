@@ -6,6 +6,7 @@
 import { ClassSession } from '../classes/classTypes';
 import { Package } from '../packages/packageTypes';
 import { WeeklyScheduleEntry, cleanTime } from '../classes/scheduleApi';
+import { isAttendedSession, isNotAttendedSession, isUnmarkedSession } from '../classes/attendanceStatus';
 
 const DAY_MAP: Record<string, number> = {
   SUNDAY: 0, MONDAY: 1, TUESDAY: 2, WEDNESDAY: 3, THURSDAY: 4, FRIDAY: 5, SATURDAY: 6,
@@ -13,11 +14,10 @@ const DAY_MAP: Record<string, number> = {
 
 export function isSessionDeductibleOrConsumed(session: ClassSession): boolean {
   if (session.deduct_class === true) return true;
-  const sStatus = (session.session_status || session.status || '').toUpperCase();
-  const aStatus = (session.attendance_status || '').toUpperCase();
-  if (sStatus === 'CANCELLED' || aStatus === 'CANCELLED' || sStatus === 'SCHEDULED' || aStatus === 'NOT_MARKED') return false;
-  if (aStatus === 'NO_SHOW' || aStatus.startsWith('ABSENT')) return false;
-  if (sStatus === 'COMPLETED' || aStatus === 'PRESENT' || aStatus === 'ATTENDED') return session.deduct_class !== false;
+  const sStatus = session.session_status || session.status;
+  const aStatus = session.attendance_status;
+  if (isNotAttendedSession(sStatus, aStatus) || isUnmarkedSession(sStatus, aStatus)) return false;
+  if (isAttendedSession(sStatus, aStatus)) return session.deduct_class !== false;
   return false;
 }
 
@@ -56,11 +56,10 @@ export function getStudentTotalRemainingCredits(studentId: string, packages: Pac
 export function getScheduledExtraClassCount(studentId: string, sessions: ClassSession[], todayStr: string): number {
   return sessions.filter((s) => {
     if (s.student_id !== studentId) return false;
-    const sStatus = (s.session_status || s.status || '').toUpperCase();
-    const aStatus = (s.attendance_status || '').toUpperCase();
-    if (sStatus === 'CANCELLED' || aStatus === 'CANCELLED' || sStatus === 'COMPLETED' || aStatus === 'PRESENT') return false;
+    const sStatus = s.session_status || s.status;
+    if (!isUnmarkedSession(sStatus, s.attendance_status)) return false;
     const dStr = s.schedule_date || s.class_date || (s.scheduled_start ? s.scheduled_start.slice(0, 10) : '');
-    return dStr >= todayStr || sStatus === 'SCHEDULED';
+    return dStr >= todayStr || String(sStatus || '').toUpperCase() === 'SCHEDULED';
   }).length;
 }
 
@@ -114,8 +113,7 @@ export function buildRecurringSuppressionMap(params: {
     const replacedDates = new Set<string>();
     for (const ds of datedSessions) {
       if (ds.student_id !== sid) continue;
-      const sStatus = (ds.session_status || ds.status || '').toUpperCase();
-      if (sStatus === 'CANCELLED') continue;
+      if (isNotAttendedSession(ds.session_status || ds.status, ds.attendance_status)) continue;
       const dStr = ds.schedule_date || ds.class_date || (ds.scheduled_start ? ds.scheduled_start.slice(0, 10) : '');
       const dTime = cleanTime(ds.schedule_time || ds.start_time || (ds.scheduled_start ? ds.scheduled_start.slice(11, 16) : ''));
       if (studentScheds.some((sch) => sch.day_of_week && DAY_MAP[sch.day_of_week.toUpperCase()] === new Date(dStr + 'T12:00:00Z').getUTCDay() && cleanTime(sch.start_time) === dTime)) {

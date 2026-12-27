@@ -3,6 +3,8 @@ import { ClassSession } from '../domains/classes/classTypes';
 import { Payment } from '../domains/payments/paymentTypes';
 import { Package } from '../domains/packages/packageTypes';
 import { Student } from '../domains/students/studentTypes';
+import { ATTENDANCE_NOT_ATTENDED, isNotAttendedSession } from '../domains/classes/attendanceStatus';
+import { upsertPackageList } from '../domains/students/studentCachePatch';
 
 export function removeSessionById(list: ClassSession[], sessionId: string): ClassSession[] {
   return list.filter((c) => c.session_id !== sessionId);
@@ -97,12 +99,12 @@ export function mergeRenewalSessions(
   const base = existing.map((c) => {
     const id = c.class_session_id || c.session_id || '';
     if (cancelSet.size > 0 && (cancelSet.has(id) || cancelSet.has(slotKey(c)))) {
-      return { ...c, session_status: 'CANCELLED', attendance_status: 'CANCELLED', deduct_class: false };
+      return { ...c, session_status: 'COMPLETED', status: 'COMPLETED', attendance_status: ATTENDANCE_NOT_ATTENDED, deduct_class: false };
     }
     return c;
   });
   const seenKeys = new Set(
-    base.filter((c) => String(c.session_status || c.status || '').toUpperCase() !== 'CANCELLED').map(slotKey)
+    base.filter((c) => !isNotAttendedSession(c.session_status || c.status, c.attendance_status)).map(slotKey)
   );
   const additions = created.filter((c) => {
     const k = slotKey(c);
@@ -111,4 +113,21 @@ export function mergeRenewalSessions(
     return true;
   });
   return additions.length > 0 ? [...base, ...additions] : base;
+}
+
+export function commitRenewalPackageList(packages: Package[], studentId: string, rawPkg: Package): Package[] {
+  const stableId = rawPkg.package_id
+    || ((rawPkg as { _rowIndex?: number })._rowIndex ? `pkgrow_${(rawPkg as { _rowIndex?: number })._rowIndex}` : '')
+    || `${studentId}_pkg_${String(rawPkg.start_date || Date.now()).slice(0, 10)}`;
+  const { is_exhausted: _ex, remaining_classes: _rm, consumed_classes: _cc, classes_consumed: _cc2, ...cleanRest } = rawPkg as Package & { is_exhausted?: boolean; remaining_classes?: number; consumed_classes?: number; classes_consumed?: number };
+  const normalized: Package = { ...cleanRest, package_id: stableId, student_id: studentId, status: 'ACTIVE' };
+  const markedPrevious = packages.map((p) => {
+    if (p.student_id !== studentId || p.package_id === stableId) return p;
+    const st = String(p.status || p.package_status || 'ACTIVE').trim().toUpperCase();
+    if (st === 'VOID' || st === 'CANCELLED') return p;
+    const purchased = Number(p.classes_purchased ?? p.purchased_classes ?? p.total_classes) || 0;
+    const rem = (p as { remaining_classes?: number }).remaining_classes;
+    return { ...p, ...(rem === undefined || Number(rem) <= 0 || purchased > 0 ? { is_exhausted: true } : {}) };
+  });
+  return upsertPackageList(markedPrevious, normalized);
 }

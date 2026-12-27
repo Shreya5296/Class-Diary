@@ -474,7 +474,7 @@ describe('All 17 ClassDiary Fixes Regression Suite', () => {
     const consumed2 = all2.filter((c: any) => c.session_status === 'COMPLETED' && c.deduct_class === true).length;
     const booked2 = all2.filter((c: any) => c.session_status === 'SCHEDULED').length;
     const cancelledCreditReturned2 = all2.filter((c: any) =>
-      c.session_status === 'CANCELLED' && c.deduct_class === false && c.cancellation_reason === 'Superseded by renewal schedule'
+      c.session_status === 'COMPLETED' && c.attendance_status === 'Not Attended' && c.deduct_class === false && c.cancellation_reason === 'Superseded by renewal schedule'
     ).length;
     expect(booked2).toBe(12);
     expect(all2.filter((c: any) => c.session_status === 'SCHEDULED').sort((a: any, b: any) => a.schedule_date.localeCompare(b.schedule_date))[0].schedule_date).toBe('2027-07-19');
@@ -544,7 +544,7 @@ describe('All 17 ClassDiary Fixes Regression Suite', () => {
 
     // Exactly one superseded cancellation on 2027-02-15 17:00 under the old package with deduct_class false
     const superseded = all.filter((c: any) =>
-      c.session_status === 'CANCELLED' && c.deduct_class === false && c.cancellation_reason === 'Superseded by renewal schedule'
+      c.session_status === 'COMPLETED' && c.attendance_status === 'Not Attended' && c.deduct_class === false && c.cancellation_reason === 'Superseded by renewal schedule'
     );
     expect(superseded.length).toBe(1);
     expect(superseded[0].package_id).toBe(oldPkgKey);
@@ -565,7 +565,8 @@ describe('All 17 ClassDiary Fixes Regression Suite', () => {
     const afterUpdate = ClassRepository.Classes_getAll(ss).filter((c: any) =>
       c.student_id === stu.student_id && c.schedule_date === '2027-02-15' && c.schedule_time === '17:00'
     );
-    expect(afterUpdate.find((c: any) => c.package_id === oldPkgKey).session_status).toBe('CANCELLED');
+    expect(afterUpdate.find((c: any) => c.package_id === oldPkgKey).session_status).toBe('COMPLETED');
+    expect(afterUpdate.find((c: any) => c.package_id === oldPkgKey).attendance_status).toBe('Not Attended');
     expect(afterUpdate.find((c: any) => c.package_id === newPkgKey).session_status).toBe('COMPLETED');
 
     // Frontend preview agrees: 12 planned slots starting 2027-02-15, 0 shortfall, 1 session to cancel
@@ -615,7 +616,7 @@ describe('All 17 ClassDiary Fixes Regression Suite', () => {
     const newSchedB = allB.filter((c: any) => c.package_id === newPkgKeyB && c.session_status === 'SCHEDULED')
       .sort((a: any, b: any) => a.schedule_date.localeCompare(b.schedule_date));
     const supB = allB.filter((c: any) =>
-      c.session_status === 'CANCELLED' && c.deduct_class === false && c.cancellation_reason === 'Superseded by renewal schedule'
+      c.session_status === 'COMPLETED' && c.attendance_status === 'Not Attended' && c.deduct_class === false && c.cancellation_reason === 'Superseded by renewal schedule'
     );
     expect(newSchedB.length).toBe(12);
     expect(newSchedB[0].schedule_date).toBe('2027-02-15');
@@ -697,7 +698,7 @@ describe('All 17 ClassDiary Fixes Regression Suite', () => {
 
     // Both orphaned sessions are CANCELLED as superseded with deduct_class false
     const superseded = all.filter((c: any) =>
-      c.session_status === 'CANCELLED' && c.deduct_class === false && c.cancellation_reason === 'Superseded by renewal schedule'
+      c.session_status === 'COMPLETED' && c.attendance_status === 'Not Attended' && c.deduct_class === false && c.cancellation_reason === 'Superseded by renewal schedule'
     );
     expect(superseded.map((s: any) => `${s.schedule_date} ${s.schedule_time}`).sort()).toEqual([
       '2027-09-13 17:00',

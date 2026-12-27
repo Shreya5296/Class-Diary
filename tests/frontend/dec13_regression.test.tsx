@@ -96,7 +96,8 @@ describe('Dec 13 Regression Suite (Items 3–18)', () => {
     });
     expect(res.success).toBe(true);
     expect(res.data.deduct_class).toBe(false);
-    expect(res.data.attendance_status).toBe('CANCELLED');
+    expect(res.data.session_status).toBe('COMPLETED');
+    expect(res.data.attendance_status).toBe('Not Attended');
     expect(res.data.class_credit_effect).toBe('NO_CONSUME');
     expect(res.data.replacement_session).toBeTruthy();
     expect(res.data.replacement_session.schedule_date).toBe('2026-12-22'); // next Tue 4 PM
@@ -201,12 +202,12 @@ describe('Dec 13 Regression Suite (Items 3–18)', () => {
     };
     const mapBefore = buildSessionProgressMap([newCancel, oldCountedCancel], [pkg]);
     expect(mapBefore.get('s_new_canc')?.display).toBe('0 / 4');
-    expect(mapBefore.get('s_new_canc')?.remainingDisplay).toBe('Cancelled, not counted');
-    expect(mapBefore.get('s_old_canc')?.remainingDisplay).toBe('Cancelled, 1 credit used');
+    expect(mapBefore.get('s_new_canc')?.remainingDisplay).toBe('Not Attended, not counted');
+    expect(mapBefore.get('s_old_canc')?.remainingDisplay).toBe('Not Attended, 1 credit used');
 
     // After restoring oldCountedCancel -> deduct_class: false
     const mapAfter = buildSessionProgressMap([newCancel, { ...oldCountedCancel, deduct_class: false }], [pkg]);
-    expect(mapAfter.get('s_old_canc')?.remainingDisplay).toBe('Cancelled, not counted');
+    expect(mapAfter.get('s_old_canc')?.remainingDisplay).toBe('Not Attended, not counted');
   });
 
   it('Button shows "Saving…" when loading', () => {

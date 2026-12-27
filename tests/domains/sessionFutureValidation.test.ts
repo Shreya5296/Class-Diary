@@ -125,7 +125,7 @@ describe('Prompt A: Block Attended on Future Classes & isFutureSession predicate
       }, actor);
 
       expect(compNoShow.success).toBe(true);
-      expect(compNoShow.data.attendance_status).toBe('ABSENT');
+      expect(compNoShow.data.attendance_status).toBe('Not Attended');
       expect(compNoShow.data.session_status).toBe('COMPLETED');
       expect(compNoShow.data.class_credit_effect).toBe('NO_CONSUME');
 
@@ -154,7 +154,7 @@ describe('Prompt A: Block Attended on Future Classes & isFutureSession predicate
 
       expect(compAttended.success).toBe(true);
       expect(compAttended.data.session_status).toBe('COMPLETED');
-      expect(compAttended.data.attendance_status).toBe('PRESENT');
+      expect(compAttended.data.attendance_status).toBe('Attended');
       expect(compAttended.data.class_credit_effect).toBe('CONSUME');
 
       const bal = PackageService.Packages_enrichWithBalance(spreadsheet, PackageRepository.Packages_getById(spreadsheet, pkgId));

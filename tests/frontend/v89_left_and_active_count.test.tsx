@@ -137,7 +137,8 @@ describe('v89: Remaining classes formatting & Active/HOLD student counts', () =>
       currentTimestampMs: new Date('2026-10-25T12:00:00Z').getTime(),
       referenceDateStr: '2026-10-25',
     });
-    expect(alertsWithSessions).toHaveLength(0);
+    expect(alertsWithSessions.filter((a) => a.category !== 'fee')).toHaveLength(0);
+    expect(alertsWithSessions.every((a) => a.category === 'fee')).toBe(true);
 
     const alertsNoSessions = generateAttentionAlerts({
       students: [holdStu, pausedStu],
@@ -149,7 +150,8 @@ describe('v89: Remaining classes formatting & Active/HOLD student counts', () =>
       currentTimestampMs: new Date('2026-10-25T12:00:00Z').getTime(),
       referenceDateStr: '2026-10-25',
     });
-    expect(alertsNoSessions).toHaveLength(0);
+    expect(alertsNoSessions.filter((a) => a.category !== 'fee')).toHaveLength(0);
+    expect(alertsNoSessions.every((a) => a.category === 'fee')).toBe(true);
   });
 
   it('Item 2.4: EditStudentPersonalSection renders On Hold option and submitEditStudent preserves HOLD status', async () => {

@@ -142,7 +142,8 @@ describe('Frontend Student Renewal Workflow & Mock Store Integration', () => {
     // Old future session must be cancelled with deduct_class: false
     const oldFuture = MOCK_CLASSES.find((c: any) => c.session_id === 'cls_future_old');
     expect(oldFuture).toBeDefined();
-    expect(oldFuture!.session_status).toBe('CANCELLED');
+    expect(oldFuture!.session_status).toBe('COMPLETED');
+    expect(oldFuture!.attendance_status).toBe('Not Attended');
     expect(oldFuture!.deduct_class).toBe(false);
   });
 });

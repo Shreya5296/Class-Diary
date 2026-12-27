@@ -143,7 +143,8 @@ describe('POST-CLEANUP REGRESSION PASS: 6 Targeted Bug Fixes', () => {
         deduct_class: false,
       }) as any;
 
-      expect(res.status).toBe('CANCELLED');
+      expect(res.status).toBe('COMPLETED');
+      expect(res.attendance_status).toBe('Not Attended');
       expect(res.cancellation_reason).toBe('Family emergency travelling out of city');
       expect(res.session_notes).toBe('Unrelated diagnostic note: Student preparing for physics olympiad');
       expect(res.deduct_class).toBe(false);

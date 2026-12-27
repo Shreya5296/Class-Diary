@@ -74,13 +74,13 @@ describe('Fix Batch 3 — Attendance, Rescheduling, Student Details & Global Tab
     });
 
     expect(res.success).toBe(true);
-    expect(res.data.attendance_status).toBe('PRESENT');
+    expect(res.data.attendance_status).toBe('Attended');
     expect(res.data.session_status).toBe('COMPLETED');
     expect(res.data.deduct_class).toBe(true);
 
     // Verify row persisted in mock Google Sheet
     const row = mockSpreadsheet._data.classes[1]; // row index 2 in 1-based
-    expect(row[4]).toBe('PRESENT'); // attendance_status
+    expect(row[4]).toBe('Attended'); // attendance_status
     expect(row[5]).toBe('COMPLETED'); // session_status
     expect(row[7]).toBe(true); // deduct_class
   });
@@ -94,7 +94,8 @@ describe('Fix Batch 3 — Attendance, Rescheduling, Student Details & Global Tab
     });
 
     expect(cancelRes.success).toBe(true);
-    expect(cancelRes.data.session_status).toBe('CANCELLED');
+    expect(cancelRes.data.session_status).toBe('COMPLETED');
+    expect(cancelRes.data.attendance_status).toBe('Not Attended');
     expect(cancelRes.data.deduct_class).toBe(false);
     expect(cancelRes.data.replacement_session).toBeDefined();
     expect(cancelRes.data.replacement_session.schedule_date).toBe('2026-11-15');
@@ -134,7 +135,8 @@ describe('Fix Batch 3 — Attendance, Rescheduling, Student Details & Global Tab
     });
 
     expect(cancelRes.success).toBe(true);
-    expect(cancelRes.data.session_status).toBe('CANCELLED');
+    expect(cancelRes.data.session_status).toBe('COMPLETED');
+    expect(cancelRes.data.attendance_status).toBe('Not Attended');
     expect(cancelRes.data.deduct_class).toBe(false);
     expect(cancelRes.data.replacement_session).toBeTruthy();
     expect(cancelRes.data.replacement_session.schedule_date).toBe('2026-11-15');

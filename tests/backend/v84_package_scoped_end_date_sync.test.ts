@@ -245,8 +245,9 @@ describe('ClassDiary v84: Package-scoped end_date sync & durable ClassSessions.p
     const csHdr = csRows[0].map((h: any) => String(h).trim());
     const dCol = csHdr.indexOf('deduct_class');
     const stCol = csHdr.indexOf('session_status');
+    const attCol = csHdr.indexOf('attendance_status');
     for (let ri = 1; ri < csRows.length; ri++) {
-      if (csRows[ri][0] === stu.student_id && String(csRows[ri][stCol]).toUpperCase() === 'CANCELLED') {
+      if (csRows[ri][0] === stu.student_id && (String(csRows[ri][stCol]).toUpperCase() === 'CANCELLED' || String(csRows[ri][attCol]) === 'Not Attended')) {
         const upd = csRows[ri].slice();
         upd[dCol] = true;
         csSheet.setRow(ri, upd);

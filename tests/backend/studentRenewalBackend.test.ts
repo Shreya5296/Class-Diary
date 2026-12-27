@@ -318,7 +318,8 @@ describe('Student Renewal, Cumulative Credits, and Schedule Backend', () => {
     const allSessions = ClassRepository.Classes_getAll(spreadsheet);
     const oldFuture = allSessions.find((s: any) => s.student_id === sid && s.schedule_date === '2026-09-04');
     expect(oldFuture).toBeDefined();
-    expect(oldFuture.session_status).toBe('CANCELLED');
+    expect(oldFuture.session_status).toBe('COMPLETED');
+    expect(oldFuture.attendance_status).toBe('Not Attended');
     expect(oldFuture.deduct_class).toBe(false);
 
     // Verify idempotency retry does not add duplicate credits

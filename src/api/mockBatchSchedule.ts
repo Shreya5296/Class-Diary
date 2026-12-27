@@ -1,6 +1,7 @@
 import { MOCK_CLASSES } from './mockDataInitial';
 import { ApiClientError } from './apiErrors';
 import { syncMockPackageEndDate } from './mockPackageEndSync';
+import { isNotAttendedSession } from '../domains/classes/attendanceStatus';
 
 export function handleMockBatchSchedule(payload: Record<string, unknown>) {
   const sid = String(payload.student_id || '').trim();
@@ -16,7 +17,7 @@ export function handleMockBatchSchedule(payload: Record<string, unknown>) {
   const existingKeys = new Set<string>();
   for (const c of classesList) {
     if (c.student_id !== sid) continue;
-    if (c.session_status === 'CANCELLED' || c.status === 'CANCELLED') continue;
+    if (isNotAttendedSession(String(c.session_status || c.status || ''), String(c.attendance_status || ''))) continue;
     const d = String(c.schedule_date || c.class_date || (c.scheduled_start ? String(c.scheduled_start).slice(0, 10) : '')).slice(0, 10);
     const t = String(c.schedule_time || c.start_time || (c.scheduled_start ? String(c.scheduled_start).slice(11, 16) : '')).slice(0, 5);
     if (d && t) existingKeys.add(`${d}__${t}`);

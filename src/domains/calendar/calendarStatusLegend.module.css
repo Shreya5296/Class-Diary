@@ -35,7 +35,7 @@
   border-color: var(--color-success);
 }
 
-.swatchCancelled {
+.swatchNotAttended {
   background: var(--color-danger-bg);
   border-color: var(--color-danger);
 }

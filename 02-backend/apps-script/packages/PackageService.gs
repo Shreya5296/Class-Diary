@@ -116,9 +116,7 @@ function yearlyExtraClassCount(sessions, pkg, studentPkgs) {
         continue;
       }
     }
-    var st = String(s.session_status || s.status || '').trim().toUpperCase();
-    var att = String(s.attendance_status || '').trim().toUpperCase();
-    if (st === 'CANCELLED' || att === 'CANCELLED' || att === 'CANCELLED_LATE') continue;
+    if (_pkgAtt.attendanceIsNotAttended(s.attendance_status, s.session_status || s.status)) continue;
     var sd = _pkgToYyyyMmDd(s.schedule_date || s.class_date || s.scheduled_start);
     if (sd && sd >= sDt && sd <= eDt) {
       nonCancelled++;
@@ -127,6 +125,9 @@ function yearlyExtraClassCount(sessions, pkg, studentPkgs) {
   return Math.max(0, nonCancelled - occurrences);
 }
 
+var _pkgAtt = typeof attendanceIsNotAttended === 'function'
+  ? { attendanceIsNotAttended: attendanceIsNotAttended }
+  : (typeof require !== 'undefined' ? require('../classes/AttendanceStatus.gs') : null);
 var _DAY_ABBRS = { MONDAY: 'Mon', TUESDAY: 'Tue', WEDNESDAY: 'Wed', THURSDAY: 'Thu', FRIDAY: 'Fri', SATURDAY: 'Sat', SUNDAY: 'Sun' };
 var _ABBR_TO_DAY = { MON: 'MONDAY', TUE: 'TUESDAY', WED: 'WEDNESDAY', THU: 'THURSDAY', FRI: 'FRIDAY', SAT: 'SATURDAY', SUN: 'SUNDAY' };
 

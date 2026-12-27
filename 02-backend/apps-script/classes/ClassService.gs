@@ -3,6 +3,9 @@
  */
 
 var _clsVal = typeof validateClassScheduleInput === 'function' ? { validateClassScheduleInput: validateClassScheduleInput, validateClassCompleteInput: validateClassCompleteInput } : (typeof require !== 'undefined' ? require('./ClassValidation.gs') : null);
+var _clsAtt = typeof attendanceNormalize === 'function'
+  ? { attendanceNormalize: attendanceNormalize, sessionStatusNormalize: sessionStatusNormalize, attendanceIsAttended: attendanceIsAttended, attendanceIsNotAttended: attendanceIsNotAttended, attendanceIsUnmarked: attendanceIsUnmarked, ATTENDANCE_ATTENDED: ATTENDANCE_ATTENDED, ATTENDANCE_NOT_ATTENDED: ATTENDANCE_NOT_ATTENDED, ATTENDANCE_NOT_MARKED: ATTENDANCE_NOT_MARKED, SESSION_SCHEDULED: SESSION_SCHEDULED, SESSION_COMPLETED: SESSION_COMPLETED }
+  : (typeof require !== 'undefined' ? require('./AttendanceStatus.gs') : null);
 var _clsSvcFmtCache = null;
 function _getClsSvcFmt() {
   if (_clsSvcFmtCache) return _clsSvcFmtCache;
@@ -420,9 +423,7 @@ function _findYearlyMakeupSlot(allSessions, studentId, schedEntries, tomorrowStr
     if (ekDate && ekTime) {
       allDateTimeKeys[ekDate + '__' + ekTime] = true;
     }
-    var stE = String(se.session_status || se.status || '').trim().toUpperCase();
-    var attE = String(se.attendance_status || '').trim().toUpperCase();
-    if (stE === 'CANCELLED' || attE === 'CANCELLED' || attE === 'CANCELLED_LATE') continue;
+    if (_clsAtt.attendanceIsNotAttended(se.attendance_status, se.session_status || se.status)) continue;
     if (ekDate) {
       if (!lastNonCancelledDateStr || ekDate > lastNonCancelledDateStr) {
         lastNonCancelledDateStr = ekDate;
@@ -516,9 +517,7 @@ function _syncStudentPackageEndDateDetail(spreadsheet, studentId, sessionsHint, 
           }
         }
       }
-      var st = String(s.session_status || s.status || '').trim().toUpperCase();
-      var att = String(s.attendance_status || '').trim().toUpperCase();
-      if (st === 'CANCELLED' || att === 'CANCELLED' || att === 'CANCELLED_LATE') continue;
+      if (_clsAtt.attendanceIsNotAttended(s.attendance_status, s.session_status || s.status)) continue;
       var sd = _toYyyyMmDdHelper(s.schedule_date || s.class_date || s.scheduled_start);
       if (sd && (!maxDate || sd > maxDate)) {
         maxDate = sd;
@@ -777,8 +776,7 @@ function Classes_schedule(spreadsheet, data, actor) {
     // Check scheduling conflicts BEFORE any bump mutation so conflicts never cancel a class.
     for (var ci = 0; ci < allSessions.length; ci++) {
       var cs = allSessions[ci];
-      var csStatus = cs.session_status || cs.status;
-      if (csStatus === 'CANCELLED') continue;
+      if (_clsAtt.attendanceIsNotAttended(cs.attendance_status, cs.session_status || cs.status)) continue;
       if (cs.student_id === record.student_id) {
         var cFmtPre = _getClsSvcFmt();
         var exDatePre = (cFmtPre && cFmtPre.normalizeDate) ? cFmtPre.normalizeDate(cs.schedule_date || cs.class_date || cs.scheduled_start) : (cs.schedule_date || cs.class_date || '');
@@ -841,17 +839,11 @@ function Classes_schedule(spreadsheet, data, actor) {
           for (var rIdx = 0; rIdx < allSessions.length; rIdx++) {
             var sess = allSessions[rIdx];
             if (!sess || sess.student_id !== record.student_id) continue;
-            var sStat = String(sess.session_status || sess.status || '').trim().toUpperCase();
-            var aStat = String(sess.attendance_status || '').trim().toUpperCase();
             var rawDed = sess.deduct_class;
             var isDed = rawDed === true || rawDed === 'TRUE' || rawDed === 'true' || rawDed === 1;
-
-            if (sStat === 'CANCELLED' || aStat === 'CANCELLED') continue;
-            if (sStat === 'COMPLETED' || aStat === 'PRESENT' || aStat === 'ATTENDED') continue;
+            if (!_clsAtt.attendanceIsUnmarked(sess.attendance_status, sess.session_status || sess.status)) continue;
             if (isDed || sess.class_credit_effect === 'CONSUME') continue;
-            if (sStat === 'SCHEDULED' || aStat === 'NOT_MARKED') {
-              liveRows.push(sess);
-            }
+            liveRows.push(sess);
           }
 
           if (liveRows.length > 0) {
@@ -1120,8 +1112,7 @@ function _batchScheduleExecute(spreadsheet, data, studentId, studentName, target
   var existingKeys = {};
   for (var i = 0; i < allSessions.length; i++) {
     var s = allSessions[i];
-    var sStatus = s.session_status || s.status;
-    if (sStatus !== 'CANCELLED' && s.student_id === studentId) {
+    if (!_clsAtt.attendanceIsNotAttended(s.attendance_status, s.session_status || s.status) && s.student_id === studentId) {
       var bFmt = _getClsSvcFmt();
       var sDate = (bFmt && bFmt.normalizeDate) ? bFmt.normalizeDate(s.schedule_date || s.class_date || s.scheduled_start) : '';
       var sTime = (bFmt && bFmt.normalizeTime) ? bFmt.normalizeTime(s.schedule_time || s.start_time || s.scheduled_start) : '';
@@ -1469,7 +1460,7 @@ function Classes_generateForPackage(spreadsheet, data, actor) {
           var sDate = _toYyyyMmDdHelper(s.schedule_date || s.class_date || s.scheduled_start);
 
           var isFuture = (!isNaN(sStartMs) && sStartMs > nowMs) || (sDate >= todayStr);
-          var isScheduled = (sStatus === 'SCHEDULED' || sStatus === '') && (sAtt === 'NOT_MARKED' || sAtt === '');
+          var isScheduled = _clsAtt.attendanceIsUnmarked(sAtt, sStatus);
           var hasNotes = Boolean(String(s.session_notes || s.notes || s.cancellation_reason || '').trim());
           var hasPaymentLink = Boolean(s.payment_link);
           var isDeduct = (s.deduct_class === true || s.deduct_class === 'true' || s.deduct_class === 'TRUE');
@@ -1510,7 +1501,7 @@ function Classes_generateForPackage(spreadsheet, data, actor) {
         var sStartMs = _getSessionStartMs(s);
         var isFuture = !isNaN(sStartMs) && (sStartMs > nowMs);
 
-        var isScheduled = (sStatus === 'SCHEDULED' || sStatus === '') && (s.attendance_status === 'NOT_MARKED' || !s.attendance_status);
+        var isScheduled = _clsAtt.attendanceIsUnmarked(s.attendance_status, sStatus);
 
         var sPkgStr = s.package_id ? String(s.package_id).trim() : '';
         var belongsToOtherPkg = Boolean(
@@ -1522,7 +1513,7 @@ function Classes_generateForPackage(spreadsheet, data, actor) {
           (!targetRowPkgId || sPkgStr !== targetRowPkgId)
         );
 
-        if (sStatus !== 'CANCELLED' && !belongsToOtherPkg) {
+        if ((!_clsAtt.attendanceIsNotAttended(s.attendance_status, sStatus) || isDeduct) && !belongsToOtherPkg) {
           if (isScheduled || isDeduct) {
             consumingSessions.push(s);
           }
@@ -1704,8 +1695,7 @@ function Classes_generateForPackage(spreadsheet, data, actor) {
 }
 
 function _isNotAttendedOutcomeForMakeup(att) {
-  var u = String(att || '').trim().toUpperCase();
-  return u === 'CANCELLED' || u === 'CANCELLED_LATE' || u === 'NO_SHOW' || u === 'ABSENT';
+  return _clsAtt.attendanceIsNotAttended(att);
 }
 
 function _createMakeupForSession(spreadsheet, session, allSessionsAfterMark, data, refTime) {
@@ -1761,11 +1751,9 @@ function _createMakeupForSession(spreadsheet, session, allSessionsAfterMark, dat
           for (var aci = 0; aci < allSessions.length; aci++) {
             var acs = allSessions[aci];
             if (!acs || acs.student_id !== session.student_id) continue;
-            var acSt = String(acs.session_status || acs.status || '').trim().toUpperCase();
-            var acAtt = String(acs.attendance_status || '').trim().toUpperCase();
             var acDed = (acs.deduct_class === true || acs.deduct_class === 'true' || acs.deduct_class === 'TRUE');
-            if (acSt === 'CANCELLED' || acAtt === 'CANCELLED' || acAtt === 'CANCELLED_LATE') continue;
-            if (!acDed && _isNotAttendedOutcomeForMakeup(acAtt)) continue;
+            if (_clsAtt.attendanceIsNotAttended(acs.attendance_status, acs.session_status || acs.status) && !acDed) continue;
+            if (!acDed && _isNotAttendedOutcomeForMakeup(acs.attendance_status)) continue;
             if (cancelPkgId) {
               var acPkg = acs.package_id ? String(acs.package_id).trim() : '';
               var matchesPkg = Boolean(acPkg && (acPkg === cancelPkgId || (stuPkg._rowIndex && acPkg === ('pkgrow_' + stuPkg._rowIndex))));
@@ -1861,10 +1849,8 @@ function _createMakeupForSession(spreadsheet, session, allSessionsAfterMark, dat
             var consumedOrBooked = allSessions.filter(function(s) {
               if (!s || s.student_id !== session.student_id) return false;
               if (isDedFn && isDedFn(s)) return true;
-              var sSt = String(s.session_status || s.status || '').trim().toUpperCase();
-              var sAtt = String(s.attendance_status || '').trim().toUpperCase();
-              if (sSt === 'CANCELLED' || sAtt === 'CANCELLED' || sAtt === 'CANCELLED_LATE') return false;
-              return sSt === 'SCHEDULED' || sSt === '';
+              if (_clsAtt.attendanceIsNotAttended(s.attendance_status, s.session_status || s.status)) return false;
+              return _clsAtt.attendanceIsUnmarked(s.attendance_status, s.session_status || s.status);
             });
 
             if (consumedOrBooked.length < classesPurchased) {
@@ -1995,24 +1981,17 @@ function _createMakeupForSession(spreadsheet, session, allSessionsAfterMark, dat
 
 function Classes_complete(spreadsheet, data, actor) {
   var rawAtt = data.attendance_status || data.outcome;
-  var rawUpper = String(rawAtt || '').trim().toUpperCase();
-  if (rawUpper === 'CANCELLED') {
-    return Classes_cancel(spreadsheet, data, actor);
-  }
+  var normAtt = rawAtt ? _clsAtt.attendanceNormalize(rawAtt) : _clsAtt.ATTENDANCE_ATTENDED;
 
   var rawNotes = data.session_notes !== undefined ? data.session_notes : data.notes;
   var trimmedNotes = rawNotes !== undefined && rawNotes !== null ? String(rawNotes).trim() : '';
-  if (
-    (rawUpper === 'NO_SHOW' || rawUpper === 'ABSENT') &&
-    !trimmedNotes
-  ) {
-    return { success: false, code: 'VALIDATION_ERROR', message: 'Notes are required when marking Absent or No-Show.' };
+  if (normAtt === _clsAtt.ATTENDANCE_NOT_ATTENDED && !trimmedNotes) {
+    return { success: false, code: 'VALIDATION_ERROR', message: 'Notes are required when marking Not Attended.' };
   }
 
   return _runWithClassLock(function() {
     var sid = data.class_session_id || data.session_id;
-    var att = rawUpper || 'PRESENT';
-    if (att === 'NO_SHOW') att = 'ABSENT';
+    var att = normAtt;
 
     var allSessionsSnapshot = (_clsRepo && typeof _clsRepo.Classes_getAll === 'function')
       ? (_clsRepo.Classes_getAll(spreadsheet) || [])
@@ -2045,8 +2024,7 @@ function Classes_complete(spreadsheet, data, actor) {
 
     var liveRows = [];
     for (var m = 0; m < allMatches.length; m++) {
-      var st = String(allMatches[m].session_status || allMatches[m].status || '').toUpperCase();
-      if (st !== 'CANCELLED') {
+      if (!_clsAtt.attendanceIsNotAttended(allMatches[m].attendance_status, allMatches[m].session_status || allMatches[m].status)) {
         liveRows.push(allMatches[m]);
       }
     }
@@ -2061,12 +2039,12 @@ function Classes_complete(spreadsheet, data, actor) {
 
     var session = liveRows.length === 1 ? liveRows[0] : allMatches[0];
 
-    var curStatus = String(session.session_status || session.status || '').toUpperCase();
-    if (curStatus === 'CANCELLED') {
-      return { success: false, code: 'CONFLICT', message: 'Cannot complete a cancelled session' };
+    var hasCancelReason = Boolean(session.cancellation_reason && String(session.cancellation_reason).trim());
+    if (hasCancelReason && _clsAtt.attendanceIsNotAttended(session.attendance_status, session.session_status || session.status)) {
+      return { success: false, code: 'CONFLICT', message: 'Cannot complete a class that is already marked Not Attended.' };
     }
 
-    if (att === 'PRESENT' || att === 'ATTENDED') {
+    if (att === _clsAtt.ATTENDANCE_ATTENDED) {
       var startMs = NaN;
       if (session.scheduled_start) {
         startMs = session.scheduled_start instanceof Date
@@ -2087,15 +2065,11 @@ function Classes_complete(spreadsheet, data, actor) {
     }
 
     var deduct = false;
-    if (att === 'PRESENT' || att === 'ATTENDED') {
+    if (att === _clsAtt.ATTENDANCE_ATTENDED) {
       deduct = true;
-    } else if (
-      rawUpper === 'NO_SHOW' ||
-      att === 'NO_SHOW' ||
-      att === 'ABSENT'
-    ) {
+    } else if (att === _clsAtt.ATTENDANCE_NOT_ATTENDED) {
       deduct = data.deduct_class !== undefined ? Boolean(data.deduct_class) : false;
-    } else if (att === 'NOT_MARKED') {
+    } else if (att === _clsAtt.ATTENDANCE_NOT_MARKED) {
       deduct = false;
     } else if (data.deduct_class !== undefined) {
       deduct = Boolean(data.deduct_class);
@@ -2103,7 +2077,7 @@ function Classes_complete(spreadsheet, data, actor) {
 
     var effect = deduct ? 'CONSUME' : 'NO_CONSUME';
 
-    var preDoneColor = (att === 'PRESENT' || att === 'ATTENDED') ? '#dcfce7' : ((att === 'ABSENT' || att === 'NO_SHOW') ? '#fee2e2' : null);
+    var preDoneColor = att === _clsAtt.ATTENDANCE_ATTENDED ? '#dcfce7' : (att === _clsAtt.ATTENDANCE_NOT_ATTENDED ? '#fee2e2' : null);
     var updatePayload = {
       _rowIndex: session._rowIndex,
       rowIndex: session._rowIndex,
@@ -2221,8 +2195,7 @@ function Classes_cancel(spreadsheet, data, actor) {
 
     var liveRows = [];
     for (var m = 0; m < allMatches.length; m++) {
-      var st = String(allMatches[m].session_status || allMatches[m].status || '').toUpperCase();
-      if (st !== 'CANCELLED') {
+      if (!_clsAtt.attendanceIsNotAttended(allMatches[m].attendance_status, allMatches[m].session_status || allMatches[m].status)) {
         liveRows.push(allMatches[m]);
       }
     }
@@ -2241,30 +2214,31 @@ function Classes_cancel(spreadsheet, data, actor) {
     } else {
       session = allMatches[0];
       return Object.assign({}, session, {
-        session_status: 'CANCELLED',
+        session_status: _clsAtt.SESSION_COMPLETED,
+        attendance_status: _clsAtt.ATTENDANCE_NOT_ATTENDED,
         class_credit_effect: session.deduct_class ? 'CONSUME' : 'NO_CONSUME'
       });
     }
 
-    var curStatus = String(session.session_status || session.status || '').toUpperCase();
-    if (curStatus === 'CANCELLED') {
+    if (_clsAtt.attendanceIsNotAttended(session.attendance_status, session.session_status || session.status)) {
       return Object.assign({}, session, {
-        session_status: 'CANCELLED',
+        session_status: _clsAtt.SESSION_COMPLETED,
+        attendance_status: _clsAtt.ATTENDANCE_NOT_ATTENDED,
         class_credit_effect: session.deduct_class ? 'CONSUME' : 'NO_CONSUME'
       });
     }
 
     var cancelTime = data.cancellation_time ? new Date(data.cancellation_time) : new Date();
     var reason = trimmedReason;
-    // Cancellation never deducts a class credit, regardless of notice window or reason keywords.
-    var attStatus = 'CANCELLED';
+    // Cancellation is stored in the two-state model as Completed / Not Attended with zero credit deduction.
+    var attStatus = _clsAtt.ATTENDANCE_NOT_ATTENDED;
 
     var cancelUpdatePayload = {
       _rowIndex: session._rowIndex,
       rowIndex: session._rowIndex,
       student_id: session.student_id,
       duration_minutes: session.duration_minutes,
-      session_status: 'CANCELLED',
+      session_status: _clsAtt.SESSION_COMPLETED,
       attendance_status: attStatus,
       cancellation_reason: reason,
       deduct_class: false
@@ -2285,8 +2259,8 @@ function Classes_cancel(spreadsheet, data, actor) {
         var matchByRowC = Boolean(!itemSidC && item._rowIndex && session._rowIndex && Number(item._rowIndex) === Number(session._rowIndex));
         if (matchByIdC || matchByRowC) {
           return Object.assign({}, item, updated || {}, {
-            session_status: 'CANCELLED',
-            status: 'CANCELLED',
+            session_status: _clsAtt.SESSION_COMPLETED,
+            status: _clsAtt.SESSION_COMPLETED,
             attendance_status: attStatus,
             cancellation_reason: reason,
             deduct_class: false
@@ -2298,7 +2272,7 @@ function Classes_cancel(spreadsheet, data, actor) {
 
     var makeupResC = _createMakeupForSession(spreadsheet, session, allSessionsAfterCancel, data, cancelTime);
     var returnData = Object.assign({}, updated, {
-      session_status: 'CANCELLED',
+      session_status: _clsAtt.SESSION_COMPLETED,
       attendance_status: attStatus,
       cancellation_reason: reason,
       deduct_class: false,
@@ -2343,8 +2317,7 @@ function Classes_restoreCredit(spreadsheet, data, actor) {
 
     var liveRows = [];
     for (var m = 0; m < allMatches.length; m++) {
-      var st = String(allMatches[m].session_status || allMatches[m].status || '').toUpperCase();
-      if (st !== 'CANCELLED') {
+      if (!_clsAtt.attendanceIsNotAttended(allMatches[m].attendance_status, allMatches[m].session_status || allMatches[m].status)) {
         liveRows.push(allMatches[m]);
       }
     }
@@ -2816,8 +2789,7 @@ function Classes_deleteSession(spreadsheet, data, actor) {
       };
     }
 
-    var att = String(target.attendance_status || '').trim().toUpperCase();
-    var isAttended = (att === 'ATTENDED' || att === 'PRESENT');
+    var isAttended = _clsAtt.attendanceIsAttended(target.attendance_status, target.session_status || target.status);
     var isDeducted = (target.deduct_class === true || target.deduct_class === 'true' || target.deduct_class === 'TRUE');
     if (isAttended || isDeducted) {
       return {
@@ -2891,9 +2863,7 @@ function Classes_deleteUntouched(spreadsheet, data, actor) {
       var sStatus = String(s.session_status || s.status || '').toUpperCase();
       var sAtt = String(s.attendance_status || '').toUpperCase();
       var hasNotes = Boolean(s.session_notes || s.notes || s.cancellation_reason);
-      var isUntouched = (sStatus === 'SCHEDULED' || sStatus === '') &&
-                        (sAtt === 'NOT_MARKED' || sAtt === '') &&
-                        !hasNotes;
+      var isUntouched = _clsAtt.attendanceIsUnmarked(sAtt, sStatus) && !hasNotes;
 
       if (isUntouched) {
         if (s._rowIndex) {
@@ -3011,13 +2981,14 @@ function Classes_markPastAttended(spreadsheet, data, actor) {
       if (!sDate && colStart !== -1) {
         sDate = _toYyyyMmDdHelper(row[colStart]);
       }
-      var sStatus = colStatus !== -1 ? String(row[colStatus] || '').trim().toUpperCase() : '';
+      var sStatus = colStatus !== -1 ? row[colStatus] : '';
+      var sAttP = colAtt !== -1 ? row[colAtt] : '';
 
-      if (sStatus === 'CANCELLED') continue;
+      if (_clsAtt.attendanceIsNotAttended(sAttP, sStatus)) continue;
 
       if (sDate < cutoffDate) {
-        if (colStatus !== -1) row[colStatus] = 'COMPLETED';
-        if (colAtt !== -1) row[colAtt] = 'PRESENT';
+        if (colStatus !== -1) row[colStatus] = _clsAtt.SESSION_COMPLETED;
+        if (colAtt !== -1) row[colAtt] = _clsAtt.ATTENDANCE_ATTENDED;
         if (colDeduct !== -1) row[colDeduct] = true;
         modifiedRowIndices.push(r + 1);
         markedCount++;
@@ -3190,12 +3161,12 @@ function Classes_markAttendedBatch(spreadsheet, data, actor) {
       }
       var liveMatches = [];
       for (var m = 0; m < matches.length; m++) {
-        if (matches[m].sStatus !== 'CANCELLED' && matches[m].aStatus !== 'CANCELLED') {
+        if (!_clsAtt.attendanceIsNotAttended(matches[m].aStatus, matches[m].sStatus)) {
           liveMatches.push(matches[m]);
         }
       }
       if (liveMatches.length === 0) {
-        results.push({ session_id: sid, status: 'skipped', reason: 'cancelled' });
+        results.push({ session_id: sid, status: 'skipped', reason: 'not attended' });
         skippedCount++;
         continue;
       }
@@ -3206,7 +3177,7 @@ function Classes_markAttendedBatch(spreadsheet, data, actor) {
       }
 
       var target = liveMatches[0];
-      if (seenRowIdx[target.rowIdx] || target.sStatus === 'COMPLETED' || (target.aStatus && target.aStatus !== 'NOT_MARKED')) {
+      if (seenRowIdx[target.rowIdx] || !_clsAtt.attendanceIsUnmarked(target.aStatus, target.sStatus)) {
         results.push({ session_id: sid, status: 'skipped', reason: 'already marked' });
         skippedCount++;
         continue;
@@ -3219,11 +3190,11 @@ function Classes_markAttendedBatch(spreadsheet, data, actor) {
 
       seenRowIdx[target.rowIdx] = true;
       var targetRow = rows[target.rowIdx - 1];
-      if (colStatus !== -1) targetRow[colStatus] = 'COMPLETED';
-      if (colAtt !== -1) targetRow[colAtt] = 'PRESENT';
+      if (colStatus !== -1) targetRow[colStatus] = _clsAtt.SESSION_COMPLETED;
+      if (colAtt !== -1) targetRow[colAtt] = _clsAtt.ATTENDANCE_ATTENDED;
       if (colDeduct !== -1) targetRow[colDeduct] = true;
-      allSessionObjs[target.rowIdx - 2].session_status = 'COMPLETED';
-      allSessionObjs[target.rowIdx - 2].attendance_status = 'PRESENT';
+      allSessionObjs[target.rowIdx - 2].session_status = _clsAtt.SESSION_COMPLETED;
+      allSessionObjs[target.rowIdx - 2].attendance_status = _clsAtt.ATTENDANCE_ATTENDED;
       modifiedRowIndices.push(target.rowIdx);
       if (target.stuId) affectedStudents[target.stuId] = true;
       results.push({ session_id: sid, status: 'done' });

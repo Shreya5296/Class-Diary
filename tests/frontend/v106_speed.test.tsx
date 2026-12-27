@@ -75,7 +75,8 @@ describe('ClassDiary v106: Zero post-write refetches for cancel confirm & studen
     expect(invalidateSpy).not.toHaveBeenCalled();
     expect(refetchSpy).not.toHaveBeenCalled();
     expect(updatedDash?.classes).toHaveLength(2);
-    expect(updatedDash?.classes[0].session_status).toBe('CANCELLED');
+    expect(updatedDash?.classes[0].session_status).toBe('COMPLETED');
+    expect(updatedDash?.classes[0].attendance_status).toBe('Not Attended');
     expect(updatedDash?.classes[1].schedule_date).toBe('2027-01-04');
     expect(updatedDash?.packages[0].end_date).toBe('2027-01-04');
   });

@@ -1,7 +1,7 @@
 import type { ExternalCalendarEvent, ExternalColourKey } from '../externalCalendar/externalCalendarTypes';
 
 export type CalendarViewMode = 'day' | 'week' | 'month';
-export type CalendarDisplayCategory = 'PAST_COMPLETED' | 'CANCELLED' | 'PAST_NO_SHOW' | 'PAST_ABSENT' | 'UPCOMING' | 'PAST_UNATTENDED';
+export type CalendarDisplayCategory = 'PAST_COMPLETED' | 'PAST_NO_SHOW' | 'PAST_ABSENT' | 'UPCOMING' | 'PAST_UNATTENDED';
 
 export interface CalendarEventItem {
   id: string;
@@ -24,7 +24,6 @@ export interface CalendarEventItem {
   attendanceStatus?: string;
   category?: CalendarDisplayCategory;
   isPast?: boolean;
-  isCancelled?: boolean;
   isMakeup?: boolean;
   canJoin?: boolean;
   meetingUrl?: string;

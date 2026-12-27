@@ -1,3 +1,4 @@
+import { isNotAttendedSession } from '../domains/classes/attendanceStatus';
 
 export const MOCK_STUDENTS = [
   { student_id: 'STU_001', student_name: 'Aarav Sharma', parent_name: 'Priya Sharma', parent_phone: '+91 98765 43210', student_phone: '+91 98765 43211', parent_email: 'priya@example.com', student_email: 'aarav@example.com', subject: 'AP Calculus BC', status: 'ACTIVE', primary_meeting_link: 'https://meet.google.com/abc-xyz-pqr', created_at: '2026-01-15T09:00:00Z' },
@@ -99,7 +100,7 @@ export function scheduleMockClass(payload: Record<string, unknown>) {
   const dateStr = String(payload.schedule_date || payload.class_date || (start.includes('T') ? start.slice(0, 10) : start));
   const timeStr = String(payload.schedule_time || (start.includes('T') ? start.slice(11, 16) : payload.start_time || '10:00')).slice(0, 5);
   const existing = (MOCK_CLASSES as unknown as Record<string, unknown>[]).find((c) => c.student_id === sid &&
-    c.session_status !== 'CANCELLED' && c.status !== 'CANCELLED' &&
+    !isNotAttendedSession(String(c.session_status || c.status || ''), String(c.attendance_status || '')) &&
     String(c.schedule_date || c.class_date || '').slice(0, 10) === dateStr &&
     String(c.schedule_time || c.start_time || '').slice(0, 5) === timeStr
   );

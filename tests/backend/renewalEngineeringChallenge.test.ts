@@ -221,24 +221,25 @@ describe('Second-Round Engineering Challenge: Verification & Deep Invariants', (
     // 1. Past completed session 2026-09-01 is UNTOUCHED
     const pastCompleted = allSessions.find((sess: any) => sess.schedule_date === '2026-09-01');
     expect(pastCompleted.session_status).toBe('COMPLETED');
-    expect(pastCompleted.attendance_status).toBe('PRESENT');
+    expect(pastCompleted.attendance_status).toBe('Attended');
     expect(pastCompleted.deduct_class).toBe(true);
 
     // 2. Past cancelled session 2026-09-04 reason is UNTOUCHED
     const pastCancelled = allSessions.find((sess: any) => sess.schedule_date === '2026-09-04');
-    expect(pastCancelled.session_status).toBe('CANCELLED');
+    expect(pastCancelled.session_status).toBe('COMPLETED');
+    expect(pastCancelled.attendance_status).toBe('Not Attended');
     expect(pastCancelled.cancellation_reason).toBe('Prior illness');
 
-    // 3. Obsolete Tuesday/Friday future sessions are transitioned to CANCELLED with reason
+    // 3. Obsolete Tuesday/Friday future sessions are transitioned to Not Attended with reason
     const obsTue = allSessions.find((sess: any) => sess.schedule_date === '2026-09-15');
-    expect(obsTue.session_status).toBe('CANCELLED');
-    expect(obsTue.attendance_status).toBe('CANCELLED');
+    expect(obsTue.session_status).toBe('COMPLETED');
+    expect(obsTue.attendance_status).toBe('Not Attended');
     expect(obsTue.cancellation_reason).toBe('Superseded by renewal schedule');
     expect(obsTue.deduct_class).toBe(false);
 
     const obsFri = allSessions.find((sess: any) => sess.schedule_date === '2026-09-18');
-    expect(obsFri.session_status).toBe('CANCELLED');
-    expect(obsFri.attendance_status).toBe('CANCELLED');
+    expect(obsFri.session_status).toBe('COMPLETED');
+    expect(obsFri.attendance_status).toBe('Not Attended');
     expect(obsFri.cancellation_reason).toBe('Superseded by renewal schedule');
 
     // 4. New sessions generated on Monday/Thursday

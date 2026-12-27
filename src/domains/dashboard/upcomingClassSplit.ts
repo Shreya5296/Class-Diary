@@ -1,27 +1,13 @@
 import { ClassSession } from '../classes/classTypes';
-import { getAttendanceDisplayLabel } from '../classes/attendanceStatus';
-
-const FINISHED_STATUSES = new Set([
-  'COMPLETED',
-  'CANCELLED',
-  'PRESENT',
-  'ATTENDED',
-  'NO_SHOW',
-]);
-
-function isFinishedValue(raw?: string): boolean {
-  const val = String(raw || '').trim().toUpperCase();
-  return FINISHED_STATUSES.has(val) || val.startsWith('ABSENT');
-}
+import { getAttendanceDisplayLabel, isUnmarkedSession } from '../classes/attendanceStatus';
 
 /**
  * Returns true if the session is still upcoming (plain scheduled / unmarked),
- * and false if it is cancelled, completed, attended/present, absent, or no-show.
+ * and false if it is Attended or Not Attended.
  */
 export function isUpcomingClass(session?: ClassSession): boolean {
   if (!session) return false;
-  const st = session.session_status || session.status;
-  return !isFinishedValue(st) && !isFinishedValue(session.attendance_status);
+  return isUnmarkedSession(session.session_status || session.status, session.attendance_status);
 }
 
 /**
@@ -43,7 +29,7 @@ interface SplitDayClassesResult {
 
 /**
  * Picks the earliest upcoming class as `nextClass`, then puts remaining upcoming
- * classes (still time-sorted) followed by cancelled/finished classes (time-sorted).
+ * classes (still time-sorted) followed by finished classes (time-sorted).
  */
 export function splitDayClasses(daySessions: ClassSession[]): SplitDayClassesResult {
   const upcoming: ClassSession[] = [];

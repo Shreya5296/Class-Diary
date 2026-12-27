@@ -1,5 +1,6 @@
 import { WeeklyScheduleEntry } from './scheduleApi';
 import { ClassSession } from './classTypes';
+import { isNotAttendedSession } from './attendanceStatus';
 import { calculateEndTime } from './scheduleDurationCalculator';
 
 interface ProposedSession {
@@ -90,7 +91,7 @@ export function generateProposedSessions(
       let conflictDetails: string | undefined;
 
       for (const ex of existingSessions) {
-        if (ex.session_status === 'CANCELLED' || ex.status === 'CANCELLED') continue;
+        if (isNotAttendedSession(ex.session_status || ex.status, ex.attendance_status)) continue;
 
         const exDate = ex.schedule_date || ex.class_date || (ex.scheduled_start ? String(ex.scheduled_start).slice(0, 10) : '');
         const exTime = ex.schedule_time || ex.start_time || (ex.scheduled_start ? String(ex.scheduled_start).slice(11, 16) : '');

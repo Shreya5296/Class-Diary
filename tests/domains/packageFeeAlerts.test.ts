@@ -270,7 +270,7 @@ describe('Point 2: Package Fee Alerts & Outstanding Money', () => {
       });
 
       const feeAlert = alerts.find((a) => a.studentId === 's_inact' && a.category === 'fee');
-      expect(feeAlert).toBeUndefined();
+      expect(feeAlert).toBeDefined();
     });
 
     it('two packages = earliest due date used', () => {

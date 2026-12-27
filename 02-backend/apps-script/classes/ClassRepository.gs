@@ -5,6 +5,9 @@
  */
 
 var _clsRowReader = typeof readAllRecords === 'function' ? { readAllRecords: readAllRecords, findRecordById: findRecordById } : (typeof require !== 'undefined' ? require('../sheets/RowReader.gs') : null);
+var _clsAtt = typeof attendanceNormalize === 'function'
+  ? { attendanceNormalize: attendanceNormalize, sessionStatusNormalize: sessionStatusNormalize, attendanceIsAttended: attendanceIsAttended, attendanceIsNotAttended: attendanceIsNotAttended, attendanceIsUnmarked: attendanceIsUnmarked }
+  : (typeof require !== 'undefined' ? require('./AttendanceStatus.gs') : null);
 var _clsRowWriter = typeof appendRecord === 'function' ? { appendRecord: appendRecord, appendRecords: (typeof appendRecords === 'function' ? appendRecords : null), updateRecordById: updateRecordById, ensurePlainTextColumns: (typeof ensurePlainTextColumns === 'function' ? ensurePlainTextColumns : null), formatClassSessionRow: (typeof formatClassSessionRow === 'function' ? formatClassSessionRow : null) } : (typeof require !== 'undefined' ? require('../sheets/RowWriter.gs') : null);
 var _clsFmtCache = null;
 function _getClsFmt() {
@@ -228,10 +231,12 @@ function _enrichClassRecord(r) {
   copy.class_date = dateStr;
   copy.topic = (r.student_name || 'Class') + ' - Session';
   copy.class_title = copy.topic;
-  copy.status = r.session_status || 'SCHEDULED';
-  if (String(copy.status).toUpperCase() === 'CANCELLED' && (!copy.attendance_status || String(copy.attendance_status).toUpperCase() === 'NOT_MARKED')) {
-    copy.attendance_status = 'CANCELLED';
-  }
+  var rawSessStat = r.session_status || 'SCHEDULED';
+  copy.status = _clsAtt.sessionStatusNormalize(rawSessStat);
+  copy.session_status = copy.status;
+  copy.attendance_status = _clsAtt.attendanceIsAttended(copy.attendance_status, rawSessStat)
+    ? 'Attended'
+    : (_clsAtt.attendanceIsUnmarked(copy.attendance_status, rawSessStat) ? 'NOT_MARKED' : 'Not Attended');
   copy.duration_minutes = _normalizeClsDuration(r.duration_minutes, 60);
 
   if (!hasExplicitTime || !timeStr) {
@@ -304,8 +309,7 @@ function Classes_getById(spreadsheet, id) {
 
   var liveRows = [];
   for (var i = 0; i < matches.length; i++) {
-    var st = String(matches[i].session_status || matches[i].status || '').toUpperCase();
-    if (st !== 'CANCELLED') {
+    if (!_clsAtt.attendanceIsNotAttended(matches[i].attendance_status, matches[i].session_status || matches[i].status)) {
       liveRows.push(matches[i]);
     }
   }
@@ -497,8 +501,7 @@ function Classes_insert(spreadsheet, record, preloadedAll) {
     for (var i = 0; i < all.length; i++) {
       var ex = all[i];
       if (ex && ex.student_id === sId) {
-        var exStat = String(ex.session_status || ex.status || '').toUpperCase();
-        if (exStat !== 'CANCELLED') {
+        if (!_clsAtt.attendanceIsNotAttended(ex.attendance_status, ex.session_status || ex.status)) {
           var exDate = fmt && fmt.normalizeDate ? fmt.normalizeDate(ex.schedule_date || ex.class_date) : String(ex.schedule_date || ex.class_date || '').trim().replace(/^'/, '').slice(0, 10);
           var exTime = fmt && fmt.normalizeTime ? fmt.normalizeTime(ex.schedule_time || ex.start_time) : String(ex.schedule_time || ex.start_time || '').trim().replace(/^'/, '').slice(0, 5);
           if (exDate === normDate && exTime === normTime) {
@@ -525,8 +528,7 @@ function Classes_insertMany(spreadsheet, records, preloadedAll) {
   for (var i = 0; i < all.length; i++) {
     var ex = all[i];
     if (ex && ex.student_id) {
-      var exStat = String(ex.session_status || ex.status || '').toUpperCase();
-      if (exStat !== 'CANCELLED') {
+      if (!_clsAtt.attendanceIsNotAttended(ex.attendance_status, ex.session_status || ex.status)) {
         var exDate = fmt && fmt.normalizeDate ? fmt.normalizeDate(ex.schedule_date || ex.class_date) : String(ex.schedule_date || ex.class_date || '').trim().replace(/^'/, '').slice(0, 10);
         var exTime = fmt && fmt.normalizeTime ? fmt.normalizeTime(ex.schedule_time || ex.start_time) : String(ex.schedule_time || ex.start_time || '').trim().replace(/^'/, '').slice(0, 5);
         if (exDate && exTime) {
@@ -678,8 +680,10 @@ function Classes_repoUpdate(spreadsheet, id, updates) {
         var rowDate = fmtU2 && fmtU2.normalizeDate ? fmtU2.normalizeDate(rVal[dateIdx]) : '';
         var rowTime = fmtU2 && fmtU2.normalizeTime ? fmtU2.normalizeTime(rVal[timeIdx]) : '';
         if (String(rVal[stuIdx] || '').trim() === String(sId).trim() && rowDate === sDate && rowTime === sTime) {
-          var rowStat = statIdx !== undefined ? String(rVal[statIdx] || '').trim().toUpperCase() : '';
-          if (rowStat !== 'CANCELLED') {
+          var attIdxU2 = map2['attendance_status'];
+          var rowStat = statIdx !== undefined ? rVal[statIdx] : '';
+          var rowAttU2 = attIdxU2 !== undefined ? rVal[attIdxU2] : '';
+          if (!_clsAtt.attendanceIsNotAttended(rowAttU2, rowStat)) {
             matchRowIdx = r;
             break;
           }

@@ -1,6 +1,7 @@
 import { Package, PackageBalanceData } from './packageTypes';
 import { ClassSession } from '../classes/classTypes';
 import { getPackageTotalClasses } from './packagePlanCalculations';
+import { isAttendedSession, isNotAttendedSession, isUnmarkedSession } from '../classes/attendanceStatus';
 
 interface StudentClassBalance {
   totalPurchased: number;
@@ -16,10 +17,10 @@ function sessionConsumesCredit(s: ClassSession): boolean {
   if (typeof s.counts_toward_package === 'boolean') return s.counts_toward_package;
   if (s.deduct_class === true || s.class_credit_effect === 'CONSUME') return true;
   if (s.deduct_class === false) return false;
-  const st = String(s.session_status || s.status || '').toUpperCase();
-  const att = String(s.attendance_status || '').toUpperCase();
-  if (st === 'CANCELLED' || att === 'CANCELLED' || st === 'SCHEDULED' || att === 'NOT_MARKED') return false;
-  return st === 'COMPLETED' || att === 'PRESENT' || att === 'ATTENDED';
+  const st = s.session_status || s.status;
+  const att = s.attendance_status;
+  if (isNotAttendedSession(st, att) || isUnmarkedSession(st, att)) return false;
+  return isAttendedSession(st, att);
 }
 
 /**

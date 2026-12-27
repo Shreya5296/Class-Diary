@@ -2,6 +2,7 @@ import { MOCK_STUDENTS, MOCK_PACKAGES, MOCK_CLASSES, MOCK_SCHEDULES } from './mo
 import { ClassSession } from '../domains/classes/classTypes';
 import { WeeklyScheduleEntry } from '../domains/classes/scheduleApi';
 import { parseCanonicalScheduleString } from '../domains/students/scheduleFormatter';
+import { isNotAttendedSession, isUnmarkedSession } from '../domains/classes/attendanceStatus';
 import { generateProposedSessions } from '../domains/classes/classGenerator';
 import { getSessionStartTimestamp } from '../domains/classes/sessionFutureValidator';
 import { isYearlyPackage, calculateYearlyOccurrencesCount, yearlyExtraClassCount } from '../domains/packages/yearlyPackageCalculations';
@@ -43,11 +44,10 @@ export function handleMockGenerateForPackage(payload: Record<string, unknown>) {
 
   const allStudentClasses = classesList.filter((c) => c.student_id === sid);
   const consumingStudentClasses = allStudentClasses.filter((c) => {
-    const sStatus = String(c.session_status || c.status || '').toUpperCase();
-    if (sStatus === 'CANCELLED') return false;
     const rawDeduct = (c as any).deduct_class;
     const isDeduct = rawDeduct === true || rawDeduct === 'true' || rawDeduct === 'TRUE';
-    const isScheduled = (sStatus === 'SCHEDULED' || !sStatus) && (c.attendance_status === 'NOT_MARKED' || !c.attendance_status);
+    if (isNotAttendedSession(String(c.session_status || c.status || ''), String(c.attendance_status || '')) && !isDeduct) return false;
+    const isScheduled = isUnmarkedSession(String(c.session_status || c.status || ''), String(c.attendance_status || ''));
     return isScheduled || isDeduct;
   });
 

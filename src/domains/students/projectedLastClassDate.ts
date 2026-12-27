@@ -1,6 +1,7 @@
 import { ClassSession } from '../classes/classTypes';
 import { getSessionDate } from '../classes/sessionTimeNormalizer';
 import { calculateProjectedLastClassDate } from '../packages/packageCalculations';
+import { isNotAttendedSession } from '../classes/attendanceStatus';
 
 interface ComputeProjectedLastDateParams {
   startDate: string;
@@ -24,11 +25,7 @@ function sameDaySet(a: string[] = [], b: string[] = []): boolean {
 
 export function computeEffectiveProjectedLastDate(params: ComputeProjectedLastDateParams): string {
   const { startDate, recurringDays, purchased, studentSessions = [], initialDays, initialStartDate } = params;
-  const activeSessions = studentSessions.filter((s) => {
-    const st = String(s.session_status || s.status || '').toUpperCase();
-    const att = String(s.attendance_status || '').toUpperCase();
-    return st !== 'CANCELLED' && att !== 'CANCELLED';
-  });
+  const activeSessions = studentSessions.filter((s) => !isNotAttendedSession(s.session_status || s.status, s.attendance_status));
 
   if (activeSessions.length === 0) {
     return calculateProjectedLastClassDate(startDate, recurringDays, purchased);

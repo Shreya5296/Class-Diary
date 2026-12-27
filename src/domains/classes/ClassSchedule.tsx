@@ -63,7 +63,7 @@ export const ClassSchedule: React.FC<ClassScheduleProps> = ({ studentId, initial
     const res = await executeClassStatusUpdate({ sessionId, outcome, cancellationReason, notes, token, patchSessionsById, applyCancelUpdate, applyAttendanceUpdate, refetch });
     const rep = res?.replacementSession ? resolveReplacementSession({ replacement_session: res.replacementSession }, targetSession) : null;
     if (rep) makeup.showMakeupConfirmation(rep);
-    else if (outcome === 'CANCELLED') setCancelNotice('Class marked Not Attended. No credit cut.');
+    else if (String(outcome).trim().toUpperCase().startsWith('CANCEL')) setCancelNotice('Class marked Not Attended. No credit cut.');
     if (res?.warning) setCancelWarning(res.warning);
   };
 

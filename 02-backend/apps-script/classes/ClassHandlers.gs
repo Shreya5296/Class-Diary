@@ -17,6 +17,9 @@ var _clsSvcH = typeof Classes_schedule === 'function' ? {
   Classes_markAttendedBatch: Classes_markAttendedBatch
 } : (typeof require !== 'undefined' ? require('./ClassService.gs') : null);
 var _clsRepoH = typeof Classes_repoUpdate === 'function' ? { Classes_getAll: Classes_getAll, Classes_update: Classes_repoUpdate } : (typeof Classes_getAll === 'function' ? { Classes_getAll: Classes_getAll, Classes_update: Classes_update } : (typeof require !== 'undefined' ? require('./ClassRepository.gs') : null));
+var _attH = typeof attendanceIsUnmarked === 'function'
+  ? { attendanceIsUnmarked: attendanceIsUnmarked }
+  : (typeof require !== 'undefined' ? require('./AttendanceStatus.gs') : null);
 
 function registerClassOperations(router) {
   var reg = router && router.registerOperation ? router.registerOperation : (typeof registerOperation === 'function' ? registerOperation : null);
@@ -33,9 +36,9 @@ function registerClassOperations(router) {
       if (scope === 'upcoming' || scope === 'past') {
         var rawStart = c.scheduled_start || (c.schedule_date + 'T' + (c.schedule_time || '00:00') + ':00+05:30');
         var startMs = new Date(rawStart).getTime();
-        var isCancelled = String(c.session_status || c.status || '').trim().toUpperCase() === 'CANCELLED';
+        var isUnmarked = _attH.attendanceIsUnmarked(c.attendance_status, c.session_status || c.status);
         if (isNaN(startMs)) return false;
-        var isUpcoming = startMs >= nowMs && !isCancelled;
+        var isUpcoming = startMs >= nowMs && isUnmarked;
         if (scope === 'upcoming' && !isUpcoming) return false;
         if (scope === 'past' && isUpcoming) return false;
       }

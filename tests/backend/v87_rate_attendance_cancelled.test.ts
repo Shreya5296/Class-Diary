@@ -193,8 +193,9 @@ describe('v87 Item 2: classes.markAttendedBatch safety, credit deduction, and Pa
     const csHdr = csRows[0].map((h: any) => String(h).trim());
     const dCol = csHdr.indexOf('deduct_class');
     const stCol = csHdr.indexOf('session_status');
+    const attCol = csHdr.indexOf('attendance_status');
     for (let ri = 1; ri < csRows.length; ri++) {
-      if (csRows[ri][0] === sid && String(csRows[ri][stCol]).toUpperCase() === 'CANCELLED') {
+      if (csRows[ri][0] === sid && (String(csRows[ri][stCol]).toUpperCase() === 'CANCELLED' || (String(csRows[ri][attCol]) === 'Not Attended' && String(csRows[ri][csHdr.indexOf('cancellation_reason')] || '').trim() !== ''))) {
         const upd = csRows[ri].slice();
         upd[dCol] = true;
         csSheet.setRow(ri, upd);
@@ -223,8 +224,8 @@ describe('v87 Item 2: classes.markAttendedBatch safety, credit deduction, and Pa
     expect(batchRes.data.results).toEqual([
       { session_id: past1.data.session_id, status: 'done' },
       { session_id: past2.data.session_id, status: 'done' },
-      { session_id: pastNoShow.data.session_id, status: 'skipped', reason: 'already marked' },
-      { session_id: pastCanc.data.session_id, status: 'skipped', reason: 'cancelled' },
+      { session_id: pastNoShow.data.session_id, status: 'skipped', reason: 'not attended' },
+      { session_id: pastCanc.data.session_id, status: 'skipped', reason: 'not attended' },
       { session_id: futureSess.data.session_id, status: 'skipped', reason: 'future' },
     ]);
 
@@ -292,7 +293,7 @@ describe('v87 Item 3: Cancelled class balance display and status normalization',
     expect(map.get('s1')?.display).toBe('1 / 32');
     expect(map.get('s1')?.remainingDisplay).toBe('31 remaining');
     expect(map.get('s2')?.display).toBe('1 / 32');
-    expect(map.get('s2')?.remainingDisplay).toBe('Cancelled, not counted');
+    expect(map.get('s2')?.remainingDisplay).toBe('Not Attended, not counted');
     expect(map.get('s2')?.remainingDisplay).not.toMatch(/\d/);
     expect(map.get('s3')?.display).toBe('2 / 32');
     expect(map.get('s3')?.remainingDisplay).toBe('30 remaining');
@@ -334,7 +335,7 @@ describe('v87 Item 3: Cancelled class balance display and status normalization',
       requestId: 'req_v87_3',
     });
     expect(listRes.success).toBe(true);
-    expect(listRes.data[0].attendance_status).toBe('CANCELLED');
+    expect(listRes.data[0].attendance_status).toBe('Not Attended');
 
     const dashRes = OperationRouter.routeOperation({
       operation: 'dashboard.combined',
@@ -346,6 +347,6 @@ describe('v87 Item 3: Cancelled class balance display and status normalization',
       requestId: 'req_v87_3b',
     });
     expect(dashRes.success).toBe(true);
-    expect(dashRes.data.classes[0].attendance_status).toBe('CANCELLED');
+    expect(dashRes.data.classes[0].attendance_status).toBe('Not Attended');
   });
 });

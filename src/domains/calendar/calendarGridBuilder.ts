@@ -68,7 +68,6 @@ export function buildDayColumns(params: {
       const stu = students.find((s) => s.student_id === c.student_id);
       const sessStatus = (c as unknown as { session_status?: string }).session_status;
       const attStatus = (c as unknown as { attendance_status?: string }).attendance_status;
-      const isCancelled = c.status === 'CANCELLED' || sessStatus === 'CANCELLED' || String(attStatus || '').toUpperCase() === 'CANCELLED';
       const isPast = isEventPast(dayKey, rawEnd || rawStart, activeTz);
       const joinUrl = (c.meeting_url || stu?.primary_meeting_link || '').trim();
       const canJoin = getJoinClassState({
@@ -85,8 +84,8 @@ export function buildDayColumns(params: {
       }).canJoin;
       const category = classifyCalendarEvent({
         status: c.status, sessionStatus: sessStatus,
-        attendanceStatus: (c as unknown as { attendance_status?: string }).attendance_status,
-        isCancelled, isPast,
+        attendanceStatus: attStatus,
+        isPast,
       });
       const rawNote = String(c.session_notes || c.notes || '').trim();
       const sessionNotes = formatSessionNotesDisplay(rawNote, c);
@@ -112,7 +111,6 @@ export function buildDayColumns(params: {
         attendanceStatus: (c as unknown as { attendance_status?: string }).attendance_status,
         category,
         isPast,
-        isCancelled,
         isMakeup: Boolean(c.is_makeup),
         canJoin,
         meetingUrl: joinUrl,

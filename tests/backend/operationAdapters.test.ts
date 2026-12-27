@@ -238,7 +238,7 @@ describe('Backend Operation Adapters and Compatibility', () => {
 
     expect(attRes.success).toBe(true);
     expect(attRes.data.session_status).toBe('COMPLETED');
-    expect(attRes.data.attendance_status).toBe('ATTENDED');
+    expect(attRes.data.attendance_status).toBe('Attended');
   });
 
   it('routes classes.batchSchedule through router, validates package, and creates sessions idempotently', () => {

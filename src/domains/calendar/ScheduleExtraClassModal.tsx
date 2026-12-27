@@ -14,6 +14,7 @@ import { CLASS_DURATION_OPTIONS } from '../packages/packageDurations';
 import { ClassSession } from '../classes/classTypes';
 import { getStudentEntitlementCounts, formatBumpClassDescription } from './bumpClassAccounting';
 import { formatDateDdMmYyyy } from '../../lib/dateFormat';
+import { isNotAttendedSession } from '../classes/attendanceStatus';
 import { useExtraClassSubmit } from './useExtraClassSubmit';
 
 interface ScheduleExtraClassModalProps {
@@ -66,9 +67,7 @@ export const ScheduleExtraClassModal: React.FC<ScheduleExtraClassModalProps> = (
     ? classes
         .filter((c) => {
           if (c.student_id !== studentId) return false;
-          const st = String(c.session_status || c.status || '').toUpperCase();
-          const att = String(c.attendance_status || '').toUpperCase();
-          if (st === 'CANCELLED' || att === 'CANCELLED') return false;
+          if (isNotAttendedSession(c.session_status || c.status, c.attendance_status)) return false;
           return (c.session_id || c.class_session_id) !== (counts.lastClass?.session_id || counts.lastClass?.class_session_id);
         })
         .map((c) => String(c.schedule_date || c.class_date || (c.scheduled_start ? c.scheduled_start.slice(0, 10) : '')).slice(0, 10))

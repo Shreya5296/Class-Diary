@@ -2,10 +2,11 @@ import { MOCK_CLASSES, MOCK_PACKAGES } from './mockDataInitial';
 import { ApiClientError } from './apiErrors';
 import { syncMockPackageEndDate } from './mockPackageEndSync';
 import { handleMockReplacementCancel } from './mockYearlyCancel';
+import { ATTENDANCE_ATTENDED, ATTENDANCE_NOT_ATTENDED, isAttendedSession, isNotAttendedSession } from '../domains/classes/attendanceStatus';
 
 function getSingleLiveOrRefuse(classesList: Record<string, unknown>[], sid: string) {
   const matches = classesList.filter((c) => c.session_id === sid || c.class_session_id === sid);
-  const liveRows = matches.filter((c) => c.session_status !== 'CANCELLED' && c.status !== 'CANCELLED');
+  const liveRows = matches.filter((c) => !isNotAttendedSession(String(c.session_status || c.status || ''), String(c.attendance_status || '')));
   if (liveRows.length > 1) {
     throw new ApiClientError({ code: 'AMBIGUOUS_SESSION', message: `Session ${sid} has duplicate live rows that must be resolved first.` });
   }
@@ -20,7 +21,7 @@ export function handleMockClassRecordAttendance(payload: Record<string, unknown>
   const isAbsent = ['NO_SHOW', 'ABSENT', 'ABSENT_UNEXCUSED', 'ABSENT_EXCUSED', 'EXCUSED'].includes(rawOutcome);
   const trimmedNotes = String(payload.session_notes ?? payload.notes ?? '').trim();
   if (isAbsent && !trimmedNotes) throw new ApiClientError({ message: 'Notes are required when marking Not Attended.', code: 'VALIDATION_ERROR' });
-  const attStatus = (rawOutcome === 'EXCUSED' || rawOutcome === 'ABSENT_EXCUSED') ? 'ABSENT_EXCUSED' : (isAbsent ? 'NO_SHOW' : 'PRESENT');
+  const attStatus = isAbsent ? ATTENDANCE_NOT_ATTENDED : ATTENDANCE_ATTENDED;
   const deduct = isAbsent ? Boolean(payload.deduct_class ?? false) : true;
   if (!isAbsent && session) {
     const rawStart = session.scheduled_start || session.start_time;
@@ -53,7 +54,7 @@ export function handleMockClassCancel(payload: Record<string, unknown>) {
   let warning: string | undefined;
 
   if (session) {
-    session.attendance_status = 'CANCELLED'; session.session_status = 'CANCELLED'; session.status = 'CANCELLED';
+    session.attendance_status = ATTENDANCE_NOT_ATTENDED; session.session_status = 'COMPLETED'; session.status = 'COMPLETED';
     session.deduct_class = false; session.cancellation_reason = reason;
     session.class_credit_effect = 'NO_CONSUME';
     if (session.student_id) {
@@ -64,14 +65,14 @@ export function handleMockClassCancel(payload: Record<string, unknown>) {
     if (session.student_id) syncMockPackageEndDate(String(session.student_id));
     return { ...session, replacement_session: replacement, ...(warning ? { warning } : {}) };
   }
-  return { session_id: sid, session_status: 'CANCELLED', deduct_class: false };
+  return { session_id: sid, session_status: 'COMPLETED', attendance_status: ATTENDANCE_NOT_ATTENDED, deduct_class: false };
 }
 
 export function handleMockClassRestoreCredit(payload: Record<string, unknown>) {
   const sid = String(payload.session_id || payload.class_session_id || '');
   const classesList = MOCK_CLASSES as unknown as Record<string, unknown>[];
   const matches = classesList.filter((c) => c.session_id === sid || c.class_session_id === sid);
-  const liveRows = matches.filter((c) => c.session_status !== 'CANCELLED' && c.status !== 'CANCELLED');
+  const liveRows = matches.filter((c) => !isNotAttendedSession(String(c.session_status || c.status || ''), String(c.attendance_status || '')));
   if (liveRows.length > 1) throw new ApiClientError({ code: 'AMBIGUOUS_SESSION', message: `Session ${sid} has duplicate live rows that must be resolved first.` });
   const session = liveRows.length === 1 ? liveRows[0] : (matches.find((c) => c.deduct_class === true) || matches[0]);
   if (session) {
@@ -87,8 +88,7 @@ export function handleMockClassDeleteSession(payload: Record<string, unknown>) {
   const classesList = MOCK_CLASSES as unknown as Record<string, unknown>[];
   const { session } = getSingleLiveOrRefuse(classesList, sid);
   if (!session) throw new ApiClientError({ code: 'RECORD_NOT_FOUND', message: `Session not found: ${sid}` });
-  const att = String(session.attendance_status || '').trim().toUpperCase();
-  if (att === 'PRESENT' || att === 'ATTENDED' || session.deduct_class === true) {
+  if (isAttendedSession(String(session.session_status || ''), String(session.attendance_status || '')) || session.deduct_class === true) {
     throw new ApiClientError({ code: 'CONFLICT', message: 'Cannot delete a session that has been attended or had a class credit deducted.' });
   }
   const idx = classesList.indexOf(session);
