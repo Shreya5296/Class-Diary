@@ -60,7 +60,9 @@ function _getClsPkgRepo() {
   }
   return _clsPkgRepo;
 }
-var _clsEntitlement = typeof checkBookingEntitlement === 'function' ? { checkBookingEntitlement: checkBookingEntitlement, isPackageEligible: isPackageEligible, calculatePendingReservations: calculatePendingReservations } : (typeof require !== 'undefined' ? require('./ClassEntitlementService.gs') : null);
+var _clsEntitlement = (typeof checkBookingEntitlement === 'function' && typeof isClassSessionDeductible === 'function')
+  ? { checkBookingEntitlement: checkBookingEntitlement, isPackageEligible: isPackageEligible, calculatePendingReservations: calculatePendingReservations, isClassSessionDeductible: isClassSessionDeductible, computeStudentCreditCounts: computeStudentCreditCounts }
+  : (typeof require !== 'undefined' ? require('./ClassEntitlementService.gs') : null);
 var _clsPendingStore = typeof PendingMakeups_add === 'function' ? {
   PendingMakeups_add: PendingMakeups_add,
   PendingMakeups_getCount: PendingMakeups_getCount,
@@ -1867,13 +1869,14 @@ function _createMakeupForSession(spreadsheet, session, allSessionsAfterMark, dat
           }
 
           if (classesPurchased > 0) {
+            var isDedFn = (typeof isClassSessionDeductible === 'function') ? isClassSessionDeductible : (_clsEntitlement && _clsEntitlement.isClassSessionDeductible);
             var consumedOrBooked = allSessions.filter(function(s) {
-              if (s.student_id !== session.student_id) return false;
+              if (!s || s.student_id !== session.student_id) return false;
+              if (isDedFn && isDedFn(s)) return true;
               var sSt = String(s.session_status || s.status || '').trim().toUpperCase();
               var sAtt = String(s.attendance_status || '').trim().toUpperCase();
               if (sSt === 'CANCELLED' || sAtt === 'CANCELLED' || sAtt === 'CANCELLED_LATE') return false;
-              var sDed = (s.deduct_class === true || s.deduct_class === 'true' || s.deduct_class === 'TRUE');
-              return sDed || sSt === 'SCHEDULED' || sSt === '';
+              return sSt === 'SCHEDULED' || sSt === '';
             });
 
             if (consumedOrBooked.length < classesPurchased) {

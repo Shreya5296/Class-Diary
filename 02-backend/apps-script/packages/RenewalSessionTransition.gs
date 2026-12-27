@@ -15,27 +15,6 @@ function _getRstFmt() {
   return _rstFmtCache;
 }
 
-function _countConsumedCredits(sessions, studentId) {
-  var count = 0;
-  for (var i = 0; i < sessions.length; i++) {
-    var s = sessions[i];
-    if (!s || s.student_id !== studentId) continue;
-    var raw = s.deduct_class, sStat = String(s.session_status || s.status || '').trim().toUpperCase();
-    if (sStat === 'SCHEDULED') continue;
-    var isDeducted = false;
-    if (raw === true || raw === 1) isDeducted = true;
-    else if (typeof raw === 'string' && raw.trim() !== '') {
-      var t = raw.trim().toUpperCase();
-      isDeducted = (t === 'TRUE' || t === '1' || t === 'YES');
-    } else if (raw === undefined || raw === null || (typeof raw === 'string' && raw.trim() === '')) {
-      var aStat = String(s.attendance_status || '').trim().toUpperCase();
-      if ((sStat === 'COMPLETED' || sStat === 'ATTENDED') && (aStat === 'PRESENT' || aStat === 'ATTENDED' || (!aStat && sStat === 'ATTENDED'))) isDeducted = true;
-    }
-    if (isDeducted) count++;
-  }
-  return count;
-}
-
 function _isRstSyntheticPkgId(pkgId, studentId) {
   if (!pkgId) return true;
   var s = String(pkgId).trim();
@@ -228,7 +207,6 @@ function _generateNewRenewalSessions(spreadsheet, studentId, studentName, schedu
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     _setClassRepo: function(cr) { _rstClsRepo = cr; },
-    _countConsumedCredits: _countConsumedCredits,
     _cancelFutureSessionsOnRenewal: _cancelFutureSessionsOnRenewal,
     _planRenewalSlots: _planRenewalSlots,
     _planRenewalSlotsDetailed: _planRenewalSlotsDetailed,

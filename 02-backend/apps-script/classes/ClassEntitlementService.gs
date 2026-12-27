@@ -41,7 +41,7 @@ function isClassSessionDeductible(s) {
   if (stat === 'CANCELLED' || aStat === 'CANCELLED') return isDeducted;
   if (notDeducted) return false;
   if (!isDeducted && (aStat === 'NO_SHOW' || aStat === 'ABSENT')) return false;
-  return (stat === 'COMPLETED' || aStat === 'PRESENT' || aStat === 'ATTENDED' || isDeducted || s.class_credit_effect === 'CONSUME');
+  return (stat === 'COMPLETED' || stat === 'ATTENDED' || aStat === 'PRESENT' || aStat === 'ATTENDED' || isDeducted || s.class_credit_effect === 'CONSUME');
 }
 
 function computeStudentCreditCounts(studentPackages, studentSessions, studentId) {

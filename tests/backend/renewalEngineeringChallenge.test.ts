@@ -20,6 +20,8 @@ import RenewalSessionTransition from '../../02-backend/apps-script/packages/Rene
 // @ts-ignore
 import RenewalIdempotency from '../../02-backend/apps-script/packages/RenewalIdempotency.gs';
 // @ts-ignore
+import ClassEntitlementService from '../../02-backend/apps-script/classes/ClassEntitlementService.gs';
+// @ts-ignore
 import ClassService from '../../02-backend/apps-script/classes/ClassService.gs';
 // @ts-ignore
 import ClassRepository from '../../02-backend/apps-script/classes/ClassRepository.gs';
@@ -127,7 +129,7 @@ describe('Second-Round Engineering Challenge: Verification & Deep Invariants', (
     });
 
     const allSessions = ClassRepository.Classes_getAll(spreadsheet);
-    const consumed = RenewalSessionTransition._countConsumedCredits(allSessions, sid);
+    const consumed = ClassEntitlementService.computeStudentCreditCounts([], allSessions, sid).consumed;
     // Consumed must be exactly 5: (1) 08-01 + (2) 08-02 + (5) 08-05 + (6 repl) 08-07 + (7 legacy completed) 08-08 = 5
     expect(consumed).toBe(5);
 

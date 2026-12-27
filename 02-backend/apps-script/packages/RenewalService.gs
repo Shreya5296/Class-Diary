@@ -22,7 +22,8 @@ var _renClsRepo = typeof Classes_getAll === 'function' ? { Classes_getAll: Class
 var _renPaySvc = typeof Payments_record === 'function' ? { Payments_record: Payments_record } : (typeof require !== 'undefined' ? require('../payments/PaymentService.gs') : null);
 var _renSchedSvc = typeof Schedules_save === 'function' ? { Schedules_save: Schedules_save } : (typeof require !== 'undefined' ? require('../classes/ClassScheduleService.gs') : null);
 var _renLock = typeof withLock === 'function' ? { withLock: withLock } : (typeof require !== 'undefined' ? require('../sheets/LockManager.gs') : null);
-var _renTrans = typeof _cancelFutureSessionsOnRenewal === 'function' ? { _countConsumedCredits: _countConsumedCredits, _cancelFutureSessionsOnRenewal: _cancelFutureSessionsOnRenewal, _planRenewalSlots: _planRenewalSlots, _planRenewalSlotsDetailed: (typeof _planRenewalSlotsDetailed === 'function' ? _planRenewalSlotsDetailed : null), _formatDmyForMsg: (typeof _formatDmyForMsg === 'function' ? _formatDmyForMsg : null), _generateNewRenewalSessions: _generateNewRenewalSessions } : (typeof require !== 'undefined' ? require('./RenewalSessionTransition.gs') : null);
+var _renTrans = typeof _cancelFutureSessionsOnRenewal === 'function' ? { _cancelFutureSessionsOnRenewal: _cancelFutureSessionsOnRenewal, _planRenewalSlots: _planRenewalSlots, _planRenewalSlotsDetailed: (typeof _planRenewalSlotsDetailed === 'function' ? _planRenewalSlotsDetailed : null), _formatDmyForMsg: (typeof _formatDmyForMsg === 'function' ? _formatDmyForMsg : null), _generateNewRenewalSessions: _generateNewRenewalSessions } : (typeof require !== 'undefined' ? require('./RenewalSessionTransition.gs') : null);
+var _renEnt = typeof computeStudentCreditCounts === 'function' ? { computeStudentCreditCounts: computeStudentCreditCounts } : (typeof require !== 'undefined' ? require('../classes/ClassEntitlementService.gs') : null);
 var _renIdemp = typeof _checkRenewalIdempotency === 'function' ? { _checkRenewalIdempotency: _checkRenewalIdempotency, _recordRenewalInitiated: _recordRenewalInitiated, _saveRenewalIdempotency: _saveRenewalIdempotency } : (typeof require !== 'undefined' ? require('./RenewalIdempotency.gs') : null);
 var _renClearCache = typeof SheetCache_clear === 'function' ? SheetCache_clear : (typeof require !== 'undefined' ? (function() { try { return require('../sheets/SheetCache.gs').SheetCache_clear; } catch(e) { return null; } })() : null);
 
@@ -253,7 +254,7 @@ function Packages_renew(spreadsheet, data, actor) {
     var studentName = student.student_name || student.full_name || '';
 
     var allSessions = _renClsRepo.Classes_getAll(spreadsheet) || [];
-    var consumedCredits = _renTrans._countConsumedCredits(allSessions, studentId);
+    var consumedCredits = _renEnt.computeStudentCreditCounts([], allSessions, studentId).consumed;
     var existingPkgs = renPkgRepo.Packages_getByStudentId(spreadsheet, studentId) || [];
     var exPkg = existingPkgs.length > 0 ? existingPkgs[0] : null, origOldSchedule = exPkg ? exPkg.class_schedule : '';
 
@@ -608,7 +609,6 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     Packages_renew: Packages_renew,
     _setLockManager: function(lm) { _renLock = lm; },
-    _countConsumedCredits: _renTrans ? _renTrans._countConsumedCredits : null,
     _cancelFutureSessionsOnRenewal: _renTrans ? _renTrans._cancelFutureSessionsOnRenewal : null,
     _planRenewalSlots: _renTrans ? _renTrans._planRenewalSlots : null,
     _generateNewRenewalSessions: _renTrans ? _renTrans._generateNewRenewalSessions : null,

@@ -20,6 +20,8 @@ import RenewalSessionTransition from '../../02-backend/apps-script/packages/Rene
 // @ts-ignore
 import RenewalIdempotency from '../../02-backend/apps-script/packages/RenewalIdempotency.gs';
 // @ts-ignore
+import ClassEntitlementService from '../../02-backend/apps-script/classes/ClassEntitlementService.gs';
+// @ts-ignore
 import ClassRepository from '../../02-backend/apps-script/classes/ClassRepository.gs';
 // @ts-ignore
 import PaymentRepository from '../../02-backend/apps-script/payments/PaymentRepository.gs';
@@ -289,19 +291,19 @@ describe('Third-Round Engineering Challenge: Renewal Failure Boundaries & Durabi
 
     // 1. CANCELLED with blank deduct_class -> 0 consumed
     const s1 = [{ student_id: sid, session_status: 'CANCELLED', attendance_status: 'CANCELLED', deduct_class: '' }];
-    expect(RenewalSessionTransition._countConsumedCredits(s1, sid)).toBe(0);
+    expect(ClassEntitlementService.computeStudentCreditCounts([], s1, sid).consumed).toBe(0);
 
     // 2. ABSENT with blank deduct_class -> 0 consumed
     const s2 = [{ student_id: sid, session_status: 'COMPLETED', attendance_status: 'ABSENT', deduct_class: '' }];
-    expect(RenewalSessionTransition._countConsumedCredits(s2, sid)).toBe(0);
+    expect(ClassEntitlementService.computeStudentCreditCounts([], s2, sid).consumed).toBe(0);
 
     // 3. COMPLETED with blank deduct_class & PRESENT -> 1 consumed
     const s3 = [{ student_id: sid, session_status: 'COMPLETED', attendance_status: 'PRESENT', deduct_class: '' }];
-    expect(RenewalSessionTransition._countConsumedCredits(s3, sid)).toBe(1);
+    expect(ClassEntitlementService.computeStudentCreditCounts([], s3, sid).consumed).toBe(1);
 
     // 4. Contradictory: PRESENT but deduct_class: false (e.g. promotional free trial) -> 0 consumed
     const s4 = [{ student_id: sid, session_status: 'COMPLETED', attendance_status: 'PRESENT', deduct_class: false }];
-    expect(RenewalSessionTransition._countConsumedCredits(s4, sid)).toBe(0);
+    expect(ClassEntitlementService.computeStudentCreditCounts([], s4, sid).consumed).toBe(0);
 
     // 5. Rescheduled: old superseded session marked CANCELLED with deduct_class: false -> 0 consumed
     const s5 = [
@@ -309,13 +311,13 @@ describe('Third-Round Engineering Challenge: Renewal Failure Boundaries & Durabi
       { student_id: sid, session_status: 'COMPLETED', attendance_status: 'PRESENT', deduct_class: true }
     ];
     // Only the completed replacement is consumed, total 1 (never double counted)
-    expect(RenewalSessionTransition._countConsumedCredits(s5, sid)).toBe(1);
+    expect(ClassEntitlementService.computeStudentCreditCounts([], s5, sid).consumed).toBe(1);
 
     // 6. Explicit late cancellation marked deduct_class: true -> consumes 1
     const s6 = [
       { student_id: sid, session_status: 'CANCELLED', attendance_status: 'CANCELLED_LATE', deduct_class: true }
     ];
-    expect(RenewalSessionTransition._countConsumedCredits(s6, sid)).toBe(1);
+    expect(ClassEntitlementService.computeStudentCreditCounts([], s6, sid).consumed).toBe(1);
   });
 
   it('Section 6: Requesting-user authorization check', () => {

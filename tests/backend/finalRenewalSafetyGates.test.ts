@@ -20,6 +20,8 @@ import RenewalSessionTransition from '../../02-backend/apps-script/packages/Rene
 // @ts-ignore
 import RenewalIdempotency from '../../02-backend/apps-script/packages/RenewalIdempotency.gs';
 // @ts-ignore
+import ClassEntitlementService from '../../02-backend/apps-script/classes/ClassEntitlementService.gs';
+// @ts-ignore
 import ClassRepository from '../../02-backend/apps-script/classes/ClassRepository.gs';
 // @ts-ignore
 import PaymentRepository from '../../02-backend/apps-script/payments/PaymentRepository.gs';
@@ -671,9 +673,9 @@ describe('Final Targeted Verification: Student Package Renewal Safety Gates', ()
     }
 
     // Verify initial state: 12 purchased, 9 consumed => 3 available
-    const consumedBefore = RenewalSessionTransition._countConsumedCredits(
-      ClassRepository.Classes_getAll(spreadsheet), sid
-    );
+    const consumedBefore = ClassEntitlementService.computeStudentCreditCounts(
+      [], ClassRepository.Classes_getAll(spreadsheet), sid
+    ).consumed;
     expect(consumedBefore).toBe(9);
 
     // Student renews with another package of 12 classes
@@ -870,7 +872,7 @@ describe('Final Targeted Verification: Student Package Renewal Safety Gates', ()
     const allSessions = ClassRepository.Classes_getAll(spreadsheet).filter((sess: any) => sess.student_id === sid);
     expect(allSessions.length).toBe(11);
 
-    const consumed = RenewalSessionTransition._countConsumedCredits(allSessions, sid);
+    const consumed = ClassEntitlementService.computeStudentCreditCounts([], allSessions, sid).consumed;
     // Rows 1, 2, 3, 4, 5, 6, 11 are deducted -> Exactly 7 credits consumed!
     expect(consumed).toBe(7);
 
