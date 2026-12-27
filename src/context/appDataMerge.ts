@@ -11,7 +11,7 @@ const sessionKeyOf = (c: Partial<ClassSession>): string =>
 const sessionDateOf = (c: Partial<ClassSession>): string =>
   String(c.schedule_date || c.class_date || (c.scheduled_start ? c.scheduled_start.slice(0, 10) : '')).trim().slice(0, 10);
 
-export function mergeClassArrays(
+function mergeClassArrays(
   base: ClassSession[] | undefined,
   incoming: ClassSession[] | undefined,
   incomingIsFull: boolean

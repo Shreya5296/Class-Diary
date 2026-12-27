@@ -5,7 +5,7 @@ import { ClassSession } from '../classes/classTypes';
 import { fetchStudentProfileCombined } from '../../api/studentProfileApi';
 import { useOptionalAppData } from '../../context/AppDataContext';
 
-export interface StudentProfileSharedData {
+interface StudentProfileSharedData {
   packages: Package[];
   payments: Payment[];
   classes: ClassSession[];

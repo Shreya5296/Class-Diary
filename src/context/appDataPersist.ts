@@ -7,10 +7,10 @@ import { DashboardCombinedData, FinancesCombinedData } from '../api/combinedApi'
  * while fresh data loads silently in the background.
  */
 
-export type AppDataPersistScope = 'app' | 'dashboard' | 'students' | 'calendar' | 'classes' | 'finances';
+type AppDataPersistScope = 'app' | 'dashboard' | 'students' | 'calendar' | 'classes' | 'finances';
 
 const ALL_PERSIST_SCOPES: AppDataPersistScope[] = ['app', 'dashboard', 'students', 'calendar', 'classes', 'finances'];
-export const APP_DATA_PERSIST_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+const APP_DATA_PERSIST_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 function persistStorage(): Storage | null {
   try {

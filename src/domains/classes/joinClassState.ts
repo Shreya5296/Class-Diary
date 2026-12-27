@@ -4,7 +4,7 @@ import { isValidHttpOrHttpsUrl } from '../../lib/urlSafety';
 import { toInputDateFormat } from '../../lib/dateFormat';
 import { getSessionDate } from './sessionTimeNormalizer';
 
-export type JoinClassMode = 'hidden' | 'enabled' | 'disabled';
+type JoinClassMode = 'hidden' | 'enabled' | 'disabled';
 
 export interface JoinClassState {
   mode: JoinClassMode;

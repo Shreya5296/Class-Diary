@@ -2,7 +2,7 @@ import type { DashboardCombinedData } from '../../api/combinedApi';
 import type { ExternalCalendar, ExternalCalendarEventsResult } from './externalCalendarTypes';
 import { toInputDateFormat } from '../../lib/dateFormat';
 
-export const EXTERNAL_SYNC_TTL_MS = 15 * 60 * 1000;
+const EXTERNAL_SYNC_TTL_MS = 15 * 60 * 1000;
 
 export function isExternalSyncOlderThanTtl(
   lastSyncedAt?: string | null,

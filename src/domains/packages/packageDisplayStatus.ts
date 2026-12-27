@@ -22,7 +22,7 @@ function normPkgStartKey(p: Pick<Package, 'start_date'>): string {
   return raw;
 }
 
-export function sortPackagesNewestFirst(packages: Package[]): Package[] {
+function sortPackagesNewestFirst(packages: Package[]): Package[] {
   return [...packages].sort((a, b) => {
     const cmp = normPkgStartKey(b).localeCompare(normPkgStartKey(a));
     if (cmp !== 0) return cmp;

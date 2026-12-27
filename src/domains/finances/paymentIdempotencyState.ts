@@ -67,7 +67,7 @@ export function pendingToFormValues(pending: PendingPayment): PaymentFormValues 
   };
 }
 
-export interface StoredExchangeRateInfo {
+interface StoredExchangeRateInfo {
   rate: number;
   source: 'student' | 'currency';
 }

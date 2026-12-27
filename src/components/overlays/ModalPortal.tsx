@@ -36,7 +36,7 @@ function pushStack(entry: StackEntry): () => void {
   };
 }
 
-export interface ModalPortalProps {
+interface ModalPortalProps {
   isOpen: boolean;
   onClose?: () => void;
   closeDisabled?: boolean;

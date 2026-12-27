@@ -44,12 +44,12 @@ function parseOldSlotKeys(oldScheduleStr?: string | null): Set<string> {
   return keys;
 }
 
-export interface PlannedRenewalSlot {
+interface PlannedRenewalSlot {
   schedule_date: string;
   schedule_time: string;
 }
 
-export interface RenewalScheduleImpact {
+interface RenewalScheduleImpact {
   plannedSlots: PlannedRenewalSlot[];
   derivedEndDate: string;
   shortfall: number;

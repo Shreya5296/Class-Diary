@@ -27,7 +27,7 @@ export function upsertStudentList(list: Student[], created: Student): Student[] 
   return [...list, created];
 }
 
-export function upsertPackageList(list: Package[], pkg: Package): Package[] {
+function upsertPackageList(list: Package[], pkg: Package): Package[] {
   if (!pkg.package_id) return list;
   const idx = list.findIndex((p) => p.package_id === pkg.package_id);
   const merged = idx >= 0 ? { ...list[idx], ...pkg } : { ...pkg };
@@ -40,7 +40,7 @@ export function upsertPackageList(list: Package[], pkg: Package): Package[] {
   return idx >= 0 ? list.map((p, i) => (i === idx ? merged : p)) : [...list, merged];
 }
 
-export function upsertPaymentList(list: Payment[], payment: Payment): Payment[] {
+function upsertPaymentList(list: Payment[], payment: Payment): Payment[] {
   if (payment.payment_id) {
     const idx = list.findIndex((p) => p.payment_id === payment.payment_id);
     if (idx >= 0) return list.map((p, i) => (i === idx ? { ...p, ...payment } : p));

@@ -1,7 +1,6 @@
-import type { CSSProperties } from 'react';
 import type { ExternalColourKey } from './externalCalendarTypes';
 
-export interface ExternalPaletteEntry {
+interface ExternalPaletteEntry {
   key: ExternalColourKey;
   label: string;
   bg: string;
@@ -46,20 +45,6 @@ export function normalizeExternalColourKey(key?: string | null): ExternalColourK
     : DEFAULT_EXTERNAL_COLOUR_KEY;
 }
 
-export function getExternalPaletteEntry(key?: string | null): ExternalPaletteEntry {
-  const norm = normalizeExternalColourKey(key);
-  return EXTERNAL_CALENDAR_PALETTE.find((p) => p.key === norm) || EXTERNAL_CALENDAR_PALETTE[0];
-}
-
-export function getExternalColourVars(key?: string | null): CSSProperties {
-  const entry = getExternalPaletteEntry(key);
-  return {
-    '--extcal-bg': entry.bgVar,
-    '--extcal-border': entry.borderVar,
-    '--extcal-text': entry.textVar,
-  } as CSSProperties;
-}
-
 export function formatLastSyncedLabel(lastSyncedAt: string | null | undefined, nowMs = Date.now()): string {
   if (!lastSyncedAt) return 'Not synced yet';
   const parsed = Date.parse(lastSyncedAt);
@@ -78,7 +63,7 @@ export function formatStaleExternalDataLabel(lastSyncedAt: string | null | undef
   return `Bambinos data may be out of date - last synced ${diffMin} ${unit} ago`;
 }
 
-export interface ExternalSyncStatus {
+interface ExternalSyncStatus {
   kind: 'fresh' | 'stale' | 'error';
   message: string;
 }

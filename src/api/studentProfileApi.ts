@@ -7,7 +7,7 @@ import { fetchPackages } from '../domains/packages/packageApi';
 import { fetchClasses } from '../domains/classes/classApi';
 import { fetchPayments } from '../domains/payments/paymentApi';
 
-export interface StudentProfileCombinedData {
+interface StudentProfileCombinedData {
   packages: Package[];
   classes: ClassSession[];
   payments: Payment[];

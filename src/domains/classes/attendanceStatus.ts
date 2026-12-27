@@ -1,6 +1,6 @@
 type AttendanceOutcome = 'ATTENDED' | 'ABSENT' | 'NONE';
-export type DisplayAttendanceState = 'ATTENDED' | 'NOT_ATTENDED' | 'NONE';
-export type DisplayAttendanceTone = 'green' | 'red' | 'default';
+type DisplayAttendanceState = 'ATTENDED' | 'NOT_ATTENDED' | 'NONE';
+type DisplayAttendanceTone = 'green' | 'red' | 'default';
 
 export function normalizeAttendanceStatus(raw?: string | null): string {
   if (!raw) return '';

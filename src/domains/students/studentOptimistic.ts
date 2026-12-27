@@ -12,7 +12,7 @@ import { removeTempRenewal, removeTempStudentRecords, replacePaymentById, remove
 import { reportActionError } from '../../context/actionErrorToast';
 import { RenewalFormData, RenewalResult } from '../packages/packageRenewalTypes';
 
-export interface AppDataCacheLike {
+interface AppDataCacheLike {
   dashboardData: DashboardCombinedData | null;
   updateDashboardCache: (updater: (prev: DashboardCombinedData | null) => DashboardCombinedData | null) => void;
 }

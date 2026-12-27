@@ -10,7 +10,7 @@ export interface RenewalDerivedContext {
   oldScheduleStr?: string | null;
 }
 
-export interface RenewalScheduleSlotLike {
+interface RenewalScheduleSlotLike {
   day_of_week: string;
 }
 

@@ -7,7 +7,7 @@ import {
 import { formatTimeTo12Hour } from '../../lib/time12Format';
 import { isEventPast } from '../calendar/calendarClassification';
 
-export interface InternalScheduleItem {
+interface InternalScheduleItem {
   kind: 'internal';
   key: string;
   startMinutes: number | null;
@@ -17,7 +17,7 @@ export interface InternalScheduleItem {
   pkg?: Partial<Package>;
 }
 
-export interface ExternalScheduleItem {
+interface ExternalScheduleItem {
   kind: 'external';
   key: string;
   startMinutes: number | null;
@@ -28,7 +28,7 @@ export interface ExternalScheduleItem {
   event: ExternalCalendarEvent;
 }
 
-export type MergedScheduleItem = InternalScheduleItem | ExternalScheduleItem;
+type MergedScheduleItem = InternalScheduleItem | ExternalScheduleItem;
 
 /** Parses a 24-hour "HH:MM" time string into minutes since midnight. */
 export function parseTimeToMinutes(timeStr?: string | null): number | null {

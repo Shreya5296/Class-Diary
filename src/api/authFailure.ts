@@ -21,11 +21,11 @@ const AUTH_ERROR_MESSAGE_RE =
 
 const authFailureListeners = new Set<AuthFailureListener>();
 
-export function isLoginOperation(operation: string): boolean {
+function isLoginOperation(operation: string): boolean {
   return operation === 'auth.login' || operation === 'auth.loginWithDashboard';
 }
 
-export function isAuthApiError(code?: string | null, message?: string | null): boolean {
+function isAuthApiError(code?: string | null, message?: string | null): boolean {
   const normalizedCode = (code || '').trim().toUpperCase();
   if (normalizedCode === 'CONFIGURATION_ERROR') return false;
   if (AUTH_ERROR_CODES.has(normalizedCode)) return true;

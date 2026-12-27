@@ -66,7 +66,7 @@ export function mergeExternalIntoDayColumns(
   });
 }
 
-export interface MonthChipEntry {
+interface MonthChipEntry {
   kind: 'own' | 'external';
   sortKey: string;
   session?: ClassSession;

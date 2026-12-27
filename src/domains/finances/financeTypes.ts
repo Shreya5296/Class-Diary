@@ -6,12 +6,6 @@ export interface CurrencyTotals {
   [currency: string]: number;
 }
 
-export interface FinancesSummaryData {
-  packagesByCurrency: CurrencyTotals;
-  paymentsByCurrency: CurrencyTotals;
-  totalRecordedInr: number;
-}
-
 export interface FinancialSummary {
   totalInvoiced: number;
   totalCollected: number;
