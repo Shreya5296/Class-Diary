@@ -113,7 +113,7 @@ const MonthCalendarViewComponent: React.FC<MonthCalendarViewProps> = ({
                       const isNotAttended = state === 'NOT_ATTENDED';
                       const isCompleted = state === 'ATTENDED';
                       const dispLabel = getAttendanceDisplayLabel(sessStat, attStatus);
-                      const toneCls = isNotAttended ? styles.pillCancelled : isCompleted ? styles.pillCompleted : isPast ? styles.pillUnrecorded : styles.pillUpcoming;
+                      const toneCls = isNotAttended ? styles.pillNotAttended : isCompleted ? styles.pillCompleted : isPast ? styles.pillUnrecorded : styles.pillUpcoming;
                       const baseText = `${time12 ? `${time12} ` : ''}${studentName}`;
                       const titleText = dispLabel ? `${baseText}, ${dispLabel}` : baseText;
                       return (

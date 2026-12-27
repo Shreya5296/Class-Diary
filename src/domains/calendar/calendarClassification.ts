@@ -8,7 +8,6 @@ interface CalendarClassificationParams {
   status?: string | null;
   sessionStatus?: string | null;
   attendanceStatus?: string | null;
-  isCancelled?: boolean;
   isPast?: boolean;
 }
 
@@ -47,14 +46,12 @@ export function isEventPast(
 
 /**
  * Shared rule for calendar visual treatments (two attendance states):
- * 1. PRESENT / ATTENDED -> PAST_COMPLETED (green)
- * 2. ABSENT / NO_SHOW / CANCELLED -> PAST_NO_SHOW (red)
+ * 1. Attended -> PAST_COMPLETED (green)
+ * 2. Not Attended (incl. legacy variants) -> PAST_NO_SHOW (red)
  * 3. Past unmarked -> PAST_UNATTENDED (white)
  * 4. Upcoming valid class -> UPCOMING (white)
  */
 export function classifyCalendarEvent(params: CalendarClassificationParams): CalendarDisplayCategory {
-  if (params.isCancelled) return 'PAST_NO_SHOW';
-
   const sessStatus = params.sessionStatus || params.status || '';
   const outcome = classifyAttendanceOutcome(sessStatus, params.attendanceStatus);
 

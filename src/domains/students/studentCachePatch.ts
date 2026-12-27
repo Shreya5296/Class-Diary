@@ -27,7 +27,7 @@ export function upsertStudentList(list: Student[], created: Student): Student[] 
   return [...list, created];
 }
 
-function upsertPackageList(list: Package[], pkg: Package): Package[] {
+export function upsertPackageList(list: Package[], pkg: Package): Package[] {
   if (!pkg.package_id) return list;
   const idx = list.findIndex((p) => p.package_id === pkg.package_id);
   const merged = idx >= 0 ? { ...list[idx], ...pkg } : { ...pkg };

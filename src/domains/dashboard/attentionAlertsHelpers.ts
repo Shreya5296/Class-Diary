@@ -2,6 +2,7 @@ import { ClassSession } from '../classes/classTypes';
 import { formatCurrency } from '../../lib/currencyFormat';
 import { toInputDateFormat, formatDateDdMmYyyy } from '../../lib/dateFormat';
 import { getSessionStartTimestamp } from '../classes/sessionFutureValidator';
+import { isUnmarkedSession } from '../classes/attendanceStatus';
 
 export function isSessionAttendanceOverdue(
   session: ClassSession,
@@ -9,16 +10,7 @@ export function isSessionAttendanceOverdue(
   activeTz = 'Asia/Kolkata',
   overrideDurationMinutes?: number
 ): boolean {
-  const sStatus = (session.session_status || session.status || '').toUpperCase();
-  const aStatus = (session.attendance_status || '').toUpperCase();
-  if (sStatus === 'CANCELLED' || aStatus === 'CANCELLED') return false;
-  if (
-    sStatus === 'COMPLETED' ||
-    aStatus === 'ATTENDED' ||
-    aStatus === 'PRESENT' ||
-    aStatus === 'NO_SHOW' ||
-    aStatus.startsWith('ABSENT')
-  ) {
+  if (!isUnmarkedSession(session.session_status || session.status, session.attendance_status)) {
     return false;
   }
   const startMs = getSessionStartTimestamp(session, activeTz);
@@ -32,7 +24,7 @@ interface FeeAlertCheckResult {
   isAlert: boolean;
   reason: string;
   severity: 'danger' | 'warning';
-  urgency: 'critical' | 'upcoming';
+  urgency: 'critical' | 'upcoming' | 'pending';
 }
 
 export function checkFeeAlert(
@@ -51,6 +43,9 @@ export function checkFeeAlert(
   if (!dueDate || dueDate < todayKey || status === 'OVERDUE') {
     if (status === 'OVERDUE' || (dueDate && dueDate < todayKey)) {
       return { isAlert: true, reason: `Fee overdue: ${amtStr}`, severity: 'danger', urgency: 'critical' };
+    }
+    if (amt > 0) {
+      return { isAlert: true, reason: `Fee outstanding: ${amtStr} (no due date set)`, severity: 'warning', urgency: 'pending' };
     }
     return null;
   }

@@ -342,7 +342,7 @@ describe('Prompt B: Package Classes Generation for Scheduled Students (Rehaan, V
 
       const gen = ClassService.Classes_generateForPackage(spreadsheet, { student_id: synthStuId }, actor);
       expect(gen.count).toBe(10);
-      const active = ClassRepository.Classes_getAll(spreadsheet).filter((c: any) => c.student_id === synthStuId && c.session_status !== 'CANCELLED');
+      const active = ClassRepository.Classes_getAll(spreadsheet).filter((c: any) => c.student_id === synthStuId && c.session_status === 'SCHEDULED');
       expect(active.length).toBe(10);
     });
 
@@ -456,7 +456,7 @@ describe('Prompt B: Package Classes Generation for Scheduled Students (Rehaan, V
       // Verify no duplicate at 2026-11-27 at 10:00
       const atNov27 = all.filter((c: any) => c.schedule_date === '2026-11-27' && c.schedule_time === '10:00');
       expect(atNov27.length).toBe(1);
-      expect(atNov27[0].attendance_status).toBe('NO_SHOW');
+      expect(atNov27[0].attendance_status).toBe('Not Attended');
 
       // The 10 newly generated sessions must skip 2026-11-27 and start on the next slot: 2026-11-30 (Monday)
       const newlyGenerated = all.filter((c: any) => c.session_status === 'SCHEDULED');

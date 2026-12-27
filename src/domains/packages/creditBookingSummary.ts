@@ -3,6 +3,7 @@ import { getSessionScheduledTimestamp } from '../classes/classSorting';
 import { getSessionDate, getSessionStartTime } from '../classes/sessionTimeNormalizer';
 import { formatTimeTo12Hour } from '../../lib/time12Format';
 import { formatClassCount } from '../../lib/textFormat';
+import { isNotAttendedSession } from '../classes/attendanceStatus';
 
 export interface CreditBookingSummary {
   remainingCredits: number;
@@ -46,12 +47,18 @@ export function getCreditBookingSummary(
     if (s.student_id !== studentId) continue;
     const sSt = String(s.session_status || s.status || '').trim().toUpperCase();
     const aSt = String(s.attendance_status || '').trim().toUpperCase();
-    if (sSt === 'CANCELLED' || aSt === 'CANCELLED' || aSt === 'CANCELLED_LATE') continue;
-
     const isDeducted =
       s.deduct_class === true ||
       String(s.deduct_class).toUpperCase() === 'TRUE' ||
       s.class_credit_effect === 'CONSUME';
+
+    if (isNotAttendedSession(sSt, aSt)) {
+      const hasCancelReason = Boolean(s.cancellation_reason && String(s.cancellation_reason).trim());
+      if (!isDeducted && !hasCancelReason && aSt && aSt !== 'NOT_MARKED' && !aSt.startsWith('CANCEL')) {
+        noShowCount++;
+      }
+      continue;
+    }
 
     if (
       !isDeducted &&

@@ -8,7 +8,7 @@ import { ScheduleItem } from './registrationTypes';
 import { resolveRegistrationPackagePlan } from './registrationPackageHelpers';
 import { formatCanonicalScheduleString } from './scheduleFormatter';
 import { applyRegistrationBundleToDashboard, applyStudentEditPatchToDashboard } from './studentCachePatch';
-import { removeTempRenewal, removeTempStudentRecords, replacePaymentById, removePaymentById, restoreStudentSnapshot, mergeRenewalSessions } from '../../context/optimisticPatches';
+import { removeTempRenewal, removeTempStudentRecords, replacePaymentById, removePaymentById, restoreStudentSnapshot, mergeRenewalSessions, commitRenewalPackageList } from '../../context/optimisticPatches';
 import { reportActionError } from '../../context/actionErrorToast';
 import { RenewalFormData, RenewalResult } from '../packages/packageRenewalTypes';
 import { previewRenewalImpact } from '../packages/renewalSchedulePreview';
@@ -132,7 +132,7 @@ export function startOptimisticRenewal(
       if (!cleaned) return null;
       const nextCreated = res.created_sessions && res.created_sessions.length > 0 ? res.created_sessions : tempSessions;
       return {
-        ...cleaned, packages: res.package ? [res.package as Package, ...(cleaned.packages || [])] : (cleaned.packages || []),
+        ...cleaned, packages: res.package ? commitRenewalPackageList(cleaned.packages || [], sid, res.package as Package) : (cleaned.packages || []),
         payments: res.payment ? [res.payment as Payment, ...(cleaned.payments || [])] : (cleaned.payments || []),
         classes: mergeRenewalSessions(cleaned.classes || [], res.cancelled_session_ids || [], nextCreated),
         students: (cleaned.students || []).map((s) => (s.student_id === sid ? { ...s, status: res.status || 'ACTIVE' } : s)),

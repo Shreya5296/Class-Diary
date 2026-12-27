@@ -45,37 +45,55 @@ export function generateAttentionAlerts(params: AttentionAlertParams): Attention
     alertsMap.set(attAlert.id, attAlert);
   }
 
-  // 2. Fee Reminders: Active student package outstanding check
-  for (const stu of activeStudents) {
+  // 2. Fee Reminders: all non-ARCHIVED students with outstanding balance (includes HOLD and INACTIVE)
+  for (const stu of students) {
+    if (String(stu.status || '').trim().toUpperCase() === 'ARCHIVED') continue;
     const sid = stu.student_id;
-    const sName = stu.student_name || stu.full_name || sid;
-    const balances = calculateStudentOutstanding(packages, payments, sid);
-    const outstandingBalances = balances.filter((b) => b.outstanding > 0);
-    if (outstandingBalances.length === 0) continue;
-
-    const stuPkgs = packages.filter((p) => p.student_id === sid && String(p.status || (p as any).package_status || '').toUpperCase() !== 'VOID' && String(p.status || (p as any).package_status || '').toUpperCase() !== 'CANCELLED');
-    const dueDates = stuPkgs.map((p) => p.next_due_date).filter(Boolean) as string[];
-
-    for (const b of outstandingBalances) {
-      const res = checkPackageFeeAlert(b.outstanding, b.currency, dueDates, todayKey, activeTz);
-      if (res) {
-        alertsMap.set(`alert_fee_${sid}`, {
-          id: `alert_fee_${sid}`, studentId: sid, studentName: sName,
-          reason: res.reason, severity: res.severity, actionLabel: 'View Fees', targetSection: 'finances',
-          student: stu, category: 'fee', urgency: res.urgency,
-        });
-        packageFeeStudentIds.add(sid);
-        break;
+    const balances = calculateStudentOutstanding(packages, payments, sid).filter((b) => b.outstanding > 0);
+    if (balances.length === 0) continue;
+    const livePkgs = packages.filter((p) => {
+      const st = String(p.status || (p as any).package_status || '').toUpperCase();
+      return p.student_id === sid && st !== 'VOID' && st !== 'CANCELLED';
+    });
+    let best: { reason: string; severity: 'danger' | 'warning'; urgency: 'critical' | 'pending' } | null = null;
+    for (const b of balances) {
+      const cur = b.currency.toUpperCase();
+      const curPkgs = livePkgs
+        .filter((p) => String(p.currency || 'INR').trim().toUpperCase() === cur)
+        .sort((a, c) => String(a.start_date || '').localeCompare(String(c.start_date || '')) || (Number((a as any)._rowIndex || 0) - Number((c as any)._rowIndex || 0)));
+      let paidLeft = payments
+        .filter((pay) => pay.student_id === sid && String(pay.status || pay.payment_status || '').toUpperCase() !== 'VOID' && String(pay.currency || 'INR').trim().toUpperCase() === cur)
+        .reduce((acc, pay) => acc + (Number(pay.amount) || 0), 0);
+      const outstandingDates: string[] = [];
+      let hasUndatedOutstanding = false;
+      for (const pk of curPkgs) {
+        const price = Math.max(0, Number(pk.package_price ?? pk.price ?? 0));
+        const applied = Math.min(paidLeft, price);
+        paidLeft = Math.max(0, paidLeft - applied);
+        if (price - applied <= 0) continue;
+        if (pk.next_due_date) outstandingDates.push(String(pk.next_due_date));
+        else hasUndatedOutstanding = true;
       }
+      const res = checkPackageFeeAlert(b.outstanding, b.currency, outstandingDates, todayKey, activeTz)
+        || (hasUndatedOutstanding ? checkPackageFeeAlert(b.outstanding, b.currency, [], todayKey, activeTz) : null);
+      if (res && (!best || (SEV[res.severity] ?? 9) < (SEV[best.severity] ?? 9))) best = res;
+    }
+    if (best) {
+      alertsMap.set(`alert_fee_${sid}`, {
+        id: `alert_fee_${sid}`, studentId: sid, studentName: stu.student_name || stu.full_name || sid,
+        reason: best.reason, severity: best.severity, actionLabel: 'View Fees', targetSection: 'finances',
+        student: stu, category: 'fee', urgency: best.urgency,
+      });
+      packageFeeStudentIds.add(sid);
     }
   }
 
-  // Legacy fees list fallback (skip if student already has a new package fee alert or is inactive/archived)
+  // Legacy fees list fallback (skip only if student already has a package fee alert or is ARCHIVED)
   for (const fee of fees) {
     const sid = fee.student_id || 'unknown';
     if (packageFeeStudentIds.has(sid)) continue;
     const student = studentMap.get(sid);
-    if (student && !isStudentActive(student)) continue;
+    if (student && String(student.status || '').trim().toUpperCase() === 'ARCHIVED') continue;
     const res = checkFeeAlert(fee, todayKey);
     if (res) {
       const sName = student?.student_name || fee.student_name || sid;

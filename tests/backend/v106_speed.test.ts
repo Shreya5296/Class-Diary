@@ -140,7 +140,8 @@ describe('ClassDiary v106: Cancel Confirm & Student Create Speed Optimizations',
     }, actor);
 
     expect(cancelRes.success).toBe(true);
-    expect(cancelRes.data.session_status).toBe('CANCELLED');
+    expect(cancelRes.data.session_status).toBe('COMPLETED');
+    expect(cancelRes.data.attendance_status).toBe('Not Attended');
     expect(cancelRes.data.deduct_class).toBe(false);
     expect(cancelRes.data.class_credit_effect).toBe('NO_CONSUME');
     expect(cancelRes.data.replacement_session).toBeTruthy();

@@ -1,6 +1,7 @@
 import { DashboardCombinedData } from '../../api/combinedApi';
 import { ClassSession } from './classTypes';
 import { Package } from '../packages/packageTypes';
+import { ATTENDANCE_NOT_ATTENDED, isNotAttendedSession, isUnmarkedSession } from './attendanceStatus';
 
 export interface CancelClassResponse extends Partial<ClassSession> {
   replacement_session?: ClassSession | null;
@@ -17,7 +18,7 @@ function appendReplacement(nextClasses: ClassSession[], rep: ClassSession | null
   if (!rep) return;
   const repKey = sessionKeyOf(rep);
   const exists = nextClasses.some(
-    (c) => sessionKeyOf(c) === repKey && String(c.session_status || c.status || '').toUpperCase() !== 'CANCELLED'
+    (c) => sessionKeyOf(c) === repKey && !isNotAttendedSession(c.session_status || c.status, c.attendance_status)
   );
   if (!exists) {
     nextClasses.push({
@@ -54,7 +55,7 @@ export function applyCancelPatchToLists<T extends { classes: ClassSession[]; pac
 ): T {
   let matchedRow = false;
   const cancelledUpdate: Partial<ClassSession> = {
-    status: 'CANCELLED', session_status: 'CANCELLED', attendance_status: 'CANCELLED',
+    status: 'COMPLETED', session_status: 'COMPLETED', attendance_status: ATTENDANCE_NOT_ATTENDED,
     cancellation_reason: cancellationReason, deduct_class: false, class_credit_effect: 'NO_CONSUME',
   };
   const nextClasses = (prev.classes || []).map((c) => {
@@ -108,11 +109,10 @@ export function buildAttendancePatchFromResponse(
   res?: Partial<ClassSession> | null,
   notes?: string
 ): Partial<ClassSession> {
-  const up = String(outcome || '').trim().toUpperCase();
-  const isPresent = up === 'PRESENT' || up === 'ATTENDED';
+  const isPresent = !isNotAttendedSession(undefined, outcome) && !isUnmarkedSession(undefined, outcome);
   return {
     status: 'COMPLETED', session_status: 'COMPLETED',
-    attendance_status: res?.attendance_status || (isPresent ? 'PRESENT' : 'ABSENT'),
+    attendance_status: res?.attendance_status || (isPresent ? 'Attended' : ATTENDANCE_NOT_ATTENDED),
     deduct_class: res?.deduct_class !== undefined ? Boolean(res.deduct_class) : isPresent,
     class_credit_effect: res?.class_credit_effect || (isPresent ? 'CONSUME' : 'NO_CONSUME'),
     ...(notes !== undefined ? { session_notes: notes, notes } : {}),

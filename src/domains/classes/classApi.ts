@@ -1,6 +1,7 @@
 import { sendApiRequest } from '../../api/apiClient';
 import { ApiClientError } from '../../api/apiErrors';
 import { ClassSession, ClassSessionInput, AttendanceStatus } from './classTypes';
+import { ATTENDANCE_ATTENDED, ATTENDANCE_NOT_ATTENDED, isAttendedSession, isNotAttendedSession } from './attendanceStatus';
 
 export async function fetchClasses(
   studentId?: string,
@@ -82,7 +83,9 @@ export async function recordAttendance(
   cancellationReason?: string,
   sessionNotes?: string
 ): Promise<ClassSession> {
-  const normOutcome = (outcome === 'ATTENDED' || outcome === 'PRESENT') ? 'PRESENT' : outcome;
+  const normOutcome = isAttendedSession(undefined, outcome)
+    ? ATTENDANCE_ATTENDED
+    : (isNotAttendedSession(undefined, outcome) ? ATTENDANCE_NOT_ATTENDED : outcome);
   const payload: Record<string, unknown> = {
     session_id: sessionId,
     outcome: normOutcome,

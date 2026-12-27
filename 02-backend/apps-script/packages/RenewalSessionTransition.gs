@@ -4,6 +4,9 @@
  */
 
 var _rstClsRepo = typeof Classes_repoUpdate === 'function' ? { Classes_getAll: Classes_getAll, Classes_insert: Classes_insert, Classes_update: Classes_repoUpdate } : (typeof Classes_getAll === 'function' ? { Classes_getAll: Classes_getAll, Classes_insert: Classes_insert, Classes_update: Classes_update } : (typeof require !== 'undefined' ? require('../classes/ClassRepository.gs') : null));
+var _rstAtt = typeof attendanceIsUnmarked === 'function'
+  ? { attendanceIsUnmarked: attendanceIsUnmarked, attendanceIsNotAttended: attendanceIsNotAttended }
+  : (typeof require !== 'undefined' ? require('../classes/AttendanceStatus.gs') : null);
 var _rstFmtCache = null;
 function _getRstFmt() {
   if (_rstFmtCache) return _rstFmtCache;
@@ -56,8 +59,7 @@ function _parseOldScheduleSlots(oldScheduleStr) {
 
 function _isSupersededByRenewal(session, studentId, effectiveStartDate, oldSlots, fmt, newPackageIds) {
   if (!session || session.student_id !== studentId) return false;
-  var status = String(session.session_status || session.status || '').trim().toUpperCase();
-  if (status !== 'SCHEDULED') return false;
+  if (!_rstAtt.attendanceIsUnmarked(session.attendance_status, session.session_status || session.status)) return false;
   var sDate = (fmt && fmt.normalizeDate ? fmt.normalizeDate(session.schedule_date || session.class_date) : '') || String(session.schedule_date || session.class_date || '').trim().replace(/^'/, '').slice(0, 10);
   var cleanStart = (fmt && fmt.normalizeDate ? fmt.normalizeDate(effectiveStartDate) : '') || _normEndDate(effectiveStartDate);
   if (cleanStart && (!sDate || sDate < cleanStart)) return false;
@@ -85,7 +87,7 @@ function _cancelFutureSessionsOnRenewal(spreadsheet, sessions, studentId, effect
     var sDate = (fmt && fmt.normalizeDate ? fmt.normalizeDate(s.schedule_date || s.class_date) : '') || String(s.schedule_date || s.class_date || '').trim().replace(/^'/, '');
     var sNorm = (fmt && fmt.normalizeTime ? fmt.normalizeTime(s.schedule_time || s.start_time) : '') || String(s.schedule_time || s.start_time || '').trim().slice(0, 5);
     var sid = s.class_session_id || s.session_id || (studentId + '__' + sDate + '__' + sNorm);
-    var cancelUpdates = { session_status: 'CANCELLED', attendance_status: 'CANCELLED', cancellation_reason: 'Superseded by renewal schedule', deduct_class: false };
+    var cancelUpdates = { session_status: 'COMPLETED', attendance_status: 'Not Attended', cancellation_reason: 'Superseded by renewal schedule', deduct_class: false };
     if (s._rowIndex) { cancelUpdates._rowIndex = s._rowIndex; cancelUpdates.student_id = studentId; }
     _rstClsRepo.Classes_update(spreadsheet, sid, cancelUpdates);
     cancelledIds.push(sid);
@@ -124,7 +126,7 @@ function _planRenewalSlotsDetailed(existingSessions, studentId, schedules, start
   var occMap = {};
   for (var i = 0; i < (existingSessions || []).length; i++) {
     var ex = existingSessions[i];
-    if (ex && ex.student_id === studentId && (ex.session_status || ex.status) !== 'CANCELLED') {
+    if (ex && ex.student_id === studentId && !_rstAtt.attendanceIsNotAttended(ex.attendance_status, ex.session_status || ex.status)) {
       // Any scheduled session on or after startDate not belonging to the new package frees its slot.
       if (_isSupersededByRenewal(ex, studentId, cleanStart, oldSlots, fmtP, newPackageIds)) continue;
       var ed = (fmtP && fmtP.normalizeDate ? fmtP.normalizeDate(ex.schedule_date || ex.class_date) : '') || String(ex.schedule_date || ex.class_date || '').trim().replace(/^'/, '');
@@ -169,7 +171,7 @@ function _generateNewRenewalSessionsDetailed(spreadsheet, studentId, studentName
   var fmtG = _getRstFmt();
   for (var e = 0; e < allSessions.length; e++) {
     var ex = allSessions[e];
-    if (ex && ex.student_id === studentId && (ex.session_status || ex.status) !== 'CANCELLED') {
+    if (ex && ex.student_id === studentId && !_rstAtt.attendanceIsNotAttended(ex.attendance_status, ex.session_status || ex.status)) {
       var ed = (fmtG && fmtG.normalizeDate ? fmtG.normalizeDate(ex.schedule_date || ex.class_date) : '') || String(ex.schedule_date || ex.class_date || '').trim().replace(/^'/, '');
       var et = (fmtG && fmtG.normalizeTime ? fmtG.normalizeTime(ex.schedule_time || ex.start_time) : '') || String(ex.schedule_time || ex.start_time || '').slice(0, 5);
       existingMap[studentId + '__' + ed + '__' + et] = ex;

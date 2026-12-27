@@ -1,15 +1,13 @@
 import { ClassSession } from '../classes/classTypes';
 import { Package } from '../packages/packageTypes';
 import { getStudentTotalRemainingCredits } from './extraClassAccounting';
+import { isUnmarkedSession } from '../classes/attendanceStatus';
 
 function isSessionLiveReservation(s: ClassSession, studentId: string): boolean {
   if (!s || s.student_id !== studentId) return false;
-  const stat = String(s.session_status || s.status || '').trim().toUpperCase();
-  const aStat = String(s.attendance_status || '').trim().toUpperCase();
-  if (stat === 'CANCELLED' || aStat === 'CANCELLED') return false;
-  if (stat === 'COMPLETED' || aStat === 'PRESENT' || aStat === 'ATTENDED') return false;
+  if (!isUnmarkedSession(s.session_status || s.status, s.attendance_status)) return false;
   if (s.deduct_class === true || s.class_credit_effect === 'CONSUME') return false;
-  return stat === 'SCHEDULED' || aStat === 'NOT_MARKED';
+  return true;
 }
 
 export function findLastLiveScheduledClass(studentId: string, classes: ClassSession[]): ClassSession | null {

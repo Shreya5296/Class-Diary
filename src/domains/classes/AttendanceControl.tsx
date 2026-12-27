@@ -5,7 +5,7 @@ import { AttendanceNotesModal } from './AttendanceNotesModal';
 import { getSessionStatusStyle } from './sessionStatusStyles';
 import { isFutureSession } from './sessionFutureValidator';
 import { useNowTick } from '../../hooks/useNowTick';
-import { getAttendanceDisplayLabel } from './attendanceStatus';
+import { getAttendanceDisplayLabel, ATTENDANCE_ATTENDED, ATTENDANCE_NOT_ATTENDED } from './attendanceStatus';
 import styles from './classModals.module.css';
 
 interface AttendanceControlProps {
@@ -32,7 +32,7 @@ export const AttendanceControl: React.FC<AttendanceControlProps> = ({
 
   const handleOpenNotes = (outcome: AttendanceStatus) => {
     setErrorMessage(null);
-    if ((outcome === 'PRESENT' || outcome === 'ATTENDED') && isFutureSession(session)) {
+    if (outcome === ATTENDANCE_ATTENDED && isFutureSession(session)) {
       setErrorMessage('This class is scheduled for the future. You can mark it Attended after it starts.');
       return;
     }
@@ -41,7 +41,7 @@ export const AttendanceControl: React.FC<AttendanceControlProps> = ({
 
   const handleConfirmNotes = async (outcome: AttendanceStatus, notes: string) => {
     setErrorMessage(null);
-    if ((outcome === 'PRESENT' || outcome === 'ATTENDED') && isFutureSession(session)) {
+    if (outcome === ATTENDANCE_ATTENDED && isFutureSession(session)) {
       setErrorMessage('This class is scheduled for the future. You can mark it Attended after it starts.');
       return;
     }
@@ -76,10 +76,10 @@ export const AttendanceControl: React.FC<AttendanceControlProps> = ({
       <div className={styles.attCol}>
         <div className={stackButtons ? `${styles.attBtns} ${styles.attBtnsStack}` : styles.attBtns}>
           <span className={stackButtons ? `${styles.attBtnWrap} ${styles.attBtnWrapStack}` : styles.attBtnWrap} title={startHint}>
-            <Button variant="secondary" size="sm" onClick={() => handleOpenNotes('PRESENT')} disabled={loading || notStarted} title={startHint} aria-describedby={describedBy}>Attended</Button>
+            <Button variant="secondary" size="sm" onClick={() => handleOpenNotes(ATTENDANCE_ATTENDED)} disabled={loading || notStarted} title={startHint} aria-describedby={describedBy}>Attended</Button>
           </span>
           <span className={stackButtons ? `${styles.attBtnWrap} ${styles.attBtnWrapStack}` : styles.attBtnWrap} title={startHint}>
-            <Button variant="secondary" size="sm" onClick={() => handleOpenNotes('NO_SHOW')} disabled={loading || notStarted} title={startHint} aria-describedby={describedBy}>Not Attended</Button>
+            <Button variant="secondary" size="sm" onClick={() => handleOpenNotes(ATTENDANCE_NOT_ATTENDED)} disabled={loading || notStarted} title={startHint} aria-describedby={describedBy}>Not Attended</Button>
           </span>
           {notStarted && <span id={startHintId} className={styles.srOnly}>{startHint}</span>}
           <AttendanceNotesModal isOpen={Boolean(notesTargetOutcome)} outcome={notesTargetOutcome} isLoading={loading} onConfirm={handleConfirmNotes} onCancel={() => setNotesTargetOutcome(null)} />

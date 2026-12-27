@@ -1,6 +1,7 @@
 import { ClassSession } from '../classes/classTypes';
 import { WeeklyScheduleEntry } from '../classes/scheduleApi';
 import { formatDateDdMmYyyy } from '../../lib/dateFormat';
+import { isNotAttendedSession } from '../classes/attendanceStatus';
 
 const DAY_MAP: Record<string, number> = {
   SUNDAY: 0, MONDAY: 1, TUESDAY: 2, WEDNESDAY: 3, THURSDAY: 4, FRIDAY: 5, SATURDAY: 6,
@@ -98,7 +99,7 @@ export function previewRenewalImpact(params: {
 
   const occupied = new Set<string>();
   for (const ex of sessions) {
-    if (!ex || (studentId && ex.student_id !== studentId) || String(ex.session_status || ex.status || '').toUpperCase() === 'CANCELLED' || isSuperseded(ex)) continue;
+    if (!ex || (studentId && ex.student_id !== studentId) || isNotAttendedSession(ex.session_status || ex.status, ex.attendance_status) || isSuperseded(ex)) continue;
     const ed = normDate(ex.schedule_date || ex.class_date || ex.scheduled_start);
     const et = normTime(ex.schedule_time || ex.start_time || ex.scheduled_start);
     if (ed && et) occupied.add(`${ed}__${et}`);

@@ -140,7 +140,8 @@ describe('Item 8 (VERIFICATION): Phase C — Date-Family Final Acceptance Pass',
       cancellation_reason: 'Student had exam',
     }, actor);
     expect(cancelRes.success).toBe(true);
-    expect(cancelRes.data.session_status).toBe('CANCELLED');
+    expect(cancelRes.data.session_status).toBe('COMPLETED');
+    expect(cancelRes.data.attendance_status).toBe('Not Attended');
     expect(cancelRes.data.deduct_class).toBe(false);
     expect(cancelRes.data.cancellation_reason).toBe('Student had exam');
   });

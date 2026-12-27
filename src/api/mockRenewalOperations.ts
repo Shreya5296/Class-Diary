@@ -2,6 +2,7 @@ import { ApiResponse } from './apiResponse';
 import { MOCK_STUDENTS, MOCK_PACKAGES, MOCK_CLASSES, MOCK_PAYMENTS, MOCK_SCHEDULES } from './mockDataInitial';
 import { calculateEndTime } from '../domains/classes/scheduleDurationCalculator';
 import { isSessionCreditConsumed } from '../domains/packages/packageRenewalTypes';
+import { ATTENDANCE_NOT_ATTENDED, isNotAttendedSession } from '../domains/classes/attendanceStatus';
 
 const DAY_MAP: Record<string, number> = { SUNDAY: 0, MONDAY: 1, TUESDAY: 2, WEDNESDAY: 3, THURSDAY: 4, FRIDAY: 5, SATURDAY: 6 };
 
@@ -11,7 +12,7 @@ function createMockRenewalSessions(sid: string, sName: string, subj: string, sch
   const curr = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
   const occupied = new Set<string>();
   for (const ex of classesList) {
-    if (ex.student_id === sid && (ex.session_status || ex.status) !== 'CANCELLED') {
+    if (ex.student_id === sid && !isNotAttendedSession(String(ex.session_status || ex.status || ''), String(ex.attendance_status || ''))) {
       const ed = String(ex.schedule_date || ex.class_date || (typeof ex.start_time === 'string' ? ex.start_time.slice(0, 10) : '')).slice(0, 10);
       const et = String(ex.schedule_time || (typeof ex.start_time === 'string' && ex.start_time.includes('T') ? ex.start_time.slice(11, 16) : ex.start_time) || '').slice(0, 5);
       if (ed && et) occupied.add(`${ed}__${et}`);
@@ -122,7 +123,7 @@ export function handleMockRenewal<T>(payload: Record<string, unknown>, reqId: st
       if (c.student_id === sid && (c.session_status === 'SCHEDULED' || c.status === 'SCHEDULED')) {
         const cDate = String(c.start_time || '').slice(0, 10);
         if (!sDate || cDate >= sDate) {
-          c.session_status = 'CANCELLED'; c.status = 'CANCELLED'; c.deduct_class = false;
+          c.session_status = 'COMPLETED'; c.status = 'COMPLETED'; c.attendance_status = ATTENDANCE_NOT_ATTENDED; c.deduct_class = false;
           c.cancellation_reason = 'Superseded by renewal schedule';
         }
       }

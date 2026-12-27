@@ -47,7 +47,7 @@ describe('Correction Pass UI Regression Suite', () => {
       },
       {
         id: 'evt_absent', studentId: 'stu_3', studentName: 'Charlie', subject: 'Chemistry',
-        category: 'CANCELLED', isRecurring: false, isPast: true, startTime12: '2:00 PM',
+        category: 'PAST_NO_SHOW', isRecurring: false, isPast: true, startTime12: '2:00 PM',
         endTime12: '3:00 PM', durationMinutes: 60, startHour: 14, startMinute: 0,
       },
       {
@@ -71,12 +71,12 @@ describe('Correction Pass UI Regression Suite', () => {
     expect(html).toContain('Attended');
     expect(html).toContain('dayCardCompleted');
 
-    // Cancelled / Absent: red styling & solid border
-    expect(html).toContain('dayCardCancelled');
+    // Not Attended: red styling & solid border
+    expect(html).toContain('dayCardNotAttended');
 
     // Unrecorded: yellow styling & Unrecorded badge & dashed border
     expect(html).toContain('Unrecorded');
-    expect(html).toContain('dayCardCancelled');
+    expect(html).toContain('dayCardNotAttended');
 
     const calCss = fs.readFileSync(path.join(process.cwd(), 'src/domains/calendar/calendarViews.module.css'), 'utf8');
     expect(calCss).toContain('.dayCardRecurring { border-style: dashed; border-left-style: dashed; }');

@@ -4,6 +4,7 @@ import formStyles from '../../components/forms/forms.module.css';
 import { Button } from '../../components/buttons/Button';
 import { ModalPortal } from '../../components/overlays/ModalPortal';
 import { AttendanceStatus } from './classTypes';
+import { isAttendedSession } from './attendanceStatus';
 import modalStyles from './classModals.module.css';
 
 interface AttendanceNotesModalProps {
@@ -33,7 +34,7 @@ export const AttendanceNotesModal: React.FC<AttendanceNotesModalProps> = ({
 
   if (!isOpen || !outcome) return null;
 
-  const isAttended = outcome === 'PRESENT' || outcome === 'ATTENDED';
+  const isAttended = isAttendedSession(undefined, outcome);
   const actionLabel = isAttended ? 'Attended' : 'Not Attended';
 
   const handleConfirm = async () => {

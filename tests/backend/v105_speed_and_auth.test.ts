@@ -141,7 +141,8 @@ describe('ClassDiary v105: Save Speed Optimizations & Auth Display Name', () => 
     }, actor);
 
     expect(cancelRes.success).toBe(true);
-    expect(cancelRes.data.session_status).toBe('CANCELLED');
+    expect(cancelRes.data.session_status).toBe('COMPLETED');
+    expect(cancelRes.data.attendance_status).toBe('Not Attended');
     expect(cancelRes.data.replacement_session).toBeTruthy();
     expect(csGetDataSpy).not.toHaveBeenCalled();
   });

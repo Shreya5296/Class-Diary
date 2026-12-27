@@ -8,9 +8,8 @@
  *     status === 'HOLD' -> Whole row Yellow (#fef08a)
  *
  * - ClassSessions:
- *     attendance_status in ['ATTENDED', 'PRESENT'] -> Whole row Light Green (#dcfce7)
- *     attendance_status in ['ABSENT', 'NO_SHOW', 'CANCELLED', 'CANCELLED_LATE', 'RESCHEDULED']
- *       || session_status === 'CANCELLED' || cancellation_reason != '' -> Whole row Light Red (#fee2e2)
+ *     Attended (incl. legacy PRESENT) -> Whole row Light Green (#dcfce7)
+ *     Not Attended (incl. legacy variants) || cancellation_reason != '' -> Whole row Light Red (#fee2e2)
  *     otherwise (upcoming / NOT_MARKED) -> Whole row White (#ffffff)
  *
  * - Payments:
@@ -21,9 +20,13 @@
  */
 
 var COLOR_GREEN = '#dcfce7';   // Light green (Attended)
-var COLOR_RED = '#fee2e2';     // Light red (Not Attended / Cancelled)
+var COLOR_RED = '#fee2e2';     // Light red (Not Attended)
 var COLOR_YELLOW = '#fef08a';  // Yellow (Hold)
 var COLOR_WHITE = '#ffffff';   // White (Upcoming / Not Marked / Default)
+
+var _attRowColor = typeof attendanceIsAttended === 'function'
+  ? { attendanceIsAttended: attendanceIsAttended, attendanceIsNotAttended: attendanceIsNotAttended }
+  : (typeof require !== 'undefined' ? require('../classes/AttendanceStatus.gs') : null);
 
 function _getStudentRowColor(rawStatus) {
   var st = String(rawStatus || '').trim().toUpperCase();
@@ -34,11 +37,9 @@ function _getStudentRowColor(rawStatus) {
 }
 
 function _getClassSessionRowColor(attStatus, sessStatus, reason) {
-  var att = String(attStatus || '').trim().toUpperCase();
-  var sess = String(sessStatus || '').trim().toUpperCase();
   var rsn = String(reason || '').trim();
-  if (att === 'ATTENDED' || att === 'PRESENT') return COLOR_GREEN;
-  if (att === 'ABSENT' || att === 'NO_SHOW' || sess === 'CANCELLED' || att === 'RESCHEDULED' || att === 'CANCELLED' || att === 'CANCELLED_LATE' || rsn !== '') return COLOR_RED;
+  if (_attRowColor.attendanceIsAttended(attStatus, sessStatus)) return COLOR_GREEN;
+  if (_attRowColor.attendanceIsNotAttended(attStatus, sessStatus) || rsn !== '') return COLOR_RED;
   return COLOR_WHITE;
 }
 

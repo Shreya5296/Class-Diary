@@ -63,12 +63,12 @@ describe('ABSENT stored attendance status normalization', () => {
         session_notes: c.note,
       }, actor);
       expect(comp.success).toBe(true);
-      expect(comp.data.attendance_status).toBe('ABSENT');
+      expect(comp.data.attendance_status).toBe('Not Attended');
       expect(comp.data.deduct_class).toBe(false);
     }
 
     const stored = csSheet.getRange(2, 5, 2, 1).getValues().map((r: any[]) => r[0]);
-    expect(stored).toEqual(['ABSENT', 'ABSENT']);
+    expect(stored).toEqual(['Not Attended', 'Not Attended']);
   });
 
   it('confirms retired one-time migration routes are removed', () => {

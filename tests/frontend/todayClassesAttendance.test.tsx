@@ -244,7 +244,7 @@ describe('Item 4: Dashboard TodayClassesSection Attended / No-Show Buttons & Syn
     }) as ClassSession;
 
     expect(marked.session_status).toBe('COMPLETED');
-    expect(marked.attendance_status).toBe('NO_SHOW');
+    expect(marked.attendance_status).toBe('Not Attended');
     expect(marked.deduct_class).toBe(false);
 
     const alertsAfter = generateAttentionAlerts({

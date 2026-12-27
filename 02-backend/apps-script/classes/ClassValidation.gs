@@ -67,10 +67,13 @@ function validateClassCompleteInput(data) {
   if (!sid) errors.class_session_id = 'Class session ID is required';
 
   var att = data ? (data.attendance_status || data.outcome) : null;
+  var attNorm = att ? String(att).trim().toUpperCase().replace(/[-\s]+/g, '_') : '';
   var validAttendance = [
-    'PRESENT', 'ATTENDED', 'ABSENT', 'NO_SHOW', 'CANCELLED', 'NOT_MARKED'
+    'ATTENDED', 'NOT_ATTENDED', 'NOT_MARKED',
+    // Legacy accepted on the way in:
+    'PRESENT', 'ABSENT', 'ABSENT_UNEXCUSED', 'ABSENT_EXCUSED', 'NO_SHOW', 'MISSED', 'EXCUSED', 'RESCHEDULED', 'CANCELLED', 'CANCELLED_LATE'
   ];
-  if (att && validAttendance.indexOf(att) === -1) {
+  if (att && validAttendance.indexOf(attNorm) === -1) {
     errors.attendance_status = 'Invalid attendance status: ' + att;
   }
 

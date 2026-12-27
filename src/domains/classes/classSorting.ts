@@ -1,5 +1,6 @@
 import { ClassSession } from './classTypes';
 import { getSessionDate, getSessionStartTime } from './sessionTimeNormalizer';
+import { isNotAttendedSession } from './attendanceStatus';
 
 export function getSessionScheduledTimestamp(
   session: Partial<ClassSession>,
@@ -74,10 +75,7 @@ export function splitAndSortSessions(
     if (ts === null) {
       invalid.push(s);
     } else {
-      const isCancelled =
-        String(s.session_status || '').trim().toUpperCase() === 'CANCELLED' ||
-        String(s.status || '').trim().toUpperCase() === 'CANCELLED';
-      if (ts > nowMs && !isCancelled) {
+      if (ts > nowMs && !isNotAttendedSession(s.session_status || s.status, s.attendance_status)) {
         upcomingWithTs.push({ session: s, ts });
       } else {
         pastWithTs.push({ session: s, ts });

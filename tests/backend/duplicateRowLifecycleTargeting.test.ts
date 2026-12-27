@@ -47,7 +47,8 @@ describe('Fix 4: Prefer live (non-CANCELLED) row when session_id is shared acros
 
     const beforeSessions = Classes_getAll(spreadsheet).filter((s: any) => s.student_id === studentId);
     expect(beforeSessions).toHaveLength(2);
-    expect(beforeSessions[0].session_status).toBe('CANCELLED');
+    expect(beforeSessions[0].session_status).toBe('COMPLETED');
+    expect(beforeSessions[0].attendance_status).toBe('Not Attended');
     expect(beforeSessions[1].session_status).toBe('SCHEDULED');
 
     // Call classes.cancel on the shared session_id
@@ -63,16 +64,19 @@ describe('Fix 4: Prefer live (non-CANCELLED) row when session_id is shared acros
     });
 
     expect(cancelRes.success).toBe(true);
-    expect(cancelRes.data.session_status).toBe('CANCELLED');
+    expect(cancelRes.data.session_status).toBe('COMPLETED');
+    expect(cancelRes.data.attendance_status).toBe('Not Attended');
     expect(cancelRes.data.cancellation_reason).toBe('Cancelled by tutor');
 
-    // Both rows in datastore must now be CANCELLED (the live row was successfully transitioned)
+    // Both rows in datastore must now be COMPLETED / Not Attended (the live row was successfully transitioned)
     const afterSessions = Classes_getAll(spreadsheet).filter((s: any) => s.student_id === studentId);
     expect(afterSessions).toHaveLength(2);
-    expect(afterSessions[0].session_status).toBe('CANCELLED');
-    expect(afterSessions[0].cancellation_reason).toBe('Old cancel'); // original cancelled row untouched
-    expect(afterSessions[1].session_status).toBe('CANCELLED');
-    expect(afterSessions[1].cancellation_reason).toBe('Cancelled by tutor'); // live row cancelled!
+    expect(afterSessions[0].session_status).toBe('COMPLETED');
+    expect(afterSessions[0].attendance_status).toBe('Not Attended');
+    expect(afterSessions[0].cancellation_reason).toBe('Old cancel'); // original row untouched
+    expect(afterSessions[1].session_status).toBe('COMPLETED');
+    expect(afterSessions[1].attendance_status).toBe('Not Attended');
+    expect(afterSessions[1].cancellation_reason).toBe('Cancelled by tutor'); // live row updated!
 
     // If cancel is called again when all rows are already cancelled, it returns the idempotent already-cancelled response
     const cancelAgainRes = registry['classes.cancel']({
@@ -83,7 +87,8 @@ describe('Fix 4: Prefer live (non-CANCELLED) row when session_id is shared acros
       requestId: 'req_cancel_dup_again',
     });
     expect(cancelAgainRes.success).toBe(true);
-    expect(cancelAgainRes.data.session_status).toBe('CANCELLED');
+    expect(cancelAgainRes.data.session_status).toBe('COMPLETED');
+    expect(cancelAgainRes.data.attendance_status).toBe('Not Attended');
   });
 
   it('classes.recordAttendance targets the live SCHEDULED row when a CANCELLED row shares the session_id', () => {
@@ -114,12 +119,13 @@ describe('Fix 4: Prefer live (non-CANCELLED) row when session_id is shared acros
 
     expect(attRes.success).toBe(true);
     expect(attRes.data.session_status).toBe('COMPLETED');
-    expect(attRes.data.attendance_status).toBe('PRESENT');
+    expect(attRes.data.attendance_status).toBe('Attended');
 
     const afterSessions = Classes_getAll(spreadsheet).filter((s: any) => s.student_id === studentId);
-    expect(afterSessions[0].session_status).toBe('CANCELLED'); // first row remained cancelled
+    expect(afterSessions[0].session_status).toBe('COMPLETED');
+    expect(afterSessions[0].attendance_status).toBe('Not Attended');
     expect(afterSessions[1].session_status).toBe('COMPLETED'); // second row marked completed
-    expect(afterSessions[1].attendance_status).toBe('PRESENT');
+    expect(afterSessions[1].attendance_status).toBe('Attended');
   });
 
   it('classes.restoreCredit targets the deducted row when another non-deducted row shares the session_id', () => {

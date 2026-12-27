@@ -7,7 +7,7 @@ import { resolveReplacementSession } from '../classes/makeupConfirmation';
 import { invalidateAppData, useOptionalAppData } from '../../context/AppDataContext';
 import { applyAttendancePatchToDashboard, buildAttendancePatchFromResponse, CancelClassResponse } from '../classes/classCachePatch';
 import { getSessionStartTime } from '../classes/sessionTimeNormalizer';
-import { getAttendanceDisplayState, getAttendanceDisplayLabel } from '../classes/attendanceStatus';
+import { getAttendanceDisplayState, getAttendanceDisplayLabel, isUnmarkedSession, ATTENDANCE_ATTENDED, ATTENDANCE_NOT_ATTENDED } from '../classes/attendanceStatus';
 import { getJoinClassState } from '../classes/joinClassState';
 import { Button } from '../../components/buttons/Button';
 import styles from './todayClassActions.module.css';
@@ -35,8 +35,7 @@ export const TodayClassActions: React.FC<TodayClassActionsProps> = ({
 
   const effStatus = localOutcome ? 'COMPLETED' : String(session.session_status || session.status || 'SCHEDULED').toUpperCase();
   const effAtt = String(localOutcome || session.attendance_status || '').toUpperCase();
-  const isDone = effStatus === 'COMPLETED' || effStatus === 'CANCELLED' || effAtt === 'CANCELLED' ||
-    effAtt === 'PRESENT' || effAtt === 'ATTENDED' || effAtt === 'NO_SHOW' || effAtt.startsWith('ABSENT');
+  const isDone = !isUnmarkedSession(effStatus, effAtt);
 
   useEffect(() => {
     if (isDone) return;
@@ -48,7 +47,7 @@ export const TodayClassActions: React.FC<TodayClassActionsProps> = ({
 
   const handleOpen = (outcome: AttendanceStatus) => {
     setErrorMsg(null);
-    if ((outcome === 'PRESENT' || outcome === 'ATTENDED') && isFutureSession(session, Date.now(), activeTz)) {
+    if (outcome === ATTENDANCE_ATTENDED && isFutureSession(session, Date.now(), activeTz)) {
       setErrorMsg('This class is scheduled for the future. You can mark it Attended after it starts.');
       return;
     }
@@ -57,7 +56,7 @@ export const TodayClassActions: React.FC<TodayClassActionsProps> = ({
 
   const handleConfirm = async (outcome: AttendanceStatus, notes: string) => {
     setErrorMsg(null);
-    if ((outcome === 'PRESENT' || outcome === 'ATTENDED') && isFutureSession(session, Date.now(), activeTz)) {
+    if (outcome === ATTENDANCE_ATTENDED && isFutureSession(session, Date.now(), activeTz)) {
       setErrorMsg('This class is scheduled for the future. You can mark it Attended after it starts.');
       setNotesTarget(null);
       return;
@@ -116,11 +115,11 @@ export const TodayClassActions: React.FC<TodayClassActionsProps> = ({
           </span>
         ) : hasNotStarted ? null : (
           <>
-            <Button variant="secondary" className={styles.btnPresent} onClick={() => handleOpen('PRESENT')} disabled={loading}>
+            <Button variant="secondary" className={styles.btnPresent} onClick={() => handleOpen(ATTENDANCE_ATTENDED)} disabled={loading}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>
               Attended
             </Button>
-            <Button variant="secondary" className={styles.btnNoShow} onClick={() => handleOpen('NO_SHOW')} disabled={loading}>
+            <Button variant="secondary" className={styles.btnNoShow} onClick={() => handleOpen(ATTENDANCE_NOT_ATTENDED)} disabled={loading}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
               Not Attended
             </Button>

@@ -118,7 +118,7 @@ describe('Phase 5 — Classes, Credits, Meeting Links, and Notes', () => {
       class_session_id: clsNoShow.data.class_session_id, outcome: 'NO_SHOW', session_notes: 'Student did not join'
     }, actor);
     expect(compNoShow.data.class_credit_effect).toBe('NO_CONSUME');
-    expect(compNoShow.data.attendance_status).toBe('ABSENT');
+    expect(compNoShow.data.attendance_status).toBe('Not Attended');
 
     let bal = PackageService.Packages_enrichWithBalance(spreadsheet, PackageRepository.Packages_getById(spreadsheet, pkgId));
     expect(bal.remaining_classes).toBe(10); // Does not consume credit by default
@@ -144,7 +144,7 @@ describe('Phase 5 — Classes, Credits, Meeting Links, and Notes', () => {
       class_session_id: clsExcused.data.class_session_id, outcome: 'ABSENT', session_notes: 'Medical excuse provided'
     }, actor);
     expect(compExcused.data.class_credit_effect).toBe('NO_CONSUME');
-    expect(compExcused.data.attendance_status).toBe('ABSENT');
+    expect(compExcused.data.attendance_status).toBe('Not Attended');
 
     bal = PackageService.Packages_enrichWithBalance(spreadsheet, PackageRepository.Packages_getById(spreadsheet, pkgId));
     expect(bal.remaining_classes).toBe(9);
@@ -160,7 +160,8 @@ describe('Phase 5 — Classes, Credits, Meeting Links, and Notes', () => {
       cancellation_reason: 'Doctor appointment'
     }, actor);
     expect(compAdvCancel.data.class_credit_effect).toBe('NO_CONSUME');
-    expect(compAdvCancel.data.session_status).toBe('CANCELLED');
+    expect(compAdvCancel.data.session_status).toBe('COMPLETED');
+    expect(compAdvCancel.data.attendance_status).toBe('Not Attended');
 
     bal = PackageService.Packages_enrichWithBalance(spreadsheet, PackageRepository.Packages_getById(spreadsheet, pkgId));
     expect(bal.remaining_classes).toBe(9);
@@ -176,7 +177,8 @@ describe('Phase 5 — Classes, Credits, Meeting Links, and Notes', () => {
       cancellation_reason: 'Forgot session'
     }, actor);
     expect(compLateCancel.data.class_credit_effect).toBe('NO_CONSUME');
-    expect(compLateCancel.data.attendance_status).toBe('CANCELLED');
+    expect(compLateCancel.data.session_status).toBe('COMPLETED');
+    expect(compLateCancel.data.attendance_status).toBe('Not Attended');
     expect(compLateCancel.data.deduct_class).toBe(false);
 
     bal = PackageService.Packages_enrichWithBalance(spreadsheet, PackageRepository.Packages_getById(spreadsheet, pkgId));

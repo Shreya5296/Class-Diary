@@ -5,6 +5,7 @@ import { Package } from '../packages/packageTypes';
 import { getSessionStartTime, getSessionDuration, isSessionOnDate, resolveStudentPackage } from '../classes/sessionTimeNormalizer';
 import { buildRecurringSuppressionMap } from '../calendar/extraClassAccounting';
 import { shouldSkipVirtualEvent } from '../calendar/recurringEventGuard';
+import { isNotAttendedSession } from '../classes/attendanceStatus';
 
 export const WEEKDAYS = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
 
@@ -108,7 +109,7 @@ export function generateCalendarEvents(params: {
       const maxAllowed = suppressionMap.get(sid);
       if (maxAllowed !== undefined && dateStr > maxAllowed) continue;
 
-      const stuDated = datedSessions.filter((ds) => ds.student_id === sid && ds.session_status !== 'CANCELLED');
+      const stuDated = datedSessions.filter((ds) => ds.student_id === sid && !isNotAttendedSession(ds.session_status || ds.status, ds.attendance_status));
       if (stuDated.length > 0) {
         const earliest = stuDated.map((ds) => ds.schedule_date || (ds.scheduled_start || ds.start_time || '').slice(0, 10)).filter(Boolean).sort()[0];
         if (earliest && dateStr < earliest) continue;

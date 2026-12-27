@@ -45,9 +45,9 @@ export function getCalendarHours(startHour = DEFAULT_START_HOUR): string[] {
 
 function getEventCardClass(evt: CalendarEventItem): string {
   if (evt.isExternal) return `${extStyles.weekCardExt} ${extStyles[`tone_${normalizeExternalColourKey(evt.colourKey)}`]}`.trim();
-  const effectiveStatus = evt.isCancelled || evt.category === 'CANCELLED' ? 'CANCELLED' : evt.category === 'PAST_COMPLETED' ? 'COMPLETED' : evt.category === 'PAST_NO_SHOW' || evt.category === 'PAST_ABSENT' ? 'NO_SHOW' : evt.status;
+  const effectiveStatus = evt.category === 'PAST_COMPLETED' ? 'COMPLETED' : evt.category === 'PAST_NO_SHOW' || evt.category === 'PAST_ABSENT' ? 'Not Attended' : evt.status;
   const tone = getAttendanceDisplayTone(effectiveStatus, evt.attendanceStatus);
-  if (tone === 'red') return styles.cardCancelled;
+  if (tone === 'red') return styles.cardNotAttended;
   if (tone === 'green') return styles.cardAttended;
   if (evt.category === 'PAST_UNATTENDED') return styles.cardUnattended;
   if (evt.isPast) return styles.cardUnattended;

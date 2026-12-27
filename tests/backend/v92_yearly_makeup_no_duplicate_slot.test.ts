@@ -177,7 +177,8 @@ describe('v92: Yearly make-up must never reuse date+time of any existing class (
       current_time: '2026-12-12T10:00:00+05:30',
     });
     expect(cancelRes.success).toBe(true);
-    expect(cancelRes.data.session_status).toBe('CANCELLED');
+    expect(cancelRes.data.session_status).toBe('COMPLETED');
+    expect(cancelRes.data.attendance_status).toBe('Not Attended');
     expect(cancelRes.data.replacement_session).toBeNull();
     expect(cancelRes.warning).toMatch(/No free own-slot day before end date/i);
     expect(cancelRes.data.warning).toMatch(/No free own-slot day before end date/i);
@@ -216,7 +217,8 @@ describe('v92: Yearly make-up must never reuse date+time of any existing class (
       current_time: '2026-12-06T10:00:00+05:30',
     });
     expect(cancel2.success).toBe(true);
-    expect(cancel2.data.session_status).toBe('CANCELLED');
+    expect(cancel2.data.session_status).toBe('COMPLETED');
+    expect(cancel2.data.attendance_status).toBe('Not Attended');
     expect(cancel2.data.replacement_session).toBeNull();
     expect(cancel2.warning).toMatch(/No free own-slot day before end date/i);
     expect(cancel2.data.warning).toMatch(/No free own-slot day before end date/i);

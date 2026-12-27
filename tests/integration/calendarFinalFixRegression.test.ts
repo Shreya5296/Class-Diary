@@ -253,7 +253,6 @@ describe('Calendar Final Fix — Correct Time Slots and Consistent Event Colors'
 
       expect(cols[0].events).toHaveLength(1);
       const evt = cols[0].events[0];
-      expect(evt.isCancelled).toBe(true);
       expect(evt.category).toBe('PAST_NO_SHOW');
       expect(evt.startHour).toBe(14);
       expect(evt.startMinute).toBe(0);
@@ -300,7 +299,7 @@ describe('Calendar Final Fix — Correct Time Slots and Consistent Event Colors'
       expect(markup).toContain('2:00 pm – 3:00 pm');
       // No redundant CANCELLED badge inside the card
       expect(markup).not.toContain('>Cancelled<');
-      expect(markup).not.toContain('badgeCancelled');
+      expect(markup).not.toContain('badgeNotAttended');
       // Proper height for 60 min session without clipping
       expect(markup).toContain('height:54px');
     });
@@ -341,7 +340,7 @@ describe('Calendar Final Fix — Correct Time Slots and Consistent Event Colors'
       expect(markup).toContain('2:00 - 3:00 PM');
       // Renders Not Attended badge on the red card
       expect(markup).toContain('>Not Attended<');
-      expect(markup).toContain('badgeCancelled');
+      expect(markup).toContain('badgeNotAttended');
     });
   });
 });

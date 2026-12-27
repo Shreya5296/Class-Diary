@@ -15,6 +15,9 @@ var _repPkgSvc = typeof Packages_enrichWithBalance === 'function' ? { Packages_e
 var _repStuStatus = typeof applyDerivedStatusToStudents === 'function' ? { applyDerivedStatusToStudents: applyDerivedStatusToStudents } : (typeof require !== 'undefined' ? require('../students/StudentStatusSync.gs') : null);
 var _repPendingStore = typeof PendingMakeups_getCountsMap === 'function' ? { PendingMakeups_getCountsMap: PendingMakeups_getCountsMap } : (typeof require !== 'undefined' ? (function() { try { return require('../classes/PendingMakeupStore.gs'); } catch (e) { return null; } })() : null);
 var _repEntSvc = typeof isClassSessionDeductible === 'function' ? { isClassSessionDeductible: isClassSessionDeductible } : (typeof require !== 'undefined' ? require('../classes/ClassEntitlementService.gs') : null);
+var _repAtt = typeof attendanceNormalize === 'function'
+  ? { attendanceNormalize: attendanceNormalize, sessionStatusNormalize: sessionStatusNormalize, attendanceIsAttended: attendanceIsAttended, attendanceIsUnmarked: attendanceIsUnmarked }
+  : (typeof require !== 'undefined' ? require('../classes/AttendanceStatus.gs') : null);
 var _repFeeSvc = (typeof computeTotalOutstandingFromStudentMaps === 'function' && typeof computeAllStudentsOutstanding === 'function')
   ? { computeTotalOutstandingFromStudentMaps: computeTotalOutstandingFromStudentMaps, computeAllStudentsOutstanding: computeAllStudentsOutstanding }
   : (typeof require !== 'undefined' ? require('../fees/FeeService.gs') : null);
@@ -367,10 +370,11 @@ function _readCoreCombinedData(spreadsheet) {
     copy.topic = (c.student_name || 'Class') + ' - Session';
     copy.class_title = copy.topic;
     copy.start_time = sTime || c.start_time;
-    copy.status = c.session_status || 'SCHEDULED';
-    if (String(copy.status).toUpperCase() === 'CANCELLED' && (!copy.attendance_status || String(copy.attendance_status).toUpperCase() === 'NOT_MARKED')) {
-      copy.attendance_status = 'CANCELLED';
-    }
+    copy.status = _repAtt.sessionStatusNormalize(c.session_status || 'SCHEDULED');
+    copy.session_status = copy.status;
+    copy.attendance_status = _repAtt.attendanceIsAttended(c.attendance_status, c.session_status)
+      ? 'Attended'
+      : (_repAtt.attendanceIsUnmarked(c.attendance_status, c.session_status) ? 'NOT_MARKED' : 'Not Attended');
     copy.duration_minutes = _normalizeRepDuration(c.duration_minutes);
     copy.session_notes = c.session_notes || '';
     copy.is_makeup = (c.is_makeup === true || String(c.is_makeup || '').trim().toUpperCase() === 'TRUE');
@@ -404,9 +408,7 @@ function _readCoreCombinedData(spreadsheet) {
     if (!lc || !lc.student_id) continue;
     var lDate = String((repFmtC && repFmtC.normalizeDate ? repFmtC.normalizeDate(lc.schedule_date || lc.class_date || lc.scheduled_start) : '') || lc.schedule_date || lc.class_date || '').slice(0, 10);
     if (!lDate || lDate > todayIst) continue;
-    var lAtt = String(lc.attendance_status || '').trim().toUpperCase();
-    var lSt = String(lc.session_status || lc.status || '').trim().toUpperCase();
-    var isAttended = (lAtt === 'PRESENT' || lAtt === 'ATTENDED' || (lSt === 'COMPLETED' && lAtt !== 'NO_SHOW' && lAtt !== 'ABSENT' && lAtt !== 'CANCELLED'));
+    var isAttended = _repAtt.attendanceIsAttended(lc.attendance_status, lc.session_status || lc.status);
     if (!isAttended) continue;
     var lTime = (repFmtC && repFmtC.normalizeTime ? repFmtC.normalizeTime(lc.schedule_time || lc.start_time || lc.scheduled_start) : '') || String(lc.schedule_time || lc.start_time || '00:00').slice(0, 5);
     var sortKey = lDate + '__' + (lTime || '00:00');
@@ -600,11 +602,11 @@ function _slimClassRecord(c, includeNotes) {
   var repFmtS = _getRepFmt();
   var sDate = (repFmtS && repFmtS.normalizeDate ? repFmtS.normalizeDate(c.schedule_date || c.class_date) : '') || c.schedule_date || '';
   var sTime = (repFmtS && repFmtS.normalizeTime ? repFmtS.normalizeTime(c.schedule_time || c.start_time) : '') || c.schedule_time || '';
-  var st = c.session_status || c.status || 'SCHEDULED';
-  var att = c.attendance_status || '';
-  if (String(st).toUpperCase() === 'CANCELLED' && (!att || String(att).toUpperCase() === 'NOT_MARKED')) {
-    att = 'CANCELLED';
-  }
+  var rawSt = c.session_status || c.status || 'SCHEDULED';
+  var st = _repAtt.sessionStatusNormalize(rawSt);
+  var att = _repAtt.attendanceIsAttended(c.attendance_status, rawSt)
+    ? 'Attended'
+    : (_repAtt.attendanceIsUnmarked(c.attendance_status, rawSt) ? 'NOT_MARKED' : 'Not Attended');
   var isDed = (c.deduct_class === true || c.deduct_class === 'true' || c.deduct_class === 'TRUE');
   var sUp = String(st).toUpperCase();
   var credit = isDed ? 'CONSUME' : (c.class_credit_effect === 'CREDIT_BACK' ? 'CREDIT_BACK' : ((sUp === 'SCHEDULED' || sUp === '' || sUp === 'NOT_MARKED') ? (c.class_credit_effect || 'PENDING') : (c.class_credit_effect || 'NO_CONSUME')));
@@ -699,7 +701,7 @@ function Reports_getPageDashboard(spreadsheet, payload) {
     var sTime = String((repFmtD && repFmtD.normalizeTime ? repFmtD.normalizeTime(rc.schedule_time || rc.start_time) : '') || rc.schedule_time || '00:00').slice(0, 5);
     var att = String(rc.attendance_status || '').trim().toUpperCase();
     var st = String(rc.session_status || rc.status || '').trim().toUpperCase();
-    var isAttended = (att === 'PRESENT' || att === 'ATTENDED' || (st === 'COMPLETED' && att !== 'NO_SHOW' && att !== 'ABSENT' && att !== 'CANCELLED'));
+    var isAttended = _repAtt.attendanceIsAttended(att, st);
     if (isAttended && sDate && sDate <= todayIst) {
       var sk = sDate + '__' + sTime;
       if (!latestKey[rc.student_id] || sk >= latestKey[rc.student_id]) {
@@ -896,9 +898,9 @@ function Reports_getPageClasses(spreadsheet, payload) {
     var sTimeRaw = String((repFmtCls && repFmtCls.normalizeTime ? repFmtCls.normalizeTime(rc.schedule_time || rc.start_time) : '') || rc.schedule_time || '00:00');
     var sTime = /^\d{1,2}:\d{2}/.test(sTimeRaw) ? sTimeRaw.slice(0, 5) : '00:00';
     if (sTime.length === 4) sTime = '0' + sTime;
-    var isCancelled = String(rc.session_status || rc.status || '').trim().toUpperCase() === 'CANCELLED';
+    var isUnmarked = _repAtt.attendanceIsUnmarked(rc.attendance_status, rc.session_status || rc.status);
     var ts = (sDate && /^\d{4}-\d{2}-\d{2}$/.test(sDate)) ? new Date(sDate + 'T' + sTime + ':00+05:30').getTime() : NaN;
-    var isUpcoming = !isNaN(ts) && ts >= nowMs && !isCancelled;
+    var isUpcoming = !isNaN(ts) && ts >= nowMs && isUnmarked;
     if (!isNaN(ts)) {
       if (isUpcoming) totalUpcomingCount++;
       else totalPastCount++;

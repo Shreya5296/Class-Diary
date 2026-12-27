@@ -4,6 +4,9 @@
  */
 
 var _entPkgRepo = typeof Packages_getByStudentId === 'function' ? { Packages_getByStudentId: Packages_getByStudentId, Packages_getById: Packages_getById } : (typeof require !== 'undefined' ? require('../packages/PackageRepository.gs') : null);
+var _entAtt = typeof attendanceIsUnmarked === 'function'
+  ? { attendanceIsAttended: attendanceIsAttended, attendanceIsNotAttended: attendanceIsNotAttended, attendanceIsUnmarked: attendanceIsUnmarked }
+  : (typeof require !== 'undefined' ? require('./AttendanceStatus.gs') : null);
 
 function isPackageEligible(pkg, refDate) {
   if (!pkg) return false;
@@ -19,14 +22,12 @@ function calculatePendingReservations(allSessions, studentId) {
     var s = allSessions[i];
     if (!s || s.student_id !== studentId) continue;
     var stat = String(s.session_status || s.status || '').trim().toUpperCase();
-    var aStat = String(s.attendance_status || '').trim().toUpperCase();
     var rawDeduct = s.deduct_class;
     var isDeducted = rawDeduct === true || rawDeduct === 'TRUE' || rawDeduct === 'true' || rawDeduct === 1;
 
-    if (stat === 'CANCELLED' || aStat === 'CANCELLED') continue;
-    if (stat === 'COMPLETED' || aStat === 'PRESENT' || aStat === 'ATTENDED') continue;
+    if (!_entAtt.attendanceIsUnmarked(s.attendance_status, stat)) continue;
     if (isDeducted || s.class_credit_effect === 'CONSUME') continue;
-    if (stat === 'SCHEDULED' || aStat === 'NOT_MARKED') reserved++;
+    reserved++;
   }
   return reserved;
 }
@@ -34,14 +35,12 @@ function calculatePendingReservations(allSessions, studentId) {
 function isClassSessionDeductible(s) {
   if (!s) return false;
   var stat = String(s.session_status || s.status || '').trim().toUpperCase();
-  var aStat = String(s.attendance_status || '').trim().toUpperCase();
   var rawDeduct = s.deduct_class;
   var isDeducted = rawDeduct === true || rawDeduct === 'TRUE' || rawDeduct === 'true' || rawDeduct === 1;
   var notDeducted = rawDeduct === false || rawDeduct === 'FALSE' || rawDeduct === 'false' || rawDeduct === 0;
-  if (stat === 'CANCELLED' || aStat === 'CANCELLED') return isDeducted;
+  if (_entAtt.attendanceIsNotAttended(s.attendance_status, stat)) return isDeducted;
   if (notDeducted) return false;
-  if (!isDeducted && (aStat === 'NO_SHOW' || aStat === 'ABSENT')) return false;
-  return (stat === 'COMPLETED' || stat === 'ATTENDED' || aStat === 'PRESENT' || aStat === 'ATTENDED' || isDeducted || s.class_credit_effect === 'CONSUME');
+  return (_entAtt.attendanceIsAttended(s.attendance_status, stat) || isDeducted || s.class_credit_effect === 'CONSUME');
 }
 
 function computeStudentCreditCounts(studentPackages, studentSessions, studentId) {
@@ -210,11 +209,9 @@ function buildSessionProgressMap(sessions, packages) {
       if (counts) running++;
       var sessionNumber = pkgTotal > 0 ? Math.min(running, pkgTotal) : running;
       var remaining = pkgTotal > 0 ? Math.max(0, pkgTotal - sessionNumber) : 0;
-      var sStat = String(sess.session_status || sess.status || '').toUpperCase();
-      var aStat = String(sess.attendance_status || '').toUpperCase();
-      var isCancelled = sStat === 'CANCELLED' || aStat === 'CANCELLED' || aStat === 'CANCELLED_LATE';
+      var isNotAttended = _entAtt.attendanceIsNotAttended(sess.attendance_status, sess.session_status || sess.status);
       var display = pkgTotal > 0 ? (sessionNumber + ' / ' + pkgTotal) : (counts ? (sessionNumber + ' / —') : '— / —');
-      var remainingDisplay = (isCancelled && !counts) ? 'Cancelled, not counted' : ((isCancelled && counts) ? 'Cancelled, 1 credit used' : (pkgTotal > 0 ? (remaining + ' remaining') : 'No package'));
+      var remainingDisplay = (isNotAttended && !counts) ? 'Not Attended, not counted' : ((isNotAttended && counts) ? 'Not Attended, 1 credit used' : (pkgTotal > 0 ? (remaining + ' remaining') : 'No package'));
       var key = sess.session_id || (sess.student_id + '__' + sess.schedule_date + '__' + sess.schedule_time);
       map.set(key, {
         sessionNumber: sessionNumber,

@@ -3,6 +3,7 @@ import { isFutureSession } from './sessionFutureValidator';
 import { recordAttendance, cancelClass } from './classApi';
 import { CancelClassResponse } from './classCachePatch';
 import { resolveReplacementSession } from './makeupConfirmation';
+import { ATTENDANCE_ATTENDED, ATTENDANCE_NOT_ATTENDED, isUnmarkedSession } from './attendanceStatus';
 import { refreshAppDataStore } from '../../context/appDataState';
 
 export function getSessionSelectionKey(session: Partial<ClassSession>): string {
@@ -18,11 +19,7 @@ export function isSessionSelectableForBatch(
   nowMs: number = Date.now(),
   activeTz = 'Asia/Kolkata'
 ): boolean {
-  const sStatus = String(session.session_status || session.status || '').trim().toUpperCase();
-  const aStatus = String(session.attendance_status || '').trim().toUpperCase();
-  if (sStatus === 'CANCELLED' || aStatus === 'CANCELLED') return false;
-  if (sStatus && sStatus !== 'SCHEDULED' && sStatus !== 'NOT_MARKED') return false;
-  if (aStatus && aStatus !== 'NOT_MARKED') return false;
+  if (!isUnmarkedSession(session.session_status || session.status, session.attendance_status)) return false;
   if (isFutureSession(session, nowMs, activeTz)) return false;
   return Boolean(getSessionSelectionKey(session));
 }
@@ -33,18 +30,8 @@ function buildAttendancePatch(
   notes?: string
 ): Partial<ClassSession> {
   const up = String(outcome || '').trim().toUpperCase();
-  if (up === 'CANCELLED') {
-    return {
-      status: 'CANCELLED',
-      session_status: 'CANCELLED',
-      attendance_status: 'CANCELLED',
-      deduct_class: false,
-      class_credit_effect: 'NO_CONSUME',
-      ...(backendRow || {}),
-    };
-  }
   const isPresent = up === 'PRESENT' || up === 'ATTENDED';
-  const att = isPresent ? 'PRESENT' : 'ABSENT';
+  const att = isPresent ? ATTENDANCE_ATTENDED : ATTENDANCE_NOT_ATTENDED;
   const deduct = backendRow?.deduct_class !== undefined ? Boolean(backendRow.deduct_class) : isPresent;
   return {
     status: 'COMPLETED',
@@ -70,11 +57,11 @@ export async function executeClassStatusUpdate(params: {
   const { sessionId, outcome, cancellationReason, notes, token, patchSessionsById, applyCancelUpdate, applyAttendanceUpdate, refetch } = params;
   let warning: string | undefined;
   let replacementSession: ClassSession | null = null;
-  if (outcome === 'CANCELLED' && cancellationReason) {
+  if (String(outcome).trim().toUpperCase().startsWith('CANCEL') && cancellationReason) {
     const cancelRes = await cancelClass(sessionId, cancellationReason, token);
     warning = cancelRes?.warning;
     replacementSession = resolveReplacementSession(cancelRes as CancelClassResponse, { session_id: sessionId });
-    patchSessionsById?.([sessionId], { ...buildAttendancePatch('CANCELLED'), cancellation_reason: cancellationReason });
+    patchSessionsById?.([sessionId], { ...buildAttendancePatch(ATTENDANCE_NOT_ATTENDED, cancelRes), cancellation_reason: cancellationReason });
     if (applyCancelUpdate?.(sessionId, cancelRes as CancelClassResponse, cancellationReason)) {
       return { warning, replacementSession };
     }

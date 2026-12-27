@@ -234,7 +234,8 @@ describe('v91: Yearly cancel make-up placement before end_date & yearlyExtraClas
       current_time: '2026-12-13T10:00:00+05:30',
     });
     expect(cancelRes.success).toBe(true);
-    expect(cancelRes.data.session_status).toBe('CANCELLED');
+    expect(cancelRes.data.session_status).toBe('COMPLETED');
+    expect(cancelRes.data.attendance_status).toBe('Not Attended');
     expect(cancelRes.data.replacement_session).toBeNull();
     expect(cancelRes.warning).toMatch(/No free own-slot day before end date/i);
     expect(cancelRes.data.warning).toMatch(/No free own-slot day before end date/i);

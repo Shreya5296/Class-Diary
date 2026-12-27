@@ -377,7 +377,7 @@ describe('Finalized 6-Table End-to-End User Workflows Verification', () => {
       attendance_status: 'PRESENT'
     }, adminActor);
     expect(attRes.success).toBe(true);
-    expect(attRes.data.attendance_status).toBe('PRESENT');
+    expect(attRes.data.attendance_status).toBe('Attended');
     expect(attRes.data.session_notes).toContain('Diagnostic evaluation');
   });
 

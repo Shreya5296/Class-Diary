@@ -34,7 +34,7 @@ describe('v101 A: classifyCalendarEvent two-state (all non-attended -> PAST_NO_S
 // ── A: Week card colours ──────────────────────────────────────────────────
 describe('v101 A: WeeklyTimeGrid card classes', () => {
   it('PAST_NO_SHOW event gets red card class', () => {
-    expect(weekStyles.cardCancelled).toBeTruthy();
+    expect(weekStyles.cardNotAttended).toBeTruthy();
     // Verified via getEventCardClass logic: PAST_NO_SHOW -> cardCancelled
   });
   it('PAST_ABSENT event gets amber card class', () => {
@@ -62,7 +62,7 @@ describe('v101 A: DayCalendarView PAST_NO_SHOW and PAST_ABSENT', () => {
     );
     expect(html).not.toContain('No-Show');
     expect(html).not.toContain('No-show');
-    expect(html).toContain(calStyles.dayCardCancelled);
+    expect(html).toContain(calStyles.dayCardNotAttended);
   });
 
   it('ABSENT (PAST_ABSENT): amber card, badge "Absent"', () => {
@@ -70,8 +70,8 @@ describe('v101 A: DayCalendarView PAST_NO_SHOW and PAST_ABSENT', () => {
       React.createElement(DayCalendarView, { selectedDateStr: '2025-01-01', events: [makeEvt('ABSENT', 'PAST_ABSENT')] })
     );
     expect(html).toContain('Not Attended');
-    expect(html).toContain(calStyles.dayCardCancelled);
-    expect(html).toContain(calStyles.badgeCancelled);
+    expect(html).toContain(calStyles.dayCardNotAttended);
+    expect(html).toContain(calStyles.badgeNotAttended);
   });
 
   it('EXCUSED (PAST_ABSENT): amber card, badge "Excused"', () => {
@@ -79,7 +79,7 @@ describe('v101 A: DayCalendarView PAST_NO_SHOW and PAST_ABSENT', () => {
       React.createElement(DayCalendarView, { selectedDateStr: '2025-01-01', events: [makeEvt('EXCUSED', 'PAST_ABSENT')] })
     );
     expect(html).toContain('Not Attended');
-    expect(html).toContain(calStyles.dayCardCancelled);
+    expect(html).toContain(calStyles.dayCardNotAttended);
   });
 });
 
@@ -100,7 +100,7 @@ describe('v101 A: MonthCalendarView NO_SHOW vs ABSENT/EXCUSED', () => {
         onSelectDate: () => {},
       })
     );
-    expect(html).toContain(calStyles.pillCancelled);
+    expect(html).toContain(calStyles.pillNotAttended);
     expect(html).not.toContain('No-show');
     expect(html).not.toContain('No-Show');
     expect(html).not.toContain(', No-show');
@@ -115,7 +115,7 @@ describe('v101 A: MonthCalendarView NO_SHOW vs ABSENT/EXCUSED', () => {
         onSelectDate: () => {},
       })
     );
-    expect(html).toContain(calStyles.pillCancelled);
+    expect(html).toContain(calStyles.pillNotAttended);
     expect(html).toContain(', Not Attended');
   });
 
@@ -128,7 +128,7 @@ describe('v101 A: MonthCalendarView NO_SHOW vs ABSENT/EXCUSED', () => {
         onSelectDate: () => {},
       })
     );
-    expect(html).toContain(calStyles.pillCancelled);
+    expect(html).toContain(calStyles.pillNotAttended);
     expect(html).toContain(', Not Attended');
   });
 });

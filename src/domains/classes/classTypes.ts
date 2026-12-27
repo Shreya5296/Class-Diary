@@ -1,4 +1,4 @@
-export type AttendanceStatus = 'SCHEDULED' | 'ATTENDED' | 'PRESENT' | 'NO_SHOW' | 'CANCELLED';
+export type AttendanceStatus = 'Attended' | 'Not Attended' | 'NOT_MARKED';
 
 export interface ClassSession {
   session_id: string;

@@ -223,7 +223,7 @@ describe('v77 Follow-ups', () => {
         attendance_status: 'PRESENT',
       }, actor);
       expect(comp.success).toBe(true);
-      expect(comp.data.attendance_status).toBe('PRESENT');
+      expect(comp.data.attendance_status).toBe('Attended');
       expect(csSheet.getRange(2, 1, 1, csSheet.getLastColumn()).getBackgrounds()[0][0]).toBe('#dcfce7');
 
       const c2 = ClassService.Classes_schedule(spreadsheet, {
