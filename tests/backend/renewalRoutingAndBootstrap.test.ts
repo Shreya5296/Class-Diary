@@ -255,7 +255,8 @@ describe('Mandatory Regression Suite: Package Renewal API Routing & Bootstrap', 
           data: {
             student_id: capturedBody.payload.student_id,
             status: 'ACTIVE',
-            cumulative_purchased: 20
+            cumulative_purchased: 20,
+            package: { package_id: 'pkg_mock', student_id: capturedBody.payload.student_id }
           },
           error: null
         })

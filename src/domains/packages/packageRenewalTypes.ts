@@ -55,6 +55,7 @@ export interface RenewalResult {
   unscheduled_count?: number;
   unscheduled_dates?: string[];
   unscheduled_message?: string;
+  idempotentRetry?: boolean;
 }
 
 export function isSessionCreditConsumed(session: any): boolean {

@@ -47,6 +47,15 @@ export async function renewStudentPackage(
   if (!res.ok || !res.data) {
     throw new Error(res.error?.message || 'Package renewal failed');
   }
+  if ((res.data as { success?: boolean }).success === false) {
+    throw new Error(res.error?.message || 'Package renewal failed');
+  }
+  if (res.data.idempotentRetry === true) {
+    throw new Error('Renewal was not saved: an identical package already exists for this student. Adjust the package details (such as the start date) and retry.');
+  }
+  if (!res.data.package) {
+    throw new Error('Renewal was not saved: the server did not confirm the new package. Please retry.');
+  }
 
   return res.data;
 }

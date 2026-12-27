@@ -79,6 +79,9 @@ export const StudentRenewalModal: React.FC<StudentRenewalModalProps> = ({ initia
     const opt = (appData?.dashboardData && student) ? startOptimisticRenewal(appData, student, submitData) : null;
     try {
       const res = await renewStudentPackage(submitData, token, effectiveKey);
+      if (!res?.package || (res as { success?: boolean }).success === false || res.idempotentRetry) {
+        throw new Error('Renewal was not saved. Please check the details and retry.');
+      }
       clearActiveIdempKey(sid);
       if (opt) opt.commit(res);
       await onSuccess(res, `Renewal confirmed for ${res.student_name}: ${res.new_classes_purchased} classes added. New available balance: ${res.new_available_balance} classes.${res.unscheduled_message ? ` ${res.unscheduled_message}` : ''}`);
