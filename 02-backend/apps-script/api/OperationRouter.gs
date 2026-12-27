@@ -31,6 +31,7 @@ var _HANDLER_MODULES = [
   ['registerReportOperations', '../reports/ReportHandlers.gs', function() { return typeof registerReportOperations === 'function' ? registerReportOperations : null; }],
   ['registerClassScheduleOperations', '../classes/ClassScheduleHandlers.gs', function() { return typeof registerClassScheduleOperations === 'function' ? registerClassScheduleOperations : null; }],
   ['registerExternalCalendarOperations', '../externalCalendar/ExternalCalendarHandlers.gs', function() { return typeof registerExternalCalendarOperations === 'function' ? registerExternalCalendarOperations : null; }],
+  ['registerLibraryOperations', '../library/LibraryHandlers.gs', function() { return typeof registerLibraryOperations === 'function' ? registerLibraryOperations : null; }],
   ['registerSystemOperations', '../setup/SystemHandlers.gs', function() { return typeof registerSystemOperations === 'function' ? registerSystemOperations : null; }]
 ];
 

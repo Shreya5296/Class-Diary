@@ -1,0 +1,381 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import React, { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { LibraryPage } from '../../src/domains/library/LibraryPage';
+import { LibraryTable } from '../../src/domains/library/LibraryTable';
+import { useLibraryData } from '../../src/domains/library/useLibraryData';
+import { extractGradeOptions, findGradeColumn, rowMatchesGrade } from '../../src/domains/library/libraryGradeFilter';
+import { parseLibraryCellLink } from '../../src/domains/library/libraryLinkUtils';
+import { fetchLibraryCatalog, fetchLibraryRows, searchLibrary } from '../../src/domains/library/libraryApi';
+import * as apiClient from '../../src/api/apiClient';
+
+vi.mock('../../src/auth/AuthProvider', () => ({
+  useAuth: () => ({
+    user: { email: 'shreya@example.com', name: 'Shreya', isAdmin: true },
+    token: 'tok_lib',
+    signInWithToken: vi.fn(),
+    signOut: vi.fn(),
+  }),
+}));
+
+vi.mock('../../src/components/decor/PageDoodles', () => ({
+  PageDoodles: () => null,
+}));
+
+function installDomStub() {
+  const g = globalThis as any;
+  const prev = {
+    Element: g.Element,
+    HTMLElement: g.HTMLElement,
+    HTMLIFrameElement: g.HTMLIFrameElement,
+    HTMLInputElement: g.HTMLInputElement,
+    HTMLSelectElement: g.HTMLSelectElement,
+    document: g.document,
+    window: g.window,
+    Node: g.Node,
+    act: g.IS_REACT_ACT_ENVIRONMENT,
+  };
+  const makeNode = (tag: string): any => {
+    const listeners: Record<string, Array<(e?: any) => void>> = {};
+    const attrs: Record<string, string> = {};
+    const el: any = {
+      nodeType: 1,
+      tagName: tag.toUpperCase(),
+      childNodes: [],
+      children: [],
+      style: { setProperty: () => {}, removeProperty: () => {} },
+      className: '',
+      value: '',
+      disabled: false,
+      parentNode: null,
+      get options() {
+        return el.childNodes.filter((c: any) => c.tagName === 'OPTION');
+      },
+      get textContent() {
+        return el.childNodes.map((c: any) => c.nodeValue ?? c.textContent ?? '').join('');
+      },
+      set textContent(v: string) {
+        el.childNodes = v ? [{ nodeType: 3, nodeValue: v, textContent: v }] : [];
+      },
+      appendChild(c: any) { c.parentNode = el; el.childNodes.push(c); return c; },
+      removeChild(c: any) { const i = el.childNodes.indexOf(c); if (i >= 0) el.childNodes.splice(i, 1); return c; },
+      insertBefore(c: any, ref: any) {
+        c.parentNode = el;
+        const i = el.childNodes.indexOf(ref);
+        if (i >= 0) el.childNodes.splice(i, 0, c);
+        else el.childNodes.push(c);
+        return c;
+      },
+      __listeners: listeners,
+      addEventListener(type: string, fn: (e?: any) => void) {
+        listeners[type] = listeners[type] || [];
+        listeners[type].push(fn);
+      },
+      removeEventListener(type: string, fn: (e?: any) => void) {
+        listeners[type] = (listeners[type] || []).filter((f) => f !== fn);
+      },
+      dispatchEvent(ev: any) {
+        const event = { ...ev, target: ev.target || el, currentTarget: el };
+        let cur: any = el;
+        while (cur) {
+          event.currentTarget = cur;
+          const map = cur.__listeners;
+          if (map && map[ev.type]) {
+            [...map[ev.type]].forEach((fn: any) => fn(event));
+          }
+          if (!ev.bubbles) break;
+          cur = cur.parentNode;
+        }
+        return true;
+      },
+      setAttribute(k: string, v: string) { attrs[k] = String(v); },
+      getAttribute(k: string) { return attrs[k] ?? null; },
+      removeAttribute(k: string) { delete attrs[k]; },
+      querySelectorAll(pred: (n: any) => boolean) {
+        const out: any[] = [];
+        const walk = (n: any) => {
+          if (pred(n)) out.push(n);
+          (n.childNodes || []).forEach(walk);
+        };
+        walk(el);
+        return out;
+      },
+    };
+    Object.setPrototypeOf(el, g.HTMLElement.prototype);
+    return el;
+  };
+  g.Element = class {};
+  g.HTMLElement = class extends g.Element {};
+  g.HTMLIFrameElement = class extends g.HTMLElement {};
+  g.HTMLInputElement = class extends g.HTMLElement {};
+  g.HTMLSelectElement = class extends g.HTMLElement {};
+  g.Node = class { static ELEMENT_NODE = 1; static TEXT_NODE = 3; static COMMENT_NODE = 8; static DOCUMENT_NODE = 9; };
+  const doc: any = {
+    nodeType: 9,
+    title: '',
+    activeElement: null,
+    createElement: (t: string) => { const n = makeNode(t); n.ownerDocument = doc; return n; },
+    createElementNS: (_ns: string, t: string) => { const n = makeNode(t); n.ownerDocument = doc; return n; },
+    createTextNode: (text: string) => ({ nodeType: 3, textContent: text, nodeValue: text, ownerDocument: doc }),
+    createComment: () => ({ nodeType: 8, ownerDocument: doc }),
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  };
+  g.document = doc;
+  g.window = g;
+  g.IS_REACT_ACT_ENVIRONMENT = true;
+  return {
+    doc,
+    restore: () => {
+      g.Element = prev.Element;
+      g.HTMLElement = prev.HTMLElement;
+      g.HTMLIFrameElement = prev.HTMLIFrameElement;
+      g.HTMLInputElement = prev.HTMLInputElement;
+      g.HTMLSelectElement = prev.HTMLSelectElement;
+      g.document = prev.document;
+      g.window = prev.window;
+      g.Node = prev.Node;
+      g.IS_REACT_ACT_ENVIRONMENT = prev.act;
+    },
+  };
+}
+
+function flushMicrotasks() {
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+function findAll(root: any, pred: (n: any) => boolean): any[] {
+  const out: any[] = [];
+  const walk = (n: any) => {
+    if (n && n.nodeType === 1 && pred(n)) out.push(n);
+    if (n && Array.isArray(n.childNodes)) n.childNodes.forEach(walk);
+  };
+  walk(root);
+  return out;
+}
+
+describe('Library Browser Helpers & Validation', () => {
+  it('orders grade options KG, Level 0, numeric Grade N, then remaining alphabetically and splits on " / "', () => {
+    const col = findGradeColumn(['Lesson', '  Grade  ', 'Level']);
+    expect(col).toEqual({ index: 1, label: 'Grade' });
+    expect(findGradeColumn(['Lesson', 'Level'])).toEqual({ index: 1, label: 'Level' });
+    expect(findGradeColumn(['Lesson', 'Topic'])).toBeNull();
+
+    const rows = [
+      ['L1', 'Grade 10 / Grade 2'],
+      ['L2', 'Beta'],
+      ['L3', 'Level 0 / KG'],
+      ['L4', 'Alpha'],
+      ['L5', 'Grade 1'],
+    ];
+    expect(extractGradeOptions(rows, 1)).toEqual(['KG', 'Level 0', 'Grade 1', 'Grade 2', 'Grade 10', 'Alpha', 'Beta']);
+    expect(rowMatchesGrade(rows[0], 1, 'Grade 2')).toBe(true);
+    expect(rowMatchesGrade(rows[0], 1, 'Grade 3')).toBe(false);
+  });
+
+  it('classifies URLs as Canva, Drive, or Link and rejects non-http values', () => {
+    expect(parseLibraryCellLink('https://www.canva.com/design/xyz')).toEqual({ href: 'https://www.canva.com/design/xyz', label: 'Canva' });
+    expect(parseLibraryCellLink('https://drive.google.com/file/d/123')).toEqual({ href: 'https://drive.google.com/file/d/123', label: 'Drive' });
+    expect(parseLibraryCellLink('https://example.org/lesson')).toEqual({ href: 'https://example.org/lesson', label: 'Link' });
+    expect(parseLibraryCellLink('plain text')).toBeNull();
+  });
+
+  it('validates API response shapes and throws plain Error on malformed payloads', async () => {
+    vi.spyOn(apiClient, 'sendApiRequest').mockResolvedValue({ ok: true, data: { bad: true } } as any);
+    await expect(fetchLibraryCatalog('tok')).rejects.toThrowError();
+    await expect(fetchLibraryRows('Math', 'tok')).rejects.toThrowError();
+    await expect(searchLibrary('ab', 'tok')).rejects.toThrowError();
+  });
+});
+
+describe('LibraryPage & LibraryTable rendering', () => {
+  let dom: ReturnType<typeof installDomStub>;
+
+  beforeEach(() => {
+    dom = installDomStub();
+    vi.useRealTimers();
+  });
+
+  afterEach(() => {
+    dom.restore();
+    vi.restoreAllMocks();
+  });
+
+  it('renders URL anchors with rel="noopener noreferrer", empty tab message, and 100-row pagination', () => {
+    const emptyHtml = renderToStaticMarkup(
+      <LibraryTable headers={['Lesson']} rows={[]} totalCount={0} page={1} onPageChange={() => {}} showTabColumn={false} emptyMessage="This tab has no lessons yet." />
+    );
+    expect(emptyHtml).toContain('This tab has no lessons yet.');
+
+    const rows = Array.from({ length: 120 }, (_, i) => ({
+      key: `r-${i}`,
+      cells: [`Lesson ${i + 1}`, i + 1, i === 0 ? 'https://www.canva.com/design/1' : ''],
+    }));
+    const html = renderToStaticMarkup(
+      <LibraryTable headers={['Lesson', '#', 'Deck Link']} rows={rows} totalCount={120} page={1} onPageChange={() => {}} showTabColumn={false} emptyMessage="Empty" />
+    );
+    expect(html).toContain('rel="noopener noreferrer"');
+    expect(html).toContain('target="_blank"');
+    expect(html).toContain('>Canva</a>');
+    expect(html).toContain('Showing 1-100 of 120');
+  });
+
+  it('loads catalog, caches tab rows on switch, filters grades, hides filter when absent, and searches across tabs', async () => {
+    const sendSpy = vi.spyOn(apiClient, 'sendApiRequest').mockImplementation(async (op, payload) => {
+      if (op === 'library.get') {
+        return {
+          ok: true,
+          data: {
+            tabs: [
+              { name: 'Math', row_count: 2, headers: ['Grade', 'Lesson', 'Deck Link'] },
+              { name: 'Notes', row_count: 1, headers: ['Topic', 'Summary'] },
+            ],
+          },
+        } as any;
+      }
+      if (op === 'library.list' && payload?.tab === 'Math') {
+        return {
+          ok: true,
+          data: {
+            tab: 'Math',
+            headers: ['Grade', 'Lesson', 'Deck Link'],
+            rows: [
+              ['Grade 1', 'Fractions', 'https://drive.google.com/file/1'],
+              ['Grade 2', 'Decimals', ''],
+            ],
+            row_count: 2,
+            truncated: false,
+          },
+        } as any;
+      }
+      if (op === 'library.list' && payload?.tab === 'Notes') {
+        return {
+          ok: true,
+          data: {
+            tab: 'Notes',
+            headers: ['Topic', 'Summary'],
+            rows: [['Tips', 'Keep sessions upbeat']],
+            row_count: 1,
+            truncated: false,
+          },
+        } as any;
+      }
+      if (op === 'library.search') {
+        return {
+          ok: true,
+          data: {
+            query: String(payload?.query || ''),
+            matches: [{ tab: 'Math', row: ['Grade 1', 'Fractions', 'https://drive.google.com/file/1'] }],
+            total_matches: 1,
+          },
+        } as any;
+      }
+      throw new Error(`Unexpected op ${op}`);
+    });
+
+    const loadingHtml = renderToStaticMarkup(<LibraryPage />);
+    expect(loadingHtml).toContain('aria-label="Loading library"');
+
+    const container = dom.doc.createElement('div');
+    const root = createRoot(container);
+    await act(async () => { root.render(<LibraryPage />); });
+    await act(async () => { await flushMicrotasks(); await flushMicrotasks(); });
+
+    const tabButtons = findAll(container, (n) => n.getAttribute('role') === 'tab');
+    expect(tabButtons.length).toBe(2);
+    expect(tabButtons[0].textContent).toContain('Math');
+    expect(tabButtons[0].textContent).toContain('2');
+    expect(tabButtons[0].getAttribute('aria-selected')).toBe('true');
+
+    expect(findAll(container, (n) => n.tagName === 'SELECT').length).toBe(1);
+    expect(container.textContent).toContain('Fractions');
+    expect(container.textContent).toContain('Decimals');
+
+    // Switch to Notes (no Grade/Level column)
+    await act(async () => { tabButtons[1].dispatchEvent({ type: 'click', bubbles: true }); });
+    await act(async () => { await flushMicrotasks(); });
+    expect(findAll(container, (n) => n.tagName === 'SELECT').length).toBe(0);
+    expect(container.textContent).toContain('Keep sessions upbeat');
+
+    // Switch back to Math — must NOT refetch library.list
+    await act(async () => { tabButtons[0].dispatchEvent({ type: 'click', bubbles: true }); });
+    await act(async () => { await flushMicrotasks(); });
+    const listCalls = sendSpy.mock.calls.filter(([op]) => op === 'library.list');
+    expect(listCalls.length).toBe(2);
+
+    await act(async () => { root.unmount(); });
+  });
+
+  it('shows ErrorState with retry instead of an empty table when catalog fails', async () => {
+    vi.spyOn(apiClient, 'sendApiRequest').mockRejectedValue(new Error('Network down'));
+    const container = dom.doc.createElement('div');
+    const root = createRoot(container);
+    await act(async () => { root.render(<LibraryPage />); });
+    await act(async () => { await flushMicrotasks(); });
+
+    expect(findAll(container, (n) => n.getAttribute('role') === 'alert').length).toBe(1);
+    expect(container.textContent).toContain('Network down');
+    expect(container.textContent).toContain('Try Again');
+    expect(findAll(container, (n) => n.tagName === 'TABLE').length).toBe(0);
+
+    await act(async () => { root.unmount(); });
+  });
+
+  it('supports search with leading Tab column, empty search copy, grade filtering, and pagination reset', async () => {
+    const emptySearchHtml = renderToStaticMarkup(
+      <LibraryTable headers={[]} rows={[]} totalCount={0} page={1} onPageChange={() => {}} showTabColumn emptyMessage='No lesson matches "xyz" in any tab.' />
+    );
+    expect(emptySearchHtml).toContain('No lesson matches &quot;xyz&quot; in any tab.');
+
+    const searchHtml = renderToStaticMarkup(
+      <LibraryTable headers={['Grade', 'Lesson']} rows={[{ key: 'm-0', tab: 'Math', cells: ['Grade 1', 'Addition'] }]} totalCount={1} page={1} onPageChange={() => {}} showTabColumn emptyMessage="Empty" />
+    );
+    expect(searchHtml).toContain('>Tab</th>');
+    expect(searchHtml).toContain('>Math</span>');
+
+    vi.spyOn(apiClient, 'sendApiRequest').mockImplementation(async (op, payload) => {
+      if (op === 'library.get') {
+        return { ok: true, data: { tabs: [{ name: 'Math', row_count: 2, headers: ['Grade', 'Lesson'] }, { name: 'Coding', row_count: 1, headers: ['Topic'] }] } } as any;
+      }
+      if (op === 'library.list' && payload?.tab === 'Math') {
+        return { ok: true, data: { tab: 'Math', headers: ['Grade', 'Lesson'], rows: [['Grade 1', 'Fractions'], ['Grade 2', 'Decimals']], row_count: 2, truncated: false } } as any;
+      }
+      if (op === 'library.list' && payload?.tab === 'Coding') {
+        return { ok: true, data: { tab: 'Coding', headers: ['Topic'], rows: [['Loops']], row_count: 1, truncated: false } } as any;
+      }
+      if (op === 'library.search') {
+        return { ok: true, data: { query: String(payload?.query || ''), matches: [{ tab: 'Coding', row: ['Loops'] }], total_matches: 1 } } as any;
+      }
+      throw new Error(`Unexpected op ${op}`);
+    });
+
+    let hook!: ReturnType<typeof useLibraryData>;
+    const Harness: React.FC = () => { hook = useLibraryData('tok_lib'); return null; };
+    const container = dom.doc.createElement('div');
+    const root = createRoot(container);
+    await act(async () => { root.render(<Harness />); });
+    await act(async () => { await flushMicrotasks(); await flushMicrotasks(); });
+
+    expect(hook.filteredRows.length).toBe(2);
+    await act(async () => { hook.setPage(3); });
+    expect(hook.page).toBe(3);
+
+    await act(async () => { hook.setSelectedGrade('Grade 1'); });
+    expect(hook.page).toBe(1);
+    expect(hook.filteredRows).toEqual([['Grade 1', 'Fractions']]);
+
+    await act(async () => { hook.setPage(2); hook.setSearchInput('loop'); });
+    expect(hook.page).toBe(1);
+    await act(async () => { await new Promise((r) => setTimeout(r, 360)); });
+    await act(async () => { await flushMicrotasks(); });
+    expect(hook.isSearchActive).toBe(true);
+    expect(hook.searchResult?.matches).toEqual([{ tab: 'Coding', row: ['Loops'] }]);
+
+    await act(async () => { hook.setSearchInput(''); });
+    expect(hook.isSearchActive).toBe(false);
+    expect(hook.activeTab).toBe('Math');
+
+    await act(async () => { root.unmount(); });
+  });
+});

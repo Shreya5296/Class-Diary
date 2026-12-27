@@ -32,6 +32,7 @@ function isReadOnlyOp(op: string, idempKey?: string): boolean {
   return (
     op.endsWith('.list') ||
     op.endsWith('.get') ||
+    op.endsWith('.search') ||
     op.endsWith('.overview') ||
     op.endsWith('.getBalance') ||
     op.endsWith('.financialSummary') ||
