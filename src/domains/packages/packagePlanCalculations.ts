@@ -1,5 +1,6 @@
 import { Package } from './packageTypes';
 import { ClassSession } from '../classes/classTypes';
+import { calculatePerClassRate } from './packageCalculations';
 import { isYearlyPackage, calculateYearlyOccurrencesCount, yearlyExtraClassCount } from './yearlyPackageCalculations';
 import { parseCanonicalScheduleString } from '../students/scheduleFormatter';
 import { WeeklyScheduleEntry } from '../classes/scheduleApi';
@@ -60,9 +61,7 @@ export function getPackagePerClassRate(
   if (isNaN(price) || price <= 0) return 0;
 
   const totalClasses = getPackageTotalClasses(pkg, schedules, sessions);
-  if (totalClasses <= 0) return 0;
-
-  return Math.round((price / totalClasses) * 10000) / 10000;
+  return calculatePerClassRate(price, totalClasses);
 }
 
 export function getPackagePlanDetails(

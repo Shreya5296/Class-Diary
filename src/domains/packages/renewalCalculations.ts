@@ -1,4 +1,5 @@
 import { calculateYearlyOccurrencesCount, isYearlyPackage } from './yearlyPackageCalculations';
+import { calculatePackageDates } from './packageCalculations';
 import type { RenewalFormData } from './packageRenewalTypes';
 import type { ClassSession } from '../classes/classTypes';
 import { previewRenewalImpact } from './renewalSchedulePreview';
@@ -8,10 +9,6 @@ export interface RenewalDerivedContext {
   studentId?: string;
   oldScheduleStr?: string | null;
 }
-
-const DAY_MAP: Record<string, number> = {
-  SUNDAY: 0, MONDAY: 1, TUESDAY: 2, WEDNESDAY: 3, THURSDAY: 4, FRIDAY: 5, SATURDAY: 6,
-};
 
 export interface RenewalScheduleSlotLike {
   day_of_week: string;
@@ -27,51 +24,15 @@ export function computeTotalFromRate(
   return String(Math.round(c * r * 100) / 100);
 }
 
-/**
- * Generates occurrence dates starting at `startDateStr` for `count` classes,
- * counting every slot on a weekday (handles multiple slots on the same day).
- */
-export function generateRenewalOccurrences(
-  startDateStr?: string | null,
-  schedules?: RenewalScheduleSlotLike[] | null,
-  count = 0
-): string[] {
-  if (!startDateStr || !schedules || schedules.length === 0 || !Number.isFinite(count) || count <= 0) return [];
-  const [y, m, d] = String(startDateStr).slice(0, 10).split('-').map(Number);
-  if (!y || !m || !d) return [];
-
-  const countsByWeekday: Record<number, number> = {};
-  for (const s of schedules) {
-    const idx = DAY_MAP[String(s?.day_of_week || '').trim().toUpperCase()];
-    if (idx !== undefined) countsByWeekday[idx] = (countsByWeekday[idx] || 0) + 1;
-  }
-  if (Object.keys(countsByWeekday).length === 0) return [];
-
-  const curr = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
-  const occ: string[] = [];
-  let safety = 0;
-  while (occ.length < count && safety < 365 * 5) {
-    const slotsToday = countsByWeekday[curr.getUTCDay()] || 0;
-    if (slotsToday > 0) {
-      const dateIso = curr.toISOString().slice(0, 10);
-      for (let i = 0; i < slotsToday && occ.length < count; i++) occ.push(dateIso);
-    }
-    curr.setUTCDate(curr.getUTCDate() + 1);
-    safety++;
-  }
-  return occ;
-}
-
-export function computeRenewalDates(
+function resolveRenewalDates(
   startDateStr?: string | null,
   schedules?: RenewalScheduleSlotLike[] | null,
   classCount?: number | string
 ): { endDate: string; nextDueDate: string } {
   const count = Number(classCount) || 0;
-  const occ = generateRenewalOccurrences(startDateStr, schedules, count);
-  if (occ.length === 0) return { endDate: '', nextDueDate: '' };
-  const targetDueIdx = Math.max(0, occ.length - 5);
-  return { endDate: occ[occ.length - 1], nextDueDate: occ[targetDueIdx] };
+  if (!startDateStr || !schedules || schedules.length === 0 || count <= 0) return { endDate: '', nextDueDate: '' };
+  const dates = calculatePackageDates(startDateStr, schedules.map((s) => s.day_of_week), count);
+  return { endDate: dates.endDate, nextDueDate: dates.nextDueDate };
 }
 
 export function computeRenewalEndDate(
@@ -79,7 +40,7 @@ export function computeRenewalEndDate(
   schedules?: RenewalScheduleSlotLike[] | null,
   classCount?: number | string
 ): string {
-  return computeRenewalDates(startDateStr, schedules, classCount).endDate;
+  return resolveRenewalDates(startDateStr, schedules, classCount).endDate;
 }
 
 /**
@@ -111,7 +72,7 @@ export function applyRenewalDerivedFields(prev: RenewalFormData, ctx?: RenewalDe
       nextDueDate = impact.plannedSlots[Math.max(0, impact.plannedSlots.length - 5)].schedule_date;
     }
   } else {
-    const dates = computeRenewalDates(prev.start_date, prev.schedules, prev.new_classes_purchased);
+    const dates = resolveRenewalDates(prev.start_date, prev.schedules, prev.new_classes_purchased);
     endDate = dates.endDate;
     nextDueDate = dates.nextDueDate;
   }

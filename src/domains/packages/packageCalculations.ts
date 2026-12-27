@@ -25,22 +25,25 @@ export function generatePackageOccurrences(
   count: number
 ): string[] {
   if (!startDateStr || !recurringDays.length || count <= 0) return [];
-  const days = recurringDays.map((d) => DAY_MAP[d.trim().toUpperCase()]).filter((d) => d !== undefined);
-  if (!days.length) return [];
-  const [y, m, d] = startDateStr.split('-').map(Number);
+  const countsByWeekday: Record<number, number> = {};
+  for (const raw of recurringDays) {
+    const idx = DAY_MAP[String(raw || '').trim().toUpperCase()];
+    if (idx !== undefined) countsByWeekday[idx] = (countsByWeekday[idx] || 0) + 1;
+  }
+  if (Object.keys(countsByWeekday).length === 0) return [];
+  const [y, m, d] = startDateStr.slice(0, 10).split('-').map(Number);
   if (!y || !m || !d) return [];
 
   const curr = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
   const occurrences: string[] = [];
   let safetyDays = 0;
-  const maxDays = 365 * 4;
+  const maxDays = 365 * 5;
 
   while (occurrences.length < count && safetyDays < maxDays) {
-    if (days.includes(curr.getUTCDay())) {
-      const cy = curr.getUTCFullYear();
-      const cm = String(curr.getUTCMonth() + 1).padStart(2, '0');
-      const cd = String(curr.getUTCDate()).padStart(2, '0');
-      occurrences.push(`${cy}-${cm}-${cd}`);
+    const slotsToday = countsByWeekday[curr.getUTCDay()] || 0;
+    if (slotsToday > 0) {
+      const dateIso = curr.toISOString().slice(0, 10);
+      for (let i = 0; i < slotsToday && occurrences.length < count; i++) occurrences.push(dateIso);
     }
     curr.setUTCDate(curr.getUTCDate() + 1);
     safetyDays++;
