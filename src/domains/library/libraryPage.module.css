@@ -85,6 +85,10 @@
 .pageBtn:disabled { opacity: 0.45; cursor: not-allowed; }
 
 .skeletonWrap { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-2) 0; }
+.searchGroupsWrap { display: flex; flex-direction: column; gap: var(--space-5); min-width: 0; }
+.searchGroup { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.searchGroupHeader { display: flex; align-items: center; gap: var(--space-2); }
+.searchGroupTitle { margin: 0; font-size: var(--font-size-md); font-weight: 700; color: var(--brand-navy); }
 .emptyText { margin: 0; padding: var(--space-8) var(--space-4); text-align: center; font-size: var(--font-size-sm); color: var(--brand-slate); }
 .visuallyHidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 

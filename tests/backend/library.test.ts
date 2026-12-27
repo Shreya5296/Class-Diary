@@ -48,6 +48,9 @@ function makeLibraryMock(): MockSpreadsheet {
   const empty = ss.insertSheet('Phonics');
   empty.rows = [['Level', 'Lesson']];
 
+  const blankSheet = ss.insertSheet('BlankTab');
+  blankSheet.rows = [];
+
   const coding = ss.insertSheet('Coding');
   coding.rows = [
     ['Level', 'Project', 'URL'],
@@ -61,12 +64,15 @@ function makeLibraryMock(): MockSpreadsheet {
 describe('Library Master Backend', () => {
   let prevSpreadsheetApp: unknown;
   let prevPropertiesService: unknown;
+  let prevCacheService: unknown;
   let libSs: MockSpreadsheet;
   let canonicalSs: MockSpreadsheet;
 
   beforeEach(() => {
     prevSpreadsheetApp = (globalThis as any).SpreadsheetApp;
     prevPropertiesService = (globalThis as any).PropertiesService;
+    prevCacheService = (globalThis as any).CacheService;
+    (globalThis as any).CacheService = undefined;
     libSs = makeLibraryMock();
     canonicalSs = new MockSpreadsheet();
     canonicalSs.insertSheet('Students').rows = [['student_id', 'name'], ['s1', 'Alice']];
@@ -79,23 +85,28 @@ describe('Library Master Backend', () => {
     SpreadsheetProvider.setMockSpreadsheet(null);
     (globalThis as any).SpreadsheetApp = prevSpreadsheetApp;
     (globalThis as any).PropertiesService = prevPropertiesService;
+    (globalThis as any).CacheService = prevCacheService;
     vi.restoreAllMocks();
   });
 
-  it('registers read-only library operations on OperationRouter', () => {
+  it('registers read-only library operations on OperationRouter and removes LIBRARY_SPREADSHEET_ID_DEFAULT', () => {
     const ops = OperationRouter.getRegisteredOperations();
     expect(ops).toContain('library.get');
     expect(ops).toContain('library.list');
     expect(ops).toContain('library.search');
+    expect('LIBRARY_SPREADSHEET_ID_DEFAULT' in LibraryProvider).toBe(false);
   });
 
-  it('reads tabs in workbook order with trimmed headers, interior empties kept, trailing dropped, and empty tab count 0', () => {
+  it('reads tabs from metadata only with zero data-row reads, trimmed headers, interior empties kept, and empty tab count 0', () => {
+    const dataRangeSpies = libSs.getSheets().map((sheet) => vi.spyOn(sheet, 'getDataRange'));
+    const rangeSpies = libSs.getSheets().map((sheet) => vi.spyOn(sheet, 'getRange'));
+
     const res = OperationRouter.routeOperation({ operation: 'library.get', payload: {}, spreadsheet: canonicalSs });
     expect(res.success).toBe(true);
     expect(res.data.tabs).toEqual([
       {
         name: 'Math',
-        row_count: 2,
+        row_count: 3, // used-row count max(0, lastRow - 1) includes blank interior row
         headers: ['Grade', '', 'Lesson', 'Order', 'Link', 'Date'],
       },
       {
@@ -104,11 +115,61 @@ describe('Library Master Backend', () => {
         headers: ['Level', 'Lesson'],
       },
       {
+        name: 'BlankTab',
+        row_count: 0,
+        headers: [],
+      },
+      {
         name: 'Coding',
         row_count: 2,
         headers: ['Level', 'Project', 'URL'],
       },
     ]);
+
+    for (const spy of dataRangeSpies) expect(spy).not.toHaveBeenCalled();
+    for (const spy of rangeSpies) {
+      for (const call of spy.mock.calls) {
+        expect(call[2]).toBe(1); // numRows must strictly be 1 (header row only)
+      }
+    }
+    expect(rangeSpies[2]).not.toHaveBeenCalled(); // BlankTab has lastColumn 0
+  });
+
+  it('reports full used-row count on huge tabs without reading data rows or truncating, and caches strip for 300s', () => {
+    const hugeSs = new MockSpreadsheet();
+    const hugeSheet = hugeSs.insertSheet('Huge');
+    hugeSheet.rows = [['Grade', 'Lesson']];
+    for (let i = 1; i <= 8000; i++) hugeSheet.rows.push(['Grade 1', `Lesson ${i}`]);
+    const drSpy = vi.spyOn(hugeSheet, 'getDataRange');
+    const rSpy = vi.spyOn(hugeSheet, 'getRange');
+
+    const store: Record<string, string> = {};
+    const putSpy = vi.fn((k: string, v: string, _ttl: number) => { store[k] = v; });
+    const getSpy = vi.fn((k: string) => store[k] || null);
+    (globalThis as any).CacheService = { getScriptCache: () => ({ get: getSpy, put: putSpy }) };
+    (globalThis as any).PropertiesService = {
+      getScriptProperties: () => ({ getProperty: (k: string) => (k === 'LIBRARY_SPREADSHEET_ID' ? 'lib-test-id' : null) }),
+    };
+    const openSpy = vi.fn(() => hugeSs);
+    (globalThis as any).SpreadsheetApp = { openById: openSpy };
+    LibraryProvider.setMockLibrarySpreadsheet(null);
+
+    const first = LibraryService.LibrarySvc_get();
+    expect(first.success).toBe(true);
+    expect(first.data.tabs).toEqual([{ name: 'Huge', row_count: 8000, headers: ['Grade', 'Lesson'] }]);
+    expect(drSpy).not.toHaveBeenCalled();
+    expect(rSpy).toHaveBeenCalledTimes(1);
+    expect(rSpy.mock.calls[0][2]).toBe(1);
+    expect(putSpy).toHaveBeenCalledTimes(1);
+    expect(putSpy.mock.calls[0][0]).toBe(`${LibraryService.LIBRARY_TABS_CACHE_PREFIX}lib-test-id`);
+    expect(putSpy.mock.calls[0][2]).toBe(300);
+    expect(putSpy.mock.calls[0][0].startsWith('sheet_data_')).toBe(false);
+    expect(openSpy).toHaveBeenCalledTimes(1);
+
+    const second = LibraryService.LibrarySvc_get();
+    expect(second.success).toBe(true);
+    expect(second.data.tabs).toEqual([{ name: 'Huge', row_count: 8000, headers: ['Grade', 'Lesson'] }]);
+    expect(openSpy).toHaveBeenCalledTimes(1); // warm call did not reopen spreadsheet
   });
 
   it('maps rows aligned to headers, skips empty rows, trims strings, converts Dates to ISO, keeps numbers as numbers', () => {
@@ -186,27 +247,31 @@ describe('Library Master Backend', () => {
     expect(cappedRes.data.total_matches).toBe(350);
   });
 
-  it('fails with LIBRARY_NOT_CONFIGURED naming LIBRARY_SPREADSHEET_ID when openById throws and never falls back to canonical workbook', () => {
+  it('fails with LIBRARY_NOT_CONFIGURED naming LIBRARY_SPREADSHEET_ID when property is missing, empty, whitespace, or openById throws', () => {
     LibraryProvider.setMockLibrarySpreadsheet(null);
-    (globalThis as any).PropertiesService = {
-      getScriptProperties: () => ({
-        getProperty: (k: string) => (k === 'LIBRARY_SPREADSHEET_ID' ? 'broken-id' : null),
-      }),
-    };
-    (globalThis as any).SpreadsheetApp = {
-      openById: vi.fn(() => { throw new Error('Access denied'); }),
-      getActiveSpreadsheet: vi.fn(() => canonicalSs),
-    };
+    const openSpy = vi.fn(() => { throw new Error('Access denied'); });
+    const activeSpy = vi.fn(() => canonicalSs);
+    (globalThis as any).SpreadsheetApp = { openById: openSpy, getActiveSpreadsheet: activeSpy };
 
-    const res = OperationRouter.routeOperation({
-      operation: 'library.get',
-      payload: {},
-      spreadsheet: canonicalSs,
-    });
-    expect(res.success).toBe(false);
-    expect(res.code).toBe('LIBRARY_NOT_CONFIGURED');
-    expect(res.message).toContain('LIBRARY_SPREADSHEET_ID');
-    expect((globalThis as any).SpreadsheetApp.getActiveSpreadsheet).not.toHaveBeenCalled();
+    for (const val of [null, '', '   ']) {
+      (globalThis as any).PropertiesService = {
+        getScriptProperties: () => ({ getProperty: () => val }),
+      };
+      const missingRes = OperationRouter.routeOperation({ operation: 'library.get', payload: {}, spreadsheet: canonicalSs });
+      expect(missingRes.success).toBe(false);
+      expect(missingRes.code).toBe('LIBRARY_NOT_CONFIGURED');
+      expect(missingRes.message).toContain('LIBRARY_SPREADSHEET_ID');
+    }
+    expect(openSpy).not.toHaveBeenCalled();
+
+    (globalThis as any).PropertiesService = {
+      getScriptProperties: () => ({ getProperty: (k: string) => (k === 'LIBRARY_SPREADSHEET_ID' ? 'broken-id' : null) }),
+    };
+    const throwRes = OperationRouter.routeOperation({ operation: 'library.get', payload: {}, spreadsheet: canonicalSs });
+    expect(throwRes.success).toBe(false);
+    expect(throwRes.code).toBe('LIBRARY_NOT_CONFIGURED');
+    expect(throwRes.message).toContain('LIBRARY_SPREADSHEET_ID');
+    expect(activeSpy).not.toHaveBeenCalled();
   });
 
   it('guards against SheetCache key collisions between Library Master tabs and canonical/external tabs', () => {

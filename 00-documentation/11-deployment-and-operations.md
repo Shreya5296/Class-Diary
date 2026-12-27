@@ -107,6 +107,7 @@ Configure in Apps Script Project Settings $\rightarrow$ Script Properties:
 | `DEFAULT_TIMEZONE` | `Asia/Kolkata` |
 | `DEFAULT_CURRENCY` | `INR` |
 | `SCHEMA_VERSION` | `2.0.0` |
+| `LIBRARY_SPREADSHEET_ID` | Spreadsheet ID for the read-only Class Diary Library Master workbook. Required for the Library page; has no in-code fallback. |
 
 ### 4.4 Deployment Version Distinction & Current Production State
 The documentation strictly distinguishes five layers of project state:

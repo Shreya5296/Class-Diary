@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { LibraryPage } from '../../src/domains/library/LibraryPage';
 import { LibraryTable } from '../../src/domains/library/LibraryTable';
+import { LibraryGroupedSearchResults } from '../../src/domains/library/LibraryGroupedSearchResults';
 import { useLibraryData } from '../../src/domains/library/useLibraryData';
 import { extractGradeOptions, findGradeColumn, rowMatchesGrade } from '../../src/domains/library/libraryGradeFilter';
 import { parseLibraryCellLink } from '../../src/domains/library/libraryLinkUtils';
@@ -377,5 +378,60 @@ describe('LibraryPage & LibraryTable rendering', () => {
     expect(hook.activeTab).toBe('Math');
 
     await act(async () => { root.unmount(); });
+  });
+
+  it('groups multi-tab search results in catalog order with real headers, pads short rows, omits Tab column and pagination, and keeps single-tab pagination', () => {
+    const catalog = [
+      { name: 'Math', row_count: 2, headers: ['Grade', 'Lesson', 'Deck Link'] },
+      { name: 'Coding', row_count: 2, headers: ['Level', 'Project', 'Notes', 'Extra'] },
+    ];
+    // Intentionally supply Coding match BEFORE Math match to verify catalog ordering
+    const groupedHtml = renderToStaticMarkup(
+      <LibraryGroupedSearchResults
+        matches={[
+          { tab: 'Coding', row: ['Level 0', 'Loop Game'] },
+          { tab: 'Math', row: ['Grade 1', 'Addition', 'https://www.canva.com/design/1'] },
+        ]}
+        totalMatches={350}
+        catalogTabs={catalog}
+      />
+    );
+    expect(groupedHtml).not.toContain('Column 1');
+    expect(groupedHtml).not.toContain('>Tab</th>');
+    expect(groupedHtml).not.toContain('Previous');
+    expect(groupedHtml).not.toContain('Next');
+    expect(groupedHtml).toContain('first 2 matches shown');
+    expect(groupedHtml).toContain('Math search results');
+    expect(groupedHtml).toContain('Coding search results');
+    expect(groupedHtml.indexOf('Math search results')).toBeLessThan(groupedHtml.indexOf('Coding search results'));
+    expect(groupedHtml).toContain('>Grade</th>');
+    expect(groupedHtml).toContain('>Deck Link</th>');
+    expect(groupedHtml).toContain('>Level</th>');
+    expect(groupedHtml).toContain('>Extra</th>');
+    // Padded cells for Coding row (2 values -> 4 <td> cells)
+    const codingSection = groupedHtml.split('Coding search results')[1];
+    expect((codingSection.match(/<td/g) || []).length).toBe(4);
+
+    // Single-tab search keeps Tab column and 100-row pagination
+    const singleRows = Array.from({ length: 120 }, (_, i) => ({
+      key: `Math-${i}`,
+      tab: 'Math',
+      cells: ['Grade 1', `Lesson ${i + 1}`, ''],
+    }));
+    const singleHtml = renderToStaticMarkup(
+      <LibraryTable
+        headers={['Grade', 'Lesson', 'Deck Link']}
+        rows={singleRows}
+        totalCount={120}
+        page={1}
+        onPageChange={() => {}}
+        showTabColumn
+        emptyMessage="Empty"
+      />
+    );
+    expect(singleHtml).toContain('>Tab</th>');
+    expect(singleHtml).toContain('Showing 1-100 of 120');
+    expect(singleHtml).toContain('Previous');
+    expect(singleHtml).toContain('Next');
   });
 });

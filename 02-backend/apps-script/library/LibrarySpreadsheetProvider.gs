@@ -3,8 +3,6 @@
  * Distinct from SpreadsheetProvider (canonical workbook); never falls back to it.
  */
 
-var LIBRARY_SPREADSHEET_ID_DEFAULT = '1oGA70PJiL7T2-XravAI0cwbuKciArTRoxEEk-gYwMbU';
-
 var _activeMockLibrarySpreadsheet = null;
 var _libCachedSpreadsheet = null;
 var _libCachedSpreadsheetId = null;
@@ -24,17 +22,30 @@ function setMockLibrarySpreadsheet(mock) {
 }
 
 function _resolveLibrarySpreadsheetId() {
-  var propId = '';
   if (typeof PropertiesService !== 'undefined' && typeof PropertiesService.getScriptProperties === 'function') {
     try {
       var props = PropertiesService.getScriptProperties();
       var raw = props ? props.getProperty('LIBRARY_SPREADSHEET_ID') : null;
-      if (raw !== null && raw !== undefined) propId = String(raw).trim();
+      if (raw !== null && raw !== undefined) return String(raw).trim();
     } catch (e) {
-      propId = '';
+      return '';
     }
   }
-  return propId || LIBRARY_SPREADSHEET_ID_DEFAULT;
+  return '';
+}
+
+function hasMockLibrarySpreadsheet() {
+  return Boolean(_activeMockLibrarySpreadsheet);
+}
+
+function getLibrarySpreadsheetId() {
+  if (_activeMockLibrarySpreadsheet) {
+    if (typeof _activeMockLibrarySpreadsheet.getId === 'function') {
+      return String(_activeMockLibrarySpreadsheet.getId() || '').trim();
+    }
+    return '';
+  }
+  return _resolveLibrarySpreadsheetId();
 }
 
 function getLibrarySpreadsheet() {
@@ -42,13 +53,13 @@ function getLibrarySpreadsheet() {
     return _activeMockLibrarySpreadsheet;
   }
 
-  if (typeof SpreadsheetApp === 'undefined' || typeof SpreadsheetApp.openById !== 'function') {
-    throw _createLibraryNotConfiguredError('SpreadsheetApp is unavailable');
-  }
-
   var id = _resolveLibrarySpreadsheetId();
   if (!id) {
     throw _createLibraryNotConfiguredError('No ID resolved');
+  }
+
+  if (typeof SpreadsheetApp === 'undefined' || typeof SpreadsheetApp.openById !== 'function') {
+    throw _createLibraryNotConfiguredError('SpreadsheetApp is unavailable');
   }
 
   if (_libCachedSpreadsheet && _libCachedSpreadsheetId === id) {
@@ -69,8 +80,9 @@ function getLibrarySpreadsheet() {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
-    LIBRARY_SPREADSHEET_ID_DEFAULT: LIBRARY_SPREADSHEET_ID_DEFAULT,
     getLibrarySpreadsheet: getLibrarySpreadsheet,
+    getLibrarySpreadsheetId: getLibrarySpreadsheetId,
+    hasMockLibrarySpreadsheet: hasMockLibrarySpreadsheet,
     setMockLibrarySpreadsheet: setMockLibrarySpreadsheet
   };
 }

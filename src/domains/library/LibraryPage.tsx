@@ -10,6 +10,7 @@ import doodleStyles from '../../components/decor/pageDoodles.module.css';
 import { LibraryTabs } from './LibraryTabs';
 import { LibraryToolbar } from './LibraryToolbar';
 import { LibraryTable } from './LibraryTable';
+import { LibraryGroupedSearchResults } from './LibraryGroupedSearchResults';
 import { useLibraryData } from './useLibraryData';
 import styles from './libraryPage.module.css';
 
@@ -34,29 +35,53 @@ export const LibraryPage: React.FC = () => {
     return map;
   }, [lib.tabs]);
 
-  const searchTableModel = useMemo(() => {
-    if (!lib.searchResult || lib.searchResult.matches.length === 0) {
-      return { headers: [] as string[], rows: [] as { key: string; tab: string; cells: (string | number)[]; cellHeaders?: string[] }[] };
-    }
-    const matches = lib.searchResult.matches;
+  const searchView = useMemo(() => {
+    const matches = lib.searchResult?.matches || [];
+    if (matches.length === 0) return { mode: 'empty' as const };
     const matchedTabs = new Set(matches.map((m) => m.tab));
-    const maxCols = matches.reduce((max, m) => Math.max(max, m.row.length), 0);
-    const headers = matchedTabs.size === 1
-      ? (tabHeadersMap[matches[0].tab] || []).slice(0, maxCols)
-      : Array.from({ length: maxCols }, (_, i) => `Column ${i + 1}`);
-    const rows = matches.map((m, idx) => ({
-      key: `${m.tab}-${idx}`,
-      tab: m.tab,
-      cells: m.row,
-      cellHeaders: matchedTabs.size > 1 ? tabHeadersMap[m.tab] : undefined,
-    }));
-    return { headers, rows };
+    if (matchedTabs.size > 1) return { mode: 'grouped' as const };
+    const tabName = matches[0].tab;
+    const headers = tabHeadersMap[tabName] || [];
+    const rows = matches.map((m, idx) => {
+      const cells = m.row.length >= headers.length
+        ? m.row
+        : [...m.row, ...Array(headers.length - m.row.length).fill('')];
+      return { key: `${tabName}-${idx}`, tab: tabName, cells };
+    });
+    return { mode: 'single' as const, headers, rows };
   }, [lib.searchResult, tabHeadersMap]);
 
   const tabRows = useMemo(
     () => lib.filteredRows.map((cells, idx) => ({ key: `${lib.activeTab}-${idx}`, cells })),
     [lib.filteredRows, lib.activeTab]
   );
+
+  const renderSearchBody = () => {
+    if (lib.searchLoading) return <LibrarySkeleton />;
+    if (lib.searchError) {
+      return <ErrorState title="Search failed" message={lib.searchError} onRetry={lib.retrySearch} />;
+    }
+    if (searchView.mode === 'grouped' && lib.searchResult) {
+      return (
+        <LibraryGroupedSearchResults
+          matches={lib.searchResult.matches}
+          totalMatches={lib.searchResult.total_matches}
+          catalogTabs={lib.tabs}
+        />
+      );
+    }
+    return (
+      <LibraryTable
+        headers={searchView.mode === 'single' ? searchView.headers : []}
+        rows={searchView.mode === 'single' ? searchView.rows : []}
+        totalCount={lib.searchResult?.total_matches ?? 0}
+        page={lib.page}
+        onPageChange={lib.setPage}
+        showTabColumn
+        emptyMessage={`No lesson matches "${lib.activeSearchQuery}" in any tab.`}
+      />
+    );
+  };
 
   const renderBody = () => {
     if (lib.catalogLoading) return <LibrarySkeleton />;
@@ -66,7 +91,6 @@ export const LibraryPage: React.FC = () => {
     if (lib.tabs.length === 0) {
       return <p className={styles.emptyText}>This library has no tabs yet.</p>;
     }
-
     return (
       <>
         <LibraryTabs tabs={lib.tabs} activeTab={lib.activeTab} onSelectTab={lib.selectTab} />
@@ -79,31 +103,10 @@ export const LibraryPage: React.FC = () => {
           selectedGrade={lib.selectedGrade}
           onGradeChange={lib.setSelectedGrade}
         />
-
-        {lib.isSearchActive ? (
-          lib.searchLoading ? (
-            <LibrarySkeleton />
-          ) : lib.searchError ? (
-            <ErrorState title="Search failed" message={lib.searchError} onRetry={lib.retrySearch} />
-          ) : (
-            <LibraryTable
-              headers={searchTableModel.headers}
-              rows={searchTableModel.rows}
-              totalCount={lib.searchResult?.total_matches ?? 0}
-              page={lib.page}
-              onPageChange={lib.setPage}
-              showTabColumn
-              emptyMessage={`No lesson matches "${lib.activeSearchQuery}" in any tab.`}
-            />
-          )
-        ) : lib.rowsLoading || !lib.activeRows ? (
-          lib.rowsError ? (
-            <ErrorState title="Could not load tab" message={lib.rowsError} onRetry={lib.retryRows} />
-          ) : (
-            <LibrarySkeleton />
-          )
-        ) : lib.rowsError ? (
+        {lib.isSearchActive ? renderSearchBody() : lib.rowsError ? (
           <ErrorState title="Could not load tab" message={lib.rowsError} onRetry={lib.retryRows} />
+        ) : lib.rowsLoading || !lib.activeRows ? (
+          <LibrarySkeleton />
         ) : (
           <LibraryTable
             headers={lib.activeRows.headers}

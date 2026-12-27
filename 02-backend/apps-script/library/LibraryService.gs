@@ -5,12 +5,22 @@
 
 var LIBRARY_SEARCH_MATCH_CAP = 300;
 var LIBRARY_MIN_QUERY_LEN = 2;
+var LIBRARY_TABS_CACHE_PREFIX = 'lib_tabs_strip_v1_';
+var LIBRARY_TABS_CACHE_TTL_SECONDS = 300;
 
 var _libProvider = typeof getLibrarySpreadsheet === 'function'
-  ? { getSpreadsheet: getLibrarySpreadsheet }
+  ? {
+      getSpreadsheet: getLibrarySpreadsheet,
+      getSpreadsheetId: typeof getLibrarySpreadsheetId === 'function' ? getLibrarySpreadsheetId : null,
+      hasMock: typeof hasMockLibrarySpreadsheet === 'function' ? hasMockLibrarySpreadsheet : null
+    }
   : (typeof require !== 'undefined' ? (function() {
       var p = require('./LibrarySpreadsheetProvider.gs');
-      return { getSpreadsheet: p.getLibrarySpreadsheet };
+      return {
+        getSpreadsheet: p.getLibrarySpreadsheet,
+        getSpreadsheetId: p.getLibrarySpreadsheetId,
+        hasMock: p.hasMockLibrarySpreadsheet
+      };
     })() : null);
 
 var _libRepo = typeof Library_readTabs === 'function'
@@ -27,6 +37,31 @@ var _libRepo = typeof Library_readTabs === 'function'
         readAllRowsUncapped: r.Library_readAllRowsUncapped
       };
     })() : null);
+
+function _getLibScriptCache() {
+  if (typeof CacheService !== 'undefined' && typeof CacheService.getScriptCache === 'function') {
+    try {
+      return CacheService.getScriptCache();
+    } catch (e) {
+      return null;
+    }
+  }
+  return null;
+}
+
+function _getLibSpreadsheetIdSafe() {
+  var idFn = typeof getLibrarySpreadsheetId === 'function'
+    ? getLibrarySpreadsheetId
+    : (_libProvider && _libProvider.getSpreadsheetId);
+  return idFn ? String(idFn() || '').trim() : '';
+}
+
+function _hasMockLibSpreadsheetSafe() {
+  var mockFn = typeof hasMockLibrarySpreadsheet === 'function'
+    ? hasMockLibrarySpreadsheet
+    : (_libProvider && _libProvider.hasMock);
+  return Boolean(mockFn && mockFn());
+}
 
 function _openLibrarySpreadsheetSafe() {
   var getter = typeof getLibrarySpreadsheet === 'function'
@@ -75,10 +110,41 @@ function _openLibrarySpreadsheetSafe() {
 }
 
 function LibrarySvc_get() {
+  var hasMock = _hasMockLibSpreadsheetSafe();
+  var libId = _getLibSpreadsheetIdSafe();
+  if (!hasMock && !libId) {
+    return {
+      success: false,
+      code: 'LIBRARY_NOT_CONFIGURED',
+      message: 'Library spreadsheet is not configured. Check the LIBRARY_SPREADSHEET_ID script property.',
+      retryable: false
+    };
+  }
+
+  var cache = libId ? _getLibScriptCache() : null;
+  var cacheKey = libId ? (LIBRARY_TABS_CACHE_PREFIX + libId) : '';
+  if (cache && cacheKey) {
+    try {
+      var cached = cache.get(cacheKey);
+      if (cached) {
+        var parsed = JSON.parse(cached);
+        if (Array.isArray(parsed)) {
+          return { success: true, data: { tabs: parsed } };
+        }
+      }
+    } catch (e) {}
+  }
+
   var open = _openLibrarySpreadsheetSafe();
   if (!open.ok) return open.error;
   var readTabs = typeof Library_readTabs === 'function' ? Library_readTabs : _libRepo.readTabs;
   var tabs = readTabs(open.ss);
+
+  if (cache && cacheKey) {
+    try {
+      cache.put(cacheKey, JSON.stringify(tabs), LIBRARY_TABS_CACHE_TTL_SECONDS);
+    } catch (e) {}
+  }
   return { success: true, data: { tabs: tabs } };
 }
 
@@ -174,6 +240,8 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     LIBRARY_SEARCH_MATCH_CAP: LIBRARY_SEARCH_MATCH_CAP,
     LIBRARY_MIN_QUERY_LEN: LIBRARY_MIN_QUERY_LEN,
+    LIBRARY_TABS_CACHE_PREFIX: LIBRARY_TABS_CACHE_PREFIX,
+    LIBRARY_TABS_CACHE_TTL_SECONDS: LIBRARY_TABS_CACHE_TTL_SECONDS,
     LibrarySvc_get: LibrarySvc_get,
     LibrarySvc_list: LibrarySvc_list,
     LibrarySvc_search: LibrarySvc_search

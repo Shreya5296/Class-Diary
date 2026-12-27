@@ -58,20 +58,18 @@ function Library_readTabs(ss) {
   for (var s = 0; s < sheets.length; s++) {
     var sheet = sheets[s];
     var name = typeof sheet.getName === 'function' ? String(sheet.getName()) : '';
-    var rawRows = _libGetRows(sheet);
-    if (!Array.isArray(rawRows) || rawRows.length === 0) {
+    var lastRow = typeof sheet.getLastRow === 'function' ? Number(sheet.getLastRow()) : 0;
+    var lastCol = typeof sheet.getLastColumn === 'function' ? Number(sheet.getLastColumn()) : 0;
+    if (!isFinite(lastRow) || lastRow <= 0 || !isFinite(lastCol) || lastCol <= 0) {
       result.push({ name: name, row_count: 0, headers: [] });
       continue;
     }
-    var headers = Library_normalizeHeaders(rawRows[0]);
-    var rowCount = 0;
-    if (headers.length > 0) {
-      for (var r = 1; r < rawRows.length; r++) {
-        if (Library_alignAndFormatRow(rawRows[r], headers.length) !== null) {
-          rowCount++;
-        }
-      }
-    }
+    var headerValues = typeof sheet.getRange === 'function'
+      ? sheet.getRange(1, 1, 1, lastCol).getValues()
+      : [];
+    var headerRow = Array.isArray(headerValues) && Array.isArray(headerValues[0]) ? headerValues[0] : [];
+    var headers = Library_normalizeHeaders(headerRow);
+    var rowCount = Math.max(0, lastRow - 1);
     result.push({ name: name, row_count: rowCount, headers: headers });
   }
   return result;
