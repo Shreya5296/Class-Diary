@@ -109,7 +109,7 @@ describe('Item 6: attendance and extra-class write paths avoid redundant ClassSe
     expect(na.success).toBe(true);
     expect(na.data.replacement_session?.is_makeup).toBe(true);
     const naStats = meter.stats();
-    expect(naStats.fullReads).toBeLessThanOrEqual(2); // 1 initial read + at most 1 key-col insert sort scan
+    expect(naStats.fullReads).toBeLessThanOrEqual(1); // zero re-read in _insertRecordSorted via preloadedAll
     expect(naStats.setBgCalls).toBeLessThanOrEqual(2);
   });
 
@@ -128,7 +128,8 @@ describe('Item 6: attendance and extra-class write paths avoid redundant ClassSe
     expect(res.success).toBe(true);
     expect(res.data.updated_package_end_date).toBe('2026-12-15');
     expect(res.data.bumped_session?.deleted).toBe(true);
-    expect(csMeter.stats().fullReads).toBeLessThanOrEqual(2);
+    expect(csMeter.stats().fullReads).toBeLessThanOrEqual(1); // zero re-read after bump delete!
+    expect(csMeter.stats().setBgCalls).toBe(1); // single background write (no duplicate recolor)
     expect(pkgMeter.stats().fullReads).toBeLessThanOrEqual(1);
   });
 });

@@ -150,7 +150,7 @@ function SheetCache_getRows(sheet) {
       execCache[sName] = rows;
       _recordExecMeta(sName, rows);
     }
-    if (sc && rows.length > 0) {
+    if (sc && rows.length > 0 && !(typeof globalThis !== 'undefined' && globalThis.__execSkipCachePut && globalThis.__execSkipCachePut[sName])) {
       var putStart = new Date().getTime();
       var putErr = null;
       try {

@@ -34,6 +34,7 @@ function doPost(e) {
     globalThis.__execPkgIdColVerified = {};
     globalThis.__execSheetMeta = {};
     globalThis.__execClearedSheets = {};
+    globalThis.__execSkipCachePut = {};
   }
   var requestId = 'req_init';
   var opName = 'unknown';
@@ -45,6 +46,11 @@ function doPost(e) {
     }
     requestId = req.requestId;
     opName = req.operation;
+    if (typeof globalThis !== 'undefined') {
+      if (opName === 'classes.complete' || opName === 'classes.recordAttendance' || opName === 'classes.schedule' || opName === 'classes.create' || opName === 'classes.cancel') {
+        globalThis.__execSkipCachePut = { ClassSessions: true };
+      }
+    }
 
     // 2. Unauthenticated auth endpoint: Administrator login & Bootstrap
     if (req.operation === 'auth.login' || req.operation === 'auth.loginWithDashboard') {

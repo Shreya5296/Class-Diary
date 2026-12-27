@@ -112,14 +112,15 @@ function _clsRecolorAfterWrite(spreadsheet, rowIndex, numRows, precomputedColor,
 
 var _clsStatusSync = typeof syncStudentStatusFromPackages === 'function' ? { syncStudentStatusFromPackages: syncStudentStatusFromPackages } : (typeof require !== 'undefined' ? require('../students/StudentStatusSync.gs') : null);
 
-function _clsSyncStudentStatus(spreadsheet, studentId, sessions, studentPackages) {
+function _clsSyncStudentStatus(spreadsheet, studentId, sessions, studentPackages, student) {
   var fn = typeof syncStudentStatusFromPackages === 'function' ? syncStudentStatusFromPackages : (_clsStatusSync && _clsStatusSync.syncStudentStatusFromPackages);
   if (!fn || !studentId) return;
   try {
     var opts = {};
     if (sessions) opts.sessions = sessions;
     if (studentPackages) opts.studentPackages = studentPackages;
-    fn(spreadsheet, studentId, (sessions || studentPackages) ? opts : undefined);
+    if (student) opts.student = student;
+    fn(spreadsheet, studentId, (sessions || studentPackages || student) ? opts : undefined);
   } catch (e) {}
 }
 
@@ -957,13 +958,35 @@ function Classes_schedule(spreadsheet, data, actor) {
               bumpedSnapshot.is_makeup = true;
             }
 
-            csSheetBump.deleteRow(lastRow._rowIndex);
-            delete csSheetBump._cachedLastRow;
-            if (typeof globalThis !== 'undefined' && globalThis.__execSheetMeta) {
-              var bumpSName = typeof csSheetBump.getName === 'function' ? csSheetBump.getName() : (csSheetBump.name || '');
-              if (bumpSName && globalThis.__execSheetMeta[bumpSName]) delete globalThis.__execSheetMeta[bumpSName].lastRow;
+            var delRowIdx = Number(lastRow._rowIndex);
+            var bumpSName = typeof csSheetBump.getName === 'function' ? csSheetBump.getName() : (csSheetBump.name || '');
+            var execMetaLastRow = (typeof globalThis !== 'undefined' && globalThis.__execSheetMeta && bumpSName && globalThis.__execSheetMeta[bumpSName])
+              ? Number(globalThis.__execSheetMeta[bumpSName].lastRow || 0)
+              : 0;
+            var prevBumpLastRow = (csSheetBump._cachedLastRow && csSheetBump._cachedLastRow > 0)
+              ? csSheetBump._cachedLastRow
+              : (execMetaLastRow > 0 ? execMetaLastRow : (csSheetBump._cachedRows ? csSheetBump._cachedRows.length : 0));
+            var prevBumpHeaderRow = (csSheetBump._cachedRows && csSheetBump._cachedRows.length > 0)
+              ? csSheetBump._cachedRows[0]
+              : csSheetBump._cachedHeaderRow;
+            csSheetBump.deleteRow(delRowIdx);
+            if (prevBumpLastRow > 1) {
+              var nextBumpLastRow = prevBumpLastRow - 1;
+              if (prevBumpHeaderRow) csSheetBump._cachedHeaderRow = prevBumpHeaderRow;
+              csSheetBump._cachedLastRow = nextBumpLastRow;
+              if (typeof globalThis !== 'undefined' && globalThis.__execSheetMeta && bumpSName && globalThis.__execSheetMeta[bumpSName]) {
+                globalThis.__execSheetMeta[bumpSName].lastRow = nextBumpLastRow;
+              }
+            } else {
+              delete csSheetBump._cachedLastRow;
+              if (typeof globalThis !== 'undefined' && globalThis.__execSheetMeta && bumpSName && globalThis.__execSheetMeta[bumpSName]) {
+                delete globalThis.__execSheetMeta[bumpSName].lastRow;
+              }
             }
             _clsSvcSafeClear(csSheetBump);
+            sessionsWithoutBump = sessionsWithoutBump.map(function(rs) {
+              return (rs && Number(rs._rowIndex) > delRowIdx) ? Object.assign({}, rs, { _rowIndex: Number(rs._rowIndex) - 1 }) : rs;
+            });
             if (typeof globalThis !== 'undefined' && globalThis.__sessionMetaMap) {
               delete globalThis.__sessionMetaMap[bumpSid];
               if (lastRow.class_session_id) delete globalThis.__sessionMetaMap[lastRow.class_session_id];
@@ -1042,7 +1065,7 @@ function Classes_schedule(spreadsheet, data, actor) {
     }
 
     var csSheetNew = spreadsheet.getSheetByName(_clsReg.SHEET_NAMES.CLASS_SESSIONS || 'ClassSessions');
-    if (csSheetNew) {
+    if (csSheetNew && !csSheetNew._lastInsertedColored) {
       var insRowIdx = csSheetNew._lastInsertedRow || csSheetNew.getLastRow();
       _clsRecolorAfterWrite(spreadsheet, insRowIdx, 1, '#ffffff', csSheetNew._lastHeaderLength || null, csSheetNew);
     }
@@ -1093,7 +1116,7 @@ function Classes_schedule(spreadsheet, data, actor) {
             : pk;
         })
       : schedStuPkgs;
-    _clsSyncStudentStatus(spreadsheet, record.student_id, sessionsAfter, pkgsForStatus);
+    _clsSyncStudentStatus(spreadsheet, record.student_id, sessionsAfter, pkgsForStatus, student);
     return schedOut;
   });
 }
@@ -2089,13 +2112,15 @@ function Classes_complete(spreadsheet, data, actor) {
 
     var effect = deduct ? 'CONSUME' : 'NO_CONSUME';
 
+    var preDoneColor = (att === 'PRESENT' || att === 'ATTENDED') ? '#dcfce7' : ((att === 'ABSENT' || att === 'NO_SHOW') ? '#fee2e2' : null);
     var updatePayload = {
       _rowIndex: session._rowIndex,
       rowIndex: session._rowIndex,
       student_id: session.student_id,
       session_status: 'COMPLETED',
       attendance_status: att,
-      deduct_class: deduct
+      deduct_class: deduct,
+      _rowColor: preDoneColor
     };
     if (rawNotes !== undefined) {
       updatePayload.session_notes = trimmedNotes;
@@ -2103,8 +2128,9 @@ function Classes_complete(spreadsheet, data, actor) {
 
     var updated = _clsRepo.Classes_update(spreadsheet, sid, updatePayload);
     var csSheetDone = spreadsheet.getSheetByName(_clsReg.SHEET_NAMES.CLASS_SESSIONS || 'ClassSessions');
-    var preDoneColor = (att === 'PRESENT' || att === 'ATTENDED') ? '#dcfce7' : ((att === 'ABSENT' || att === 'NO_SHOW') ? '#fee2e2' : null);
-    _clsRecolorAfterWrite(spreadsheet, session._rowIndex, 1, preDoneColor, (csSheetDone && csSheetDone._lastHeaderLength) || null, csSheetDone);
+    if (!(csSheetDone && csSheetDone._lastUpdateColored)) {
+      _clsRecolorAfterWrite(spreadsheet, session._rowIndex, 1, preDoneColor, (csSheetDone && csSheetDone._lastHeaderLength) || null, csSheetDone);
+    }
 
     var returnData = Object.assign({}, updated, {
       session_status: 'COMPLETED',

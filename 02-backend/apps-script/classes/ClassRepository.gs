@@ -392,15 +392,17 @@ function _compareClassSortKeys(a, b) {
   return 0;
 }
 
-function _insertRecordSorted(sheet, headers, record) {
-  var lastRow = sheet.getLastRow();
+function _insertRecordSorted(sheet, headers, record, preloadedAll) {
+  var lastRow = (sheet._cachedLastRow && sheet._cachedLastRow > 0) ? sheet._cachedLastRow : sheet.getLastRow();
   if (lastRow <= 1 || typeof sheet.insertRowBefore !== 'function') {
+    sheet._lastInsertedColored = false;
     return _clsRowWriter.appendRecord(sheet, _clsMapper, headers, record);
   }
-  var lastCol = Math.max(sheet.getLastColumn(), headers.length);
   var headerRow = (sheet._cachedRows && sheet._cachedRows.length > 0)
     ? sheet._cachedRows[0]
-    : (sheet._cachedHeaderRow || sheet.getRange(1, 1, 1, lastCol).getValues()[0]);
+    : (sheet._cachedHeaderRow || null);
+  var lastCol = headerRow ? Math.max(headerRow.length, headers.length) : Math.max(sheet.getLastColumn(), headers.length);
+  if (!headerRow) headerRow = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
   var hMap = _clsMapper.createHeaderMap(headerRow);
   var dateCol = hMap.hasOwnProperty('schedule_date') ? hMap['schedule_date'] : 2;
   var timeCol = hMap.hasOwnProperty('schedule_time') ? hMap['schedule_time'] : 3;
@@ -408,21 +410,44 @@ function _insertRecordSorted(sheet, headers, record) {
 
   var newKey = _normClassSortKey(record.schedule_date || record.class_date, record.schedule_time || record.start_time, record.student_name);
   var numData = lastRow - 1;
-  var keyCols = Math.min(lastCol, Math.max(dateCol, timeCol, nameCol) + 1);
-  var existingVals = (sheet._cachedRows && sheet._cachedRows.length >= lastRow)
-    ? sheet._cachedRows.slice(1, lastRow)
-    : sheet.getRange(2, 1, numData, keyCols).getValues();
   var insertSheetRow = lastRow + 1;
-  for (var i = 0; i < existingVals.length; i++) {
-    var row = existingVals[i];
-    var rowKey = _normClassSortKey(row[dateCol], row[timeCol], row[nameCol]);
-    if (_compareClassSortKeys(newKey, rowKey) < 0) {
-      insertSheetRow = i + 2;
-      break;
+  var usedPreloaded = false;
+  if (Array.isArray(preloadedAll) && preloadedAll.length === numData && numData > 0) {
+    var allHaveRows = true;
+    for (var pi = 0; pi < preloadedAll.length; pi++) {
+      var pr = preloadedAll[pi];
+      if (!pr || !Number.isFinite(Number(pr._rowIndex)) || Number(pr._rowIndex) < 2) { allHaveRows = false; break; }
+    }
+    if (allHaveRows) {
+      var byRow = preloadedAll.slice().sort(function(a, b) { return Number(a._rowIndex) - Number(b._rowIndex); });
+      for (var bi = 0; bi < byRow.length; bi++) {
+        var bRec = byRow[bi];
+        var bKey = _normClassSortKey(bRec.schedule_date || bRec.class_date, bRec.schedule_time || bRec.start_time, bRec.student_name);
+        if (_compareClassSortKeys(newKey, bKey) < 0) {
+          insertSheetRow = Number(bRec._rowIndex);
+          break;
+        }
+      }
+      usedPreloaded = true;
+    }
+  }
+  if (!usedPreloaded) {
+    var keyCols = Math.min(lastCol, Math.max(dateCol, timeCol, nameCol) + 1);
+    var existingVals = (sheet._cachedRows && sheet._cachedRows.length >= lastRow)
+      ? sheet._cachedRows.slice(1, lastRow)
+      : sheet.getRange(2, 1, numData, keyCols).getValues();
+    for (var i = 0; i < existingVals.length; i++) {
+      var row = existingVals[i];
+      var rowKey = _normClassSortKey(row[dateCol], row[timeCol], row[nameCol]);
+      if (_compareClassSortKeys(newKey, rowKey) < 0) {
+        insertSheetRow = i + 2;
+        break;
+      }
     }
   }
 
   if (insertSheetRow > lastRow) {
+    sheet._lastInsertedColored = false;
     return _clsRowWriter.appendRecord(sheet, _clsMapper, headers, record);
   }
 
@@ -433,28 +458,35 @@ function _insertRecordSorted(sheet, headers, record) {
   if (newNormKey.time && newNormKey.time !== '99:99') rowArray[timeCol] = _hhMmTo12Hour(newNormKey.time);
   sheet.insertRowBefore(insertSheetRow);
   try {
-    var dCell = sheet.getRange(insertSheetRow, dateCol + 1, 1, 1);
-    var tCell = sheet.getRange(insertSheetRow, timeCol + 1, 1, 1);
-    if (typeof dCell.setNumberFormat === 'function') dCell.setNumberFormat('@');
-    if (typeof tCell.setNumberFormat === 'function') tCell.setNumberFormat('@');
+    if (Math.abs(dateCol - timeCol) === 1) {
+      var dtRng = sheet.getRange(insertSheetRow, Math.min(dateCol, timeCol) + 1, 1, 2);
+      if (typeof dtRng.setNumberFormat === 'function') dtRng.setNumberFormat('@');
+    } else {
+      var dCell = sheet.getRange(insertSheetRow, dateCol + 1, 1, 1);
+      var tCell = sheet.getRange(insertSheetRow, timeCol + 1, 1, 1);
+      if (typeof dCell.setNumberFormat === 'function') dCell.setNumberFormat('@');
+      if (typeof tCell.setNumberFormat === 'function') tCell.setNumberFormat('@');
+    }
   } catch (e) {}
   var rng = sheet.getRange(insertSheetRow, 1, 1, rowArray.length);
   rng.setValues([rowArray]);
+  sheet._lastInsertedColored = false;
   if (typeof rng.setBackground === 'function') {
-    try { rng.setBackground('#FFFFFF'); } catch (e) {}
+    try { rng.setBackground('#FFFFFF'); sheet._lastInsertedColored = true; } catch (e) {}
   }
   sheet._lastInsertedRow = insertSheetRow;
   sheet._lastHeaderLength = effHeaders.length;
+  sheet._cachedHeaderRow = headerRow;
+  sheet._cachedLastRow = lastRow + 1;
   if (typeof SheetCache_clear === 'function') {
     try { SheetCache_clear(sheet); } catch (e) {}
   } else if (typeof _clsCacheClear === 'function') {
     try { _clsCacheClear(sheet); } catch (e) {}
   }
   delete sheet._cachedRows;
-  delete sheet._cachedLastRow;
   if (typeof globalThis !== 'undefined' && globalThis.__execSheetMeta) {
     var sName = typeof sheet.getName === 'function' ? sheet.getName() : (sheet.name || '');
-    if (sName && globalThis.__execSheetMeta[sName]) delete globalThis.__execSheetMeta[sName].lastRow;
+    if (sName && globalThis.__execSheetMeta[sName]) globalThis.__execSheetMeta[sName].lastRow = lastRow + 1;
   }
   return record;
 }
@@ -489,7 +521,7 @@ function Classes_insert(spreadsheet, record, preloadedAll) {
   _ensurePackageIdColumn(sheet, [record]);
   _ensureIsMakeupColumn(sheet, [record]);
   _ensureDurationMinutesColumn(sheet);
-  return _insertRecordSorted(sheet, headers, record);
+  return _insertRecordSorted(sheet, headers, record, Array.isArray(preloadedAll) ? preloadedAll : undefined);
 }
 
 function Classes_insertMany(spreadsheet, records, preloadedAll) {
@@ -597,7 +629,7 @@ function Classes_repoUpdate(spreadsheet, id, updates) {
         return null;
       }
       for (var k in updates) {
-        if (updates.hasOwnProperty(k) && k !== '_rowIndex' && k !== 'rowIndex' && k !== 'student_id') {
+        if (updates.hasOwnProperty(k) && k !== '_rowIndex' && k !== 'rowIndex' && k !== 'student_id' && k !== '_rowColor') {
           rec[k] = updates[k];
         }
       }
@@ -614,8 +646,15 @@ function Classes_repoUpdate(spreadsheet, id, updates) {
       if (needsPlainText1 && _clsRowWriter && typeof _clsRowWriter.ensurePlainTextColumns === 'function') {
         _clsRowWriter.ensurePlainTextColumns(sheet, map, rowNum, 1);
       }
-      sheet.getRange(rowNum, 1, 1, updatedRow.length).setValues([updatedRow]);
+      var uRng1 = sheet.getRange(rowNum, 1, 1, updatedRow.length);
+      uRng1.setValues([updatedRow]);
+      sheet._lastUpdateColored = false;
+      if (updates._rowColor && typeof uRng1.setBackground === 'function') {
+        try { uRng1.setBackground(updates._rowColor); sheet._lastUpdateColored = true; } catch (e) {}
+      }
       sheet._lastHeaderLength = headerRow.length;
+      sheet._cachedHeaderRow = headerRow;
+      sheet._cachedLastRow = lastRow;
       _clsSafeClear(sheet);
       rec._rowIndex = rowNum;
       return _enrichClassRecord(rec);
