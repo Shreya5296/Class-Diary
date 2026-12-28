@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { useAuth } from '../../auth/AuthProvider';
 import { usePageTitle } from '../../hooks/usePageTitle';
 import { PageHeader } from '../../layout/PageHeader';
@@ -11,7 +11,9 @@ import { LibraryTabs } from './LibraryTabs';
 import { LibraryToolbar } from './LibraryToolbar';
 import { LibraryTable } from './LibraryTable';
 import { LibraryGroupedSearchResults } from './LibraryGroupedSearchResults';
+import { LibrarySearchLoadMore } from './LibrarySearchLoadMore';
 import { useLibraryData } from './useLibraryData';
+import { useLibraryScrollReset } from './useLibraryScrollReset';
 import styles from './libraryPage.module.css';
 
 const LibrarySkeleton: React.FC = () => (
@@ -28,6 +30,9 @@ export const LibraryPage: React.FC = () => {
   usePageTitle('Library');
   const { token } = useAuth();
   const lib = useLibraryData(token);
+  const cardRef = useRef<HTMLElement | null>(null);
+  const tableScrollRef = useRef<HTMLDivElement | null>(null);
+  useLibraryScrollReset(lib.page, cardRef, tableScrollRef);
 
   const tabHeadersMap = useMemo(() => {
     const map: Record<string, string[]> = {};
@@ -61,47 +66,47 @@ export const LibraryPage: React.FC = () => {
     if (lib.searchError) {
       return <ErrorState title="Search failed" message={lib.searchError} onRetry={lib.retrySearch} />;
     }
-    if (searchView.mode === 'grouped' && lib.searchResult) {
-      return (
-        <LibraryGroupedSearchResults
-          matches={lib.searchResult.matches}
-          totalMatches={lib.searchResult.total_matches}
-          catalogTabs={lib.tabs}
-        />
-      );
-    }
-    return (
+    const content = searchView.mode === 'grouped' && lib.searchResult ? (
+      <LibraryGroupedSearchResults
+        matches={lib.searchResult.matches}
+        totalMatches={lib.searchResult.total_matches}
+        catalogTabs={lib.tabs}
+      />
+    ) : (
       <LibraryTable
         headers={searchView.mode === 'single' ? searchView.headers : []}
         rows={searchView.mode === 'single' ? searchView.rows : []}
         totalCount={lib.searchResult?.total_matches ?? 0}
-        page={lib.page}
-        onPageChange={lib.setPage}
-        showTabColumn
+        page={lib.page} onPageChange={lib.setPage} showTabColumn
         emptyMessage={`No lesson matches "${lib.activeSearchQuery}" in any tab.`}
+        scrollContainerRef={tableScrollRef}
       />
+    );
+    return (
+      <>
+        {content}
+        {lib.searchResult && (
+          <LibrarySearchLoadMore
+            loadedCount={lib.searchResult.matches.length} totalMatches={lib.searchResult.total_matches}
+            loading={lib.searchLoadingMore} onLoadMore={lib.loadMoreSearch}
+          />
+        )}
+      </>
     );
   };
 
   const renderBody = () => {
     if (lib.catalogLoading) return <LibrarySkeleton />;
-    if (lib.catalogError) {
-      return <ErrorState title="Could not load library" message={lib.catalogError} onRetry={lib.retryCatalog} />;
-    }
-    if (lib.tabs.length === 0) {
-      return <p className={styles.emptyText}>This library has no tabs yet.</p>;
-    }
+    if (lib.catalogError) return <ErrorState title="Could not load library" message={lib.catalogError} onRetry={lib.retryCatalog} />;
+    if (lib.tabs.length === 0) return <p className={styles.emptyText}>This library has no tabs yet.</p>;
     return (
       <>
         <LibraryTabs tabs={lib.tabs} activeTab={lib.activeTab} onSelectTab={lib.selectTab} />
         <LibraryToolbar
-          searchInput={lib.searchInput}
-          onSearchChange={lib.setSearchInput}
+          searchInput={lib.searchInput} onSearchChange={lib.setSearchInput}
           showGradeFilter={!lib.isSearchActive && Boolean(lib.gradeColumn)}
-          gradeColumn={lib.gradeColumn}
-          gradeOptions={lib.gradeOptions}
-          selectedGrade={lib.selectedGrade}
-          onGradeChange={lib.setSelectedGrade}
+          gradeColumn={lib.gradeColumn} gradeOptions={lib.gradeOptions}
+          selectedGrade={lib.selectedGrade} onGradeChange={lib.setSelectedGrade}
         />
         {lib.isSearchActive ? renderSearchBody() : lib.rowsError ? (
           <ErrorState title="Could not load tab" message={lib.rowsError} onRetry={lib.retryRows} />
@@ -109,14 +114,12 @@ export const LibraryPage: React.FC = () => {
           <LibrarySkeleton />
         ) : (
           <LibraryTable
-            headers={lib.activeRows.headers}
-            rows={tabRows}
+            headers={lib.activeRows.headers} rows={tabRows}
             totalCount={lib.selectedGrade === 'ALL' ? lib.activeRows.row_count : tabRows.length}
-            page={lib.page}
-            onPageChange={lib.setPage}
-            showTabColumn={false}
+            page={lib.page} onPageChange={lib.setPage} showTabColumn={false}
             truncated={lib.activeRows.truncated}
             emptyMessage={lib.activeRows.rows.length === 0 ? 'This tab has no lessons yet.' : 'No lessons match the selected filter.'}
+            scrollContainerRef={tableScrollRef}
           />
         )}
       </>
@@ -128,7 +131,7 @@ export const LibraryPage: React.FC = () => {
       <PageDoodles />
       <div className={`${styles.page} ${doodleStyles.foreground}`}>
         <PageHeader title="Library" subtitle={ROUTE_CONFIGS.library.subtitle} />
-        <section className={styles.card} data-glass-card="true" data-card-tint="blue" data-doodle-avoid="true" aria-label="Library">
+        <section ref={cardRef} className={styles.card} data-glass-card="true" data-card-tint="blue" data-doodle-avoid="true" aria-label="Library">
           {renderBody()}
         </section>
       </div>

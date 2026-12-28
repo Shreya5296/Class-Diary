@@ -3,7 +3,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { StudentBalanceTable } from '../../src/domains/finances/StudentBalanceTable';
 import { StudentFinancialRecord } from '../../src/domains/finances/financeTypes';
-import { AuthContext, AuthProvider, INVALID_STORED_KEY_MESSAGE } from '../../src/auth/AuthProvider';
+import { AuthContext, AuthProvider, INVALID_STORED_KEY_MESSAGE, SESSION_EXPIRED_MESSAGE } from '../../src/auth/AuthProvider';
 import { RequireAdmin } from '../../src/auth/RequireAdmin';
 import { clearStoredToken, getStoredToken, storeToken, TOKEN_KEY, USER_KEY } from '../../src/auth/identityToken';
 import { handleSignOut } from '../../src/auth/signOut';
@@ -249,5 +249,43 @@ describe('Administrator login persistence', () => {
     } finally {
       unsubscribe();
     }
+  });
+
+  it('clears a stored token whose exp is in the past and shows the neutral session-expired message', () => {
+    const expiredExp = Math.floor(Date.now() / 1000) - 60;
+    const payloadB64 = Buffer.from(JSON.stringify({ email: 'admin@example.com', exp: expiredExp })).toString('base64');
+    storeToken(`${payloadB64}.sig`);
+
+    const html = renderToStaticMarkup(
+      <AuthProvider>
+        <RequireAdmin>
+          <div>Dashboard Ready</div>
+        </RequireAdmin>
+      </AuthProvider>
+    );
+
+    expect(localMock.getItem(TOKEN_KEY)).toBeNull();
+    expect(getStoredToken()).toBeNull();
+    expect(html).toContain(SESSION_EXPIRED_MESSAGE);
+    expect(html).not.toContain(INVALID_STORED_KEY_MESSAGE);
+    expect(html).not.toContain('Dashboard Ready');
+  });
+
+  it('loads the app with no login prompt when stored token exp is in the future', () => {
+    const futureExp = Math.floor(Date.now() / 1000) + 3600;
+    const payloadB64 = Buffer.from(JSON.stringify({ email: 'admin@example.com', exp: futureExp })).toString('base64');
+    storeToken(`${payloadB64}.sig`);
+
+    const html = renderToStaticMarkup(
+      <AuthProvider>
+        <RequireAdmin>
+          <div>Dashboard Ready</div>
+        </RequireAdmin>
+      </AuthProvider>
+    );
+
+    expect(html).toContain('Dashboard Ready');
+    expect(html).not.toContain('Sign In as Administrator');
+    expect(html).not.toContain(SESSION_EXPIRED_MESSAGE);
   });
 });

@@ -5,6 +5,7 @@ import { Sidebar } from '../../src/layout/Sidebar';
 import { AppRoutes } from '../../src/app/appRoutes';
 import { ROUTE_CONFIGS } from '../../src/app/routeAccess';
 import { isValidSection, parseSectionFromHash } from '../../src/auth/loginRoute';
+import { LibraryToolbar } from '../../src/domains/library/LibraryToolbar';
 
 vi.mock('../../src/auth/AuthProvider', () => ({
   useAuth: () => ({
@@ -43,5 +44,26 @@ describe('v94 Library Page & Navigation', () => {
     expect(html).toContain('>Library</h1>');
     expect(html).toContain('Your curriculum, straight from the Library Master sheet.');
     expect(html).toContain('data-glass-card="true"');
+  });
+
+  it('shows the one-character search hint only when trimmed query length is 1', () => {
+    const baseProps = {
+      onSearchChange: vi.fn(),
+      showGradeFilter: false,
+      gradeColumn: null,
+      gradeOptions: [],
+      selectedGrade: 'ALL',
+      onGradeChange: vi.fn(),
+    };
+    const emptyHtml = renderToStaticMarkup(<LibraryToolbar {...baseProps} searchInput="" />);
+    expect(emptyHtml).not.toContain('Type at least 2 characters to search all tabs.');
+
+    const oneCharHtml = renderToStaticMarkup(<LibraryToolbar {...baseProps} searchInput=" a " />);
+    expect(oneCharHtml).toContain('Type at least 2 characters to search all tabs.');
+    expect(oneCharHtml).toContain('role="status"');
+    expect(oneCharHtml).toContain('aria-live="polite"');
+
+    const twoCharHtml = renderToStaticMarkup(<LibraryToolbar {...baseProps} searchInput="ab" />);
+    expect(twoCharHtml).not.toContain('Type at least 2 characters to search all tabs.');
   });
 });

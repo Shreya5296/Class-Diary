@@ -25,6 +25,7 @@ export interface LibraryCatalog {
 
 export interface LibrarySearchResult {
   query: string;
+  offset?: number;
   matches: LibraryMatch[];
   total_matches: number;
 }

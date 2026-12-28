@@ -76,15 +76,18 @@ function parseSearchResult(data: unknown): LibrarySearchResult {
   if (
     typeof data.query !== 'string' ||
     !Array.isArray(data.matches) ||
-    !isNonNegativeInt(data.total_matches)
+    !isNonNegativeInt(data.total_matches) ||
+    (data.offset !== undefined && !isNonNegativeInt(data.offset))
   ) {
     throw new Error('Library search returned unexpected data.');
   }
-  return {
+  const result: LibrarySearchResult = {
     query: data.query,
     matches: data.matches.map(parseMatch),
     total_matches: data.total_matches,
   };
+  if (data.offset !== undefined) result.offset = data.offset;
+  return result;
 }
 
 export async function fetchLibraryCatalog(token: string | null): Promise<LibraryCatalog> {
@@ -97,7 +100,11 @@ export async function fetchLibraryRows(tab: string, token: string | null): Promi
   return parseRows(res.data);
 }
 
-export async function searchLibrary(query: string, token: string | null): Promise<LibrarySearchResult> {
-  const res = await sendApiRequest<unknown>('library.search', { query }, { token });
+export async function searchLibrary(
+  query: string,
+  token: string | null,
+  offset = 0
+): Promise<LibrarySearchResult> {
+  const res = await sendApiRequest<unknown>('library.search', { query, offset }, { token });
   return parseSearchResult(res.data);
 }

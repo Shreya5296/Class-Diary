@@ -1,18 +1,31 @@
 import React, { createContext, useContext, useEffect, useState, useMemo } from 'react';
 import { AuthState, AuthUser, AuthContextValue } from './authState';
 import { getStoredToken, storeUserJson } from './identityToken';
-import { handleSuccessfulSignIn } from './signIn';
+import { handleSuccessfulSignIn, parseJwtPayload } from './signIn';
 import { handleSignOut } from './signOut';
 import { saveDisplayName } from './userProfileStorage';
 import { onAuthFailure } from '../api/authFailure';
 
 export const INVALID_STORED_KEY_MESSAGE = 'Your access key is no longer valid. Please sign in again.';
+export const SESSION_EXPIRED_MESSAGE = 'Session expired, please sign in again.';
 export const AuthContext = createContext<AuthContextValue | null>(null);
+
+export function isTokenExpired(token: string, nowSec = Math.floor(Date.now() / 1000)): boolean {
+  const payload = parseJwtPayload(token);
+  if (!payload || typeof payload.exp !== 'number' || !Number.isFinite(payload.exp)) {
+    return false;
+  }
+  return payload.exp < nowSec;
+}
 
 function buildInitialAuthState(): AuthState {
   const existingToken = getStoredToken();
   if (!existingToken) {
     return { status: 'unauthenticated', user: null, token: null, errorMessage: null };
+  }
+  if (isTokenExpired(existingToken)) {
+    handleSignOut();
+    return { status: 'unauthenticated', user: null, token: null, errorMessage: SESSION_EXPIRED_MESSAGE };
   }
   try {
     const user = handleSuccessfulSignIn(existingToken);

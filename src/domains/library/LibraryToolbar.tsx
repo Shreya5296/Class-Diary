@@ -21,42 +21,53 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
   selectedGrade,
   onGradeChange,
 }) => {
-  return (
-    <div className={styles.toolbar}>
-      <div className={styles.searchGroup}>
-        <label htmlFor="library-search-input" className={styles.visuallyHidden}>
-          Search library
-        </label>
-        <input
-          id="library-search-input"
-          type="search"
-          value={searchInput}
-          onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Search all tabs (min 2 characters)"
-          className={styles.searchInput}
-        />
-      </div>
+  const showMinLengthHint = searchInput.trim().length === 1;
 
-      {showGradeFilter && gradeColumn && (
-        <div className={styles.filterGroup}>
-          <label htmlFor="library-grade-filter" className={styles.filterLabel}>
-            {gradeColumn.label}
+  return (
+    <div className={styles.toolbarWrap}>
+      <div className={styles.toolbar}>
+        <div className={styles.searchGroup}>
+          <label htmlFor="library-search-input" className={styles.visuallyHidden}>
+            Search library
           </label>
-          <select
-            id="library-grade-filter"
-            value={selectedGrade}
-            onChange={(e) => onGradeChange(e.target.value)}
-            className={styles.filterSelect}
-          >
-            <option value={ALL_GRADES_VALUE}>All</option>
-            {gradeOptions.map((opt) => (
-              <option key={opt} value={opt}>
-                {opt}
-              </option>
-            ))}
-          </select>
+          <input
+            id="library-search-input"
+            type="search"
+            value={searchInput}
+            onChange={(e) => onSearchChange(e.target.value)}
+            placeholder="Search all tabs (min 2 characters)"
+            className={styles.searchInput}
+          />
         </div>
-      )}
+
+        {showGradeFilter && gradeColumn && (
+          <div className={styles.filterGroup}>
+            <label htmlFor="library-grade-filter" className={styles.filterLabel}>
+              {gradeColumn.label}
+            </label>
+            <select
+              id="library-grade-filter"
+              value={selectedGrade}
+              onChange={(e) => onGradeChange(e.target.value)}
+              className={styles.filterSelect}
+            >
+              <option value={ALL_GRADES_VALUE}>All</option>
+              {gradeOptions.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+      </div>
+      <div className={styles.searchHintSlot}>
+        {showMinLengthHint && (
+          <p className={styles.searchHint} role="status" aria-live="polite">
+            Type at least 2 characters to search all tabs.
+          </p>
+        )}
+      </div>
     </div>
   );
 };
