@@ -82,7 +82,7 @@ export const StudentFinancialCardView: React.FC<StudentFinancialCardViewProps> =
                 <strong className={`${styles.finMetricVal} ${b.outstanding > 0 ? styles.finMetricDue : styles.finMetricPaid}`}>
                   {b.availableCredit > 0
                     ? `${formatCurrency(b.availableCredit, true, b.currency)} credit`
-                    : formatCurrency(Math.max(0, b.outstanding), true, b.currency)}
+                    : (b.outstanding > 0 ? formatCurrency(b.outstanding, true, b.currency) : 'NIL')}
                 </strong>
                 {b.outstanding > 0 ? (
                   <span className={styles.finStateDue}>Payment due</span>

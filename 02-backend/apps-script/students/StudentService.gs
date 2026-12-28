@@ -387,10 +387,16 @@ function _deleteStudentRowsFromSheet(sheet, studentId, sheetName, notes, spreads
     }
     return 0;
   }
-  var getRowsFn = typeof SheetCache_getRows === 'function' ? SheetCache_getRows : _stuCacheGetRows;
-  var data = getRowsFn
-    ? getRowsFn(sheet)
-    : (sheet.getDataRange ? sheet.getDataRange().getValues() : []);
+  var data = [];
+  if (typeof sheet.getDataRange === 'function') {
+    var dr = sheet.getDataRange();
+    data = dr && typeof dr.getValues === 'function' ? dr.getValues() : [];
+  } else if (typeof sheet.getData === 'function') {
+    data = sheet.getData() || [];
+  } else {
+    var getRowsFn = typeof SheetCache_getRows === 'function' ? SheetCache_getRows : _stuCacheGetRows;
+    data = getRowsFn ? getRowsFn(sheet) : [];
+  }
   if (!data || data.length <= 1) return 0;
 
   var headerRow = data[0];
@@ -409,10 +415,11 @@ function _deleteStudentRowsFromSheet(sheet, studentId, sheetName, notes, spreads
     return 0;
   }
 
+  var targetSid = String(studentId || '').trim().replace(/^'/, '');
   var rowsToDelete = [];
   for (var r = 1; r < data.length; r++) {
-    var val = String(data[r][stuIdColIndex] || '').trim();
-    if (val === studentId) {
+    var val = String(data[r][stuIdColIndex] || '').trim().replace(/^'/, '');
+    if (val === targetSid) {
       rowsToDelete.push(r + 1);
     }
   }
@@ -553,9 +560,143 @@ function Students_delete(spreadsheet, studentId, actor) {
   return lockRes.result;
 }
 
+function _findStuIdColInRow(headerRow) {
+  if (!headerRow || !headerRow.length) return -1;
+  for (var c = 0; c < headerRow.length; c++) {
+    var h = String(headerRow[c] || '').trim().toLowerCase().replace(/[\s_]+/g, '');
+    if (h === 'studentid') return c;
+  }
+  return -1;
+}
+
+function _clearSheetCacheAll(sheet) {
+  if (!sheet) return;
+  delete sheet._cachedRows;
+  var scClr = typeof SheetCache_clearLastRow === 'function' ? SheetCache_clearLastRow : (typeof require !== 'undefined' ? require('../sheets/SheetCache.gs').SheetCache_clearLastRow : null);
+  if (scClr) scClr(sheet); else delete sheet._cachedLastRow;
+  if (typeof _stuCacheClear === 'function') _stuCacheClear(sheet);
+}
+
+function _deleteRowIfStudentMatches(sheet, rowIndex, sid, sheetName, spreadsheet) {
+  if (!sheet || !sid) return;
+  try {
+    if (rowIndex >= 2 && typeof sheet.getRange === 'function' && typeof sheet.getLastColumn === 'function' &&
+        (typeof sheet.deleteRows === 'function' || typeof sheet.deleteRow === 'function')) {
+      var lc = sheet.getLastColumn();
+      var lr = typeof sheet.getLastRow === 'function' ? sheet.getLastRow() : 0;
+      if (lc > 0 && rowIndex <= lr) {
+        var hdr = sheet.getRange(1, 1, 1, lc).getValues()[0];
+        var sidCol = _findStuIdColInRow(hdr);
+        if (sidCol !== -1) {
+          var cellVal = String(sheet.getRange(rowIndex, sidCol + 1, 1, 1).getValues()[0][0] || '').trim().replace(/^'/, '');
+          if (cellVal === sid) {
+            if (typeof sheet.deleteRows === 'function') sheet.deleteRows(rowIndex, 1);
+            else sheet.deleteRow(rowIndex);
+            _clearSheetCacheAll(sheet);
+            return;
+          }
+        }
+      }
+    }
+    _deleteStudentRowsFromSheet(sheet, sid, sheetName, null, spreadsheet);
+  } catch (e) {
+    try { _deleteStudentRowsFromSheet(sheet, sid, sheetName, null, spreadsheet); } catch (e2) {}
+  }
+}
+
+function _deleteRowRangeIfStudentMatches(sheet, startRow, count, sid, sheetName, spreadsheet) {
+  if (!sheet || !sid || !count || count <= 0) return;
+  try {
+    if (startRow >= 2 && typeof sheet.getRange === 'function' && typeof sheet.getLastColumn === 'function' &&
+        typeof sheet.deleteRows === 'function') {
+      var lc = sheet.getLastColumn();
+      var lr = typeof sheet.getLastRow === 'function' ? sheet.getLastRow() : 0;
+      if (lc > 0 && startRow + count - 1 <= lr) {
+        var hdr = sheet.getRange(1, 1, 1, lc).getValues()[0];
+        var sidCol = _findStuIdColInRow(hdr);
+        if (sidCol !== -1) {
+          var sidVals = sheet.getRange(startRow, sidCol + 1, count, 1).getValues();
+          var allMatch = true;
+          for (var i = 0; i < sidVals.length; i++) {
+            if (String(sidVals[i][0] || '').trim().replace(/^'/, '') !== sid) { allMatch = false; break; }
+          }
+          if (allMatch) {
+            sheet.deleteRows(startRow, count);
+            _clearSheetCacheAll(sheet);
+            return;
+          }
+        }
+      }
+    }
+    _deleteStudentRowsFromSheet(sheet, sid, sheetName, null, spreadsheet);
+  } catch (e) {
+    try { _deleteStudentRowsFromSheet(sheet, sid, sheetName, null, spreadsheet); } catch (e2) {}
+  }
+}
+
+function _validateRegisterInputs(stuInput, pkgInput, payInput, sessionsInput, isUpdate) {
+  var rawName = stuInput.student_name || stuInput.full_name || (stuInput.first_name ? (stuInput.first_name + (stuInput.last_name ? ' ' + stuInput.last_name : '')).trim() : '');
+  var rawSubject = stuInput.subject !== undefined ? stuInput.subject : (stuInput.subjects !== undefined ? stuInput.subjects : '');
+  if (Array.isArray(rawSubject)) rawSubject = rawSubject.join(', ');
+  var stuNorm = {
+    student_name: String(rawName || '').trim(),
+    parent_name: String(stuInput.parent_name || stuInput.parent_guardian_name || '').trim(),
+    parent_phone: String(stuInput.parent_phone || stuInput.primary_phone || stuInput.phone || '').trim(),
+    student_phone: String(stuInput.student_phone || stuInput.secondary_phone || '').trim(),
+    parent_email: String(stuInput.parent_email || stuInput.email || '').trim(),
+    student_email: String(stuInput.student_email || '').trim(),
+    subject: String(rawSubject || '').trim(),
+    status: stuInput.status ? String(stuInput.status).trim().toUpperCase() : (stuInput.student_status ? String(stuInput.student_status).trim().toUpperCase() : 'ACTIVE'),
+    primary_meeting_link: stuInput.primary_meeting_link !== undefined ? String(stuInput.primary_meeting_link).trim() : (stuInput.meeting_link !== undefined ? String(stuInput.meeting_link).trim() : '')
+  };
+  var stuV = _stuVal.validateStudentInput(stuNorm, isUpdate);
+  if (!stuV.valid) {
+    var stuMsgs = Object.keys(stuV.errors).map(function(k) { return stuV.errors[k]; }).join(', ');
+    return { success: false, code: 'VALIDATION_ERROR', message: 'Student validation failed: ' + stuMsgs, details: stuV.errors };
+  }
+  if (pkgInput) {
+    var pkgValFn = typeof validatePackageInput === 'function'
+      ? validatePackageInput
+      : (typeof require !== 'undefined' ? require('../packages/PackageValidation.gs').validatePackageInput : null);
+    if (pkgValFn) {
+      var pkgToCheck = Object.assign({}, pkgInput, { student_id: pkgInput.student_id || '__PENDING__' });
+      var pv = pkgValFn(pkgToCheck, false);
+      if (!pv.valid) {
+        var pkgMsgs = Object.keys(pv.errors).map(function(k) { return pv.errors[k]; }).join(', ');
+        return { success: false, code: 'VALIDATION_ERROR', message: 'Package validation failed: ' + pkgMsgs, details: pv.errors };
+      }
+    }
+  }
+  if (payInput) {
+    var payValFn = typeof validatePaymentRecordInput === 'function'
+      ? validatePaymentRecordInput
+      : (typeof require !== 'undefined' ? require('../payments/PaymentValidation.gs').validatePaymentRecordInput : null);
+    if (payValFn) {
+      var payToCheck = Object.assign({}, payInput, { student_id: payInput.student_id || '__PENDING__' });
+      var payV = payValFn(payToCheck);
+      if (!payV.valid) {
+        var payMsgs = Object.keys(payV.errors).map(function(k) { return payV.errors[k]; }).join(', ');
+        return { success: false, code: 'VALIDATION_ERROR', message: 'Payment validation failed: ' + payMsgs, details: payV.errors };
+      }
+    }
+  }
+  if (sessionsInput && sessionsInput.length > 0) {
+    for (var i = 0; i < sessionsInput.length; i++) {
+      var s = sessionsInput[i] || {};
+      var hasDate = Boolean(s.schedule_date || s.class_date || s.scheduled_start);
+      var hasTime = Boolean(s.schedule_time || s.start_time || (s.scheduled_start && String(s.scheduled_start).indexOf('T') !== -1));
+      if (!hasDate || !hasTime) {
+        return { success: false, code: 'VALIDATION_ERROR', message: 'Session date and time are required for all scheduled classes' };
+      }
+    }
+  }
+  return null;
+}
+
 function Students_register(spreadsheet, data, actor) {
   var stuInput = (data && data.student) ? data.student : (data || {});
   var pkgInput = data && data.package ? data.package : null;
+  var payInput = data && data.payment ? data.payment : null;
   var schedInput = (data && Array.isArray(data.schedules)) ? data.schedules : [];
   var sessionsInput = (data && Array.isArray(data.sessions)) ? data.sessions : [];
 
@@ -575,106 +716,230 @@ function Students_register(spreadsheet, data, actor) {
       }
     }
 
-    var activeStudent = null;
-    var isBrandNew = false;
-    if (matched) {
-      var updRes = Students_update(spreadsheet, matched.student_id, stuInput, actor);
-      if (!updRes || !updRes.success) return updRes || { success: false, code: 'UPDATE_FAILED', message: 'Failed to update existing student' };
-      activeStudent = updRes.data;
-    } else {
-      var createPayload = Object.assign({}, stuInput, { _preloadedExistingStudents: existingStudents });
-      var createRes = Students_create(spreadsheet, createPayload, actor);
-      if (!createRes || !createRes.success) return createRes || { success: false, code: 'CREATE_FAILED', message: 'Failed to create student' };
-      activeStudent = createRes.data;
-      isBrandNew = true;
-    }
+    var preErr = _validateRegisterInputs(stuInput, pkgInput, payInput, sessionsInput, Boolean(matched));
+    if (preErr) return preErr;
 
-    var sid = activeStudent.student_id;
-    var createdPkg = null;
-    if (pkgInput) {
-      var pkgSvc = (typeof Packages_create === 'function')
-        ? { Packages_create: Packages_create }
-        : (typeof require !== 'undefined' ? require('../packages/PackageService.gs') : null);
-      var pkgRepo = (typeof Packages_getByStudentId === 'function')
-        ? { Packages_getByStudentId: Packages_getByStudentId }
-        : (typeof require !== 'undefined' ? require('../packages/PackageRepository.gs') : null);
-      var existingPkgs = (!isBrandNew && pkgRepo && pkgRepo.Packages_getByStudentId)
-        ? (pkgRepo.Packages_getByStudentId(spreadsheet, sid) || [])
-        : [];
-      if (existingPkgs.length === 0 && pkgSvc && pkgSvc.Packages_create) {
-        var pkgPayload = Object.assign({}, pkgInput, {
-          student_id: sid,
-          student_name: activeStudent.student_name,
-          _preloadedStudent: activeStudent,
-          _preloadedAllPackages: isBrandNew ? [] : undefined,
-          _preloadedSessions: isBrandNew ? [] : undefined
-        });
-        var pkgRes = pkgSvc.Packages_create(spreadsheet, pkgPayload, actor);
-        if (!pkgRes || !pkgRes.success) {
-          return {
-            success: false,
-            code: (pkgRes && pkgRes.code) || 'PACKAGE_CREATE_FAILED',
-            message: (pkgRes && pkgRes.message) || 'Failed to create package',
-            details: { student: activeStudent }
-          };
+    var sheetNames = _stuReg.SHEET_NAMES || {};
+    var stuSheet = spreadsheet.getSheetByName(sheetNames.STUDENTS || 'Students');
+    var pkgSheet = spreadsheet.getSheetByName(sheetNames.PACKAGES || 'Packages');
+    var paySheet = spreadsheet.getSheetByName(sheetNames.PAYMENTS || 'Payments');
+    var clsSheet = spreadsheet.getSheetByName(sheetNames.CLASS_SESSIONS || 'ClassSessions');
+
+    var rb = {
+      sid: '',
+      stuInserted: false,
+      stuRowIndex: 0,
+      stuPrevRow: null,
+      pkgInserted: false,
+      pkgRowIndex: 0,
+      pkgId: '',
+      payInserted: false,
+      payRowIndex: 0,
+      payId: '',
+      sessionsStartRow: 0,
+      sessionsCount: 0
+    };
+
+    function _rollback() {
+      if (rb.sessionsCount > 0) {
+        _deleteRowRangeIfStudentMatches(clsSheet, rb.sessionsStartRow, rb.sessionsCount, rb.sid, sheetNames.CLASS_SESSIONS || 'ClassSessions', spreadsheet);
+        rb.sessionsCount = 0;
+      }
+      if (rb.payInserted) {
+        _deleteRowIfStudentMatches(paySheet, rb.payRowIndex, rb.sid, sheetNames.PAYMENTS || 'Payments', spreadsheet);
+        rb.payInserted = false;
+      }
+      if (rb.pkgInserted) {
+        _deleteRowIfStudentMatches(pkgSheet, rb.pkgRowIndex, rb.sid, sheetNames.PACKAGES || 'Packages', spreadsheet);
+        if (rb.pkgId && typeof globalThis !== 'undefined' && globalThis.__pkgMemoryMap) {
+          delete globalThis.__pkgMemoryMap[rb.pkgId];
         }
-        createdPkg = pkgRes.data;
+        rb.pkgInserted = false;
+      }
+      if (rb.stuInserted) {
+        _deleteRowIfStudentMatches(stuSheet, rb.stuRowIndex, rb.sid, sheetNames.STUDENTS || 'Students', spreadsheet);
+        rb.stuInserted = false;
+      } else if (rb.stuPrevRow && rb.stuRowIndex >= 2 && stuSheet && typeof stuSheet.getRange === 'function') {
+        try {
+          stuSheet.getRange(rb.stuRowIndex, 1, 1, rb.stuPrevRow.length).setValues([rb.stuPrevRow]);
+          _clearSheetCacheAll(stuSheet);
+        } catch (restoreErr) {}
       }
     }
 
-    if (schedInput.length > 0 && !createdPkg) {
-      var schedSvc = (typeof Schedules_save === 'function')
-        ? { Schedules_save: Schedules_save }
-        : (typeof require !== 'undefined' ? require('../classes/ClassScheduleService.gs') : null);
-      if (schedSvc && schedSvc.Schedules_save) {
-        try { schedSvc.Schedules_save(spreadsheet, sid, schedInput, actor); } catch (e) {}
-      }
-    }
-
-    var createdSessions = [];
-    if (sessionsInput.length > 0) {
-      var clsSvc = (typeof Classes_batchSchedule === 'function')
-        ? { Classes_batchSchedule: Classes_batchSchedule }
-        : (typeof require !== 'undefined' ? require('../classes/ClassService.gs') : null);
-      if (clsSvc && clsSvc.Classes_batchSchedule) {
-        var maxSessDate = '';
-        for (var si = 0; si < sessionsInput.length; si++) {
-          var sd = String(sessionsInput[si].schedule_date || sessionsInput[si].class_date || '').slice(0, 10);
-          if (sd && (!maxSessDate || sd > maxSessDate)) maxSessDate = sd;
+    try {
+      var activeStudent = null;
+      var isBrandNew = false;
+      if (matched) {
+        if (matched._rowIndex >= 2 && stuSheet && typeof stuSheet.getRange === 'function' && typeof stuSheet.getLastColumn === 'function') {
+          var stuLc = stuSheet.getLastColumn();
+          if (stuLc > 0) {
+            rb.stuRowIndex = matched._rowIndex;
+            rb.stuPrevRow = stuSheet.getRange(matched._rowIndex, 1, 1, stuLc).getValues()[0];
+          }
         }
-        var pkgEndKnown = createdPkg && createdPkg.end_date ? String(createdPkg.end_date).slice(0, 10) : '';
-        var skipEndSync = Boolean(isBrandNew && pkgEndKnown && maxSessDate && pkgEndKnown === maxSessDate);
-        var batchRes = clsSvc.Classes_batchSchedule(spreadsheet, {
-          student_id: sid,
-          package_id: createdPkg ? createdPkg.package_id : '',
-          duration_minutes: createdPkg ? createdPkg.class_duration : undefined,
-          sessions: sessionsInput,
-          _preloadedStudent: activeStudent,
-          _preloadedPackages: createdPkg ? [createdPkg] : undefined,
-          _preloadedSessions: isBrandNew ? [] : undefined,
-          _skipEndSync: skipEndSync
-        }, actor);
-        if (!batchRes || !batchRes.success) {
-          return {
-            success: false,
-            code: (batchRes && batchRes.code) || 'BATCH_SCHEDULE_FAILED',
-            message: (batchRes && batchRes.message) || 'Failed to schedule classes',
-            details: { student: activeStudent, package: createdPkg }
-          };
-        }
-        createdSessions = batchRes.data || [];
+        var updRes = Students_update(spreadsheet, matched.student_id, stuInput, actor);
+        if (!updRes || !updRes.success) return updRes || { success: false, code: 'UPDATE_FAILED', message: 'Failed to update existing student' };
+        activeStudent = updRes.data;
+        rb.sid = activeStudent.student_id;
+      } else {
+        var createPayload = Object.assign({}, stuInput, { _preloadedExistingStudents: existingStudents });
+        var createRes = Students_create(spreadsheet, createPayload, actor);
+        if (!createRes || !createRes.success) return createRes || { success: false, code: 'CREATE_FAILED', message: 'Failed to create student' };
+        activeStudent = createRes.data;
+        isBrandNew = true;
+        rb.sid = activeStudent.student_id;
+        rb.stuInserted = true;
+        rb.stuRowIndex = stuSheet ? (stuSheet._lastInsertedRow || (typeof stuSheet.getLastRow === 'function' ? stuSheet.getLastRow() : 0)) : 0;
       }
-    }
 
-    return {
-      success: true,
-      data: {
+      var sid = activeStudent.student_id;
+      var createdPkg = null;
+      if (pkgInput) {
+        var pkgSvc = (typeof Packages_create === 'function')
+          ? { Packages_create: Packages_create }
+          : (typeof require !== 'undefined' ? require('../packages/PackageService.gs') : null);
+        var pkgRepo = (typeof Packages_getByStudentId === 'function')
+          ? { Packages_getByStudentId: Packages_getByStudentId }
+          : (typeof require !== 'undefined' ? require('../packages/PackageRepository.gs') : null);
+        var existingPkgs = (!isBrandNew && pkgRepo && pkgRepo.Packages_getByStudentId)
+          ? (pkgRepo.Packages_getByStudentId(spreadsheet, sid) || [])
+          : [];
+        if (existingPkgs.length === 0 && pkgSvc && pkgSvc.Packages_create) {
+          var pkgPrevLast = pkgSheet ? (pkgSheet._cachedLastRow || (typeof pkgSheet.getLastRow === 'function' ? pkgSheet.getLastRow() : 0)) : 0;
+          if (pkgSheet) delete pkgSheet._lastInsertedRow;
+          var pkgPayload = Object.assign({}, pkgInput, {
+            student_id: sid,
+            student_name: activeStudent.student_name,
+            _preloadedStudent: activeStudent,
+            _preloadedAllPackages: isBrandNew ? [] : undefined,
+            _preloadedSessions: isBrandNew ? [] : undefined
+          });
+          var pkgRes = pkgSvc.Packages_create(spreadsheet, pkgPayload, actor);
+          if (!pkgRes || !pkgRes.success) {
+            _rollback();
+            return {
+              success: false,
+              code: (pkgRes && pkgRes.code) || 'PACKAGE_CREATE_FAILED',
+              message: (pkgRes && pkgRes.message) || 'Failed to create package'
+            };
+          }
+          createdPkg = pkgRes.data;
+          var pkgInsRow = pkgSheet ? (pkgSheet._lastInsertedRow || 0) : 0;
+          if (pkgInsRow > pkgPrevLast) {
+            rb.pkgInserted = true;
+            rb.pkgRowIndex = pkgInsRow;
+            rb.pkgId = createdPkg && createdPkg.package_id ? createdPkg.package_id : '';
+          }
+        }
+      }
+
+      var createdPayment = null;
+      if (payInput) {
+        var paySvc = (typeof Payments_record === 'function')
+          ? { Payments_record: Payments_record }
+          : (typeof require !== 'undefined' ? require('../payments/PaymentService.gs') : null);
+        if (paySvc && paySvc.Payments_record) {
+          var payPrevLast = paySheet ? (paySheet._cachedLastRow || (typeof paySheet.getLastRow === 'function' ? paySheet.getLastRow() : 0)) : 0;
+          if (paySheet) delete paySheet._lastInsertedRow;
+          var payPayload = Object.assign({}, payInput, {
+            student_id: sid,
+            student_name: activeStudent.student_name
+          });
+          var payRes = paySvc.Payments_record(spreadsheet, payPayload, actor);
+          if (!payRes || !payRes.success) {
+            _rollback();
+            return {
+              success: false,
+              code: (payRes && payRes.code) || 'PAYMENT_CREATE_FAILED',
+              message: (payRes && payRes.message) || 'Failed to record payment'
+            };
+          }
+          createdPayment = payRes.data;
+          var payInsRow = paySheet ? (paySheet._lastInsertedRow || 0) : 0;
+          if (payInsRow > payPrevLast) {
+            rb.payInserted = true;
+            rb.payRowIndex = payInsRow;
+            rb.payId = createdPayment && createdPayment.payment_id ? createdPayment.payment_id : '';
+          }
+        }
+      }
+
+      if (schedInput.length > 0 && !createdPkg) {
+        var schedSvc = (typeof Schedules_save === 'function')
+          ? { Schedules_save: Schedules_save }
+          : (typeof require !== 'undefined' ? require('../classes/ClassScheduleService.gs') : null);
+        if (schedSvc && schedSvc.Schedules_save) {
+          try { schedSvc.Schedules_save(spreadsheet, sid, schedInput, actor); } catch (e) {}
+        }
+      }
+
+      var createdSessions = [];
+      if (sessionsInput.length > 0) {
+        var clsSvc = (typeof Classes_batchSchedule === 'function')
+          ? { Classes_batchSchedule: Classes_batchSchedule }
+          : (typeof require !== 'undefined' ? require('../classes/ClassService.gs') : null);
+        if (clsSvc && clsSvc.Classes_batchSchedule) {
+          var maxSessDate = '';
+          for (var si = 0; si < sessionsInput.length; si++) {
+            var sd = String(sessionsInput[si].schedule_date || sessionsInput[si].class_date || '').slice(0, 10);
+            if (sd && (!maxSessDate || sd > maxSessDate)) maxSessDate = sd;
+          }
+          var pkgEndKnown = createdPkg && createdPkg.end_date ? String(createdPkg.end_date).slice(0, 10) : '';
+          var skipEndSync = Boolean(isBrandNew && pkgEndKnown && maxSessDate && pkgEndKnown === maxSessDate);
+          if (clsSheet) {
+            delete clsSheet._lastInsertedStartRow;
+            delete clsSheet._lastInsertedCount;
+          }
+          var batchRes = clsSvc.Classes_batchSchedule(spreadsheet, {
+            student_id: sid,
+            package_id: createdPkg ? createdPkg.package_id : '',
+            duration_minutes: createdPkg ? createdPkg.class_duration : undefined,
+            sessions: sessionsInput,
+            _preloadedStudent: activeStudent,
+            _preloadedPackages: createdPkg ? [createdPkg] : undefined,
+            _preloadedSessions: isBrandNew ? [] : undefined,
+            _skipEndSync: skipEndSync
+          }, actor);
+          if (!batchRes || !batchRes.success) {
+            if (clsSheet && clsSheet._lastInsertedCount > 0) {
+              rb.sessionsStartRow = clsSheet._lastInsertedStartRow || 0;
+              rb.sessionsCount = clsSheet._lastInsertedCount || 0;
+            }
+            _rollback();
+            return {
+              success: false,
+              code: (batchRes && batchRes.code) || 'BATCH_SCHEDULE_FAILED',
+              message: (batchRes && batchRes.message) || 'Failed to schedule classes'
+            };
+          }
+          if (clsSheet && clsSheet._lastInsertedCount > 0) {
+            rb.sessionsStartRow = clsSheet._lastInsertedStartRow || 0;
+            rb.sessionsCount = clsSheet._lastInsertedCount || 0;
+          }
+          createdSessions = batchRes.data || [];
+        }
+      }
+
+      var resultData = {
         student: activeStudent,
         package: createdPkg,
         schedules: schedInput,
         sessions: createdSessions
-      }
-    };
+      };
+      if (createdPayment !== null) resultData.payment = createdPayment;
+      return {
+        success: true,
+        data: resultData
+      };
+    } catch (err) {
+      _rollback();
+      return {
+        success: false,
+        code: 'INTERNAL_ERROR',
+        message: (err && err.message) ? err.message : 'Student registration failed and was rolled back'
+      };
+    }
   });
 
   if (!lockRes.success) {
