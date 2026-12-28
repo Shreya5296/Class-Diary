@@ -42,7 +42,7 @@ export async function tryFastRegisterBundle(
   } catch (err: unknown) {
     const isUnsupported =
       (err instanceof ApiClientError && err.code === 'UNKNOWN_OPERATION') ||
-      ((err as Error)?.message || '').includes('students.register');
+      ((err as Error)?.message || '').includes('Unknown operation: students.register');
     if (!isUnsupported) {
       const detailsStu = (err as any)?.details?.student as Student | undefined;
       if (detailsStu) onStudentResolved?.(detailsStu);

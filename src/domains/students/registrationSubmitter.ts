@@ -26,6 +26,7 @@ export async function submitRegistration(
   onBundleResolved?: (bundle: { student: Student; package?: unknown; schedules?: Array<{ day_of_week: string; start_time: string; end_time: string }>; sessions?: unknown[] }) => boolean | void
 ): Promise<SubmitRegistrationResult> {
   const plan = resolveRegistrationPackagePlan(formData);
+  if (!persistedStudent && (!formData.student.student_name.trim() || !formData.parent.parent_name.trim() || !formData.parent.parent_phone.trim())) throw new Error('Student name, parent name, and parent phone are required.');
   validateRegistrationPackagePayload(formData, plan);
 
   const schedStr = formatCanonicalScheduleString(formData.schedules);

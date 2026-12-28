@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { Student } from './studentTypes';
 import { RegistrationFormData, RegistrationErrors } from './registrationTypes';
 import { validateRegistrationForm } from './registrationValidation';
@@ -39,6 +39,7 @@ export function useStudentRegistrationForm(
   const [errorRevision, setErrorRevision] = useState(0);
   const [persistedStudent, setPersistedStudent] = useState<Student | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const appData = useOptionalAppData();
   const dur = Number(formData.pkg.class_duration) || 60;
 
@@ -75,6 +76,7 @@ export function useStudentRegistrationForm(
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current) return;
     setServerError(null);
     const { isValid, errors: valErrors } = validateRegistrationForm(formData);
     if (!isValid) {
@@ -84,6 +86,7 @@ export function useStudentRegistrationForm(
       return;
     }
     setErrors({});
+    submittingRef.current = true;
 
     if (!persistedStudent && appData?.dashboardData) {
       const optBundle = buildOptimisticRegistrationBundle(formData);
@@ -98,6 +101,8 @@ export function useStudentRegistrationForm(
       }).catch((err) => {
         appData.updateDashboardCache((prev) => removeTempStudentRecords(prev, tempId));
         reportActionError('Student not saved', formatRegistrationErrorMessage(err));
+      }).finally(() => {
+        submittingRef.current = false;
       });
       return;
     }
@@ -120,6 +125,7 @@ export function useStudentRegistrationForm(
       const msg = formatRegistrationErrorMessage(err);
       setServerError(currentStudent ? `Student created (${currentStudent.student_id}), but details failed: ${msg}` : msg);
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   };

@@ -73,9 +73,9 @@ export function useStudentProfileData(studentId: string, token?: string | null):
   }, [dash?.packages, studentId]);
 
   const sharedPayments = useMemo(() => {
-    if (!dash) return [];
-    return (dash.payments || []).filter((p) => p && p.student_id === studentId);
-  }, [dash?.payments, studentId]);
+    const source = appData?.financesData?.payments || dash?.payments || [];
+    return source.filter((p) => p && p.student_id === studentId);
+  }, [appData?.financesData?.payments, dash?.payments, studentId]);
 
   const sharedClasses = useMemo(() => {
     if (!dash) return [];
