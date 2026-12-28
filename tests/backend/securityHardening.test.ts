@@ -139,6 +139,7 @@ describe('Zero-GCP Backend Security Hardening & Session Authentication', () => {
     const newToken = TokenValidation.createHmacSessionToken(adminEmail, testSecretKey);
     const decoded = JSON.parse(Buffer.from(newToken.split('.')[0], 'base64').toString('utf-8'));
     expect(decoded.iss).toBe('class-diary-backend');
+    expect(decoded.exp - decoded.iat).toBe(30 * 24 * 3600);
     expect(TokenValidation.validateHmacSessionToken(newToken, testSecretKey, [adminEmail]).valid).toBe(true);
 
     const makeSignedWithIssuer = (iss: string) => {

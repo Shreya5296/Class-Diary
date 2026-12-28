@@ -400,7 +400,9 @@ describe('LibraryPage & LibraryTable rendering', () => {
     expect(groupedHtml).not.toContain('>Tab</th>');
     expect(groupedHtml).not.toContain('Previous');
     expect(groupedHtml).not.toContain('Next');
-    expect(groupedHtml).toContain('first 2 matches shown');
+    expect(groupedHtml).not.toContain('first 2 matches shown');
+    expect(groupedHtml).toContain('Showing 2 of 350 matches across 2 tabs');
+    expect(groupedHtml).toContain('stickyCol');
     expect(groupedHtml).toContain('Math search results');
     expect(groupedHtml).toContain('Coding search results');
     expect(groupedHtml.indexOf('Math search results')).toBeLessThan(groupedHtml.indexOf('Coding search results'));
@@ -430,8 +432,162 @@ describe('LibraryPage & LibraryTable rendering', () => {
       />
     );
     expect(singleHtml).toContain('>Tab</th>');
+    expect(singleHtml).toContain('stickyCol');
     expect(singleHtml).toContain('Showing 1-100 of 120');
     expect(singleHtml).toContain('Previous');
     expect(singleHtml).toContain('Next');
+  });
+
+  it('applies stickyCol to the first header and first body cell for both Tab and non-Tab tables', () => {
+    const html = renderToStaticMarkup(
+      <LibraryTable
+        headers={['Grade', 'Lesson']}
+        rows={[{ key: 'r-0', cells: ['Grade 1', 'Fractions'] }]}
+        totalCount={1}
+        page={1}
+        onPageChange={() => {}}
+        showTabColumn={false}
+        emptyMessage="Empty"
+      />
+    );
+    expect(html).toMatch(/<th class="[^"]*stickyCol[^"]*">Grade<\/th>/);
+    expect(html).toMatch(/<th class="[^"]*(?!stickyCol)[^"]*">Lesson<\/th>/);
+    expect(html).toMatch(/<td class="[^"]*stickyCol[^"]*">.*Fractions/s);
+    const thMatches = html.match(/<th class="[^"]*stickyCol[^"]*"/g) || [];
+    const tdMatches = html.match(/<td class="[^"]*stickyCol[^"]*"/g) || [];
+    expect(thMatches.length).toBe(1);
+    expect(tdMatches.length).toBe(1);
+
+    const tabHtml = renderToStaticMarkup(
+      <LibraryTable
+        headers={['Grade', 'Lesson']}
+        rows={[{ key: 'r-0', tab: 'Math', cells: ['Grade 1', 'Fractions'] }]}
+        totalCount={1}
+        page={1}
+        onPageChange={() => {}}
+        showTabColumn
+        emptyMessage="Empty"
+      />
+    );
+    expect(tabHtml).toMatch(/<th class="[^"]*stickyCol[^"]*">Tab<\/th>/);
+    expect((tabHtml.match(/<th class="[^"]*stickyCol[^"]*"/g) || []).length).toBe(1);
+    expect((tabHtml.match(/<td class="[^"]*stickyCol[^"]*"/g) || []).length).toBe(1);
+  });
+
+  it('renders scroll hint only when the scroll container overflows horizontally', async () => {
+    const prevResizeObserver = (globalThis as any).ResizeObserver;
+    const observers: Array<() => void> = [];
+    (globalThis as any).ResizeObserver = class {
+      cb: () => void;
+      constructor(cb: () => void) { this.cb = cb; observers.push(cb); }
+      observe() {}
+      disconnect() {}
+    };
+
+    try {
+      const container = dom.doc.createElement('div');
+      const root = createRoot(container);
+      await act(async () => {
+        root.render(
+          <LibraryTable
+            headers={['Grade', 'Lesson']}
+            rows={[{ key: 'r-0', cells: ['Grade 1', 'Fractions'] }]}
+            totalCount={1}
+            page={1}
+            onPageChange={() => {}}
+            showTabColumn={false}
+            emptyMessage="Empty"
+          />
+        );
+      });
+
+      const tableEl = findAll(container, (n) => n.tagName === 'TABLE')[0];
+      const scrollEl = tableEl?.parentNode;
+      expect(scrollEl).toBeTruthy();
+
+      // Not overflowing
+      scrollEl.scrollWidth = 600;
+      scrollEl.clientWidth = 800;
+      await act(async () => { observers.forEach((cb) => cb()); });
+      expect(container.textContent).not.toContain('Scroll sideways to see all columns');
+
+      // Overflowing
+      scrollEl.scrollWidth = 1200;
+      scrollEl.clientWidth = 800;
+      await act(async () => { observers.forEach((cb) => cb()); });
+      expect(container.textContent).toContain('Scroll sideways to see all columns');
+
+      // Resize back to fit
+      scrollEl.scrollWidth = 800;
+      scrollEl.clientWidth = 800;
+      await act(async () => { observers.forEach((cb) => cb()); });
+      expect(container.textContent).not.toContain('Scroll sideways to see all columns');
+
+      await act(async () => { root.unmount(); });
+    } finally {
+      (globalThis as any).ResizeObserver = prevResizeObserver;
+    }
+  });
+
+  it('loads additional search matches via Show more button and hides it when all matches are loaded', async () => {
+    const sendSpy = vi.spyOn(apiClient, 'sendApiRequest').mockImplementation(async (op, payload) => {
+      if (op === 'library.get') {
+        return { ok: true, data: { tabs: [{ name: 'Math', row_count: 3, headers: ['Lesson'] }] } } as any;
+      }
+      if (op === 'library.list') {
+        return { ok: true, data: { tab: 'Math', headers: ['Lesson'], rows: [['L1']], row_count: 1, truncated: false } } as any;
+      }
+      if (op === 'library.search') {
+        const offset = Number(payload?.offset || 0);
+        if (offset === 0) {
+          return {
+            ok: true,
+            data: { query: 'ab', offset: 0, matches: [{ tab: 'Math', row: ['Match 1'] }, { tab: 'Math', row: ['Match 2'] }], total_matches: 3 },
+          } as any;
+        }
+        return {
+          ok: true,
+          data: { query: 'ab', offset: 2, matches: [{ tab: 'Math', row: ['Match 3'] }], total_matches: 3 },
+        } as any;
+      }
+      throw new Error(`Unexpected op ${op}`);
+    });
+
+    const container = dom.doc.createElement('div');
+    const root = createRoot(container);
+    await act(async () => { root.render(<LibraryPage />); });
+    await act(async () => { await flushMicrotasks(); await flushMicrotasks(); });
+
+    const input = findAll(container, (n) => n.tagName === 'INPUT')[0];
+    const findReactProps = (node: any) => {
+      const key = Object.keys(node).find((k) => k.startsWith('__reactProps$'));
+      return key ? node[key] : null;
+    };
+    // Simulate typing 1 character -> hint visible
+    await act(async () => { findReactProps(input).onChange({ target: { value: 'a' } }); });
+    expect(container.textContent).toContain('Type at least 2 characters to search all tabs.');
+
+    await act(async () => { findReactProps(input).onChange({ target: { value: 'ab' } }); });
+    expect(container.textContent).not.toContain('Type at least 2 characters to search all tabs.');
+    await act(async () => { await new Promise((r) => setTimeout(r, 360)); });
+    await act(async () => { await flushMicrotasks(); await flushMicrotasks(); });
+
+    expect(container.textContent).toContain('Match 1');
+    expect(container.textContent).toContain('Match 2');
+    expect(container.textContent).not.toContain('Match 3');
+    const moreBtn = findAll(container, (n) => n.tagName === 'BUTTON' && n.textContent.includes('Show 1 more match'))[0];
+    expect(moreBtn).toBeTruthy();
+
+    await act(async () => { moreBtn.dispatchEvent({ type: 'click', bubbles: true }); });
+    await act(async () => { await flushMicrotasks(); await flushMicrotasks(); });
+
+    expect(container.textContent).toContain('Match 1');
+    expect(container.textContent).toContain('Match 2');
+    expect(container.textContent).toContain('Match 3');
+    expect(findAll(container, (n) => n.tagName === 'BUTTON' && n.textContent.includes('more match')).length).toBe(0);
+    const searchCalls = sendSpy.mock.calls.filter(([op]) => op === 'library.search');
+    expect(searchCalls.map(([, p]) => p?.offset)).toEqual([0, 2]);
+
+    await act(async () => { root.unmount(); });
   });
 });

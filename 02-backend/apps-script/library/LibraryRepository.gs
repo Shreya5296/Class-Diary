@@ -69,7 +69,18 @@ function Library_readTabs(ss) {
       : [];
     var headerRow = Array.isArray(headerValues) && Array.isArray(headerValues[0]) ? headerValues[0] : [];
     var headers = Library_normalizeHeaders(headerRow);
-    var rowCount = Math.max(0, lastRow - 1);
+    var rowCount = 0;
+    if (lastRow > 1 && typeof sheet.getRange === 'function') {
+      var colValues = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+      if (Array.isArray(colValues)) {
+        for (var r = 0; r < colValues.length; r++) {
+          var firstCell = Array.isArray(colValues[r]) ? colValues[r][0] : undefined;
+          if (Library_formatCell(firstCell) !== '') {
+            rowCount++;
+          }
+        }
+      }
+    }
     result.push({ name: name, row_count: rowCount, headers: headers });
   }
   return result;

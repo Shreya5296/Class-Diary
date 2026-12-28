@@ -8,7 +8,7 @@
  *    preventing deterministic token generation. However, the backend does not persist a stateful nonce
  *    replay log in Sheets to avoid performance degradation and quota burn.
  * 3. Replay & Interception Mitigation: Protection relies on mandatory TLS (HTTPS) in transit,
- *    tamper-proof HMAC-SHA256 signatures, short expiration windows (8-hour default), and frontend
+ *    tamper-proof HMAC-SHA256 signatures, 30-day default expiration window, and frontend
  *    storage in isolated browser sessionStorage (cleared upon tab close or sign-out).
  */
 
@@ -61,7 +61,7 @@ function base64DecodeString(base64) {
 
 function createHmacSessionToken(email, secretKey, ttlSeconds) {
   var nowSec = Math.floor(Date.now() / 1000);
-  var ttl = ttlSeconds || (8 * 3600); // 8-hour default validity
+  var ttl = ttlSeconds || (30 * 24 * 3600); // 30-day default validity
   var nonce = (typeof Utilities !== 'undefined' && typeof Utilities.getUuid === 'function')
     ? Utilities.getUuid()
     : (Math.random().toString(36).substring(2) + Date.now().toString(36));

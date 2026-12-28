@@ -193,6 +193,10 @@ function LibrarySvc_search(payload) {
       retryable: false
     };
   }
+  var rawOffset = payload && payload.offset;
+  var offset = (typeof rawOffset === 'number' && isFinite(rawOffset) && rawOffset >= 0)
+    ? Math.floor(rawOffset)
+    : 0;
   var open = _openLibrarySpreadsheetSafe();
   if (!open.ok) return open.error;
   var readAll = typeof Library_readAllRowsUncapped === 'function'
@@ -218,10 +222,10 @@ function LibrarySvc_search(payload) {
         }
       }
       if (hit) {
-        totalMatches++;
-        if (matches.length < LIBRARY_SEARCH_MATCH_CAP) {
+        if (totalMatches >= offset && matches.length < LIBRARY_SEARCH_MATCH_CAP) {
           matches.push({ tab: tabName, row: row });
         }
+        totalMatches++;
       }
     }
   }
@@ -230,6 +234,7 @@ function LibrarySvc_search(payload) {
     success: true,
     data: {
       query: query,
+      offset: offset,
       matches: matches,
       total_matches: totalMatches
     }

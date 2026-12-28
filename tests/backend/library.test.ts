@@ -97,16 +97,19 @@ describe('Library Master Backend', () => {
     expect('LIBRARY_SPREADSHEET_ID_DEFAULT' in LibraryProvider).toBe(false);
   });
 
-  it('reads tabs from metadata only with zero data-row reads, trimmed headers, interior empties kept, and empty tab count 0', () => {
-    const dataRangeSpies = libSs.getSheets().map((sheet) => vi.spyOn(sheet, 'getDataRange'));
-    const rangeSpies = libSs.getSheets().map((sheet) => vi.spyOn(sheet, 'getRange'));
+  it('reads tabs with header row + single-column count read only, trimmed headers, interior empties excluded, and empty tab count 0', () => {
+    const sheets = libSs.getSheets();
+    const dataRangeSpies = sheets.map((sheet) => vi.spyOn(sheet, 'getDataRange'));
+    const rangeSpies = sheets.map((sheet) => vi.spyOn(sheet, 'getRange'));
+    const sheetCacheMod = require('../../02-backend/apps-script/sheets/SheetCache.gs');
+    const cacheRowsSpy = vi.spyOn(sheetCacheMod, 'SheetCache_getRows');
 
     const res = OperationRouter.routeOperation({ operation: 'library.get', payload: {}, spreadsheet: canonicalSs });
     expect(res.success).toBe(true);
     expect(res.data.tabs).toEqual([
       {
         name: 'Math',
-        row_count: 3, // used-row count max(0, lastRow - 1) includes blank interior row
+        row_count: 2, // non-empty first-column count excludes blank interior row
         headers: ['Grade', '', 'Lesson', 'Order', 'Link', 'Date'],
       },
       {
@@ -126,16 +129,49 @@ describe('Library Master Backend', () => {
       },
     ]);
 
+    expect(cacheRowsSpy).not.toHaveBeenCalled();
     for (const spy of dataRangeSpies) expect(spy).not.toHaveBeenCalled();
-    for (const spy of rangeSpies) {
+    rangeSpies.forEach((spy, i) => {
+      const lastRow = sheets[i].getLastRow();
       for (const call of spy.mock.calls) {
-        expect(call[2]).toBe(1); // numRows must strictly be 1 (header row only)
+        const [row, col, numRows, numCols] = call;
+        if (row === 1) {
+          expect(numRows).toBe(1); // header read
+        } else {
+          expect(row).toBe(2);
+          expect(col).toBe(1);
+          expect(numRows).toBe(lastRow - 1);
+          expect(numCols).toBe(1); // single-column data count read only
+        }
       }
-    }
+    });
     expect(rangeSpies[2]).not.toHaveBeenCalled(); // BlankTab has lastColumn 0
   });
 
-  it('reports full used-row count on huge tabs without reading data rows or truncating, and caches strip for 300s', () => {
+  it('matches library.list count when used range runs 124 rows past last filled row, and ignores whitespace-only cells', () => {
+    const trailingSs = new MockSpreadsheet();
+    const culture = trailingSs.insertSheet('Culture & Values');
+    culture.rows = [['Grade', 'Lesson']];
+    for (let i = 1; i <= 438; i++) culture.rows.push(['Grade 1', `Story ${i}`]);
+    vi.spyOn(culture, 'getLastRow').mockReturnValue(563); // 124 rows past row 439
+
+    const ws = trailingSs.insertSheet('Whitespace');
+    ws.rows = [['Title', 'Note'], ['   ', ''], ['\t\n', ''], ['', '']];
+
+    LibraryProvider.setMockLibrarySpreadsheet(trailingSs);
+    const strip = LibraryService.LibrarySvc_get();
+    expect(strip.success).toBe(true);
+    expect(strip.data.tabs).toEqual([
+      { name: 'Culture & Values', row_count: 438, headers: ['Grade', 'Lesson'] },
+      { name: 'Whitespace', row_count: 0, headers: ['Title', 'Note'] },
+    ]);
+
+    const listed = LibraryService.LibrarySvc_list({ tab: 'Culture & Values' });
+    expect(listed.success).toBe(true);
+    expect(listed.data.row_count).toBe(438);
+  });
+
+  it('reports full count on huge tabs with one single-column read and no truncation, and caches strip for 300s', () => {
     const hugeSs = new MockSpreadsheet();
     const hugeSheet = hugeSs.insertSheet('Huge');
     hugeSheet.rows = [['Grade', 'Lesson']];
@@ -158,8 +194,9 @@ describe('Library Master Backend', () => {
     expect(first.success).toBe(true);
     expect(first.data.tabs).toEqual([{ name: 'Huge', row_count: 8000, headers: ['Grade', 'Lesson'] }]);
     expect(drSpy).not.toHaveBeenCalled();
-    expect(rSpy).toHaveBeenCalledTimes(1);
-    expect(rSpy.mock.calls[0][2]).toBe(1);
+    expect(rSpy).toHaveBeenCalledTimes(2);
+    expect(rSpy.mock.calls[0]).toEqual([1, 1, 1, 2]);
+    expect(rSpy.mock.calls[1]).toEqual([2, 1, 8000, 1]);
     expect(putSpy).toHaveBeenCalledTimes(1);
     expect(putSpy.mock.calls[0][0]).toBe(`${LibraryService.LIBRARY_TABS_CACHE_PREFIX}lib-test-id`);
     expect(putSpy.mock.calls[0][2]).toBe(300);
@@ -243,8 +280,33 @@ describe('Library Master Backend', () => {
 
     const cappedRes = LibraryService.LibrarySvc_search({ query: 'match item' });
     expect(cappedRes.success).toBe(true);
+    expect(cappedRes.data.offset).toBe(0);
     expect(cappedRes.data.matches.length).toBe(300);
     expect(cappedRes.data.total_matches).toBe(350);
+    expect(cappedRes.data.matches[0].row).toEqual(['Match item 1']);
+    expect(cappedRes.data.matches[299].row).toEqual(['Match item 300']);
+
+    const pageTwo = LibraryService.LibrarySvc_search({ query: 'match item', offset: 300 });
+    expect(pageTwo.success).toBe(true);
+    expect(pageTwo.data.offset).toBe(300);
+    expect(pageTwo.data.matches.length).toBe(50);
+    expect(pageTwo.data.total_matches).toBe(350);
+    expect(pageTwo.data.matches[0].row).toEqual(['Match item 301']);
+    expect(pageTwo.data.matches[49].row).toEqual(['Match item 350']);
+
+    const pastEnd = LibraryService.LibrarySvc_search({ query: 'match item', offset: 999 });
+    expect(pastEnd.success).toBe(true);
+    expect(pastEnd.data.offset).toBe(999);
+    expect(pastEnd.data.matches).toEqual([]);
+    expect(pastEnd.data.total_matches).toBe(350);
+
+    for (const badOffset of [-5, 'abc', NaN, Infinity, null, undefined]) {
+      const normalized = LibraryService.LibrarySvc_search({ query: 'match item', offset: badOffset });
+      expect(normalized.success).toBe(true);
+      expect(normalized.data.offset).toBe(0);
+      expect(normalized.data.matches.length).toBe(300);
+      expect(normalized.data.matches[0].row).toEqual(['Match item 1']);
+    }
   });
 
   it('fails with LIBRARY_NOT_CONFIGURED naming LIBRARY_SPREADSHEET_ID when property is missing, empty, whitespace, or openById throws', () => {

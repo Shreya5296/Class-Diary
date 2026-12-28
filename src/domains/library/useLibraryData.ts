@@ -1,15 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useDebouncedValue } from '../../hooks/useDebouncedValue';
-import { fetchLibraryCatalog, fetchLibraryRows, searchLibrary } from './libraryApi';
+import { fetchLibraryCatalog, fetchLibraryRows } from './libraryApi';
 import {
   ALL_GRADES_VALUE,
   extractGradeOptions,
   findGradeColumn,
   rowMatchesGrade,
 } from './libraryGradeFilter';
-import { LibraryRows, LibrarySearchResult, LibraryTab } from './libraryTypes';
-
-const MIN_SEARCH_LEN = 2;
+import { LibraryRows, LibraryTab } from './libraryTypes';
+import { useLibrarySearch } from './useLibrarySearch';
 
 export function useLibraryData(token: string | null) {
   const [tabs, setTabs] = useState<LibraryTab[]>([]);
@@ -24,22 +22,11 @@ export function useLibraryData(token: string | null) {
   const [rowsError, setRowsError] = useState<string | null>(null);
   const [rowsReloadKey, setRowsReloadKey] = useState(0);
 
-  const [searchInput, setSearchInput] = useState('');
-  const debouncedSearch = useDebouncedValue(searchInput, 300);
-  const [searchResult, setSearchResult] = useState<LibrarySearchResult | null>(null);
-  const [searchLoading, setSearchLoading] = useState(false);
-  const [searchError, setSearchError] = useState<string | null>(null);
-  const [searchReloadKey, setSearchReloadKey] = useState(0);
-
   const [selectedGrade, setSelectedGrade] = useState(ALL_GRADES_VALUE);
   const [page, setPage] = useState(1);
 
-  const trimmedInput = searchInput.trim();
-  const trimmedDebounced = debouncedSearch.trim();
-  const activeSearchQuery = trimmedInput.length >= MIN_SEARCH_LEN && trimmedDebounced.length >= MIN_SEARCH_LEN
-    ? trimmedDebounced
-    : '';
-  const isSearchActive = activeSearchQuery.length >= MIN_SEARCH_LEN;
+  const resetPage = useCallback(() => setPage(1), []);
+  const search = useLibrarySearch(token, resetPage);
 
   useEffect(() => {
     let cancelled = false;
@@ -90,29 +77,6 @@ export function useLibraryData(token: string | null) {
     return () => { cancelled = true; };
   }, [activeTab, token, rowsReloadKey]);
 
-  useEffect(() => {
-    if (!activeSearchQuery) {
-      setSearchResult(null);
-      setSearchLoading(false);
-      setSearchError(null);
-      return;
-    }
-    let cancelled = false;
-    setSearchLoading(true);
-    setSearchError(null);
-    searchLibrary(activeSearchQuery, token)
-      .then((res) => { if (!cancelled) setSearchResult(res); })
-      .catch((err: unknown) => {
-        if (cancelled) return;
-        setSearchResult(null);
-        setSearchError((err as Error)?.message || 'Search failed. Please try again.');
-      })
-      .finally(() => {
-        if (!cancelled) setSearchLoading(false);
-      });
-    return () => { cancelled = true; };
-  }, [activeSearchQuery, token, searchReloadKey]);
-
   const activeRows = activeTab ? tabCache[activeTab] ?? null : null;
   const gradeColumn = useMemo(() => (activeRows ? findGradeColumn(activeRows.headers) : null), [activeRows]);
   const gradeOptions = useMemo(
@@ -132,17 +96,13 @@ export function useLibraryData(token: string | null) {
     setRowsError(null);
   }, []);
   const handleGradeChange = useCallback((grade: string) => { setSelectedGrade(grade); setPage(1); }, []);
-  const handleSearchChange = useCallback((value: string) => { setSearchInput(value); setPage(1); }, []);
   const retryCatalog = useCallback(() => setCatalogReloadKey((k) => k + 1), []);
   const retryRows = useCallback(() => setRowsReloadKey((k) => k + 1), []);
-  const retrySearch = useCallback(() => setSearchReloadKey((k) => k + 1), []);
 
   return {
     tabs, catalogLoading, catalogError, activeTab, selectTab,
     activeRows, rowsLoading, rowsError, gradeColumn, gradeOptions,
     selectedGrade, setSelectedGrade: handleGradeChange, filteredRows,
-    searchInput, setSearchInput: handleSearchChange, activeSearchQuery,
-    isSearchActive, searchResult, searchLoading, searchError,
-    page, setPage, retryCatalog, retryRows, retrySearch,
+    ...search, page, setPage, retryCatalog, retryRows,
   };
 }
