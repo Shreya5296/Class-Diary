@@ -24,7 +24,7 @@ describe('v94 Library Page & Navigation', () => {
     expect(labels).toEqual(['Dashboard', 'Calendar', 'Students', 'Class Schedule', 'Library', 'Finances']);
   });
 
-  it('resolves #library hash, renders LibraryPage with heading and empty state, and keeps unknown hash fallback', () => {
+  it('resolves #library hash, renders LibraryPage with heading and glass card, and keeps unknown hash fallback', () => {
     expect(isValidSection('library')).toBe(true);
     expect(isValidSection('#library')).toBe(true);
     expect(parseSectionFromHash('#library')).toBe('library');
@@ -32,7 +32,7 @@ describe('v94 Library Page & Navigation', () => {
     expect(ROUTE_CONFIGS.library).toEqual({
       id: 'library',
       title: 'Library',
-      subtitle: 'Your teaching resources will live here.',
+      subtitle: 'Your curriculum, straight from the Library Master sheet.',
       requiresAdmin: true,
     });
 
@@ -41,7 +41,7 @@ describe('v94 Library Page & Navigation', () => {
     );
     expect(html).toContain('<h1');
     expect(html).toContain('>Library</h1>');
-    expect(html).toContain('Nothing here yet.');
+    expect(html).toContain('Your curriculum, straight from the Library Master sheet.');
     expect(html).toContain('data-glass-card="true"');
   });
 });

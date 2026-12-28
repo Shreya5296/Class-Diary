@@ -29,7 +29,7 @@ export const ROUTE_CONFIGS: Record<NavSection, RouteConfig> = {
   library: {
     id: 'library',
     title: 'Library',
-    subtitle: 'Your teaching resources will live here.',
+    subtitle: 'Your curriculum, straight from the Library Master sheet.',
     requiresAdmin: true,
   },
   finances: {
