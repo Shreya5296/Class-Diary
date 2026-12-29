@@ -97,86 +97,125 @@ describe('Library Master Backend', () => {
     expect('LIBRARY_SPREADSHEET_ID_DEFAULT' in LibraryProvider).toBe(false);
   });
 
-  it('reads tabs with header row + single-column count read only, trimmed headers, interior empties excluded, and empty tab count 0', () => {
+  it('reads each tab once through SheetCache_getRows, counts rows with content in any column, trims headers, excludes empty rows, and keeps empty tab count 0', () => {
     const sheets = libSs.getSheets();
-    const dataRangeSpies = sheets.map((sheet) => vi.spyOn(sheet, 'getDataRange'));
+    const getDataSpies = sheets.map((sheet) => vi.spyOn(sheet, 'getData'));
     const rangeSpies = sheets.map((sheet) => vi.spyOn(sheet, 'getRange'));
     const sheetCacheMod = require('../../02-backend/apps-script/sheets/SheetCache.gs');
-    const cacheRowsSpy = vi.spyOn(sheetCacheMod, 'SheetCache_getRows');
+    const prevGlobal = (globalThis as any).SheetCache_getRows;
+    const cacheRowsSpy = vi.fn((sheet: any) => sheetCacheMod.SheetCache_getRows(sheet));
+    (globalThis as any).SheetCache_getRows = cacheRowsSpy;
 
-    const res = OperationRouter.routeOperation({ operation: 'library.get', payload: {}, spreadsheet: canonicalSs });
-    expect(res.success).toBe(true);
-    expect(res.data.tabs).toEqual([
-      {
-        name: 'Math',
-        row_count: 2, // non-empty first-column count excludes blank interior row
-        headers: ['Grade', '', 'Lesson', 'Order', 'Link', 'Date'],
-      },
-      {
-        name: 'Phonics',
-        row_count: 0,
-        headers: ['Level', 'Lesson'],
-      },
-      {
-        name: 'BlankTab',
-        row_count: 0,
-        headers: [],
-      },
-      {
-        name: 'Coding',
-        row_count: 2,
-        headers: ['Level', 'Project', 'URL'],
-      },
-    ]);
+    try {
+      const res = OperationRouter.routeOperation({ operation: 'library.get', payload: {}, spreadsheet: canonicalSs });
+      expect(res.success).toBe(true);
+      expect(res.data.tabs).toEqual([
+        {
+          name: 'Math',
+          row_count: 2, // interior blank row excluded
+          headers: ['Grade', '', 'Lesson', 'Order', 'Link', 'Date'],
+        },
+        {
+          name: 'Phonics',
+          row_count: 0,
+          headers: ['Level', 'Lesson'],
+        },
+        {
+          name: 'BlankTab',
+          row_count: 0,
+          headers: [],
+        },
+        {
+          name: 'Coding',
+          row_count: 2,
+          headers: ['Level', 'Project', 'URL'],
+        },
+      ]);
 
-    expect(cacheRowsSpy).not.toHaveBeenCalled();
-    for (const spy of dataRangeSpies) expect(spy).not.toHaveBeenCalled();
-    rangeSpies.forEach((spy, i) => {
-      const lastRow = sheets[i].getLastRow();
-      for (const call of spy.mock.calls) {
-        const [row, col, numRows, numCols] = call;
-        if (row === 1) {
-          expect(numRows).toBe(1); // header read
-        } else {
-          expect(row).toBe(2);
-          expect(col).toBe(1);
-          expect(numRows).toBe(lastRow - 1);
-          expect(numCols).toBe(1); // single-column data count read only
-        }
+      // Exactly one SheetCache_getRows call per sheet and zero direct getRange reads
+      expect(cacheRowsSpy).toHaveBeenCalledTimes(sheets.length);
+      for (let i = 0; i < sheets.length; i++) {
+        expect(cacheRowsSpy).toHaveBeenNthCalledWith(i + 1, sheets[i]);
+        expect(getDataSpies[i]).toHaveBeenCalledTimes(1);
+        expect(rangeSpies[i]).not.toHaveBeenCalled();
       }
-    });
-    expect(rangeSpies[2]).not.toHaveBeenCalled(); // BlankTab has lastColumn 0
+
+      // Calling library.list on every tab reuses cached rows (no second sheet read) and matches row_count
+      for (const tab of res.data.tabs) {
+        const listed = LibraryService.LibrarySvc_list({ tab: tab.name });
+        expect(listed.success).toBe(true);
+        expect(listed.data.row_count).toBe(tab.row_count);
+        expect(listed.data.headers).toEqual(tab.headers);
+      }
+      for (const spy of getDataSpies) {
+        expect(spy).toHaveBeenCalledTimes(1);
+      }
+    } finally {
+      (globalThis as any).SheetCache_getRows = prevGlobal;
+    }
   });
 
-  it('matches library.list count when used range runs 124 rows past last filled row, and ignores whitespace-only cells', () => {
-    const trailingSs = new MockSpreadsheet();
-    const culture = trailingSs.insertSheet('Culture & Values');
-    culture.rows = [['Grade', 'Lesson']];
-    for (let i = 1; i <= 438; i++) culture.rows.push(['Grade 1', `Story ${i}`]);
-    vi.spyOn(culture, 'getLastRow').mockReturnValue(563); // 124 rows past row 439
+  it('counts rows when column A is blank or only some cells are filled, and matches library.list row_count identically', () => {
+    const sparseSs = new MockSpreadsheet();
+    const worksheets = sparseSs.insertSheet('Worksheets');
+    worksheets.rows = [
+      ['Course', 'Level', 'Topic'],
+      ['', 'Level 1', 'Shapes'],
+      ['', '', 'Only topic'],
+      ['   ', '   ', '\t'],
+      ['', 0, ''],
+      ['', '', new Date('2026-02-01T00:00:00.000Z')],
+    ];
 
-    const ws = trailingSs.insertSheet('Whitespace');
+    const culture = sparseSs.insertSheet('Culture & Values');
+    culture.rows = [
+      ['Course', 'Level', 'Lesson'],
+      ['Moral Science', 'Grade 1', 'Kindness'],
+      ['', 'Grade 2', 'Sharing'],
+      ['', 'Grade 3', ''],
+    ];
+
+    const trailing = sparseSs.insertSheet('Trailing');
+    trailing.rows = [['Grade', 'Lesson']];
+    for (let i = 1; i <= 160; i++) trailing.rows.push(['', `Story ${i}`]);
+    trailing.rows.push(['', '   ']);
+    trailing.rows.push(['', '']);
+
+    const ws = sparseSs.insertSheet('Whitespace');
     ws.rows = [['Title', 'Note'], ['   ', ''], ['\t\n', ''], ['', '']];
 
-    LibraryProvider.setMockLibrarySpreadsheet(trailingSs);
+    const extraOutsideHeaders = sparseSs.insertSheet('ExtraCol');
+    extraOutsideHeaders.rows = [
+      ['Course', 'Level'],
+      ['', ''],
+      ['', '', 'ignored outside headers'],
+      ['', 'Level 0'],
+    ];
+
+    LibraryProvider.setMockLibrarySpreadsheet(sparseSs);
     const strip = LibraryService.LibrarySvc_get();
     expect(strip.success).toBe(true);
     expect(strip.data.tabs).toEqual([
-      { name: 'Culture & Values', row_count: 438, headers: ['Grade', 'Lesson'] },
+      { name: 'Worksheets', row_count: 4, headers: ['Course', 'Level', 'Topic'] },
+      { name: 'Culture & Values', row_count: 3, headers: ['Course', 'Level', 'Lesson'] },
+      { name: 'Trailing', row_count: 160, headers: ['Grade', 'Lesson'] },
       { name: 'Whitespace', row_count: 0, headers: ['Title', 'Note'] },
+      { name: 'ExtraCol', row_count: 1, headers: ['Course', 'Level'] },
     ]);
 
-    const listed = LibraryService.LibrarySvc_list({ tab: 'Culture & Values' });
-    expect(listed.success).toBe(true);
-    expect(listed.data.row_count).toBe(438);
+    for (const tab of strip.data.tabs) {
+      const listed = LibraryService.LibrarySvc_list({ tab: tab.name });
+      expect(listed.success).toBe(true);
+      expect(listed.data.row_count).toBe(tab.row_count);
+    }
   });
 
-  it('reports full count on huge tabs with one single-column read and no truncation, and caches strip for 300s', () => {
+  it('reports full count on huge tabs with one cached read and no truncation, and caches strip for 300s', () => {
     const hugeSs = new MockSpreadsheet();
     const hugeSheet = hugeSs.insertSheet('Huge');
     hugeSheet.rows = [['Grade', 'Lesson']];
-    for (let i = 1; i <= 8000; i++) hugeSheet.rows.push(['Grade 1', `Lesson ${i}`]);
-    const drSpy = vi.spyOn(hugeSheet, 'getDataRange');
+    for (let i = 1; i <= 8000; i++) hugeSheet.rows.push([i % 2 === 0 ? '' : 'Grade 1', `Lesson ${i}`]);
+    const dataSpy = vi.spyOn(hugeSheet, 'getData');
     const rSpy = vi.spyOn(hugeSheet, 'getRange');
 
     const store: Record<string, string> = {};
@@ -193,14 +232,13 @@ describe('Library Master Backend', () => {
     const first = LibraryService.LibrarySvc_get();
     expect(first.success).toBe(true);
     expect(first.data.tabs).toEqual([{ name: 'Huge', row_count: 8000, headers: ['Grade', 'Lesson'] }]);
-    expect(drSpy).not.toHaveBeenCalled();
-    expect(rSpy).toHaveBeenCalledTimes(2);
-    expect(rSpy.mock.calls[0]).toEqual([1, 1, 1, 2]);
-    expect(rSpy.mock.calls[1]).toEqual([2, 1, 8000, 1]);
-    expect(putSpy).toHaveBeenCalledTimes(1);
-    expect(putSpy.mock.calls[0][0]).toBe(`${LibraryService.LIBRARY_TABS_CACHE_PREFIX}lib-test-id`);
-    expect(putSpy.mock.calls[0][2]).toBe(300);
-    expect(putSpy.mock.calls[0][0].startsWith('sheet_data_')).toBe(false);
+    expect(dataSpy).toHaveBeenCalledTimes(1);
+    expect(rSpy).not.toHaveBeenCalled();
+    expect(putSpy).toHaveBeenCalledWith(
+      `${LibraryService.LIBRARY_TABS_CACHE_PREFIX}lib-test-id`,
+      JSON.stringify([{ name: 'Huge', row_count: 8000, headers: ['Grade', 'Lesson'] }]),
+      300
+    );
     expect(openSpy).toHaveBeenCalledTimes(1);
 
     const second = LibraryService.LibrarySvc_get();

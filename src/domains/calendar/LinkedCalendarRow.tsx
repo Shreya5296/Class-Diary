@@ -7,6 +7,7 @@ import styles from './externalCalendar.module.css';
 
 interface LinkedCalendarRowProps {
   calendar: ExternalCalendar;
+  syncStatus?: React.ReactNode;
   onToggleEnabled: (calendarId: string, enabled: boolean) => Promise<void>;
   onEdit?: (calendar: ExternalCalendar) => void;
   onRemove: (calendarId: string) => Promise<void>;
@@ -14,6 +15,7 @@ interface LinkedCalendarRowProps {
 
 export const LinkedCalendarRow: React.FC<LinkedCalendarRowProps> = ({
   calendar,
+  syncStatus,
   onToggleEnabled,
   onEdit,
   onRemove,
@@ -46,6 +48,7 @@ export const LinkedCalendarRow: React.FC<LinkedCalendarRowProps> = ({
       <div className={`${styles.calRow} ${toneClass}`.trim()}>
         <span className={styles.colourDot} aria-hidden="true" />
         <span className={styles.calName}>{calendar.name}</span>
+        {syncStatus}
         <label className={styles.toggleLabel}>
           <input
             type="checkbox"

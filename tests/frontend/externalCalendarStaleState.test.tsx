@@ -87,24 +87,35 @@ describe('Stale vs failed Bambinos external calendar states', () => {
     expect(staleHtml).toContain('data-sync-state="stale"');
     expect(staleHtml).toContain('syncLineStale');
     expect(staleHtml).not.toContain('syncLineError');
+    expect(staleHtml).not.toContain('syncHeader');
+    expect(staleHtml.indexOf('>Bambinos</span>')).toBeLessThan(staleHtml.indexOf('data-sync-state="stale"'));
+    expect(staleHtml.indexOf('data-sync-state="stale"')).toBeLessThan(staleHtml.indexOf('Show Bambinos'));
     expect(staleHtml.toLowerCase()).not.toContain('failed');
     expect(staleHtml.toLowerCase()).not.toContain('could not load');
 
     const errorHtml = renderToStaticMarkup(
       <ExternalCalendarPanel
-        calendars={cals}
+        calendars={[
+          ...cals,
+          { calendar_id: 'extcal_2', name: 'Robotics', colour_key: 'plum' as const, enabled: true, last_synced_at: '2026-12-24T03:42:00.000Z', last_sync_status: 'OK', event_count: 1 },
+        ]}
         stale
         syncError="HTTP 502"
         hasLoaded
         lastSyncedAt="2026-12-24T03:42:00.000Z"
         onToggleEnabled={async () => {}}
         onRemove={async () => {}}
+        onSyncNow={async () => {}}
       />
     );
     expect(errorHtml).toContain('Sync failed - showing last synced data');
     expect(errorHtml).toContain('data-sync-state="error"');
     expect(errorHtml).toContain('syncLineError');
     expect(errorHtml).toContain('role="alert"');
+    expect((errorHtml.match(/data-sync-state="/g) || []).length).toBe(1);
+    expect(errorHtml.indexOf('>Bambinos</span>')).toBeLessThan(errorHtml.indexOf('role="alert"'));
+    expect(errorHtml.indexOf('role="alert"')).toBeLessThan(errorHtml.indexOf('Show Bambinos'));
+    expect(errorHtml.indexOf('>Robotics</span>')).toBeLessThan(errorHtml.indexOf('>Sync now</button>'));
 
     const freshHtml = renderToStaticMarkup(
       <ExternalCalendarPanel
@@ -198,5 +209,7 @@ describe('Stale vs failed Bambinos external calendar states', () => {
     expect(calCss).toContain('.syncLineError');
     expect(calCss).toContain('--color-danger-text');
     expect(calCss).toContain('.syncLineStale');
+    expect(calCss).not.toContain('.syncHeader');
+    expect(calCss).toMatch(/\.panel\s*\{[^}]*align-items:\s*center/);
   });
 });

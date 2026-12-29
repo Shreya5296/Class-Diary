@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
 import { LibraryCellContent } from './LibraryCellContent';
+import { findStickyColumnIndex } from './libraryGradeFilter';
 import { LibraryCell } from './libraryTypes';
 import { useTableOverflowHint } from './useTableOverflowHint';
 import styles from './libraryPage.module.css';
@@ -54,6 +55,7 @@ export const LibraryTable: React.FC<LibraryTableProps> = ({
   const rangeStart = startIdx + 1;
   const rangeEnd = startIdx + pageRows.length;
   const displayTotal = totalCount > rows.length ? totalCount : rows.length;
+  const stickyColIdx = showTabColumn ? -1 : findStickyColumnIndex(headers);
 
   return (
     <div className={styles.tableSection}>
@@ -68,7 +70,7 @@ export const LibraryTable: React.FC<LibraryTableProps> = ({
               {headers.map((header, idx) => (
                 <th
                   key={`${idx}-${header}`}
-                  className={!showTabColumn && idx === 0 ? `${styles.th} ${styles.stickyCol}` : styles.th}
+                  className={idx === stickyColIdx ? `${styles.th} ${styles.stickyCol}` : styles.th}
                 >
                   {header || '\u00A0'}
                 </th>
@@ -88,7 +90,7 @@ export const LibraryTable: React.FC<LibraryTableProps> = ({
                 {headers.map((_, colIdx) => (
                   <td
                     key={colIdx}
-                    className={!showTabColumn && colIdx === 0 ? `${styles.td} ${styles.stickyCol}` : styles.td}
+                    className={colIdx === stickyColIdx ? `${styles.td} ${styles.stickyCol}` : styles.td}
                   >
                     <LibraryCellContent value={row.cells[colIdx]} headerName={row.cellHeaders?.[colIdx]} />
                   </td>

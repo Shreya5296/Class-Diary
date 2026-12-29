@@ -1,5 +1,6 @@
 import React, { useMemo, useRef } from 'react';
 import { LibraryCellContent } from './LibraryCellContent';
+import { findStickyColumnIndex } from './libraryGradeFilter';
 import { LibraryCell, LibraryMatch, LibraryTab } from './libraryTypes';
 import { useTableOverflowHint } from './useTableOverflowHint';
 import styles from './libraryPage.module.css';
@@ -54,6 +55,7 @@ export function groupMatchesByCatalogOrder(
 const SearchGroupSection: React.FC<{ group: SearchResultGroup }> = ({ group }) => {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const isOverflowing = useTableOverflowHint(scrollRef, `${group.headers.length}-${group.rows.length}`);
+  const stickyColIdx = findStickyColumnIndex(group.headers);
 
   return (
     <section className={styles.searchGroup} aria-label={`${group.tab} search results`}>
@@ -71,7 +73,7 @@ const SearchGroupSection: React.FC<{ group: SearchResultGroup }> = ({ group }) =
               {group.headers.map((header, idx) => (
                 <th
                   key={`${idx}-${header}`}
-                  className={idx === 0 ? `${styles.th} ${styles.stickyCol}` : styles.th}
+                  className={idx === stickyColIdx ? `${styles.th} ${styles.stickyCol}` : styles.th}
                 >
                   {header || '\u00A0'}
                 </th>
@@ -84,7 +86,7 @@ const SearchGroupSection: React.FC<{ group: SearchResultGroup }> = ({ group }) =
                 {group.headers.map((header, colIdx) => (
                   <td
                     key={colIdx}
-                    className={colIdx === 0 ? `${styles.td} ${styles.stickyCol}` : styles.td}
+                    className={colIdx === stickyColIdx ? `${styles.td} ${styles.stickyCol}` : styles.td}
                   >
                     <LibraryCellContent value={cells[colIdx]} headerName={header || undefined} />
                   </td>

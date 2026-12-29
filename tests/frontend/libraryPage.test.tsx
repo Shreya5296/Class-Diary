@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import fs from 'node:fs';
+import path from 'node:path';
 import { Sidebar } from '../../src/layout/Sidebar';
 import { AppRoutes } from '../../src/app/appRoutes';
 import { ROUTE_CONFIGS } from '../../src/app/routeAccess';
@@ -65,5 +67,18 @@ describe('v94 Library Page & Navigation', () => {
 
     const twoCharHtml = renderToStaticMarkup(<LibraryToolbar {...baseProps} searchInput="ab" />);
     expect(twoCharHtml).not.toContain('Type at least 2 characters to search all tabs.');
+  });
+
+  it('keeps pagination footer in normal flow directly beneath the scroll container with opaque background', () => {
+    const css = fs.readFileSync(path.resolve('src/domains/library/libraryPage.module.css'), 'utf8');
+    const paginationRule = css.match(/\.pagination\s*\{([^}]*)\}/)?.[1] || '';
+    const tableSectionRule = css.match(/\.tableSection\s*\{([^}]*)\}/)?.[1] || '';
+    const tableScrollPagedRule = css.match(/\.tableScrollPaged\s*\{([^}]*)\}/)?.[1] || '';
+
+    expect(paginationRule).not.toContain('position: sticky');
+    expect(paginationRule).not.toContain('bottom: 0');
+    expect(paginationRule).toContain('background: var(--card-bg-solid)');
+    expect(tableSectionRule).toContain('gap: 0');
+    expect(tableScrollPagedRule).toContain('border-bottom: none');
   });
 });

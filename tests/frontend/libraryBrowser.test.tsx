@@ -6,7 +6,7 @@ import { LibraryPage } from '../../src/domains/library/LibraryPage';
 import { LibraryTable } from '../../src/domains/library/LibraryTable';
 import { LibraryGroupedSearchResults } from '../../src/domains/library/LibraryGroupedSearchResults';
 import { useLibraryData } from '../../src/domains/library/useLibraryData';
-import { extractGradeOptions, findGradeColumn, rowMatchesGrade } from '../../src/domains/library/libraryGradeFilter';
+import { extractGradeOptions, findGradeColumn, findStickyColumnIndex, rowMatchesGrade } from '../../src/domains/library/libraryGradeFilter';
 import { parseLibraryCellLink } from '../../src/domains/library/libraryLinkUtils';
 import { fetchLibraryCatalog, fetchLibraryRows, searchLibrary } from '../../src/domains/library/libraryApi';
 import * as apiClient from '../../src/api/apiClient';
@@ -157,6 +157,14 @@ function findAll(root: any, pred: (n: any) => boolean): any[] {
 }
 
 describe('Library Browser Helpers & Validation', () => {
+  it('resolves sticky column by header: Level, then Subject / level, else index 0', () => {
+    expect(findStickyColumnIndex(['Course', '  Level  ', 'Lesson'])).toBe(1);
+    expect(findStickyColumnIndex(['Course', 'Subject / level', 'Topic'])).toBe(1);
+    expect(findStickyColumnIndex(['Subject / Level', 'LEVEL', 'Topic'])).toBe(1);
+    expect(findStickyColumnIndex(['Grade', 'Lesson'])).toBe(0);
+    expect(findStickyColumnIndex([])).toBe(0);
+  });
+
   it('orders grade options KG, Level 0, numeric Grade N, then remaining alphabetically and splits on " / "', () => {
     const col = findGradeColumn(['Lesson', '  Grade  ', 'Level']);
     expect(col).toEqual({ index: 1, label: 'Grade' });
@@ -438,8 +446,41 @@ describe('LibraryPage & LibraryTable rendering', () => {
     expect(singleHtml).toContain('Next');
   });
 
-  it('applies stickyCol to the first header and first body cell for both Tab and non-Tab tables', () => {
-    const html = renderToStaticMarkup(
+  it('applies stickyCol by header name (Level, then Subject / level, else first column) in both tab and grouped search tables', () => {
+    const levelHtml = renderToStaticMarkup(
+      <LibraryTable
+        headers={['Course', 'Level', 'Topic']}
+        rows={[{ key: 'w-0', cells: ['', 'Level 1', 'Shapes'] }]}
+        totalCount={1}
+        page={1}
+        onPageChange={() => {}}
+        showTabColumn={false}
+        emptyMessage="Empty"
+      />
+    );
+    expect(levelHtml).toMatch(/<th class="[^"]*">Course<\/th>/);
+    expect(levelHtml).not.toMatch(/<th class="[^"]*stickyCol[^"]*">Course<\/th>/);
+    expect(levelHtml).toMatch(/<th class="[^"]*stickyCol[^"]*">Level<\/th>/);
+    expect(levelHtml).toMatch(/<td class="[^"]*stickyCol[^"]*">.*Level 1/s);
+    expect((levelHtml.match(/<th class="[^"]*stickyCol[^"]*"/g) || []).length).toBe(1);
+    expect((levelHtml.match(/<td class="[^"]*stickyCol[^"]*"/g) || []).length).toBe(1);
+
+    const subjectLevelHtml = renderToStaticMarkup(
+      <LibraryTable
+        headers={['Course', '  Subject / Level  ', 'Topic']}
+        rows={[{ key: 's-0', cells: ['', 'Civics / L2', 'Rights'] }]}
+        totalCount={1}
+        page={1}
+        onPageChange={() => {}}
+        showTabColumn={false}
+        emptyMessage="Empty"
+      />
+    );
+    expect(subjectLevelHtml).not.toMatch(/<th class="[^"]*stickyCol[^"]*">Course<\/th>/);
+    expect(subjectLevelHtml).toMatch(/<th class="[^"]*stickyCol[^"]*">\s*Subject \/ Level\s*<\/th>/);
+    expect(subjectLevelHtml).toMatch(/<td class="[^"]*stickyCol[^"]*">.*Civics \/ L2/s);
+
+    const fallbackHtml = renderToStaticMarkup(
       <LibraryTable
         headers={['Grade', 'Lesson']}
         rows={[{ key: 'r-0', cells: ['Grade 1', 'Fractions'] }]}
@@ -450,18 +491,42 @@ describe('LibraryPage & LibraryTable rendering', () => {
         emptyMessage="Empty"
       />
     );
-    expect(html).toMatch(/<th class="[^"]*stickyCol[^"]*">Grade<\/th>/);
-    expect(html).toMatch(/<th class="[^"]*(?!stickyCol)[^"]*">Lesson<\/th>/);
-    expect(html).toMatch(/<td class="[^"]*stickyCol[^"]*">.*Fractions/s);
-    const thMatches = html.match(/<th class="[^"]*stickyCol[^"]*"/g) || [];
-    const tdMatches = html.match(/<td class="[^"]*stickyCol[^"]*"/g) || [];
-    expect(thMatches.length).toBe(1);
-    expect(tdMatches.length).toBe(1);
+    expect(fallbackHtml).toMatch(/<th class="[^"]*stickyCol[^"]*">Grade<\/th>/);
+    expect(fallbackHtml).not.toMatch(/<th class="[^"]*stickyCol[^"]*">Lesson<\/th>/);
+    expect(fallbackHtml).toMatch(/<td class="[^"]*stickyCol[^"]*">.*Grade 1/s);
+
+    const groupedHtml = renderToStaticMarkup(
+      <LibraryGroupedSearchResults
+        matches={[
+          { tab: 'Worksheets', row: ['', 'Level 2', 'Patterns'] },
+          { tab: 'Social Science', row: ['', 'History / L1', 'Empires'] },
+          { tab: 'Math', row: ['Grade 1', 'Addition'] },
+        ]}
+        totalMatches={3}
+        catalogTabs={[
+          { name: 'Worksheets', row_count: 1, headers: ['Course', 'Level', 'Topic'] },
+          { name: 'Social Science', row_count: 1, headers: ['Course', 'Subject / level', 'Topic'] },
+          { name: 'Math', row_count: 1, headers: ['Grade', 'Lesson'] },
+        ]}
+      />
+    );
+    const wsSection = groupedHtml.split('Worksheets search results')[1].split('Social Science search results')[0];
+    expect(wsSection).not.toMatch(/<th class="[^"]*stickyCol[^"]*">Course<\/th>/);
+    expect(wsSection).toMatch(/<th class="[^"]*stickyCol[^"]*">Level<\/th>/);
+    expect(wsSection).toMatch(/<td class="[^"]*stickyCol[^"]*">.*Level 2/s);
+
+    const ssSection = groupedHtml.split('Social Science search results')[1].split('Math search results')[0];
+    expect(ssSection).not.toMatch(/<th class="[^"]*stickyCol[^"]*">Course<\/th>/);
+    expect(ssSection).toMatch(/<th class="[^"]*stickyCol[^"]*">Subject \/ level<\/th>/);
+    expect(ssSection).toMatch(/<td class="[^"]*stickyCol[^"]*">.*History \/ L1/s);
+
+    const mathSection = groupedHtml.split('Math search results')[1];
+    expect(mathSection).toMatch(/<th class="[^"]*stickyCol[^"]*">Grade<\/th>/);
 
     const tabHtml = renderToStaticMarkup(
       <LibraryTable
-        headers={['Grade', 'Lesson']}
-        rows={[{ key: 'r-0', tab: 'Math', cells: ['Grade 1', 'Fractions'] }]}
+        headers={['Course', 'Level', 'Topic']}
+        rows={[{ key: 'r-0', tab: 'Worksheets', cells: ['', 'Level 1', 'Shapes'] }]}
         totalCount={1}
         page={1}
         onPageChange={() => {}}
@@ -472,6 +537,22 @@ describe('LibraryPage & LibraryTable rendering', () => {
     expect(tabHtml).toMatch(/<th class="[^"]*stickyCol[^"]*">Tab<\/th>/);
     expect((tabHtml.match(/<th class="[^"]*stickyCol[^"]*"/g) || []).length).toBe(1);
     expect((tabHtml.match(/<td class="[^"]*stickyCol[^"]*"/g) || []).length).toBe(1);
+  });
+
+  it('renders arbitrary sheet-driven columns including Project code link 2 without hardcoding headers', () => {
+    const html = renderToStaticMarkup(
+      <LibraryTable
+        headers={['Level', 'Project', 'Project code link 2']}
+        rows={[{ key: 'c-0', cells: ['Level 0', 'Snake', 'https://example.org/code-2'] }]}
+        totalCount={1}
+        page={1}
+        onPageChange={() => {}}
+        showTabColumn={false}
+        emptyMessage="Empty"
+      />
+    );
+    expect(html).toContain('>Project code link 2</th>');
+    expect(html).toContain('href="https://example.org/code-2"');
   });
 
   it('renders scroll hint only when the scroll container overflows horizontally', async () => {

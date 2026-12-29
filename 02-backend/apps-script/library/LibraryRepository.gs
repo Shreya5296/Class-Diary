@@ -51,6 +51,14 @@ function Library_alignAndFormatRow(rawRow, width) {
   return empty ? null : out;
 }
 
+function Library_rowHasContent(rawRow, width) {
+  var src = Array.isArray(rawRow) ? rawRow : [];
+  for (var c = 0; c < width; c++) {
+    if (Library_formatCell(src[c]) !== '') return true;
+  }
+  return false;
+}
+
 function Library_readTabs(ss) {
   if (!ss || typeof ss.getSheets !== 'function') return [];
   var sheets = ss.getSheets();
@@ -58,26 +66,17 @@ function Library_readTabs(ss) {
   for (var s = 0; s < sheets.length; s++) {
     var sheet = sheets[s];
     var name = typeof sheet.getName === 'function' ? String(sheet.getName()) : '';
-    var lastRow = typeof sheet.getLastRow === 'function' ? Number(sheet.getLastRow()) : 0;
-    var lastCol = typeof sheet.getLastColumn === 'function' ? Number(sheet.getLastColumn()) : 0;
-    if (!isFinite(lastRow) || lastRow <= 0 || !isFinite(lastCol) || lastCol <= 0) {
+    var rawRows = _libGetRows(sheet);
+    if (!Array.isArray(rawRows) || rawRows.length === 0) {
       result.push({ name: name, row_count: 0, headers: [] });
       continue;
     }
-    var headerValues = typeof sheet.getRange === 'function'
-      ? sheet.getRange(1, 1, 1, lastCol).getValues()
-      : [];
-    var headerRow = Array.isArray(headerValues) && Array.isArray(headerValues[0]) ? headerValues[0] : [];
-    var headers = Library_normalizeHeaders(headerRow);
+    var headers = Library_normalizeHeaders(rawRows[0]);
     var rowCount = 0;
-    if (lastRow > 1 && typeof sheet.getRange === 'function') {
-      var colValues = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
-      if (Array.isArray(colValues)) {
-        for (var r = 0; r < colValues.length; r++) {
-          var firstCell = Array.isArray(colValues[r]) ? colValues[r][0] : undefined;
-          if (Library_formatCell(firstCell) !== '') {
-            rowCount++;
-          }
+    if (headers.length > 0) {
+      for (var r = 1; r < rawRows.length; r++) {
+        if (Library_rowHasContent(rawRows[r], headers.length)) {
+          rowCount++;
         }
       }
     }
