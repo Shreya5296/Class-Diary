@@ -6,6 +6,7 @@
 var LIBRARY_SEARCH_MATCH_CAP = 300;
 var LIBRARY_MIN_QUERY_LEN = 2;
 var LIBRARY_TABS_CACHE_PREFIX = 'lib_tabs_strip_v2_';
+var LIBRARY_LIST_CACHE_PREFIX = 'lib_list_v1_';
 var LIBRARY_TABS_CACHE_TTL_SECONDS = 300;
 
 var _libProvider = typeof getLibrarySpreadsheet === 'function'
@@ -146,7 +147,25 @@ function LibrarySvc_get() {
   var open = _openLibrarySpreadsheetSafe();
   if (!open.ok) return open.error;
   var readTabs = typeof Library_readTabs === 'function' ? Library_readTabs : _libRepo.readTabs;
-  var tabs = readTabs(open.ss);
+  var skipPutFn = typeof SheetCache_setSkipPut === 'function'
+    ? SheetCache_setSkipPut
+    : (typeof require !== 'undefined' ? require('../sheets/SheetCache.gs').SheetCache_setSkipPut : null);
+  var tabs;
+  if (skipPutFn && typeof open.ss.getSheets === 'function') {
+    var skipMap = {};
+    var sheets = open.ss.getSheets();
+    for (var s = 0; s < sheets.length; s++) {
+      if (typeof sheets[s].getName === 'function') skipMap[sheets[s].getName()] = true;
+    }
+    skipPutFn(skipMap);
+    try {
+      tabs = readTabs(open.ss);
+    } finally {
+      skipPutFn({});
+    }
+  } else {
+    tabs = readTabs(open.ss);
+  }
 
   if (cache && cacheKey) {
     try {
@@ -166,6 +185,20 @@ function LibrarySvc_list(payload) {
       retryable: false
     };
   }
+  var libId = _getLibSpreadsheetIdSafe();
+  var cache = libId ? _getLibScriptCache() : null;
+  var listCacheKey = libId ? (LIBRARY_LIST_CACHE_PREFIX + libId + '_' + tab) : '';
+  if (cache && listCacheKey) {
+    try {
+      var cachedList = cache.get(listCacheKey);
+      if (cachedList) {
+        var parsedList = JSON.parse(cachedList);
+        if (parsedList && parsedList.tab === tab && Array.isArray(parsedList.rows)) {
+          return { success: true, data: parsedList };
+        }
+      }
+    } catch (e) {}
+  }
   var open = _openLibrarySpreadsheetSafe();
   if (!open.ok) return open.error;
   var readRows = typeof Library_readRows === 'function' ? Library_readRows : _libRepo.readRows;
@@ -178,17 +211,26 @@ function LibrarySvc_list(payload) {
       retryable: false
     };
   }
+  var listData = {
+    tab: tab,
+    headers: result.headers,
+    rows: result.rows,
+    row_numbers: result.row_numbers,
+    links: result.links,
+    row_count: result.row_count,
+    truncated: result.truncated
+  };
+  if (cache && listCacheKey) {
+    try {
+      var serialized = JSON.stringify(listData);
+      if (serialized.length < 95000) {
+        cache.put(listCacheKey, serialized, LIBRARY_TABS_CACHE_TTL_SECONDS);
+      }
+    } catch (e) {}
+  }
   return {
     success: true,
-    data: {
-      tab: tab,
-      headers: result.headers,
-      rows: result.rows,
-      row_numbers: result.row_numbers,
-      links: result.links,
-      row_count: result.row_count,
-      truncated: result.truncated
-    }
+    data: listData
   };
 }
 
@@ -239,7 +281,7 @@ function LibrarySvc_search(payload) {
 
   var needle = query.toLowerCase();
   var sheets = typeof open.ss.getSheets === 'function' ? open.ss.getSheets() : [];
-  var matches = [];
+  var tabBuckets = [];
   var totalMatches = 0;
 
   for (var s = 0; s < sheets.length; s++) {
@@ -257,6 +299,7 @@ function LibrarySvc_search(payload) {
 
     var allLinks = hasDeckOnly ? readLinks(sheet, headers, 2, data.raw_row_count) : null;
     var rowNumbers = data.row_numbers || [];
+    var bucketRows = [];
 
     for (var r = 0; r < rows.length; r++) {
       var row = rows[r];
@@ -276,12 +319,32 @@ function LibrarySvc_search(payload) {
         }
       }
       if (hit) {
-        if (totalMatches >= offset && matches.length < LIBRARY_SEARCH_MATCH_CAP) {
-          matches.push({ tab: tabName, row: row });
-        }
+        bucketRows.push(row);
         totalMatches++;
       }
     }
+    if (bucketRows.length > 0) {
+      tabBuckets.push({ tab: tabName, rows: bucketRows });
+    }
+  }
+
+  var matches = [];
+  var seenCount = 0;
+  var rowCursor = 0;
+  while (matches.length < LIBRARY_SEARCH_MATCH_CAP) {
+    var anyAtCursor = false;
+    for (var b = 0; b < tabBuckets.length; b++) {
+      var bucket = tabBuckets[b];
+      if (rowCursor < bucket.rows.length) {
+        anyAtCursor = true;
+        if (seenCount >= offset && matches.length < LIBRARY_SEARCH_MATCH_CAP) {
+          matches.push({ tab: bucket.tab, row: bucket.rows[rowCursor] });
+        }
+        seenCount++;
+      }
+    }
+    if (!anyAtCursor) break;
+    rowCursor++;
   }
 
   return {
@@ -314,17 +377,20 @@ var _libLock = typeof withLock === 'function'
   ? { withLock: withLock }
   : (typeof require !== 'undefined' ? require('../sheets/LockManager.gs') : null);
 
-function _invalidateLibCatalogCache() {
+function _invalidateLibCatalogCache(tabName) {
   var libId = _getLibSpreadsheetIdSafe();
   var cache = libId ? _getLibScriptCache() : null;
   if (cache && libId) {
     try {
       cache.remove(LIBRARY_TABS_CACHE_PREFIX + libId);
+      if (tabName) {
+        cache.remove(LIBRARY_LIST_CACHE_PREFIX + libId + '_' + tabName);
+      }
     } catch (e) {}
   }
 }
 
-function _runLibraryWrite(fn) {
+function _runLibraryWrite(fn, tabName) {
   var lockFn = typeof withLock === 'function'
     ? withLock
     : (_libLock && _libLock.withLock);
@@ -336,7 +402,7 @@ function _runLibraryWrite(fn) {
     if (!open.ok) return open.error;
     try {
       var result = fn(open.ss);
-      _invalidateLibCatalogCache();
+      _invalidateLibCatalogCache(tabName);
       return { success: true, data: result };
     } catch (err) {
       return {
@@ -365,7 +431,7 @@ function LibrarySvc_addRow(payload) {
   return _runLibraryWrite(function(ss) {
     var fn = typeof Library_appendRow === 'function' ? Library_appendRow : _libWriter.appendRow;
     return fn(ss, tab, values, lessonLink);
-  });
+  }, tab);
 }
 
 function LibrarySvc_updateRow(payload) {
@@ -376,7 +442,7 @@ function LibrarySvc_updateRow(payload) {
   return _runLibraryWrite(function(ss) {
     var fn = typeof Library_updateRow === 'function' ? Library_updateRow : _libWriter.updateRow;
     return fn(ss, tab, rowNumber, values, lessonLink);
-  });
+  }, tab);
 }
 
 function LibrarySvc_addTab(payload) {

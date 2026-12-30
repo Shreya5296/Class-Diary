@@ -98,6 +98,22 @@ describe('Library Filters, Fields, Links & Writes', () => {
     expect(activeHtml).toContain('Course: Core');
     expect(activeHtml).toContain('Has deck');
     expect(activeHtml).toContain('Clear all');
+
+    const loadingHtml = renderToStaticMarkup(
+      <LibraryFilterChips
+        filters={{ grade: '', course: '', hasDeck: false }}
+        gradeLabel="Grade"
+        filteredCount={0}
+        totalCount={0}
+        isLoading
+        onClearGrade={() => {}}
+        onClearCourse={() => {}}
+        onClearHasDeck={() => {}}
+        onClearAll={() => {}}
+      />
+    );
+    expect(loadingHtml).toContain('Loading…');
+    expect(loadingHtml).not.toContain('0 lessons');
   });
 
   it('narrows subjects by grade, clears filters when added row does not match, and reloads on timeout without retrying', async () => {
@@ -174,7 +190,16 @@ describe('Library Filters, Fields, Links & Writes', () => {
       expect(hook.visibleTabs.map((t) => t.name)).toEqual(['Math']);
       expect(hook.activeTab).toBe('Math');
 
+      // Removing Grade chip keeps Course filter intact, Clear all resets everything
+      await act(async () => { hook.setCourse('Core'); });
+      await act(async () => { hook.setGrade(''); });
+      expect(hook.filters.grade).toBe('');
+      expect(hook.filters.course).toBe('Core');
+      await act(async () => { hook.clearAllFilters(); });
+      expect(hook.filters.course).toBe('');
+
       // Adding a Grade 2 row while Grade 1 is active clears Grade/Course filters
+      await act(async () => { hook.setGrade('Grade 1'); });
       await act(async () => { await hook.saveNewRow({ Grade: 'Grade 2', Course: 'Advanced', Lesson: 'Decimals' }); });
       expect(hook.filters.grade).toBe('');
       expect(hook.filters.course).toBe('');

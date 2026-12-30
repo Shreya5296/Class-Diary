@@ -561,4 +561,30 @@ describe('Library Master Backend', () => {
     expect(byDeck.data.total_matches).toBe(1);
     expect(byDeck.data.matches[0].row[2]).toBe('Pattern Blocks');
   });
+
+  it('includes every matching tab in broad >300 match searches and counts each match once', () => {
+    const broadSs = new MockSpreadsheet();
+    const tabA = broadSs.insertSheet('Phonics');
+    const aRows: any[][] = [['Lesson']];
+    for (let i = 1; i <= 250; i++) aRows.push([`Worksheet A${i}`]);
+    tabA.rows = aRows;
+
+    const tabB = broadSs.insertSheet('Reading');
+    const bRows: any[][] = [['Lesson']];
+    for (let i = 1; i <= 250; i++) bRows.push([`Worksheet B${i}`]);
+    tabB.rows = bRows;
+
+    const tabC = broadSs.insertSheet('Science');
+    tabC.rows = [['Lesson'], ['Plants - Worksheet'], ['Rocks - Worksheet']];
+
+    LibraryProvider.setMockLibrarySpreadsheet(broadSs);
+    const res = LibraryService.LibrarySvc_search({ query: 'worksheet' });
+    expect(res.success).toBe(true);
+    expect(res.data.total_matches).toBe(502);
+    expect(res.data.matches.length).toBe(300);
+    const tabsInMatches = new Set(res.data.matches.map((m: any) => m.tab));
+    expect(tabsInMatches.has('Phonics')).toBe(true);
+    expect(tabsInMatches.has('Reading')).toBe(true);
+    expect(tabsInMatches.has('Science')).toBe(true);
+  });
 });

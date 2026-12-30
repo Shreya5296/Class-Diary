@@ -58,7 +58,7 @@
   scrollbar-width: thin; scrollbar-color: var(--slate-400) var(--brand-ice);
 }
 .tableScrollPaged {
-  max-height: calc(100vh - 360px); min-height: 220px; border-bottom: none;
+  max-height: calc(100vh - 210px); min-height: 320px; border-bottom: none;
   border-radius: var(--radius-control) var(--radius-control) 0 0;
 }
 .tableScroll::-webkit-scrollbar { height: 8px; width: 8px; }

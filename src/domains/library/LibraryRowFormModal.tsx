@@ -80,14 +80,25 @@ export const LibraryRowFormModal: React.FC<LibraryRowFormModalProps> = ({
         <form onSubmit={handleSubmit} className={styles.modalForm}>
           {fields.map((f) => (
             <FormField key={f.header} id={`lib-field-${f.header}`} label={f.label} required={f.required}>
-              <input
-                type={f.type}
-                value={values[f.header] ?? ''}
-                list={f.isCourse ? 'lib-course-datalist' : undefined}
-                autoFocus={mode === 'add-course' && f.isCourse}
-                onChange={(e) => setValues((prev) => ({ ...prev, [f.header]: e.target.value }))}
-                className={styles.modalInput}
-              />
+              {mode === 'add-lesson' && f.isCourse && courseOptions.length > 0 ? (
+                <select
+                  value={values[f.header] ?? ''}
+                  onChange={(e) => setValues((prev) => ({ ...prev, [f.header]: e.target.value }))}
+                  className={styles.modalInput}
+                >
+                  <option value="">Select course...</option>
+                  {courseOptions.map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+              ) : (
+                <input
+                  type={f.type}
+                  value={values[f.header] ?? ''}
+                  list={f.isCourse ? 'lib-course-datalist' : undefined}
+                  autoFocus={mode === 'add-course' && f.isCourse}
+                  onChange={(e) => setValues((prev) => ({ ...prev, [f.header]: e.target.value }))}
+                  className={styles.modalInput}
+                />
+              )}
             </FormField>
           ))}
           {showRichLessonLink && (

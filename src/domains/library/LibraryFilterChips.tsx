@@ -7,6 +7,7 @@ interface LibraryFilterChipsProps {
   gradeLabel: string;
   filteredCount: number;
   totalCount: number;
+  isLoading?: boolean;
   onClearGrade: () => void;
   onClearCourse: () => void;
   onClearHasDeck: () => void;
@@ -18,15 +19,18 @@ export const LibraryFilterChips: React.FC<LibraryFilterChipsProps> = ({
   gradeLabel,
   filteredCount,
   totalCount,
+  isLoading = false,
   onClearGrade,
   onClearCourse,
   onClearHasDeck,
   onClearAll,
 }) => {
   const hasAnyFilter = Boolean(filters.grade || filters.course || filters.hasDeck);
-  const countText = hasAnyFilter
-    ? `${filteredCount.toLocaleString()} of ${totalCount.toLocaleString()} lessons`
-    : `${totalCount.toLocaleString()} lessons`;
+  const countText = isLoading
+    ? 'Loading…'
+    : hasAnyFilter
+      ? `${filteredCount.toLocaleString()} of ${totalCount.toLocaleString()} lessons`
+      : `${totalCount.toLocaleString()} lessons`;
 
   return (
     <div className={styles.chipsRow}>

@@ -1,5 +1,4 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { ROUTE_CONFIGS } from '../../app/routeAccess';
 import { useAuth } from '../../auth/AuthProvider';
 import { PageDoodles } from '../../components/decor/PageDoodles';
 import doodleStyles from '../../components/decor/pageDoodles.module.css';
@@ -51,12 +50,13 @@ export const LibraryPage: React.FC = () => {
   const hasFilter = Boolean(lib.filters.grade || lib.filters.course || lib.filters.hasDeck);
   const liveFiltered = lib.isSearchActive ? (lib.searchResult?.matches.length ?? 0) : tabRows.length;
   const liveTotal = lib.isSearchActive ? (lib.searchResult?.total_matches ?? 0) : (lib.activeRows?.row_count ?? 0);
+  const isLoadingCount = lib.isSearchActive ? lib.searchLoading : (lib.rowsLoading || !lib.activeRows);
 
   return (
     <div className={doodleStyles.pageHost}>
       <PageDoodles />
       <div className={`${styles.page} ${doodleStyles.foreground}`}>
-        <PageHeader title="Library" subtitle={ROUTE_CONFIGS.library.subtitle} />
+        <PageHeader title="Library" />
         <section ref={cardRef} className={styles.card} data-glass-card="true" data-card-tint="blue" data-doodle-avoid="true" aria-label="Library">
           {lib.catalogLoading ? <LibrarySkeleton /> : lib.catalogError ? (
             <ErrorState title="Could not load library" message={lib.catalogError} onRetry={lib.retryCatalog} />
@@ -73,7 +73,7 @@ export const LibraryPage: React.FC = () => {
                 onHasDeckChange={lib.setHasDeck} onClearAllFilters={lib.clearAllFilters}
                 onAddCourse={() => setRowModalState({ mode: 'add-course' })}
                 onAddLesson={() => setRowModalState({ mode: 'add-lesson' })}
-                filteredCount={liveFiltered} totalCount={liveTotal}
+                filteredCount={liveFiltered} totalCount={liveTotal} isLoadingCount={isLoadingCount}
               />
               {lib.isSearchActive ? (
                 <LibrarySearchBody

@@ -129,7 +129,14 @@ export function useLibraryData(token: string | null) {
     }, []),
     activeRows, rowsLoading, rowsError, gradeColumn, gradeOptions, hasCourseColumn, courseOptions,
     filters,
-    setGrade: useCallback((grade: string) => { setFilters((prev) => ({ ...prev, grade, course: '' })); setPage(1); }, []),
+    setGrade: useCallback((grade: string) => {
+      setFilters((prev) => {
+        if (!grade || !prev.course || !activeRows) return { ...prev, grade };
+        const nextCourses = getLibraryCourseOptions(activeRows.rows, activeRows.headers, grade);
+        return { ...prev, grade, course: nextCourses.includes(prev.course) ? prev.course : '' };
+      });
+      setPage(1);
+    }, [activeRows]),
     setCourse: useCallback((course: string) => { setFilters((prev) => ({ ...prev, course })); setPage(1); }, []),
     setHasDeck: useCallback((hasDeck: boolean) => { setFilters((prev) => ({ ...prev, hasDeck })); setPage(1); }, []),
     clearAllFilters: useCallback(() => { setFilters(EMPTY_LIBRARY_FILTERS); setPage(1); }, []),

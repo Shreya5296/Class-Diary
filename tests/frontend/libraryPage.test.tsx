@@ -44,7 +44,7 @@ describe('v94 Library Page & Navigation', () => {
     );
     expect(html).toContain('<h1');
     expect(html).toContain('>Library</h1>');
-    expect(html).toContain('Your curriculum, straight from the Library Master sheet.');
+    expect(html).not.toContain('Your curriculum, straight from the Library Master sheet.');
     expect(html).toContain('data-glass-card="true"');
   });
 

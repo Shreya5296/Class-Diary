@@ -21,6 +21,7 @@ interface LibraryToolbarProps {
   onAddLesson?: () => void;
   filteredCount?: number;
   totalCount?: number;
+  isLoadingCount?: boolean;
 }
 
 const noop = () => {};
@@ -41,6 +42,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
   onAddLesson = noop,
   filteredCount = 0,
   totalCount = 0,
+  isLoadingCount = false,
 }) => {
   const showMinLengthHint = searchInput.trim().length === 1;
 
@@ -62,6 +64,14 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
         </div>
       </div>
 
+      {showMinLengthHint && (
+        <div className={styles.searchHintSlot}>
+          <p className={styles.searchHint} role="status" aria-live="polite">
+            Type at least 2 characters to search all tabs.
+          </p>
+        </div>
+      )}
+
       <LibraryFilterBar
         gradeColumn={gradeColumn}
         gradeOptions={gradeOptions}
@@ -80,19 +90,12 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
         gradeLabel={gradeColumn?.label ?? 'Grade'}
         filteredCount={filteredCount}
         totalCount={totalCount}
+        isLoading={isLoadingCount}
         onClearGrade={() => onGradeChange('')}
         onClearCourse={() => onCourseChange('')}
         onClearHasDeck={() => onHasDeckChange(false)}
         onClearAll={onClearAllFilters}
       />
-
-      <div className={styles.searchHintSlot}>
-        {showMinLengthHint && (
-          <p className={styles.searchHint} role="status" aria-live="polite">
-            Type at least 2 characters to search all tabs.
-          </p>
-        )}
-      </div>
     </div>
   );
 };
