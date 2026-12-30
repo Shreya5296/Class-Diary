@@ -46,10 +46,79 @@ export interface TabStripFade {
   right: boolean;
   leftPx: number;
   rightPx: number;
+  leftTransparentPx?: number;
+  rightTransparentPx?: number;
 }
 
 export function measureTabStripFade(el: HTMLElement): TabStripFade {
   const left = el.scrollLeft > 2;
   const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
-  return { left, right, leftPx: left ? 24 : 0, rightPx: right ? 24 : 0 };
+  if (!left && !right) {
+    return { left: false, right: false, leftPx: 0, rightPx: 0, leftTransparentPx: 0, rightTransparentPx: 0 };
+  }
+
+  const rect = typeof el.getBoundingClientRect === 'function' ? el.getBoundingClientRect() : null;
+  const children = el.children ? Array.from(el.children) : [];
+  if (!rect || rect.width <= 0 || children.length === 0) {
+    return {
+      left,
+      right,
+      leftPx: left ? 24 : 0,
+      rightPx: right ? 24 : 0,
+      leftTransparentPx: 0,
+      rightTransparentPx: 0,
+    };
+  }
+
+  let leftPx = 0;
+  let leftTransparentPx = 0;
+  if (left) {
+    let firstFullyVisibleIdx = -1;
+    for (let i = 0; i < children.length; i++) {
+      const childRect = children[i].getBoundingClientRect();
+      if (childRect.left >= rect.left - 1) {
+        firstFullyVisibleIdx = i;
+        break;
+      }
+    }
+    if (firstFullyVisibleIdx === -1) {
+      leftPx = 24;
+    } else {
+      const firstRect = children[firstFullyVisibleIdx].getBoundingClientRect();
+      leftPx = Math.max(0, Math.round(firstRect.left - rect.left));
+      if (firstFullyVisibleIdx > 0) {
+        const prevRect = children[firstFullyVisibleIdx - 1].getBoundingClientRect();
+        if (prevRect.right > rect.left) {
+          leftTransparentPx = Math.max(0, Math.min(leftPx, Math.round(prevRect.right - rect.left)));
+        }
+      }
+    }
+  }
+
+  let rightPx = 0;
+  let rightTransparentPx = 0;
+  if (right) {
+    let lastFullyVisibleIdx = -1;
+    for (let i = children.length - 1; i >= 0; i--) {
+      const childRect = children[i].getBoundingClientRect();
+      if (childRect.right <= rect.right + 1) {
+        lastFullyVisibleIdx = i;
+        break;
+      }
+    }
+    if (lastFullyVisibleIdx === -1) {
+      rightPx = 24;
+    } else {
+      const lastRect = children[lastFullyVisibleIdx].getBoundingClientRect();
+      rightPx = Math.max(0, Math.round(rect.right - lastRect.right));
+      if (lastFullyVisibleIdx + 1 < children.length) {
+        const nextRect = children[lastFullyVisibleIdx + 1].getBoundingClientRect();
+        if (nextRect.left < rect.right) {
+          rightTransparentPx = Math.max(0, Math.min(rightPx, Math.round(rect.right - nextRect.left)));
+        }
+      }
+    }
+  }
+
+  return { left, right, leftPx, rightPx, leftTransparentPx, rightTransparentPx };
 }

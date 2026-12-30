@@ -19,7 +19,10 @@ describe('Finances FY Earnings & Actual Earnings Card', () => {
     const defaultHtml = renderToStaticMarkup(
       <FinanceSummaryCards payments={payments} rangeType="month" selectedMonth="2026-12" />
     );
-    expect(defaultHtml).toContain('Yearly Earnings (This financial year)');
+    expect(defaultHtml).toContain('Lifetime Earnings');
+    expect(defaultHtml).toContain('Yearly Earnings');
+    expect(defaultHtml).not.toContain('Lifetime Earnings (Since start)');
+    expect(defaultHtml).not.toContain('Yearly Earnings (This financial year)');
     expect(defaultHtml).toContain('19/01/2026 to today');
     expect(defaultHtml).toContain('Monthly Earnings');
     expect(defaultHtml).toContain('Actual Earnings');
@@ -28,7 +31,8 @@ describe('Finances FY Earnings & Actual Earnings Card', () => {
       <FinanceSummaryCards payments={payments} rangeType="financial_year" />
     );
     expect(fyHtml).not.toContain('Financial Year Earnings');
-    expect(fyHtml).toContain('Yearly Earnings (This financial year)');
+    expect(fyHtml).toContain('Yearly Earnings');
+    expect(fyHtml).not.toContain('Yearly Earnings (This financial year)');
     expect(fyHtml).toContain('Actual Earnings');
 
     const emptyHtml = renderToStaticMarkup(<FinanceSummaryCards payments={[]} />);

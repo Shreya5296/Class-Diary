@@ -61,7 +61,7 @@ export const FinanceSummaryCards: React.FC<FinanceSummaryCardsProps> = ({
       className={`${styles.grid} ${hidePeriodCard ? styles.gridThree : ''}`.trim()}
     >
       <div className={styles.card} data-glass-card="true" data-card-tint="gold" data-doodle-avoid="true">
-        <span className={styles.label}>Lifetime Earnings (Since start)</span>
+        <span className={styles.label}>Lifetime Earnings</span>
         <div className={styles.amount}>
           {formatCurrency(lifetimeEarnings, true, 'INR')}
         </div>
@@ -69,7 +69,7 @@ export const FinanceSummaryCards: React.FC<FinanceSummaryCardsProps> = ({
       </div>
 
       <div className={styles.card} data-glass-card="true" data-card-tint="gold" data-doodle-avoid="true">
-        <span className={styles.label}>Yearly Earnings (This financial year)</span>
+        <span className={styles.label}>Yearly Earnings</span>
         <div className={styles.amount}>
           {formatCurrency(yearlyEarnings, true, 'INR')}
         </div>

@@ -51,12 +51,14 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
   isSearchActive = false,
 }) => {
   const showMinLengthHint = searchInput.trim().length === 1;
+  const activeSearchTerm = isSearchActive ? searchInput.trim() : '';
   const hasAnyFilter = Boolean(filters.grade || filters.course || filters.hasDeck);
+  const isNarrowed = hasAnyFilter && filteredCount < totalCount;
   const countText = isLoadingCount
     ? 'Loading…'
     : isSearchActive
       ? `${totalCount.toLocaleString()} ${totalCount === 1 ? 'match' : 'matches'}`
-      : hasAnyFilter
+      : isNarrowed
         ? `${filteredCount.toLocaleString()} of ${totalCount.toLocaleString()} lessons`
         : `${totalCount.toLocaleString()} lessons`;
 
@@ -108,10 +110,14 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
       <LibraryFilterChips
         filters={filters}
         gradeLabel={gradeColumn?.label ?? 'Grade'}
+        searchTerm={activeSearchTerm}
         onClearGrade={() => onGradeChange('')}
         onClearCourse={() => onCourseChange('')}
-        onClearHasDeck={() => onHasDeckChange(false)}
-        onClearAll={onClearAllFilters}
+        onClearSearch={() => onSearchChange('')}
+        onClearAll={() => {
+          onClearAllFilters();
+          if (activeSearchTerm) onSearchChange('');
+        }}
       />
     </div>
   );

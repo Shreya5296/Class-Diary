@@ -5,22 +5,26 @@ import styles from './libraryFilters.module.css';
 interface LibraryFilterChipsProps {
   filters: LibraryFilters;
   gradeLabel?: string;
+  searchTerm?: string;
   onClearGrade: () => void;
   onClearCourse: () => void;
-  onClearHasDeck: () => void;
+  onClearSearch?: () => void;
+  onClearHasDeck?: () => void;
   onClearAll: () => void;
 }
 
 export const LibraryFilterChips: React.FC<LibraryFilterChipsProps> = ({
   filters,
   gradeLabel = 'Grade',
+  searchTerm = '',
   onClearGrade,
   onClearCourse,
-  onClearHasDeck,
+  onClearSearch,
   onClearAll,
 }) => {
-  const hasAnyFilter = Boolean(filters.grade || filters.course || filters.hasDeck);
-  if (!hasAnyFilter) return null;
+  const trimmedSearch = searchTerm.trim();
+  const hasAnyChip = Boolean(filters.grade || filters.course || trimmedSearch);
+  if (!hasAnyChip) return null;
 
   const gradeText = filters.grade === UNASSIGNED_GRADE_VALUE ? 'Unassigned' : filters.grade;
 
@@ -39,9 +43,9 @@ export const LibraryFilterChips: React.FC<LibraryFilterChipsProps> = ({
             <span aria-hidden="true">×</span>
           </button>
         )}
-        {filters.hasDeck && (
-          <button type="button" className={styles.filterChip} onClick={onClearHasDeck}>
-            <span>Has deck</span>
+        {trimmedSearch && (
+          <button type="button" className={styles.filterChip} onClick={onClearSearch}>
+            <span>Search: {trimmedSearch}</span>
             <span aria-hidden="true">×</span>
           </button>
         )}

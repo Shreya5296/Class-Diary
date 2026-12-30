@@ -23,14 +23,26 @@ export const LibraryTabs: React.FC<LibraryTabsProps> = ({
 }) => {
   const listRef = useRef<HTMLDivElement | null>(null);
   const rafRef = useRef<number | null>(null);
-  const [fade, setFade] = useState<TabStripFade>({ left: false, right: false, leftPx: 56, rightPx: 56 });
+  const [fade, setFade] = useState<TabStripFade>({
+    left: false,
+    right: false,
+    leftPx: 56,
+    rightPx: 56,
+    leftTransparentPx: 0,
+    rightTransparentPx: 0,
+  });
 
   const measureFade = useCallback(() => {
     const el = listRef.current;
     if (!el || typeof el.scrollWidth !== 'number') return;
     const next = measureTabStripFade(el);
     setFade((prev) =>
-      prev.left === next.left && prev.right === next.right && prev.leftPx === next.leftPx && prev.rightPx === next.rightPx
+      prev.left === next.left &&
+      prev.right === next.right &&
+      prev.leftPx === next.leftPx &&
+      prev.rightPx === next.rightPx &&
+      prev.leftTransparentPx === next.leftTransparentPx &&
+      prev.rightTransparentPx === next.rightTransparentPx
         ? prev
         : next
     );
@@ -98,7 +110,14 @@ export const LibraryTabs: React.FC<LibraryTabsProps> = ({
       >‹</button>
       <div
         ref={listRef} role="tablist" aria-label="Library tabs"
-        className={`${styles.tabList} ${fadeClass}`.trim()} onScroll={scheduleFadeUpdate}
+        className={`${styles.tabList} ${fadeClass}`.trim()}
+        style={{
+          '--lib-tab-fade-left': `${fade.leftPx}px`,
+          '--lib-tab-fade-left-transparent': `${fade.leftTransparentPx ?? 0}px`,
+          '--lib-tab-fade-right': `${fade.rightPx}px`,
+          '--lib-tab-fade-right-transparent': `${fade.rightTransparentPx ?? 0}px`,
+        } as React.CSSProperties}
+        onScroll={scheduleFadeUpdate}
       >
         {tabs.map((tab) => {
           const isActive = tab.name === activeTab;

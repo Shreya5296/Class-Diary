@@ -1,14 +1,14 @@
 .filterGroup {
-  --lib-select-min: 96px;
-  --lib-select-max: 130px;
-  --lib-combo-min: 100px;
-  --lib-combo-width: 140px;
+  --lib-select-min: 112px;
+  --lib-select-max: 160px;
+  --lib-combo-min: 120px;
+  --lib-combo-width: 160px;
   --lib-combo-menu-min: 220px;
   --lib-combo-menu-max-h: 280px;
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  flex: 0 1 var(--lib-select-max);
+  flex: 0 0 auto;
   min-width: var(--lib-select-min);
 }
 
@@ -58,6 +58,13 @@
 .comboboxEmpty { padding: var(--space-2); font-size: var(--font-size-xs); color: var(--brand-slate); }
 
 .toolbarTail { display: contents; }
+.toolbarActionsGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+  flex-shrink: 0;
+}
 .checkboxLabel {
   display: inline-flex; align-items: center; gap: var(--space-1); height: var(--control-height);
   padding: 0 var(--space-1); font-size: var(--font-size-sm); font-weight: 500;
@@ -99,6 +106,7 @@
     flex-wrap: wrap;
     gap: var(--space-2);
   }
+  .toolbarActionsGroup { display: contents; }
   .filterActions { flex-wrap: wrap; }
   .checkboxLabel { flex-basis: auto; }
   .liveCount { min-width: 0; margin-left: auto; }

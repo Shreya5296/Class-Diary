@@ -93,6 +93,20 @@ describe('Library Filters, Fields, Links & Writes', () => {
     );
     expect(searchHtml).toContain('3,961 matches');
 
+    const hasDeckOnlyToolbarHtml = renderToStaticMarkup(
+      <LibraryToolbar
+        searchInput=""
+        onSearchChange={() => {}}
+        filters={{ grade: '', course: '', hasDeck: true }}
+        gradeColumn={{ index: 0, label: 'Grade' }}
+        filteredCount={495}
+        totalCount={495}
+      />
+    );
+    expect(hasDeckOnlyToolbarHtml).toContain('495 lessons');
+    expect(hasDeckOnlyToolbarHtml).not.toContain('495 of 495 lessons');
+    expect(hasDeckOnlyToolbarHtml).not.toContain('Clear all');
+
     const activeToolbarHtml = renderToStaticMarkup(
       <LibraryToolbar
         searchInput=""
@@ -109,15 +123,18 @@ describe('Library Filters, Fields, Links & Writes', () => {
       <LibraryFilterChips
         filters={{ grade: 'Grade 1', course: 'Core', hasDeck: true }}
         gradeLabel="Grade"
+        searchTerm="phonics"
         onClearGrade={() => {}}
         onClearCourse={() => {}}
+        onClearSearch={() => {}}
         onClearHasDeck={() => {}}
         onClearAll={() => {}}
       />
     );
     expect(activeHtml).toContain('Grade: Grade 1');
     expect(activeHtml).toContain('Course: Core');
-    expect(activeHtml).toContain('Has deck');
+    expect(activeHtml).toContain('Search: phonics');
+    expect(activeHtml).not.toContain('Has deck');
     expect(activeHtml).toContain('Clear all');
 
     const loadingHtml = renderToStaticMarkup(

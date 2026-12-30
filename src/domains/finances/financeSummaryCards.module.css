@@ -46,9 +46,10 @@
   letter-spacing: 0.05em;
   margin-bottom: 6px;
   line-height: 1.35;
-  min-height: 2.7em;
+  min-height: 22px;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
+  white-space: nowrap;
 }
 
 .amount {

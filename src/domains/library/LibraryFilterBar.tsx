@@ -100,21 +100,23 @@ export const LibraryFilterBar: React.FC<LibraryFilterBarProps> = ({
           <span>Has deck</span>
         </label>
 
-        <div className={styles.filterActions}>
-          {onAddSubject && (
-            <Button variant="outline" onClick={onAddSubject}>
-              + Add subject
+        <div className={styles.toolbarActionsGroup}>
+          <div className={styles.filterActions}>
+            {onAddSubject && (
+              <Button variant="outline" onClick={onAddSubject}>
+                + Add subject
+              </Button>
+            )}
+            <Button variant="outline" disabled={!hasCourseColumn} onClick={onAddCourse}>
+              + Add course
             </Button>
-          )}
-          <Button variant="outline" disabled={!hasCourseColumn} onClick={onAddCourse}>
-            + Add course
-          </Button>
-          <Button variant="primary" onClick={onAddLesson}>
-            + Add lesson
-          </Button>
-        </div>
+            <Button variant="primary" onClick={onAddLesson}>
+              + Add lesson
+            </Button>
+          </div>
 
-        {liveCountNode}
+          {liveCountNode}
+        </div>
       </div>
     </>
   );

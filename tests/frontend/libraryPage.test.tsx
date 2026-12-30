@@ -148,7 +148,14 @@ describe('v94 Library Page & Navigation', () => {
       ],
     } as unknown as HTMLElement;
     const fade = measureTabStripFade(narrowStrip);
-    expect(fade).toEqual({ left: false, right: true, leftPx: 0, rightPx: 24 });
+    expect(fade).toEqual({
+      left: false,
+      right: true,
+      leftPx: 0,
+      rightPx: 75,
+      leftTransparentPx: 0,
+      rightTransparentPx: 71,
+    });
     expect(fade.leftPx + fade.rightPx).toBeLessThan(215);
 
     const manyCourses = Array.from({ length: 55 }, (_, i) => (i < 25 ? `ADV ${i + 1}` : `Pro ${i + 1}`));
