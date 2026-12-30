@@ -46,7 +46,7 @@ export function searchLoadedTabs(
     loadedTabs.push(tab.name);
 
     const index = getTabSearchIndex(cached);
-    const allowed = applyFilters(cached.rows, cached.links, cached.headers, filters);
+    const allowed = applyFilters(cached.rows, cached.links, cached.headers, { ...filters, hasDeck: false });
     const matched: LibraryMatch[] = [];
     for (const idx of allowed) {
       if (index[idx].includes(needle)) {
