@@ -197,7 +197,7 @@ describe('Library Master Backend', () => {
       ['', 'Level 1', 'Shapes'],
       ['', '', 'Only topic'],
       ['   ', '   ', '\t'],
-      ['', 0, ''],
+      ['', 0, 'Zero'],
       ['', '', new Date('2026-02-01T00:00:00.000Z')],
     ];
 
@@ -206,7 +206,9 @@ describe('Library Master Backend', () => {
       ['Course', 'Level', 'Lesson'],
       ['Moral Science', 'Grade 1', 'Kindness'],
       ['', 'Grade 2', 'Sharing'],
+      ['', 'Grade 3', 'Honesty'],
       ['', 'Grade 3', ''],
+      ['', '\u200B', ''],
     ];
 
     const trailing = sparseSs.insertSheet('Trailing');
@@ -593,5 +595,10 @@ describe('Library Master Backend', () => {
     expect(excludedRes.success).toBe(true);
     expect(excludedRes.data.total_matches).toBe(252);
     expect(excludedRes.data.tab_counts).toEqual({ Reading: 250, Science: 2 });
+
+    const boot = LibraryService.LibrarySvc_get({ include_rows: true });
+    expect(boot.success).toBe(true);
+    expect(boot.data.initial_rows.tab).toBe('Phonics');
+    expect(boot.data.initial_rows.row_count).toBe(250);
   });
 });

@@ -67,35 +67,24 @@ export function parseTab(value: unknown): LibraryTab {
 
 export function parseCatalog(data: unknown): LibraryCatalog {
   if (!isRecord(data) || !Array.isArray(data.tabs)) throw new Error('Could not read the Library catalog.');
-  return { tabs: data.tabs.map(parseTab) };
+  const catalog: LibraryCatalog = { tabs: data.tabs.map(parseTab) };
+  if (data.initial_rows !== undefined) catalog.initial_rows = parseRows(data.initial_rows);
+  return catalog;
 }
-
 export function parseRows(data: unknown): LibraryRows {
   if (!isRecord(data)) throw new Error('Could not read the selected Library tab.');
   if (
-    typeof data.tab !== 'string' ||
-    !isStringArray(data.headers) ||
-    !Array.isArray(data.rows) ||
-    !data.rows.every(isValidRow) ||
-    !Array.isArray(data.row_numbers) ||
-    data.row_numbers.length !== data.rows.length ||
-    !data.row_numbers.every(isRowNumber) ||
-    !Array.isArray(data.links) ||
-    data.links.length !== data.rows.length ||
-    !data.links.every(isLinksRow) ||
-    !isNonNegativeInt(data.row_count) ||
-    typeof data.truncated !== 'boolean'
+    typeof data.tab !== 'string' || !isStringArray(data.headers) ||
+    !Array.isArray(data.rows) || !data.rows.every(isValidRow) ||
+    !Array.isArray(data.row_numbers) || data.row_numbers.length !== data.rows.length || !data.row_numbers.every(isRowNumber) ||
+    !Array.isArray(data.links) || data.links.length !== data.rows.length || !data.links.every(isLinksRow) ||
+    !isNonNegativeInt(data.row_count) || typeof data.truncated !== 'boolean'
   ) {
     throw new Error('The selected Library tab returned unexpected data.');
   }
   return {
-    tab: data.tab,
-    headers: data.headers,
-    rows: data.rows,
-    row_numbers: data.row_numbers,
-    links: data.links,
-    row_count: data.row_count,
-    truncated: data.truncated,
+    tab: data.tab, headers: data.headers, rows: data.rows, row_numbers: data.row_numbers,
+    links: data.links, row_count: data.row_count, truncated: data.truncated,
   };
 }
 

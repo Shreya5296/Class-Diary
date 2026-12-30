@@ -30,9 +30,9 @@ function registerLibraryOperations(router) {
     : (typeof registerOperation === 'function' ? registerOperation : null);
   if (!reg) return;
 
-  reg('library.get', function() {
+  reg('library.get', function(ctx) {
     var fn = typeof LibrarySvc_get === 'function' ? LibrarySvc_get : (_libSvc && _libSvc.get);
-    return fn();
+    return fn(ctx && ctx.payload);
   });
 
   reg('library.list', function(ctx) {

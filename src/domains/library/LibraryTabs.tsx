@@ -72,8 +72,24 @@ export const LibraryTabs: React.FC<LibraryTabsProps> = ({
     ? { WebkitMaskImage: maskImage, maskImage, scrollPaddingLeft: fade.left ? `${fade.leftPx}px` : undefined }
     : undefined;
 
+  const scrollByStep = useCallback((direction: -1 | 1) => {
+    const el = listRef.current;
+    if (!el || typeof el.scrollBy !== 'function') return;
+    el.scrollBy({ left: direction * 160, behavior: 'smooth' });
+  }, []);
+
   return (
     <div className={styles.tabStripRow}>
+      {fade.left && (
+        <button
+          type="button"
+          className={styles.tabScrollBtn}
+          aria-label="Scroll tabs left"
+          onClick={() => scrollByStep(-1)}
+        >
+          ‹
+        </button>
+      )}
       <div
         ref={listRef}
         role="tablist"
@@ -106,6 +122,16 @@ export const LibraryTabs: React.FC<LibraryTabsProps> = ({
           );
         })}
       </div>
+      {fade.right && (
+        <button
+          type="button"
+          className={styles.tabScrollBtn}
+          aria-label="Scroll tabs right"
+          onClick={() => scrollByStep(1)}
+        >
+          ›
+        </button>
+      )}
       {onAddSubject && (
         <div className={styles.addSubjectWrap}>
           <Button variant="outline" size="sm" onClick={onAddSubject}>+ Add subject</Button>

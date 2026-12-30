@@ -117,8 +117,8 @@ describe('Items 4, 5, 6: Apps Script Ambiguous Session, Time Round-trip & Sheet 
       const bg = stuSheet.getRange(2, 1, 3, stuSheet.getLastColumn()).getBackgrounds();
       expect(bg[0][0]).toBe('#dcfce7'); // Green
       expect(bg[1][0]).toBe('#fee2e2'); // Red
-      expect(bg[2][0]).toBe('#fef08a'); // Yellow
-      expect(bg[2][stuSheet.getLastColumn() - 1]).toBe('#fef08a'); // Whole row
+      expect(bg[2][0]).toBe('#fef9c3'); // Pastel yellow
+      expect(bg[2][stuSheet.getLastColumn() - 1]).toBe('#fef9c3'); // Whole row
     });
 
     it('colors ClassSessions rows (ATTENDED green, CANCELLED/RESCHEDULED/ABSENT red, NOT_MARKED white)', () => {
