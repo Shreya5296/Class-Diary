@@ -1,20 +1,22 @@
 .page {
   --lib-chevron-size: 28px; --lib-tab-fade: 24px; --lib-search-min: 140px; --lib-search-basis: 170px;
   --lib-search-max: 260px; --lib-skeleton-min-h: 440px; --lib-tab-count-pad: 1px 6px;
-  --lib-meta-line-height: 1.35; --lib-deck-slot-w: 72px; --lib-edit-slot-w: 28px;
+  --lib-meta-line-height: 1.35; --lib-deck-slot-w: 72px; --lib-homework-slot-w: 96px; --lib-edit-slot-w: 28px;
   display: flex; flex-direction: column; gap: var(--space-3);
 }
 .controlsBar {
   position: sticky; top: 0; z-index: 20; display: flex; flex-direction: column; gap: var(--space-2);
-  background: var(--app-bg-base); padding: var(--space-2) 0; margin-top: calc(-1 * var(--space-2));
+  background: var(--card-bg); -webkit-backdrop-filter: var(--card-blur); backdrop-filter: var(--card-blur);
+  border-bottom: 1px solid var(--color-border-subtle);
+  padding: var(--space-2) 0; margin-top: calc(-1 * (var(--space-3) + var(--space-2)));
 }
 .card {
   background: var(--card-bg); -webkit-backdrop-filter: var(--card-blur); backdrop-filter: var(--card-blur);
   border: var(--card-border); border-radius: var(--card-radius); box-shadow: var(--card-shadow);
-  padding: var(--space-2) 0; display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; overflow: hidden;
+  padding: 0; display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; overflow: hidden;
 }
 
-.tabStripRow { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: nowrap; min-width: 0; }
+.tabStripRow { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: nowrap; min-width: 0; border-bottom: 1px solid var(--color-border); }
 .tabScrollBtn {
   height: var(--lib-chevron-size); width: var(--lib-chevron-size); padding: 0; display: inline-flex; align-items: center; justify-content: center;
   border-radius: var(--radius-md); border: 1px solid var(--color-border-input);
@@ -25,7 +27,7 @@
 .tabScrollBtnHidden { display: none; }
 .tabList {
   display: flex; gap: var(--space-1); align-items: center; flex-wrap: nowrap; overflow-x: auto;
-  flex: 1 1 auto; min-width: 0; border-bottom: 1px solid var(--color-border); scrollbar-width: none; scroll-snap-type: x mandatory;
+  flex: 1 1 auto; min-width: 0; scrollbar-width: none; scroll-snap-type: x mandatory;
 }
 .tabList::-webkit-scrollbar { display: none; }
 .tabListFadeLeft {
@@ -63,45 +65,27 @@
 .toolbar { display: flex; align-items: center; justify-content: center; gap: var(--space-2); flex-wrap: nowrap; min-width: 0; }
 .searchHintSlot { min-height: 1.25em; display: flex; align-items: center; }
 .searchHint { margin: 0; font-size: var(--font-size-xs); line-height: 1.25; color: var(--brand-slate); }
-.searchGroup { flex: 1 1 var(--lib-search-basis); max-width: var(--lib-search-max); min-width: var(--lib-search-min); }
-.searchInput {
-  width: 100%; height: var(--control-height); padding: 0 var(--space-3);
-  font-size: var(--font-size-sm); border-radius: var(--radius-control); box-sizing: border-box;
-}
+.searchGroup { flex: 1 1 var(--lib-search-basis); max-width: var(--lib-search-max); min-width: 110px; }
+.searchInput { width: 100%; height: var(--control-height); padding: 0 var(--space-3); font-size: var(--font-size-sm); border-radius: var(--radius-control); box-sizing: border-box; }
 
 .listSection { display: flex; flex-direction: column; gap: 0; min-width: 0; }
+.listHeader { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-4); background-color: var(--brand-ice); color: var(--brand-navy); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; line-height: 1.45; padding: 0.75rem 1rem; min-height: 40px; box-sizing: border-box; border-bottom: 1px solid var(--color-border); }
+.listHeaderActions { display: grid; grid-template-columns: var(--lib-deck-slot-w) var(--lib-homework-slot-w) var(--lib-edit-slot-w); align-items: center; gap: var(--space-2); flex-shrink: 0; }
 .lessonList { display: flex; flex-direction: column; gap: 0; min-width: 0; }
-.lessonCard {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-4);
-  background: transparent; border: none; border-bottom: 1px solid var(--color-border-subtle);
-  border-radius: 0; padding: 0.8125rem 1rem; min-width: 0; transition: background-color 100ms ease;
-}
+.lessonCard { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-4); background: transparent; border: none; border-bottom: 1px solid var(--color-border-subtle); border-radius: 0; padding: 0.8125rem 1rem; min-width: 0; transition: background-color 100ms ease; }
 .lessonCard:last-child { border-bottom: none; }
 .lessonCard:hover { background-color: var(--card-bg-inner); }
 .lessonMain { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
 .lessonTitleRow { display: flex; align-items: baseline; gap: var(--space-2); flex-wrap: wrap; min-width: 0; }
-.lessonTitle {
-  font-size: var(--font-size-base); font-weight: 600; color: var(--brand-navy);
-  line-height: var(--lib-meta-line-height); min-width: 0; max-width: 100%; overflow-wrap: anywhere; word-break: break-word;
-}
+.lessonTitle { font-size: var(--font-size-base); font-weight: 600; color: var(--brand-navy); line-height: var(--lib-meta-line-height); min-width: 0; max-width: 100%; overflow-wrap: anywhere; word-break: break-word; }
 .lessonLink { color: var(--brand-blue); text-decoration: none; }
 .lessonLink:hover { color: var(--brand-blue-hover); text-decoration: underline; }
-.lessonMeta {
-  margin: 0; font-size: var(--font-size-xs); color: var(--brand-slate); line-height: var(--lib-meta-line-height);
-  overflow-wrap: anywhere; word-break: break-word;
-}
-.lessonActions {
-  display: grid; grid-template-columns: var(--lib-deck-slot-w) minmax(0, auto) var(--lib-edit-slot-w);
-  align-items: center; gap: var(--space-2); flex-shrink: 0;
-}
+.lessonMeta { margin: 0; font-size: var(--font-size-xs); color: var(--brand-slate); line-height: var(--lib-meta-line-height); overflow-wrap: anywhere; word-break: break-word; }
+.lessonActions { display: grid; grid-template-columns: var(--lib-deck-slot-w) var(--lib-homework-slot-w) var(--lib-edit-slot-w); align-items: center; gap: var(--space-2); flex-shrink: 0; }
 .deckSlot { display: flex; align-items: center; }
 .otherChipsSlot { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
 .editSlot { display: flex; align-items: center; justify-content: flex-end; }
-.editRowBtn {
-  display: inline-flex; align-items: center; justify-content: center; padding: var(--space-1);
-  border-radius: var(--radius-sm); border: 1px solid transparent; background: transparent;
-  color: var(--brand-slate); cursor: pointer;
-}
+.editRowBtn { display: inline-flex; align-items: center; justify-content: center; padding: var(--space-1); border-radius: var(--radius-sm); border: 1px solid transparent; background: transparent; color: var(--brand-slate); cursor: pointer; }
 .editRowBtn:hover { color: var(--brand-navy); background: var(--blue-a08); border-color: var(--color-border); }
 
 .tabBadge {
@@ -141,6 +125,8 @@
   .tabBtn { padding: 0 6px; font-size: var(--font-size-xs); gap: var(--space-1); }
   .toolbar { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); align-items: center; }
   .searchGroup { grid-column: 1 / -1; width: 100%; max-width: 100%; min-width: 0; }
+  .listHeaderActions { display: none; }
   .lessonCard { grid-template-columns: 1fr; gap: var(--space-2); }
   .lessonActions { display: flex; align-items: center; flex-wrap: wrap; }
+  .deckSlot:empty, .otherChipsSlot:empty, .editSlot:empty { display: none; }
 }

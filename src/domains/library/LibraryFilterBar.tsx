@@ -99,10 +99,10 @@ export const LibraryFilterBar: React.FC<LibraryFilterBarProps> = ({
         </label>
 
         <div className={styles.filterActions}>
-          <Button variant="outline" size="sm" disabled={!hasCourseColumn} onClick={onAddCourse}>
+          <Button variant="outline" disabled={!hasCourseColumn} onClick={onAddCourse}>
             + Add course
           </Button>
-          <Button variant="primary" size="sm" onClick={onAddLesson}>
+          <Button variant="primary" onClick={onAddLesson}>
             + Add lesson
           </Button>
         </div>

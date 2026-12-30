@@ -27,7 +27,7 @@
   box-shadow: var(--card-shadow);
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
   min-width: 0;
   box-sizing: border-box;
 }
@@ -60,4 +60,5 @@
   color: var(--brand-slate);
   margin-top: var(--space-1);
   line-height: 1.3;
+  min-height: 1.3em;
 }

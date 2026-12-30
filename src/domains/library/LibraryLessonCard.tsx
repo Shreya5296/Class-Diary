@@ -62,29 +62,27 @@ export const LibraryLessonCard: React.FC<LibraryLessonCardProps> = ({
         {mapped.metaLine && <p className={styles.lessonMeta}>{mapped.metaLine}</p>}
       </div>
 
-      {(mapped.linkChips.length > 0 || onEdit) && (
-        <div className={styles.lessonActions}>
-          <div className={styles.deckSlot}>
-            {primaryDeck && renderChip(primaryDeck, `${primaryDeck.href}-deck`)}
-          </div>
-          <div className={styles.otherChipsSlot}>
-            {trailingChips.map((chip, idx) => renderChip(chip, `${chip.href}-${idx}`))}
-          </div>
-          <div className={styles.editSlot}>
-            {onEdit && (
-              <button
-                type="button"
-                className={styles.editRowBtn}
-                onClick={onEdit}
-                aria-label="Edit lesson"
-                title="Edit lesson"
-              >
-                <PencilIcon size={14} />
-              </button>
-            )}
-          </div>
+      <div className={styles.lessonActions}>
+        <div className={styles.deckSlot}>
+          {primaryDeck && renderChip(primaryDeck, `${primaryDeck.href}-deck`)}
         </div>
-      )}
+        <div className={styles.otherChipsSlot}>
+          {trailingChips.map((chip, idx) => renderChip(chip, `${chip.href}-${idx}`))}
+        </div>
+        <div className={styles.editSlot}>
+          {onEdit && (
+            <button
+              type="button"
+              className={styles.editRowBtn}
+              onClick={onEdit}
+              aria-label="Edit lesson"
+              title="Edit lesson"
+            >
+              <PencilIcon size={14} />
+            </button>
+          )}
+        </div>
+      </div>
     </article>
   );
 };

@@ -1,30 +1,36 @@
 .filterGroup {
-  --lib-select-min: 115px;
-  --lib-select-max: 165px;
-  --lib-combo-width: 175px;
+  --lib-select-min: 105px;
+  --lib-select-max: 145px;
+  --lib-combo-min: 110px;
+  --lib-combo-width: 155px;
   --lib-combo-menu-min: 220px;
   --lib-combo-menu-max-h: 280px;
-  --lib-select-arrow-inset: 2.25rem;
-  --lib-count-min-width: 96px;
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  flex-shrink: 0;
+  flex: 0 1 var(--lib-select-max);
+  min-width: var(--lib-select-min);
 }
 
 .filterSelect {
-  width: var(--lib-select-max);
+  width: 100%;
   min-width: var(--lib-select-min);
   max-width: var(--lib-select-max);
   height: var(--control-height);
-  padding: 0 var(--lib-select-arrow-inset) 0 var(--space-3);
+  padding: 0 var(--select-arrow-inset) 0 var(--space-3);
   font-size: var(--font-size-sm);
   border-radius: var(--radius-control);
   box-sizing: border-box;
-  flex-shrink: 0;
 }
 
-.comboboxWrap { position: relative; display: inline-flex; align-items: center; width: var(--lib-combo-width); }
+.comboboxWrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 100%;
+  min-width: var(--lib-combo-min);
+  max-width: var(--lib-combo-width);
+}
 .comboboxInput {
   width: 100%; height: var(--control-height); padding: 0 var(--space-6) 0 var(--space-3);
   font-size: var(--font-size-sm); border-radius: var(--radius-control); box-sizing: border-box;
@@ -74,15 +80,16 @@
 }
 .clearAllBtn:hover { color: var(--brand-navy); text-decoration: underline; }
 .liveCount {
+  --lib-count-min-width: 96px;
   font-size: var(--font-size-xs); color: var(--brand-slate); font-weight: 600;
   min-width: var(--lib-count-min-width); white-space: nowrap; flex-shrink: 0;
 }
 .visuallyHidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 
 @media (max-width: 640px) {
-  .filterGroup { width: 100%; }
+  .filterGroup { width: 100%; flex: 1 1 auto; min-width: 0; }
   .filterSelect { width: 100%; min-width: 0; max-width: 100%; }
-  .comboboxWrap { width: 100%; }
+  .comboboxWrap { width: 100%; min-width: 0; max-width: 100%; }
   .toolbarTail {
     grid-column: 1 / -1;
     display: flex;
@@ -91,5 +98,6 @@
     flex-wrap: wrap;
     gap: var(--space-2);
   }
-  .liveCount { min-width: 0; }
+  .checkboxLabel { flex-basis: 100%; }
+  .liveCount { min-width: 0; margin-left: auto; }
 }

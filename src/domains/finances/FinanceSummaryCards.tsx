@@ -82,6 +82,7 @@ export const FinanceSummaryCards: React.FC<FinanceSummaryCardsProps> = ({
           <div className={`${styles.amount} ${styles.amountSuccess}`}>
             {formatCurrency(monthlyEarnings, true, 'INR')}
           </div>
+          <span className={styles.dateRange} aria-hidden="true">{'\u00A0'}</span>
         </div>
       )}
 
