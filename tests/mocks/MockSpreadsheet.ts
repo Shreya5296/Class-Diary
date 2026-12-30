@@ -2,14 +2,34 @@
  * MockSpreadsheet: In-memory simulation of Google Apps Script SpreadsheetApp.
  */
 
+export class MockRichTextValue {
+  private text: string;
+  private linkUrl: string | null;
+
+  constructor(text: string = '', linkUrl: string | null = null) {
+    this.text = text;
+    this.linkUrl = linkUrl;
+  }
+
+  getText(): string {
+    return this.text;
+  }
+
+  getLinkUrl(): string | null {
+    return this.linkUrl;
+  }
+}
+
 export class MockSheet {
   name: string;
   rows: any[][];
+  richText: Record<string, MockRichTextValue>;
   spreadsheet?: MockSpreadsheet;
 
   constructor(name: string, initialRows: any[][] = [], spreadsheet?: MockSpreadsheet) {
     this.name = name;
     this.rows = initialRows.map((r) => [...r]);
+    this.richText = {};
     this.spreadsheet = spreadsheet;
   }
 
@@ -29,6 +49,7 @@ export class MockSheet {
   clear(): void {
     delete (this as any)._cachedRows;
     this.rows = [];
+    this.richText = {};
   }
 
   copyTo(ss: MockSpreadsheet): MockSheet {
@@ -84,6 +105,7 @@ export class MockSheet {
           this.rows.push([]);
         }
         this.rows[rowIdx][colIdx] = val;
+        delete this.richText[`${rowIdx}:${colIdx}`];
       },
       setValues: (values: any[][]) => {
         delete (this as any)._cachedRows;
@@ -95,6 +117,42 @@ export class MockSheet {
           for (let c = 0; c < numCols; c++) {
             const colIdx = col - 1 + c;
             this.rows[rowIdx][colIdx] = values[r][c];
+            delete this.richText[`${rowIdx}:${colIdx}`];
+          }
+        }
+      },
+      getRichTextValues: () => {
+        const result: MockRichTextValue[][] = [];
+        for (let r = 0; r < numRows; r++) {
+          const rowIdx = row - 1 + r;
+          const rowData = this.rows[rowIdx] || [];
+          const rowSlice: MockRichTextValue[] = [];
+          for (let c = 0; c < numCols; c++) {
+            const colIdx = col - 1 + c;
+            const existing = this.richText[`${rowIdx}:${colIdx}`];
+            if (existing) {
+              rowSlice.push(existing);
+            } else {
+              const rawVal = rowData[colIdx] !== undefined ? String(rowData[colIdx]) : '';
+              rowSlice.push(new MockRichTextValue(rawVal, null));
+            }
+          }
+          result.push(rowSlice);
+        }
+        return result;
+      },
+      setRichTextValues: (values: MockRichTextValue[][]) => {
+        delete (this as any)._cachedRows;
+        for (let r = 0; r < numRows; r++) {
+          const rowIdx = row - 1 + r;
+          while (this.rows.length <= rowIdx) {
+            this.rows.push([]);
+          }
+          for (let c = 0; c < numCols; c++) {
+            const colIdx = col - 1 + c;
+            const rt = values[r][c];
+            this.richText[`${rowIdx}:${colIdx}`] = rt;
+            this.rows[rowIdx][colIdx] = rt && typeof rt.getText === 'function' ? rt.getText() : '';
           }
         }
       },

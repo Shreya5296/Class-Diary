@@ -1,0 +1,15 @@
+.modalCard {
+  background: var(--card-bg-solid); border-radius: var(--radius-card); box-shadow: var(--card-shadow);
+  padding: var(--space-6); width: min(92vw, 480px); max-height: 86vh; overflow-y: auto;
+  display: flex; flex-direction: column; gap: var(--space-4);
+}
+.modalTitle { margin: 0; font-size: var(--font-size-lg); font-weight: 700; color: var(--brand-navy); }
+.modalForm { display: flex; flex-direction: column; gap: var(--space-3); }
+.modalInput {
+  width: 100%; height: var(--control-height); padding: 0 var(--space-3); font-size: var(--font-size-sm);
+  color: var(--color-text-main); background: var(--surface-white-95); border: 1px solid var(--color-border-input);
+  border-radius: var(--radius-control); box-sizing: border-box;
+}
+.modalInput:focus { outline: none; box-shadow: var(--focus-ring); border-color: var(--brand-navy); }
+.modalError { margin: 0; font-size: var(--font-size-xs); color: var(--color-danger-text, var(--brand-navy)); font-weight: 600; }
+.modalActions { display: flex; justify-content: flex-end; gap: var(--space-2); padding-top: var(--space-2); }

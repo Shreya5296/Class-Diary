@@ -51,17 +51,36 @@ export const ExternalCalendarPanel: React.FC<ExternalCalendarPanelProps> = ({
         ? styles.syncLineStale
         : '';
 
+  const syncStatusNode = (
+    <span
+      className={`${styles.syncLine} ${lineTone}`.trim()}
+      role={!isBusy && status.kind === 'error' ? 'alert' : 'status'}
+      data-sync-state={isBusy ? 'syncing' : status.kind}
+    >
+      {syncText}
+    </span>
+  );
+
   return (
     <div className={styles.panel} data-testid="external-calendar-panel">
-      <div className={styles.syncHeader}>
-        <div
-          className={`${styles.syncLine} ${lineTone}`.trim()}
-          role={!isBusy && status.kind === 'error' ? 'alert' : 'status'}
-          data-sync-state={isBusy ? 'syncing' : status.kind}
-        >
-          {syncText}
+      {calendars.length > 0 ? (
+        <div className={styles.rowsWrap}>
+          {calendars.map((cal, idx) => (
+            <LinkedCalendarRow
+              key={cal.calendar_id}
+              calendar={cal}
+              syncStatus={idx === 0 ? syncStatusNode : undefined}
+              onToggleEnabled={onToggleEnabled}
+              onEdit={onEdit}
+              onRemove={onRemove}
+            />
+          ))}
         </div>
-        {onSyncNow && (
+      ) : (
+        syncStatusNode
+      )}
+      {onSyncNow && (
+        <div className={styles.syncAction}>
           <Button
             type="button"
             variant="outline"
@@ -72,19 +91,6 @@ export const ExternalCalendarPanel: React.FC<ExternalCalendarPanelProps> = ({
           >
             Sync now
           </Button>
-        )}
-      </div>
-      {calendars.length > 0 && (
-        <div className={styles.rowsWrap}>
-          {calendars.map((cal) => (
-            <LinkedCalendarRow
-              key={cal.calendar_id}
-              calendar={cal}
-              onToggleEnabled={onToggleEnabled}
-              onEdit={onEdit}
-              onRemove={onRemove}
-            />
-          ))}
         </div>
       )}
     </div>

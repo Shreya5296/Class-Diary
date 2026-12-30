@@ -7,14 +7,20 @@ var _libSvc = typeof LibrarySvc_get === 'function'
   ? {
       get: LibrarySvc_get,
       list: LibrarySvc_list,
-      search: LibrarySvc_search
+      search: LibrarySvc_search,
+      addRow: LibrarySvc_addRow,
+      updateRow: LibrarySvc_updateRow,
+      addTab: LibrarySvc_addTab
     }
   : (typeof require !== 'undefined' ? (function() {
       var s = require('./LibraryService.gs');
       return {
         get: s.LibrarySvc_get,
         list: s.LibrarySvc_list,
-        search: s.LibrarySvc_search
+        search: s.LibrarySvc_search,
+        addRow: s.LibrarySvc_addRow,
+        updateRow: s.LibrarySvc_updateRow,
+        addTab: s.LibrarySvc_addTab
       };
     })() : null);
 
@@ -36,6 +42,21 @@ function registerLibraryOperations(router) {
 
   reg('library.search', function(ctx) {
     var fn = typeof LibrarySvc_search === 'function' ? LibrarySvc_search : (_libSvc && _libSvc.search);
+    return fn(ctx && ctx.payload);
+  });
+
+  reg('library.addRow', function(ctx) {
+    var fn = typeof LibrarySvc_addRow === 'function' ? LibrarySvc_addRow : (_libSvc && _libSvc.addRow);
+    return fn(ctx && ctx.payload);
+  });
+
+  reg('library.updateRow', function(ctx) {
+    var fn = typeof LibrarySvc_updateRow === 'function' ? LibrarySvc_updateRow : (_libSvc && _libSvc.updateRow);
+    return fn(ctx && ctx.payload);
+  });
+
+  reg('library.addTab', function(ctx) {
+    var fn = typeof LibrarySvc_addTab === 'function' ? LibrarySvc_addTab : (_libSvc && _libSvc.addTab);
     return fn(ctx && ctx.payload);
   });
 }

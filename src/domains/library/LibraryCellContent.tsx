@@ -6,14 +6,29 @@ import styles from './libraryPage.module.css';
 interface LibraryCellContentProps {
   value: LibraryCell | undefined;
   headerName?: string;
+  linkUrl?: string | null;
 }
 
-export const LibraryCellContent: React.FC<LibraryCellContentProps> = ({ value, headerName }) => {
+function getTextClass(headerName?: string): string {
+  const lower = (headerName || '').trim().toLowerCase();
+  if (lower === 'lesson') return `${styles.cellText} ${styles.cellPrimary}`;
+  if (lower === 'course' || lower === 'grade' || lower === 'level') {
+    return `${styles.cellText} ${styles.cellMuted}`;
+  }
+  return styles.cellText;
+}
+
+export const LibraryCellContent: React.FC<LibraryCellContentProps> = ({
+  value,
+  headerName,
+  linkUrl,
+}) => {
   if (value === undefined || value === null || value === '') return null;
+  const textCls = getTextClass(headerName);
   if (typeof value === 'number') {
     const str = String(value);
     return (
-      <span className={styles.cellText} title={headerName ? `${headerName}: ${str}` : str}>
+      <span className={textCls} title={headerName ? `${headerName}: ${str}` : str}>
         {str}
       </span>
     );
@@ -34,8 +49,21 @@ export const LibraryCellContent: React.FC<LibraryCellContentProps> = ({ value, h
       </a>
     );
   }
+  if (linkUrl) {
+    return (
+      <a
+        href={linkUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={styles.lessonLink}
+        title={headerName ? `${headerName}: ${value}` : value}
+      >
+        {value}
+      </a>
+    );
+  }
   return (
-    <span className={styles.cellText} title={headerName ? `${headerName}: ${value}` : value}>
+    <span className={textCls} title={headerName ? `${headerName}: ${value}` : value}>
       {value}
     </span>
   );

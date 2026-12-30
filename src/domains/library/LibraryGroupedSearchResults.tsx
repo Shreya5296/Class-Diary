@@ -1,13 +1,13 @@
-import React, { useMemo, useRef } from 'react';
-import { LibraryCellContent } from './LibraryCellContent';
+import React, { useMemo } from 'react';
+import { LibraryLessonCard } from './LibraryLessonCard';
+import { LibraryDisplayRow } from './LibraryTable';
 import { LibraryCell, LibraryMatch, LibraryTab } from './libraryTypes';
-import { useTableOverflowHint } from './useTableOverflowHint';
 import styles from './libraryPage.module.css';
 
 export interface SearchResultGroup {
   tab: string;
   headers: string[];
-  rows: LibraryCell[][];
+  rows: LibraryDisplayRow[];
 }
 
 function padRow(row: LibraryCell[], targetLen: number): LibraryCell[] {
@@ -21,12 +21,12 @@ export function groupMatchesByCatalogOrder(
   matches: LibraryMatch[],
   catalogTabs: LibraryTab[]
 ): SearchResultGroup[] {
-  const byTab = new Map<string, LibraryCell[][]>();
+  const byTab = new Map<string, LibraryMatch[]>();
   for (let i = 0; i < matches.length; i++) {
     const m = matches[i];
     const bucket = byTab.get(m.tab);
-    if (bucket) bucket.push(m.row);
-    else byTab.set(m.tab, [m.row]);
+    if (bucket) bucket.push(m);
+    else byTab.set(m.tab, [m]);
   }
 
   const headersByTab = new Map<string, string[]>();
@@ -41,73 +41,36 @@ export function groupMatchesByCatalogOrder(
   }
 
   return orderedTabs.map((tabName) => {
-    const rawRows = byTab.get(tabName) || [];
+    const rawMatches = byTab.get(tabName) || [];
     const headers = headersByTab.get(tabName) || [];
     return {
       tab: tabName,
       headers,
-      rows: rawRows.map((row) => padRow(row, headers.length)),
+      rows: rawMatches.map((m, idx) => ({
+        key: `${tabName}-${m.row_number ?? idx}`,
+        tab: tabName,
+        rowNumber: m.row_number,
+        cells: padRow(m.row, headers.length),
+        links: m.links,
+      })),
     };
   });
 }
 
-const SearchGroupSection: React.FC<{ group: SearchResultGroup }> = ({ group }) => {
-  const scrollRef = useRef<HTMLDivElement | null>(null);
-  const isOverflowing = useTableOverflowHint(scrollRef, `${group.headers.length}-${group.rows.length}`);
-
-  return (
-    <section className={styles.searchGroup} aria-label={`${group.tab} search results`}>
-      <div className={styles.searchGroupHeader}>
-        <h2 className={styles.searchGroupTitle}>{group.tab}</h2>
-        <span className={styles.tabCount}>{group.rows.length.toLocaleString()}</span>
-      </div>
-      {isOverflowing && (
-        <p className={styles.scrollHint}>Scroll sideways to see all columns</p>
-      )}
-      <div ref={scrollRef} className={styles.tableScroll}>
-        <table className={styles.table}>
-          <thead>
-            <tr>
-              {group.headers.map((header, idx) => (
-                <th
-                  key={`${idx}-${header}`}
-                  className={idx === 0 ? `${styles.th} ${styles.stickyCol}` : styles.th}
-                >
-                  {header || '\u00A0'}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {group.rows.map((cells, rowIdx) => (
-              <tr key={`${group.tab}-${rowIdx}`} className={styles.tr}>
-                {group.headers.map((header, colIdx) => (
-                  <td
-                    key={colIdx}
-                    className={colIdx === 0 ? `${styles.td} ${styles.stickyCol}` : styles.td}
-                  >
-                    <LibraryCellContent value={cells[colIdx]} headerName={header || undefined} />
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  );
-};
-
 interface LibraryGroupedSearchResultsProps {
   matches: LibraryMatch[];
   totalMatches: number;
+  tabCounts?: Record<string, number>;
   catalogTabs: LibraryTab[];
+  onEditRow?: (row: LibraryDisplayRow) => void;
 }
 
 export const LibraryGroupedSearchResults: React.FC<LibraryGroupedSearchResultsProps> = ({
   matches,
   totalMatches,
+  tabCounts,
   catalogTabs,
+  onEditRow,
 }) => {
   const groups = useMemo(
     () => groupMatchesByCatalogOrder(matches, catalogTabs),
@@ -118,12 +81,31 @@ export const LibraryGroupedSearchResults: React.FC<LibraryGroupedSearchResultsPr
 
   return (
     <div className={styles.searchGroupsWrap}>
-      <p className={styles.paginationInfo}>
+      <p className={styles.searchSummary}>
         Showing {matches.length.toLocaleString()} of {displayTotal.toLocaleString()} matches across {groups.length} tabs
       </p>
-      {groups.map((group) => (
-        <SearchGroupSection key={group.tab} group={group} />
-      ))}
+      {groups.map((group) => {
+        const badgeCount = tabCounts?.[group.tab] ?? group.rows.length;
+        return (
+          <section key={group.tab} className={styles.searchResultGroup} aria-label={`${group.tab} search results`}>
+            <div className={styles.searchGroupHeader}>
+              <h2 className={styles.searchGroupTitle}>{group.tab}</h2>
+              <span className={styles.tabCount}>{badgeCount.toLocaleString()}</span>
+            </div>
+            <div className={styles.lessonList}>
+              {group.rows.map((row) => (
+                <LibraryLessonCard
+                  key={row.key}
+                  headers={group.headers}
+                  row={row.cells}
+                  links={row.links}
+                  onEdit={onEditRow && row.rowNumber ? () => onEditRow(row) : undefined}
+                />
+              ))}
+            </div>
+          </section>
+        );
+      })}
     </div>
   );
 };

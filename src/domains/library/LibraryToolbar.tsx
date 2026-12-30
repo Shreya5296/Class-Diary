@@ -1,27 +1,62 @@
 import React from 'react';
-import { ALL_GRADES_VALUE, GradeColumnInfo } from './libraryGradeFilter';
+import formStyles from '../../components/forms/forms.module.css';
+import { LibraryFilterBar } from './LibraryFilterBar';
+import { LibraryFilterChips } from './LibraryFilterChips';
+import { EMPTY_LIBRARY_FILTERS, LibraryFilters } from './libraryFilters';
+import { LibraryGradeColumn } from './libraryTypes';
 import styles from './libraryPage.module.css';
+import filterStyles from './libraryFilters.module.css';
 
 interface LibraryToolbarProps {
   searchInput: string;
   onSearchChange: (value: string) => void;
-  showGradeFilter: boolean;
-  gradeColumn: GradeColumnInfo | null;
-  gradeOptions: string[];
-  selectedGrade: string;
-  onGradeChange: (value: string) => void;
+  gradeColumn?: LibraryGradeColumn | null;
+  gradeOptions?: string[];
+  hasCourseColumn?: boolean;
+  courseOptions?: string[];
+  filters?: LibraryFilters;
+  onGradeChange?: (value: string) => void;
+  onCourseChange?: (value: string) => void;
+  onHasDeckChange?: (hasDeck: boolean) => void;
+  onClearAllFilters?: () => void;
+  onAddCourse?: () => void;
+  onAddLesson?: () => void;
+  filteredCount?: number;
+  totalCount?: number;
+  isLoadingCount?: boolean;
+  isSearchActive?: boolean;
 }
+
+const noop = () => {};
 
 export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
   searchInput,
   onSearchChange,
-  showGradeFilter,
-  gradeColumn,
-  gradeOptions,
-  selectedGrade,
-  onGradeChange,
+  gradeColumn = null,
+  gradeOptions = [],
+  hasCourseColumn = false,
+  courseOptions = [],
+  filters = EMPTY_LIBRARY_FILTERS,
+  onGradeChange = noop,
+  onCourseChange = noop,
+  onHasDeckChange = noop,
+  onClearAllFilters = noop,
+  onAddCourse = noop,
+  onAddLesson = noop,
+  filteredCount = 0,
+  totalCount = 0,
+  isLoadingCount = false,
+  isSearchActive = false,
 }) => {
   const showMinLengthHint = searchInput.trim().length === 1;
+  const hasAnyFilter = Boolean(filters.grade || filters.course || filters.hasDeck);
+  const countText = isLoadingCount
+    ? 'Loading…'
+    : isSearchActive
+      ? `${totalCount.toLocaleString()} ${totalCount === 1 ? 'match' : 'matches'}`
+      : hasAnyFilter
+        ? `${filteredCount.toLocaleString()} of ${totalCount.toLocaleString()} lessons`
+        : `${totalCount.toLocaleString()} lessons`;
 
   return (
     <div className={styles.toolbarWrap}>
@@ -35,39 +70,45 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
             type="search"
             value={searchInput}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search all tabs (min 2 characters)"
-            className={styles.searchInput}
+            placeholder="Search all tabs"
+            className={`${formStyles.input} ${styles.searchInput}`}
           />
         </div>
 
-        {showGradeFilter && gradeColumn && (
-          <div className={styles.filterGroup}>
-            <label htmlFor="library-grade-filter" className={styles.filterLabel}>
-              {gradeColumn.label}
-            </label>
-            <select
-              id="library-grade-filter"
-              value={selectedGrade}
-              onChange={(e) => onGradeChange(e.target.value)}
-              className={styles.filterSelect}
-            >
-              <option value={ALL_GRADES_VALUE}>All</option>
-              {gradeOptions.map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
+        <LibraryFilterBar
+          gradeColumn={gradeColumn}
+          gradeOptions={gradeOptions}
+          hasCourseColumn={hasCourseColumn}
+          courseOptions={courseOptions}
+          filters={filters}
+          onGradeChange={onGradeChange}
+          onCourseChange={onCourseChange}
+          onHasDeckChange={onHasDeckChange}
+          onAddCourse={onAddCourse}
+          onAddLesson={onAddLesson}
+        />
+
+        <span className={filterStyles.liveCount} role="status" aria-live="polite">
+          {countText}
+        </span>
       </div>
-      <div className={styles.searchHintSlot}>
-        {showMinLengthHint && (
+
+      {showMinLengthHint && (
+        <div className={styles.searchHintSlot}>
           <p className={styles.searchHint} role="status" aria-live="polite">
             Type at least 2 characters to search all tabs.
           </p>
-        )}
-      </div>
+        </div>
+      )}
+
+      <LibraryFilterChips
+        filters={filters}
+        gradeLabel={gradeColumn?.label ?? 'Grade'}
+        onClearGrade={() => onGradeChange('')}
+        onClearCourse={() => onCourseChange('')}
+        onClearHasDeck={() => onHasDeckChange(false)}
+        onClearAll={onClearAllFilters}
+      />
     </div>
   );
 };

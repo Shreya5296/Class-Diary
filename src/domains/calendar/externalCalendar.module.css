@@ -32,21 +32,23 @@
 
 /* Compact linked-calendars strip */
 .panel {
-  display: flex; flex-direction: column; gap: 6px; margin: var(--space-2) 0 var(--space-3);
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
+  margin: var(--space-2) 0 var(--space-3);
   padding: 8px 12px; border-radius: var(--radius-lg); position: relative; z-index: 1; flex-shrink: 0;
   background: var(--card-bg); border: var(--card-border);
   backdrop-filter: var(--card-blur); -webkit-backdrop-filter: var(--card-blur);
   box-shadow: var(--shadow-xs);
 }
-.syncHeader { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; min-width: 0; }
-.syncLine { font-size: var(--font-size-xs); font-weight: 500; color: var(--brand-slate); }
+.syncLine { font-size: var(--font-size-xs); font-weight: 500; color: var(--brand-slate); white-space: nowrap; }
 .syncLineStale { color: var(--brand-slate); font-weight: 500; }
 .syncLineError { color: var(--color-danger-text); font-weight: 600; }
-.rowsWrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rowsWrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+.syncAction { display: inline-flex; align-items: center; flex-shrink: 0; }
 .calRow {
   display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px;
   border-radius: var(--radius-pill); background: var(--card-bg-solid);
   border: 1px solid var(--color-border); font-size: var(--font-size-xs); color: var(--brand-navy);
+  max-width: 100%; min-width: 0;
 }
 .colourDot { width: 10px; height: 10px; border-radius: var(--radius-pill); background: var(--extcal-border); flex-shrink: 0; }
 .calName { font-weight: 600; color: var(--brand-navy); }
@@ -102,4 +104,9 @@
   margin: 0; padding: 8px 10px; border-radius: var(--radius-md);
   background: var(--extcal-bg); border: 1px solid var(--extcal-border);
   color: var(--extcal-text); font-size: var(--font-size-xs); font-weight: 600;
+}
+@media (max-width: 640px) {
+  .panel { flex-wrap: wrap; }
+  .calRow { flex-wrap: wrap; }
+  .syncLine { white-space: normal; }
 }

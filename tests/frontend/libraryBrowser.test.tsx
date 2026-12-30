@@ -6,9 +6,10 @@ import { LibraryPage } from '../../src/domains/library/LibraryPage';
 import { LibraryTable } from '../../src/domains/library/LibraryTable';
 import { LibraryGroupedSearchResults } from '../../src/domains/library/LibraryGroupedSearchResults';
 import { useLibraryData } from '../../src/domains/library/useLibraryData';
-import { extractGradeOptions, findGradeColumn, rowMatchesGrade } from '../../src/domains/library/libraryGradeFilter';
+import { extractGradeOptions, findGradeColumn, findStickyColumnIndex, rowMatchesGrade } from '../../src/domains/library/libraryGradeFilter';
 import { parseLibraryCellLink } from '../../src/domains/library/libraryLinkUtils';
 import { fetchLibraryCatalog, fetchLibraryRows, searchLibrary } from '../../src/domains/library/libraryApi';
+import { clearLibrarySessionCache } from '../../src/domains/library/librarySessionCache';
 import * as apiClient from '../../src/api/apiClient';
 
 vi.mock('../../src/auth/AuthProvider', () => ({
@@ -157,6 +158,14 @@ function findAll(root: any, pred: (n: any) => boolean): any[] {
 }
 
 describe('Library Browser Helpers & Validation', () => {
+  it('resolves sticky column by header: Level, then Subject / level, else index 0', () => {
+    expect(findStickyColumnIndex(['Course', '  Level  ', 'Lesson'])).toBe(1);
+    expect(findStickyColumnIndex(['Course', 'Subject / level', 'Topic'])).toBe(1);
+    expect(findStickyColumnIndex(['Subject / Level', 'LEVEL', 'Topic'])).toBe(1);
+    expect(findStickyColumnIndex(['Grade', 'Lesson'])).toBe(0);
+    expect(findStickyColumnIndex([])).toBe(0);
+  });
+
   it('orders grade options KG, Level 0, numeric Grade N, then remaining alphabetically and splits on " / "', () => {
     const col = findGradeColumn(['Lesson', '  Grade  ', 'Level']);
     expect(col).toEqual({ index: 1, label: 'Grade' });
@@ -194,6 +203,7 @@ describe('LibraryPage & LibraryTable rendering', () => {
   let dom: ReturnType<typeof installDomStub>;
 
   beforeEach(() => {
+    clearLibrarySessionCache();
     dom = installDomStub();
     vi.useRealTimers();
   });
@@ -203,9 +213,9 @@ describe('LibraryPage & LibraryTable rendering', () => {
     vi.restoreAllMocks();
   });
 
-  it('renders URL anchors with rel="noopener noreferrer", empty tab message, and 100-row pagination', () => {
+  it('renders URL anchors with rel="noopener noreferrer", empty tab message, and 50-row infinite scroll', () => {
     const emptyHtml = renderToStaticMarkup(
-      <LibraryTable headers={['Lesson']} rows={[]} totalCount={0} page={1} onPageChange={() => {}} showTabColumn={false} emptyMessage="This tab has no lessons yet." />
+      <LibraryTable headers={['Lesson']} rows={[]} totalCount={0} showTabColumn={false} emptyMessage="This tab has no lessons yet." />
     );
     expect(emptyHtml).toContain('This tab has no lessons yet.');
 
@@ -214,12 +224,19 @@ describe('LibraryPage & LibraryTable rendering', () => {
       cells: [`Lesson ${i + 1}`, i + 1, i === 0 ? 'https://www.canva.com/design/1' : ''],
     }));
     const html = renderToStaticMarkup(
-      <LibraryTable headers={['Lesson', '#', 'Deck Link']} rows={rows} totalCount={120} page={1} onPageChange={() => {}} showTabColumn={false} emptyMessage="Empty" />
+      <LibraryTable headers={['Lesson', '#', 'Deck Link']} rows={rows} totalCount={120} showTabColumn={false} emptyMessage="Empty" />
     );
     expect(html).toContain('rel="noopener noreferrer"');
     expect(html).toContain('target="_blank"');
-    expect(html).toContain('>Canva</a>');
-    expect(html).toContain('Showing 1-100 of 120');
+    expect(html).toContain('>Deck</a>');
+    expect(html).toContain('Loading more lessons…');
+    expect(html).not.toContain('Lesson 51');
+    expect(html).not.toContain('Showing 1-100 of 120');
+
+    const smallHtml = renderToStaticMarkup(
+      <LibraryTable headers={['Lesson']} rows={rows.slice(0, 10)} totalCount={10} showTabColumn={false} emptyMessage="Empty" />
+    );
+    expect(smallHtml).toContain("That&#x27;s all 10 lessons");
   });
 
   it('loads catalog, caches tab rows on switch, filters grades, hides filter when absent, and searches across tabs', async () => {
@@ -229,8 +246,8 @@ describe('LibraryPage & LibraryTable rendering', () => {
           ok: true,
           data: {
             tabs: [
-              { name: 'Math', row_count: 2, headers: ['Grade', 'Lesson', 'Deck Link'] },
-              { name: 'Notes', row_count: 1, headers: ['Topic', 'Summary'] },
+              { name: 'Math', row_count: 2, headers: ['Grade', 'Lesson', 'Deck Link'], grade_column: { index: 0, label: 'Grade' }, grade_values: ['Grade 1', 'Grade 2'] },
+              { name: 'Notes', row_count: 1, headers: ['Topic', 'Summary'], grade_column: null, grade_values: [] },
             ],
           },
         } as any;
@@ -245,6 +262,11 @@ describe('LibraryPage & LibraryTable rendering', () => {
               ['Grade 1', 'Fractions', 'https://drive.google.com/file/1'],
               ['Grade 2', 'Decimals', ''],
             ],
+            row_numbers: [2, 3],
+            links: [
+              [null, null, 'https://drive.google.com/file/1'],
+              [null, null, null],
+            ],
             row_count: 2,
             truncated: false,
           },
@@ -257,6 +279,8 @@ describe('LibraryPage & LibraryTable rendering', () => {
             tab: 'Notes',
             headers: ['Topic', 'Summary'],
             rows: [['Tips', 'Keep sessions upbeat']],
+            row_numbers: [2],
+            links: [[null, null]],
             row_count: 1,
             truncated: false,
           },
@@ -290,7 +314,16 @@ describe('LibraryPage & LibraryTable rendering', () => {
     expect(tabButtons[0].getAttribute('aria-selected')).toBe('true');
 
     expect(findAll(container, (n) => n.tagName === 'SELECT').length).toBe(1);
+    expect(container.textContent).toContain('1 of 2 lessons');
     expect(container.textContent).toContain('Fractions');
+    expect(container.textContent).not.toContain('Decimals');
+
+    // Uncheck "Has deck" to show all lessons including those without a deck
+    const hasDeckCheckbox = findAll(container, (n) => n.tagName === 'INPUT' && n.getAttribute('type') === 'checkbox')[0];
+    const reactPropsKey = Object.keys(hasDeckCheckbox).find((k) => k.startsWith('__reactProps$'))!;
+    await act(async () => { hasDeckCheckbox[reactPropsKey].onChange({ target: { checked: false } }); });
+    await act(async () => { await flushMicrotasks(); });
+    expect(container.textContent).toContain('2 lessons');
     expect(container.textContent).toContain('Decimals');
 
     // Switch to Notes (no Grade/Level column)
@@ -332,18 +365,18 @@ describe('LibraryPage & LibraryTable rendering', () => {
     const searchHtml = renderToStaticMarkup(
       <LibraryTable headers={['Grade', 'Lesson']} rows={[{ key: 'm-0', tab: 'Math', cells: ['Grade 1', 'Addition'] }]} totalCount={1} page={1} onPageChange={() => {}} showTabColumn emptyMessage="Empty" />
     );
-    expect(searchHtml).toContain('>Tab</th>');
     expect(searchHtml).toContain('>Math</span>');
+    expect(searchHtml).toContain('Addition');
 
     vi.spyOn(apiClient, 'sendApiRequest').mockImplementation(async (op, payload) => {
       if (op === 'library.get') {
-        return { ok: true, data: { tabs: [{ name: 'Math', row_count: 2, headers: ['Grade', 'Lesson'] }, { name: 'Coding', row_count: 1, headers: ['Topic'] }] } } as any;
+        return { ok: true, data: { tabs: [{ name: 'Math', row_count: 2, headers: ['Grade', 'Lesson'], grade_column: { index: 0, label: 'Grade' }, grade_values: ['Grade 1', 'Grade 2'] }, { name: 'Coding', row_count: 1, headers: ['Topic'], grade_column: null, grade_values: [] }] } } as any;
       }
       if (op === 'library.list' && payload?.tab === 'Math') {
-        return { ok: true, data: { tab: 'Math', headers: ['Grade', 'Lesson'], rows: [['Grade 1', 'Fractions'], ['Grade 2', 'Decimals']], row_count: 2, truncated: false } } as any;
+        return { ok: true, data: { tab: 'Math', headers: ['Grade', 'Lesson'], rows: [['Grade 1', 'Fractions'], ['Grade 2', 'Decimals']], row_numbers: [2, 3], links: [[null, null], [null, null]], row_count: 2, truncated: false } } as any;
       }
       if (op === 'library.list' && payload?.tab === 'Coding') {
-        return { ok: true, data: { tab: 'Coding', headers: ['Topic'], rows: [['Loops']], row_count: 1, truncated: false } } as any;
+        return { ok: true, data: { tab: 'Coding', headers: ['Topic'], rows: [['Loops']], row_numbers: [2], links: [[null]], row_count: 1, truncated: false } } as any;
       }
       if (op === 'library.search') {
         return { ok: true, data: { query: String(payload?.query || ''), matches: [{ tab: 'Coding', row: ['Loops'] }], total_matches: 1 } } as any;
@@ -358,15 +391,20 @@ describe('LibraryPage & LibraryTable rendering', () => {
     await act(async () => { root.render(<Harness />); });
     await act(async () => { await flushMicrotasks(); await flushMicrotasks(); });
 
-    expect(hook.filteredRows.length).toBe(2);
+    expect(hook.filters.hasDeck).toBe(true);
+    expect(hook.filteredIndexes.length).toBe(0);
+    await act(async () => { hook.setHasDeck(false); });
+    expect(hook.filteredIndexes.length).toBe(2);
     await act(async () => { hook.setPage(3); });
     expect(hook.page).toBe(3);
 
-    await act(async () => { hook.setSelectedGrade('Grade 1'); });
+    await act(async () => { hook.setGrade('Grade 1'); });
     expect(hook.page).toBe(1);
-    expect(hook.filteredRows).toEqual([['Grade 1', 'Fractions']]);
+    expect(hook.filteredIndexes).toEqual([0]);
+    expect(hook.activeRows?.rows[hook.filteredIndexes[0]]).toEqual(['Grade 1', 'Fractions']);
 
-    await act(async () => { hook.setPage(2); hook.setSearchInput('loop'); });
+    // Search ignores Has deck filter
+    await act(async () => { hook.setHasDeck(true); hook.setPage(2); hook.setSearchInput('loop'); });
     expect(hook.page).toBe(1);
     await act(async () => { await new Promise((r) => setTimeout(r, 360)); });
     await act(async () => { await flushMicrotasks(); });
@@ -380,41 +418,34 @@ describe('LibraryPage & LibraryTable rendering', () => {
     await act(async () => { root.unmount(); });
   });
 
-  it('groups multi-tab search results in catalog order with real headers, pads short rows, omits Tab column and pagination, and keeps single-tab pagination', () => {
+  it('groups multi-tab search results in catalog order as lesson cards, hides LESSON ID and SOURCE, and keeps single-tab infinite scroll', () => {
     const catalog = [
-      { name: 'Math', row_count: 2, headers: ['Grade', 'Lesson', 'Deck Link'] },
-      { name: 'Coding', row_count: 2, headers: ['Level', 'Project', 'Notes', 'Extra'] },
+      { name: 'Math', row_count: 2, headers: ['Grade', 'Lesson', 'LESSON ID', 'SOURCE', 'Deck Link'], grade_column: { index: 0, label: 'Grade' }, grade_values: ['Grade 1'] },
+      { name: 'Coding', row_count: 2, headers: ['Level', 'Project', 'Notes', 'Extra'], grade_column: { index: 0, label: 'Level' }, grade_values: ['Level 0'] },
     ];
     // Intentionally supply Coding match BEFORE Math match to verify catalog ordering
     const groupedHtml = renderToStaticMarkup(
       <LibraryGroupedSearchResults
         matches={[
           { tab: 'Coding', row: ['Level 0', 'Loop Game'] },
-          { tab: 'Math', row: ['Grade 1', 'Addition', 'https://www.canva.com/design/1'] },
+          { tab: 'Math', row: ['Grade 1', 'Addition', 'L-999', 'DriveSource', 'https://www.canva.com/design/1'] },
         ]}
         totalMatches={350}
         catalogTabs={catalog}
       />
     );
-    expect(groupedHtml).not.toContain('Column 1');
-    expect(groupedHtml).not.toContain('>Tab</th>');
     expect(groupedHtml).not.toContain('Previous');
     expect(groupedHtml).not.toContain('Next');
-    expect(groupedHtml).not.toContain('first 2 matches shown');
+    expect(groupedHtml).not.toContain('L-999');
+    expect(groupedHtml).not.toContain('DriveSource');
     expect(groupedHtml).toContain('Showing 2 of 350 matches across 2 tabs');
-    expect(groupedHtml).toContain('stickyCol');
     expect(groupedHtml).toContain('Math search results');
     expect(groupedHtml).toContain('Coding search results');
     expect(groupedHtml.indexOf('Math search results')).toBeLessThan(groupedHtml.indexOf('Coding search results'));
-    expect(groupedHtml).toContain('>Grade</th>');
-    expect(groupedHtml).toContain('>Deck Link</th>');
-    expect(groupedHtml).toContain('>Level</th>');
-    expect(groupedHtml).toContain('>Extra</th>');
-    // Padded cells for Coding row (2 values -> 4 <td> cells)
-    const codingSection = groupedHtml.split('Coding search results')[1];
-    expect((codingSection.match(/<td/g) || []).length).toBe(4);
+    expect(groupedHtml).toContain('Addition');
+    expect(groupedHtml).toContain('Loop Game');
+    expect(groupedHtml).toContain('>Deck</a>');
 
-    // Single-tab search keeps Tab column and 100-row pagination
     const singleRows = Array.from({ length: 120 }, (_, i) => ({
       key: `Math-${i}`,
       tab: 'Math',
@@ -425,117 +456,38 @@ describe('LibraryPage & LibraryTable rendering', () => {
         headers={['Grade', 'Lesson', 'Deck Link']}
         rows={singleRows}
         totalCount={120}
-        page={1}
-        onPageChange={() => {}}
         showTabColumn
         emptyMessage="Empty"
       />
     );
-    expect(singleHtml).toContain('>Tab</th>');
-    expect(singleHtml).toContain('stickyCol');
-    expect(singleHtml).toContain('Showing 1-100 of 120');
-    expect(singleHtml).toContain('Previous');
-    expect(singleHtml).toContain('Next');
+    expect(singleHtml).toContain('>Math</span>');
+    expect(singleHtml).toContain('Loading more lessons…');
+    expect(singleHtml).not.toContain('Previous');
+    expect(singleHtml).not.toContain('Next');
   });
 
-  it('applies stickyCol to the first header and first body cell for both Tab and non-Tab tables', () => {
+  it('renders arbitrary sheet-driven columns including Project code link 2 without hardcoding headers', () => {
     const html = renderToStaticMarkup(
       <LibraryTable
-        headers={['Grade', 'Lesson']}
-        rows={[{ key: 'r-0', cells: ['Grade 1', 'Fractions'] }]}
+        headers={['Level', 'Project', 'Project code link 2']}
+        rows={[{ key: 'c-0', cells: ['Level 0', 'Snake', 'https://example.org/code-2'] }]}
         totalCount={1}
-        page={1}
-        onPageChange={() => {}}
         showTabColumn={false}
         emptyMessage="Empty"
       />
     );
-    expect(html).toMatch(/<th class="[^"]*stickyCol[^"]*">Grade<\/th>/);
-    expect(html).toMatch(/<th class="[^"]*(?!stickyCol)[^"]*">Lesson<\/th>/);
-    expect(html).toMatch(/<td class="[^"]*stickyCol[^"]*">.*Fractions/s);
-    const thMatches = html.match(/<th class="[^"]*stickyCol[^"]*"/g) || [];
-    const tdMatches = html.match(/<td class="[^"]*stickyCol[^"]*"/g) || [];
-    expect(thMatches.length).toBe(1);
-    expect(tdMatches.length).toBe(1);
-
-    const tabHtml = renderToStaticMarkup(
-      <LibraryTable
-        headers={['Grade', 'Lesson']}
-        rows={[{ key: 'r-0', tab: 'Math', cells: ['Grade 1', 'Fractions'] }]}
-        totalCount={1}
-        page={1}
-        onPageChange={() => {}}
-        showTabColumn
-        emptyMessage="Empty"
-      />
-    );
-    expect(tabHtml).toMatch(/<th class="[^"]*stickyCol[^"]*">Tab<\/th>/);
-    expect((tabHtml.match(/<th class="[^"]*stickyCol[^"]*"/g) || []).length).toBe(1);
-    expect((tabHtml.match(/<td class="[^"]*stickyCol[^"]*"/g) || []).length).toBe(1);
-  });
-
-  it('renders scroll hint only when the scroll container overflows horizontally', async () => {
-    const prevResizeObserver = (globalThis as any).ResizeObserver;
-    const observers: Array<() => void> = [];
-    (globalThis as any).ResizeObserver = class {
-      cb: () => void;
-      constructor(cb: () => void) { this.cb = cb; observers.push(cb); }
-      observe() {}
-      disconnect() {}
-    };
-
-    try {
-      const container = dom.doc.createElement('div');
-      const root = createRoot(container);
-      await act(async () => {
-        root.render(
-          <LibraryTable
-            headers={['Grade', 'Lesson']}
-            rows={[{ key: 'r-0', cells: ['Grade 1', 'Fractions'] }]}
-            totalCount={1}
-            page={1}
-            onPageChange={() => {}}
-            showTabColumn={false}
-            emptyMessage="Empty"
-          />
-        );
-      });
-
-      const tableEl = findAll(container, (n) => n.tagName === 'TABLE')[0];
-      const scrollEl = tableEl?.parentNode;
-      expect(scrollEl).toBeTruthy();
-
-      // Not overflowing
-      scrollEl.scrollWidth = 600;
-      scrollEl.clientWidth = 800;
-      await act(async () => { observers.forEach((cb) => cb()); });
-      expect(container.textContent).not.toContain('Scroll sideways to see all columns');
-
-      // Overflowing
-      scrollEl.scrollWidth = 1200;
-      scrollEl.clientWidth = 800;
-      await act(async () => { observers.forEach((cb) => cb()); });
-      expect(container.textContent).toContain('Scroll sideways to see all columns');
-
-      // Resize back to fit
-      scrollEl.scrollWidth = 800;
-      scrollEl.clientWidth = 800;
-      await act(async () => { observers.forEach((cb) => cb()); });
-      expect(container.textContent).not.toContain('Scroll sideways to see all columns');
-
-      await act(async () => { root.unmount(); });
-    } finally {
-      (globalThis as any).ResizeObserver = prevResizeObserver;
-    }
+    expect(html).toContain('title="Project code link 2: Open Link"');
+    expect(html).toContain('href="https://example.org/code-2"');
+    expect(html).not.toContain('Scroll sideways to see all columns');
   });
 
   it('loads additional search matches via Show more button and hides it when all matches are loaded', async () => {
     const sendSpy = vi.spyOn(apiClient, 'sendApiRequest').mockImplementation(async (op, payload) => {
       if (op === 'library.get') {
-        return { ok: true, data: { tabs: [{ name: 'Math', row_count: 3, headers: ['Lesson'] }] } } as any;
+        return { ok: true, data: { tabs: [{ name: 'Math', row_count: 3, headers: ['Lesson'], grade_column: null, grade_values: [] }] } } as any;
       }
       if (op === 'library.list') {
-        return { ok: true, data: { tab: 'Math', headers: ['Lesson'], rows: [['L1']], row_count: 1, truncated: false } } as any;
+        return { ok: true, data: { tab: 'Math', headers: ['Lesson'], rows: [['L1']], row_numbers: [2], links: [[null]], row_count: 1, truncated: false } } as any;
       }
       if (op === 'library.search') {
         const offset = Number(payload?.offset || 0);
@@ -575,7 +527,7 @@ describe('LibraryPage & LibraryTable rendering', () => {
     expect(container.textContent).toContain('Match 1');
     expect(container.textContent).toContain('Match 2');
     expect(container.textContent).not.toContain('Match 3');
-    const moreBtn = findAll(container, (n) => n.tagName === 'BUTTON' && n.textContent.includes('Show 1 more match'))[0];
+    const moreBtn = findAll(container, (n) => n.tagName === 'BUTTON' && n.textContent.includes('Show all 3 matches'))[0];
     expect(moreBtn).toBeTruthy();
 
     await act(async () => { moreBtn.dispatchEvent({ type: 'click', bubbles: true }); });
@@ -584,7 +536,7 @@ describe('LibraryPage & LibraryTable rendering', () => {
     expect(container.textContent).toContain('Match 1');
     expect(container.textContent).toContain('Match 2');
     expect(container.textContent).toContain('Match 3');
-    expect(findAll(container, (n) => n.tagName === 'BUTTON' && n.textContent.includes('more match')).length).toBe(0);
+    expect(findAll(container, (n) => n.tagName === 'BUTTON' && n.textContent.includes('Show all')).length).toBe(0);
     const searchCalls = sendSpy.mock.calls.filter(([op]) => op === 'library.search');
     expect(searchCalls.map(([, p]) => p?.offset)).toEqual([0, 2]);
 

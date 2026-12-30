@@ -230,6 +230,35 @@ describe('External Calendar Frontend', () => {
     expect(staleOnlyHtml).toContain('Bambinos data may be out of date - last synced');
     expect(staleOnlyHtml.toLowerCase()).not.toContain('failed');
     expect(staleOnlyHtml.toLowerCase()).not.toContain('could not load');
+
+    // Sync status renders inside the first linked-calendar row right after the calendar name, once across multiple calendars, with Sync now on the same strip
+    const twoCals = [
+      cals[0],
+      { calendar_id: 'extcal_2', name: 'Robotics', colour_key: 'purple' as const, enabled: true, last_synced_at: '2026-12-23T05:59:00.000Z', last_sync_status: 'OK', event_count: 1 },
+    ];
+    const inlineHtml = renderToStaticMarkup(React.createElement(ExternalCalendarPanel, {
+      calendars: twoCals,
+      stale: false,
+      syncError: null,
+      syncing: false,
+      hasLoaded: true,
+      lastSyncedAt: '2026-12-23T05:59:00.000Z',
+      onToggleEnabled: async () => {},
+      onRemove: async () => {},
+      onSyncNow: async () => {},
+    }));
+    expect(inlineHtml).not.toContain('syncHeader');
+    expect((inlineHtml.match(/data-sync-state="/g) || []).length).toBe(1);
+    const bambinosIdx = inlineHtml.indexOf('>Bambinos</span>');
+    const statusIdx = inlineHtml.indexOf('Last synced 1 min ago');
+    const toggleIdx = inlineHtml.indexOf('Show Bambinos');
+    const roboticsIdx = inlineHtml.indexOf('>Robotics</span>');
+    const syncBtnIdx = inlineHtml.indexOf('>Sync now</button>');
+    expect(bambinosIdx).toBeGreaterThan(-1);
+    expect(statusIdx).toBeGreaterThan(bambinosIdx);
+    expect(statusIdx).toBeLessThan(toggleIdx);
+    expect(toggleIdx).toBeLessThan(roboticsIdx);
+    expect(syncBtnIdx).toBeGreaterThan(roboticsIdx);
   });
 
   it('shows edit pencil on LinkedCalendarRow and renders empty editable link field with exact labels, placeholders, and 2 swatches', () => {

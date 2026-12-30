@@ -199,9 +199,11 @@ function Students_create(spreadsheet, data, actor) {
     _stuRepo.Students_insert(spreadsheet, record);
     var stuSheetNew = spreadsheet.getSheetByName(_stuReg.SHEET_NAMES.STUDENTS || 'Students');
     if (stuSheetNew) {
+      var insertedRow = stuSheetNew._lastInsertedRow || stuSheetNew.getLastRow();
+      record._rowIndex = insertedRow;
       _stuRecolorAfterWrite(
         spreadsheet,
-        stuSheetNew._lastInsertedRow || stuSheetNew.getLastRow(),
+        insertedRow,
         normalized.status,
         stuSheetNew._lastHeaderLength
       );

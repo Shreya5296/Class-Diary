@@ -7,6 +7,20 @@ export interface GradeColumnInfo {
   label: string;
 }
 
+export function findStickyColumnIndex(headers: string[]): number {
+  let subjectLevelIdx = -1;
+
+  for (let i = 0; i < headers.length; i++) {
+    const lower = headers[i].trim().toLowerCase();
+    if (lower === 'level') return i;
+    if (subjectLevelIdx === -1 && lower === 'subject / level') {
+      subjectLevelIdx = i;
+    }
+  }
+
+  return subjectLevelIdx === -1 ? 0 : subjectLevelIdx;
+}
+
 export function findGradeColumn(headers: string[]): GradeColumnInfo | null {
   let levelIdx = -1;
   let levelLabel = '';

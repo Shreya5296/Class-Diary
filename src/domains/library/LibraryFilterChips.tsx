@@ -1,0 +1,51 @@
+import React from 'react';
+import { LibraryFilters } from './libraryFilters';
+import styles from './libraryFilters.module.css';
+
+interface LibraryFilterChipsProps {
+  filters: LibraryFilters;
+  gradeLabel?: string;
+  onClearGrade: () => void;
+  onClearCourse: () => void;
+  onClearHasDeck: () => void;
+  onClearAll: () => void;
+}
+
+export const LibraryFilterChips: React.FC<LibraryFilterChipsProps> = ({
+  filters,
+  onClearGrade,
+  onClearCourse,
+  onClearHasDeck,
+  onClearAll,
+}) => {
+  const hasAnyFilter = Boolean(filters.grade || filters.course || filters.hasDeck);
+  if (!hasAnyFilter) return null;
+
+  return (
+    <div className={styles.chipsRow}>
+      <div className={styles.chipsList}>
+        {filters.grade && (
+          <button type="button" className={styles.filterChip} onClick={onClearGrade}>
+            <span>Level: {filters.grade}</span>
+            <span aria-hidden="true">×</span>
+          </button>
+        )}
+        {filters.course && (
+          <button type="button" className={styles.filterChip} onClick={onClearCourse}>
+            <span>Course: {filters.course}</span>
+            <span aria-hidden="true">×</span>
+          </button>
+        )}
+        {filters.hasDeck && (
+          <button type="button" className={styles.filterChip} onClick={onClearHasDeck}>
+            <span>Has deck</span>
+            <span aria-hidden="true">×</span>
+          </button>
+        )}
+        <button type="button" className={styles.clearAllBtn} onClick={onClearAll}>
+          Clear all
+        </button>
+      </div>
+    </div>
+  );
+};

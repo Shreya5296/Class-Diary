@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createRequire } from 'node:module';
-import { MockSpreadsheet } from '../mocks/MockSpreadsheet';
+import { MockSpreadsheet, MockRichTextValue } from '../mocks/MockSpreadsheet';
 
 const require = createRequire(import.meta.url);
 const LibraryProvider = require('../../02-backend/apps-script/library/LibrarySpreadsheetProvider.gs');
@@ -65,14 +65,36 @@ describe('Library Master Backend', () => {
   let prevSpreadsheetApp: unknown;
   let prevPropertiesService: unknown;
   let prevCacheService: unknown;
+  let prevLockService: unknown;
   let libSs: MockSpreadsheet;
   let canonicalSs: MockSpreadsheet;
+
+  function makeRichTextBuilder() {
+    let txt = '';
+    let url: string | null = null;
+    const builder: any = {
+      setText(t: string) { txt = t; return builder; },
+      setLinkUrl(u: string) { url = u; return builder; },
+      build() { return new MockRichTextValue(txt, url); },
+    };
+    return builder;
+  }
 
   beforeEach(() => {
     prevSpreadsheetApp = (globalThis as any).SpreadsheetApp;
     prevPropertiesService = (globalThis as any).PropertiesService;
     prevCacheService = (globalThis as any).CacheService;
+    prevLockService = (globalThis as any).LockService;
     (globalThis as any).CacheService = undefined;
+    (globalThis as any).LockService = {
+      getScriptLock: () => ({
+        tryLock: () => true,
+        releaseLock: () => {},
+      }),
+    };
+    (globalThis as any).SpreadsheetApp = {
+      newRichTextValue: makeRichTextBuilder,
+    };
     libSs = makeLibraryMock();
     canonicalSs = new MockSpreadsheet();
     canonicalSs.insertSheet('Students').rows = [['student_id', 'name'], ['s1', 'Alice']];
@@ -86,97 +108,148 @@ describe('Library Master Backend', () => {
     (globalThis as any).SpreadsheetApp = prevSpreadsheetApp;
     (globalThis as any).PropertiesService = prevPropertiesService;
     (globalThis as any).CacheService = prevCacheService;
+    (globalThis as any).LockService = prevLockService;
     vi.restoreAllMocks();
   });
 
-  it('registers read-only library operations on OperationRouter and removes LIBRARY_SPREADSHEET_ID_DEFAULT', () => {
+  it('registers library operations on OperationRouter and removes LIBRARY_SPREADSHEET_ID_DEFAULT', () => {
     const ops = OperationRouter.getRegisteredOperations();
     expect(ops).toContain('library.get');
     expect(ops).toContain('library.list');
     expect(ops).toContain('library.search');
+    expect(ops).toContain('library.addRow');
+    expect(ops).toContain('library.updateRow');
+    expect(ops).toContain('library.addTab');
     expect('LIBRARY_SPREADSHEET_ID_DEFAULT' in LibraryProvider).toBe(false);
   });
 
-  it('reads tabs with header row + single-column count read only, trimmed headers, interior empties excluded, and empty tab count 0', () => {
+  it('reads each tab once through SheetCache_getRows, counts rows with content in any column, trims headers, excludes empty rows, and keeps empty tab count 0', () => {
     const sheets = libSs.getSheets();
-    const dataRangeSpies = sheets.map((sheet) => vi.spyOn(sheet, 'getDataRange'));
+    const getDataSpies = sheets.map((sheet) => vi.spyOn(sheet, 'getData'));
     const rangeSpies = sheets.map((sheet) => vi.spyOn(sheet, 'getRange'));
     const sheetCacheMod = require('../../02-backend/apps-script/sheets/SheetCache.gs');
-    const cacheRowsSpy = vi.spyOn(sheetCacheMod, 'SheetCache_getRows');
+    const prevGlobal = (globalThis as any).SheetCache_getRows;
+    const cacheRowsSpy = vi.fn((sheet: any) => sheetCacheMod.SheetCache_getRows(sheet));
+    (globalThis as any).SheetCache_getRows = cacheRowsSpy;
 
-    const res = OperationRouter.routeOperation({ operation: 'library.get', payload: {}, spreadsheet: canonicalSs });
-    expect(res.success).toBe(true);
-    expect(res.data.tabs).toEqual([
-      {
-        name: 'Math',
-        row_count: 2, // non-empty first-column count excludes blank interior row
-        headers: ['Grade', '', 'Lesson', 'Order', 'Link', 'Date'],
-      },
-      {
-        name: 'Phonics',
-        row_count: 0,
-        headers: ['Level', 'Lesson'],
-      },
-      {
-        name: 'BlankTab',
-        row_count: 0,
-        headers: [],
-      },
-      {
-        name: 'Coding',
-        row_count: 2,
-        headers: ['Level', 'Project', 'URL'],
-      },
-    ]);
+    try {
+      const res = OperationRouter.routeOperation({ operation: 'library.get', payload: {}, spreadsheet: canonicalSs });
+      expect(res.success).toBe(true);
+      expect(res.data.tabs).toEqual([
+        {
+          name: 'Math',
+          row_count: 2, // interior blank row excluded
+          headers: ['Grade', '', 'Lesson', 'Order', 'Link', 'Date'],
+          grade_column: { index: 0, label: 'Grade' },
+          grade_values: ['KG', 'Grade 1'],
+        },
+        {
+          name: 'Phonics',
+          row_count: 0,
+          headers: ['Level', 'Lesson'],
+          grade_column: { index: 0, label: 'Level' },
+          grade_values: [],
+        },
+        {
+          name: 'BlankTab',
+          row_count: 0,
+          headers: [],
+          grade_column: null,
+          grade_values: [],
+        },
+        {
+          name: 'Coding',
+          row_count: 2,
+          headers: ['Level', 'Project', 'URL'],
+          grade_column: { index: 0, label: 'Level' },
+          grade_values: ['Level 0', 'Level 1'],
+        },
+      ]);
 
-    expect(cacheRowsSpy).not.toHaveBeenCalled();
-    for (const spy of dataRangeSpies) expect(spy).not.toHaveBeenCalled();
-    rangeSpies.forEach((spy, i) => {
-      const lastRow = sheets[i].getLastRow();
-      for (const call of spy.mock.calls) {
-        const [row, col, numRows, numCols] = call;
-        if (row === 1) {
-          expect(numRows).toBe(1); // header read
-        } else {
-          expect(row).toBe(2);
-          expect(col).toBe(1);
-          expect(numRows).toBe(lastRow - 1);
-          expect(numCols).toBe(1); // single-column data count read only
-        }
+      // Exactly one SheetCache_getRows call per sheet and zero direct getRange reads
+      expect(cacheRowsSpy).toHaveBeenCalledTimes(sheets.length);
+      for (let i = 0; i < sheets.length; i++) {
+        expect(cacheRowsSpy).toHaveBeenNthCalledWith(i + 1, sheets[i]);
+        expect(getDataSpies[i]).toHaveBeenCalledTimes(1);
+        expect(rangeSpies[i]).not.toHaveBeenCalled();
       }
-    });
-    expect(rangeSpies[2]).not.toHaveBeenCalled(); // BlankTab has lastColumn 0
+
+      // Calling library.list on every tab reuses cached rows (no second sheet read) and matches row_count
+      for (const tab of res.data.tabs) {
+        const listed = LibraryService.LibrarySvc_list({ tab: tab.name });
+        expect(listed.success).toBe(true);
+        expect(listed.data.row_count).toBe(tab.row_count);
+        expect(listed.data.headers).toEqual(tab.headers);
+      }
+      for (const spy of getDataSpies) {
+        expect(spy).toHaveBeenCalledTimes(1);
+      }
+    } finally {
+      (globalThis as any).SheetCache_getRows = prevGlobal;
+    }
   });
 
-  it('matches library.list count when used range runs 124 rows past last filled row, and ignores whitespace-only cells', () => {
-    const trailingSs = new MockSpreadsheet();
-    const culture = trailingSs.insertSheet('Culture & Values');
-    culture.rows = [['Grade', 'Lesson']];
-    for (let i = 1; i <= 438; i++) culture.rows.push(['Grade 1', `Story ${i}`]);
-    vi.spyOn(culture, 'getLastRow').mockReturnValue(563); // 124 rows past row 439
+  it('counts rows when column A is blank or only some cells are filled, and matches library.list row_count identically', () => {
+    const sparseSs = new MockSpreadsheet();
+    const worksheets = sparseSs.insertSheet('Worksheets');
+    worksheets.rows = [
+      ['Course', 'Level', 'Topic'],
+      ['', 'Level 1', 'Shapes'],
+      ['', '', 'Only topic'],
+      ['   ', '   ', '\t'],
+      ['', 0, ''],
+      ['', '', new Date('2026-02-01T00:00:00.000Z')],
+    ];
 
-    const ws = trailingSs.insertSheet('Whitespace');
+    const culture = sparseSs.insertSheet('Culture & Values');
+    culture.rows = [
+      ['Course', 'Level', 'Lesson'],
+      ['Moral Science', 'Grade 1', 'Kindness'],
+      ['', 'Grade 2', 'Sharing'],
+      ['', 'Grade 3', ''],
+    ];
+
+    const trailing = sparseSs.insertSheet('Trailing');
+    trailing.rows = [['Grade', 'Lesson']];
+    for (let i = 1; i <= 160; i++) trailing.rows.push(['', `Story ${i}`]);
+    trailing.rows.push(['', '   ']);
+    trailing.rows.push(['', '']);
+
+    const ws = sparseSs.insertSheet('Whitespace');
     ws.rows = [['Title', 'Note'], ['   ', ''], ['\t\n', ''], ['', '']];
 
-    LibraryProvider.setMockLibrarySpreadsheet(trailingSs);
+    const extraOutsideHeaders = sparseSs.insertSheet('ExtraCol');
+    extraOutsideHeaders.rows = [
+      ['Course', 'Level'],
+      ['', ''],
+      ['', '', 'ignored outside headers'],
+      ['', 'Level 0'],
+    ];
+
+    LibraryProvider.setMockLibrarySpreadsheet(sparseSs);
     const strip = LibraryService.LibrarySvc_get();
     expect(strip.success).toBe(true);
     expect(strip.data.tabs).toEqual([
-      { name: 'Culture & Values', row_count: 438, headers: ['Grade', 'Lesson'] },
-      { name: 'Whitespace', row_count: 0, headers: ['Title', 'Note'] },
+      { name: 'Worksheets', row_count: 4, headers: ['Course', 'Level', 'Topic'], grade_column: { index: 1, label: 'Level' }, grade_values: ['Level 1', '0'] },
+      { name: 'Culture & Values', row_count: 3, headers: ['Course', 'Level', 'Lesson'], grade_column: { index: 1, label: 'Level' }, grade_values: ['Grade 1', 'Grade 2', 'Grade 3'] },
+      { name: 'Trailing', row_count: 160, headers: ['Grade', 'Lesson'], grade_column: { index: 0, label: 'Grade' }, grade_values: [] },
+      { name: 'Whitespace', row_count: 0, headers: ['Title', 'Note'], grade_column: null, grade_values: [] },
+      { name: 'ExtraCol', row_count: 1, headers: ['Course', 'Level'], grade_column: { index: 1, label: 'Level' }, grade_values: ['Level 0'] },
     ]);
 
-    const listed = LibraryService.LibrarySvc_list({ tab: 'Culture & Values' });
-    expect(listed.success).toBe(true);
-    expect(listed.data.row_count).toBe(438);
+    for (const tab of strip.data.tabs) {
+      const listed = LibraryService.LibrarySvc_list({ tab: tab.name });
+      expect(listed.success).toBe(true);
+      expect(listed.data.row_count).toBe(tab.row_count);
+    }
   });
 
-  it('reports full count on huge tabs with one single-column read and no truncation, and caches strip for 300s', () => {
+  it('reports full count on huge tabs with one cached read and no truncation, and caches strip for 300s', () => {
     const hugeSs = new MockSpreadsheet();
     const hugeSheet = hugeSs.insertSheet('Huge');
     hugeSheet.rows = [['Grade', 'Lesson']];
-    for (let i = 1; i <= 8000; i++) hugeSheet.rows.push(['Grade 1', `Lesson ${i}`]);
-    const drSpy = vi.spyOn(hugeSheet, 'getDataRange');
+    for (let i = 1; i <= 8000; i++) hugeSheet.rows.push([i % 2 === 0 ? '' : 'Grade 1', `Lesson ${i}`]);
+    const dataSpy = vi.spyOn(hugeSheet, 'getData');
     const rSpy = vi.spyOn(hugeSheet, 'getRange');
 
     const store: Record<string, string> = {};
@@ -190,22 +263,22 @@ describe('Library Master Backend', () => {
     (globalThis as any).SpreadsheetApp = { openById: openSpy };
     LibraryProvider.setMockLibrarySpreadsheet(null);
 
+    const expectedTab = [{ name: 'Huge', row_count: 8000, headers: ['Grade', 'Lesson'], grade_column: { index: 0, label: 'Grade' }, grade_values: ['Grade 1'] }];
     const first = LibraryService.LibrarySvc_get();
     expect(first.success).toBe(true);
-    expect(first.data.tabs).toEqual([{ name: 'Huge', row_count: 8000, headers: ['Grade', 'Lesson'] }]);
-    expect(drSpy).not.toHaveBeenCalled();
-    expect(rSpy).toHaveBeenCalledTimes(2);
-    expect(rSpy.mock.calls[0]).toEqual([1, 1, 1, 2]);
-    expect(rSpy.mock.calls[1]).toEqual([2, 1, 8000, 1]);
-    expect(putSpy).toHaveBeenCalledTimes(1);
-    expect(putSpy.mock.calls[0][0]).toBe(`${LibraryService.LIBRARY_TABS_CACHE_PREFIX}lib-test-id`);
-    expect(putSpy.mock.calls[0][2]).toBe(300);
-    expect(putSpy.mock.calls[0][0].startsWith('sheet_data_')).toBe(false);
+    expect(first.data.tabs).toEqual(expectedTab);
+    expect(dataSpy).toHaveBeenCalledTimes(1);
+    expect(rSpy).not.toHaveBeenCalled();
+    expect(putSpy).toHaveBeenCalledWith(
+      `${LibraryService.LIBRARY_TABS_CACHE_PREFIX}lib-test-id`,
+      JSON.stringify(expectedTab),
+      300
+    );
     expect(openSpy).toHaveBeenCalledTimes(1);
 
     const second = LibraryService.LibrarySvc_get();
     expect(second.success).toBe(true);
-    expect(second.data.tabs).toEqual([{ name: 'Huge', row_count: 8000, headers: ['Grade', 'Lesson'] }]);
+    expect(second.data.tabs).toEqual(expectedTab);
     expect(openSpy).toHaveBeenCalledTimes(1); // warm call did not reopen spreadsheet
   });
 
@@ -341,5 +414,184 @@ describe('Library Master Backend', () => {
     for (const tabName of LIBRARY_MASTER_TABS) {
       expect(reserved.has(tabName)).toBe(false);
     }
+  });
+
+  it('appends rows into link-column and two-column rich-text tabs, deduplicates repeated submits, updates in place, validates inputs, adds tabs, and clears caches', () => {
+    const store: Record<string, string> = {};
+    const removeSpy = vi.fn((k: string) => { delete store[k]; });
+    const putSpy = vi.fn((k: string, v: string) => { store[k] = v; });
+    const getSpy = vi.fn((k: string) => store[k] || null);
+    (globalThis as any).CacheService = { getScriptCache: () => ({ get: getSpy, put: putSpy, remove: removeSpy }) };
+    (globalThis as any).PropertiesService = {
+      getScriptProperties: () => ({ getProperty: (k: string) => (k === 'LIBRARY_SPREADSHEET_ID' ? 'lib-write-id' : null) }),
+    };
+
+    // Warm catalog cache
+    LibraryService.LibrarySvc_get();
+    expect(putSpy).toHaveBeenCalled();
+
+    // 1. Append into tab with a Link column
+    const addLinkRow = OperationRouter.routeOperation({
+      operation: 'library.addRow',
+      payload: {
+        tab: 'Math',
+        values: { Grade: 'Grade 2', Lesson: 'Subtraction', Link: 'https://www.canva.com/design/2' },
+      },
+    });
+    expect(addLinkRow.success).toBe(true);
+    expect(addLinkRow.data.row_number).toBe(5);
+    expect(addLinkRow.data.row).toEqual(['Grade 2', '', 'Subtraction', '', 'https://www.canva.com/design/2', '']);
+    expect(addLinkRow.data.links).toEqual([null, null, null, null, 'https://www.canva.com/design/2', null]);
+    expect(removeSpy).toHaveBeenCalledWith(`${LibraryService.LIBRARY_TABS_CACHE_PREFIX}${LibraryProvider.getLibrarySpreadsheetId()}`);
+
+    // 2. Repeated submit of the same row returns existing row without appending
+    const repeatRes = OperationRouter.routeOperation({
+      operation: 'library.addRow',
+      payload: {
+        tab: 'Math',
+        values: { Grade: 'Grade 2', Lesson: 'Subtraction', Link: 'https://www.canva.com/design/2' },
+      },
+    });
+    expect(repeatRes.success).toBe(true);
+    expect(repeatRes.data.row_number).toBe(5);
+    expect(LibraryService.LibrarySvc_list({ tab: 'Math' }).data.row_count).toBe(3);
+
+    // 3. Append into two-column tab (Phonics) with a lesson link; text unchanged and rich-text link stored
+    const addRichRow = OperationRouter.routeOperation({
+      operation: 'library.addRow',
+      payload: {
+        tab: 'Phonics',
+        values: { Level: 'Level 0', Lesson: 'Short A' },
+        lesson_link: 'https://drive.google.com/file/d/short-a',
+      },
+    });
+    expect(addRichRow.success).toBe(true);
+    expect(addRichRow.data.row_number).toBe(2);
+    expect(addRichRow.data.row).toEqual(['Level 0', 'Short A']);
+    expect(addRichRow.data.links).toEqual([null, 'https://drive.google.com/file/d/short-a']);
+
+    // Verify list reads back row_numbers and rich-text links
+    const phonicsList = LibraryService.LibrarySvc_list({ tab: 'Phonics' });
+    expect(phonicsList.data.row_numbers).toEqual([2]);
+    expect(phonicsList.data.links).toEqual([[null, 'https://drive.google.com/file/d/short-a']]);
+
+    // 4. Update a lesson name and link in place
+    const updRich = OperationRouter.routeOperation({
+      operation: 'library.updateRow',
+      payload: {
+        tab: 'Phonics',
+        row_number: 2,
+        values: { Lesson: 'Short A Revised' },
+        lesson_link: 'https://www.canva.com/design/short-a-v2',
+      },
+    });
+    expect(updRich.success).toBe(true);
+    expect(updRich.data.row_number).toBe(2);
+    expect(updRich.data.row).toEqual(['Level 0', 'Short A Revised']);
+    expect(updRich.data.links).toEqual([null, 'https://www.canva.com/design/short-a-v2']);
+
+    // 5. Reject unknown header and out-of-range row_number
+    const badHeader = OperationRouter.routeOperation({
+      operation: 'library.addRow',
+      payload: { tab: 'Math', values: { UnknownCol: 'x' } },
+    });
+    expect(badHeader.success).toBe(false);
+    expect(badHeader.code).toBe('VALIDATION_ERROR');
+
+    const badRowNum = OperationRouter.routeOperation({
+      operation: 'library.updateRow',
+      payload: { tab: 'Math', row_number: 99, values: { Lesson: 'Nope' } },
+    });
+    expect(badRowNum.success).toBe(false);
+    expect(badRowNum.code).toBe('VALIDATION_ERROR');
+    expect(badRowNum.message).toContain('row_number');
+
+    // 6. addTab creates header row and rejects duplicate or reserved names
+    const addTabRes = OperationRouter.routeOperation({
+      operation: 'library.addTab',
+      payload: { name: 'Art', headers: ['Grade', 'Course', 'Lesson', 'Link'] },
+    });
+    expect(addTabRes.success).toBe(true);
+    expect(addTabRes.data.name).toBe('Art');
+    expect(addTabRes.data.headers).toEqual(['Grade', 'Course', 'Lesson', 'Link']);
+    expect(LibraryService.LibrarySvc_list({ tab: 'Art' }).data.headers).toEqual(['Grade', 'Course', 'Lesson', 'Link']);
+
+    const dupTab = OperationRouter.routeOperation({
+      operation: 'library.addTab',
+      payload: { name: 'math', headers: ['Lesson'] },
+    });
+    expect(dupTab.success).toBe(false);
+    expect(dupTab.code).toBe('VALIDATION_ERROR');
+
+    const reservedTab = OperationRouter.routeOperation({
+      operation: 'library.addTab',
+      payload: { name: 'Students', headers: ['Lesson'] },
+    });
+    expect(reservedTab.success).toBe(false);
+    expect(reservedTab.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('filters library.search by grade, course, and has_deck with accurate total_matches', () => {
+    const filterSs = new MockSpreadsheet();
+    const math = filterSs.insertSheet('Math');
+    math.rows = [
+      ['Grade', 'Course', 'Lesson', 'Link'],
+      ['KG / Grade 1', 'Foundations / Core', 'Pattern Blocks', 'https://www.canva.com/design/p1'],
+      ['Grade 1', 'Core', 'Pattern Matching', ''],
+      ['Grade 2', 'Advanced', 'Pattern Algebra', 'https://www.canva.com/design/p2'],
+    ];
+    const noCourse = filterSs.insertSheet('Reading');
+    noCourse.rows = [
+      ['Grade', 'Lesson'],
+      ['Grade 1', 'Pattern Story'],
+    ];
+    LibraryProvider.setMockLibrarySpreadsheet(filterSs);
+
+    const byGrade = LibraryService.LibrarySvc_search({ query: 'pattern', grade: 'Grade 1' });
+    expect(byGrade.success).toBe(true);
+    expect(byGrade.data.total_matches).toBe(3);
+
+    const byCourse = LibraryService.LibrarySvc_search({ query: 'pattern', course: 'Core' });
+    expect(byCourse.success).toBe(true);
+    expect(byCourse.data.total_matches).toBe(2);
+    expect(byCourse.data.matches.every((m: any) => m.tab === 'Math')).toBe(true);
+
+    const byDeck = LibraryService.LibrarySvc_search({ query: 'pattern', grade: 'Grade 1', has_deck: true });
+    expect(byDeck.success).toBe(true);
+    expect(byDeck.data.total_matches).toBe(1);
+    expect(byDeck.data.matches[0].row[2]).toBe('Pattern Blocks');
+  });
+
+  it('includes every matching tab in broad >300 match searches and counts each match once', () => {
+    const broadSs = new MockSpreadsheet();
+    const tabA = broadSs.insertSheet('Phonics');
+    const aRows: any[][] = [['Lesson']];
+    for (let i = 1; i <= 250; i++) aRows.push([`Worksheet A${i}`]);
+    tabA.rows = aRows;
+
+    const tabB = broadSs.insertSheet('Reading');
+    const bRows: any[][] = [['Lesson']];
+    for (let i = 1; i <= 250; i++) bRows.push([`Worksheet B${i}`]);
+    tabB.rows = bRows;
+
+    const tabC = broadSs.insertSheet('Science');
+    tabC.rows = [['Lesson'], ['Plants - Worksheet'], ['Rocks - Worksheet']];
+
+    LibraryProvider.setMockLibrarySpreadsheet(broadSs);
+    const res = LibraryService.LibrarySvc_search({ query: 'worksheet' });
+    expect(res.success).toBe(true);
+    expect(res.data.total_matches).toBe(502);
+    expect(res.data.matches.length).toBe(300);
+    expect(res.data.tab_counts).toEqual({ Phonics: 250, Reading: 250, Science: 2 });
+    expect(res.data.matches[0].row_number).toBeGreaterThanOrEqual(2);
+    const tabsInMatches = new Set(res.data.matches.map((m: any) => m.tab));
+    expect(tabsInMatches.has('Phonics')).toBe(true);
+    expect(tabsInMatches.has('Reading')).toBe(true);
+    expect(tabsInMatches.has('Science')).toBe(true);
+
+    const excludedRes = LibraryService.LibrarySvc_search({ query: 'worksheet', exclude_tabs: ['Phonics'] });
+    expect(excludedRes.success).toBe(true);
+    expect(excludedRes.data.total_matches).toBe(252);
+    expect(excludedRes.data.tab_counts).toEqual({ Reading: 250, Science: 2 });
   });
 });

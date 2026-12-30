@@ -1,34 +1,116 @@
-import React from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Button } from '../../components/buttons/Button';
+import { measureTabStripFade, TabStripFade } from './librarySubjectNarrowing';
 import { LibraryTab } from './libraryTypes';
 import styles from './libraryPage.module.css';
+
+export interface LibraryTabState {
+  count: number;
+  disabled: boolean;
+}
 
 interface LibraryTabsProps {
   tabs: LibraryTab[];
   activeTab: string;
+  tabStates?: Record<string, LibraryTabState>;
   onSelectTab: (name: string) => void;
+  onAddSubject?: () => void;
 }
 
-export const LibraryTabs: React.FC<LibraryTabsProps> = ({ tabs, activeTab, onSelectTab }) => {
+export const LibraryTabs: React.FC<LibraryTabsProps> = ({
+  tabs,
+  activeTab,
+  tabStates,
+  onSelectTab,
+  onAddSubject,
+}) => {
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const [fade, setFade] = useState<TabStripFade>({ left: false, right: false, leftPx: 56, rightPx: 56 });
+
+  const measureFade = useCallback(() => {
+    const el = listRef.current;
+    if (!el || typeof el.scrollWidth !== 'number') return;
+    const next = measureTabStripFade(el);
+    setFade((prev) =>
+      prev.left === next.left && prev.right === next.right && prev.leftPx === next.leftPx && prev.rightPx === next.rightPx
+        ? prev
+        : next
+    );
+  }, []);
+
+  const scheduleFadeUpdate = useCallback(() => {
+    if (typeof requestAnimationFrame !== 'function') { measureFade(); return; }
+    if (rafRef.current !== null) return;
+    rafRef.current = requestAnimationFrame(() => { rafRef.current = null; measureFade(); });
+  }, [measureFade]);
+
+  useEffect(() => {
+    measureFade();
+    const el = listRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(scheduleFadeUpdate);
+    observer.observe(el);
+    for (let i = 0; i < el.children.length; i++) observer.observe(el.children[i]);
+    return () => {
+      observer.disconnect();
+      if (rafRef.current !== null && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+    };
+  }, [tabs, tabStates, measureFade, scheduleFadeUpdate]);
+
+  const fadeClass = fade.left && fade.right
+    ? styles.tabListFadeBoth
+    : fade.left ? styles.tabListFadeLeft : fade.right ? styles.tabListFadeRight : '';
+
+  const maskImage = fade.left || fade.right
+    ? `linear-gradient(to right, transparent 0, transparent ${fade.left ? fade.leftPx : 0}px, black ${fade.left ? fade.leftPx : 0}px, black calc(100% - ${fade.right ? fade.rightPx : 0}px), transparent calc(100% - ${fade.right ? fade.rightPx : 0}px), transparent 100%)`
+    : undefined;
+  const maskStyle: React.CSSProperties | undefined = maskImage
+    ? { WebkitMaskImage: maskImage, maskImage, scrollPaddingLeft: fade.left ? `${fade.leftPx}px` : undefined }
+    : undefined;
+
   return (
-    <div role="tablist" aria-label="Library tabs" className={styles.tabList}>
-      {tabs.map((tab) => {
-        const isActive = tab.name === activeTab;
-        const btnClass = `${styles.tabBtn} ${isActive ? styles.tabBtnActive : ''}`.trim();
-        return (
-          <button
-            key={tab.name}
-            type="button"
-            role="tab"
-            aria-selected={isActive}
-            tabIndex={isActive ? 0 : -1}
-            className={btnClass}
-            onClick={() => onSelectTab(tab.name)}
-          >
-            <span>{tab.name}</span>
-            <span className={styles.tabCount}>{tab.row_count.toLocaleString()}</span>
-          </button>
-        );
-      })}
+    <div className={styles.tabStripRow}>
+      <div
+        ref={listRef}
+        role="tablist"
+        aria-label="Library tabs"
+        className={`${styles.tabList} ${fadeClass}`.trim()}
+        style={maskStyle}
+        onScroll={scheduleFadeUpdate}
+      >
+        {tabs.map((tab) => {
+          const isActive = tab.name === activeTab;
+          const state = tabStates?.[tab.name];
+          const isDisabled = Boolean(state?.disabled);
+          const count = state ? state.count : tab.row_count;
+          const btnClass = `${styles.tabBtn} ${isActive ? styles.tabBtnActive : ''} ${isDisabled ? styles.tabBtnDisabled : ''}`.trim();
+          return (
+            <button
+              key={tab.name}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              aria-disabled={isDisabled || undefined}
+              disabled={isDisabled}
+              tabIndex={isActive && !isDisabled ? 0 : -1}
+              className={btnClass}
+              onClick={() => { if (!isDisabled) onSelectTab(tab.name); }}
+            >
+              <span>{tab.name}</span>
+              <span className={styles.tabCount}>{count.toLocaleString()}</span>
+            </button>
+          );
+        })}
+      </div>
+      {onAddSubject && (
+        <div className={styles.addSubjectWrap}>
+          <Button variant="outline" size="sm" onClick={onAddSubject}>+ Add subject</Button>
+        </div>
+      )}
     </div>
   );
 };

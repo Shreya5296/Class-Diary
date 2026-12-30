@@ -1,4 +1,5 @@
 import React from 'react';
+import { Button } from '../../components/buttons/Button';
 import styles from './libraryPage.module.css';
 
 interface LibrarySearchLoadMoreProps {
@@ -17,22 +18,16 @@ export const LibrarySearchLoadMore: React.FC<LibrarySearchLoadMoreProps> = ({
   const remaining = totalMatches - loadedCount;
   if (remaining <= 0) return null;
 
-  const label = loading
-    ? 'Loading...'
-    : remaining === 1
-      ? 'Show 1 more match'
-      : `Show ${remaining.toLocaleString()} more matches`;
-
   return (
     <div className={styles.loadMoreWrap}>
-      <button
-        type="button"
-        className={styles.pageBtn}
-        disabled={loading}
+      <Button
+        variant="outline"
+        isLoading={loading}
+        loadingText="Loading..."
         onClick={onLoadMore}
       >
-        {label}
-      </button>
+        Show all {totalMatches.toLocaleString()} matches
+      </Button>
     </div>
   );
 };

@@ -108,14 +108,14 @@ export const InlineAttendanceAlertRow: React.FC<InlineAttendanceAlertRowProps> =
 
       {isExpanded && !isRescheduling && (
         <>
+          <div className={styles.notesContainer}>
+            <input type="text" className={`${styles.notesInput} ${validationErr ? styles.inputError : ''}`} placeholder="Enter attendance notes..." value={notes} onChange={(e) => { setNotes(e.target.value); setValidationErr(null); }} disabled={isBusy} aria-label="Attendance notes" />
+            {validationErr && <span className={styles.validationText}>{validationErr}</span>}
+          </div>
           <div className={styles.actionButtonsRow}>
             <Button variant="successOutline" size="sm" onClick={() => submitStatus(ATTENDANCE_ATTENDED, getAttendanceDisplayLabel('COMPLETED', ATTENDANCE_ATTENDED))} disabled={isBusy}>Attended</Button>
             <Button variant="dangerOutline" size="sm" onClick={() => submitStatus(ATTENDANCE_NOT_ATTENDED, getAttendanceDisplayLabel('COMPLETED', ATTENDANCE_NOT_ATTENDED))} disabled={isBusy}>Not Attended</Button>
             <Button variant="neutral" size="sm" onClick={handleCancel} disabled={isBusy}>Cancel</Button>
-          </div>
-          <div className={styles.notesContainer}>
-            <input type="text" className={`${styles.notesInput} ${validationErr ? styles.inputError : ''}`} placeholder="Enter attendance notes..." value={notes} onChange={(e) => { setNotes(e.target.value); setValidationErr(null); }} disabled={isBusy} aria-label="Attendance notes" />
-            {validationErr && <span className={styles.validationText}>{validationErr}</span>}
           </div>
         </>
       )}

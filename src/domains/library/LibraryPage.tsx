@@ -1,30 +1,36 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../auth/AuthProvider';
-import { usePageTitle } from '../../hooks/usePageTitle';
-import { PageHeader } from '../../layout/PageHeader';
 import { PageDoodles } from '../../components/decor/PageDoodles';
+import doodleStyles from '../../components/decor/pageDoodles.module.css';
 import { ErrorState } from '../../components/feedback/ErrorState';
 import { SkeletonBone } from '../../components/feedback/Skeleton';
-import { ROUTE_CONFIGS } from '../../app/routeAccess';
-import doodleStyles from '../../components/decor/pageDoodles.module.css';
+import { usePageTitle } from '../../hooks/usePageTitle';
+import { PageHeader } from '../../layout/PageHeader';
+import { LibraryAddSubjectModal } from './LibraryAddSubjectModal';
+import { LibraryRowFormModal } from './LibraryRowFormModal';
+import { LibraryRowFormMode } from './libraryRowFormFields';
+import { LibrarySearchBody } from './LibrarySearchBody';
+import { LibraryDisplayRow, LibraryTable } from './LibraryTable';
 import { LibraryTabs } from './LibraryTabs';
 import { LibraryToolbar } from './LibraryToolbar';
-import { LibraryTable } from './LibraryTable';
-import { LibraryGroupedSearchResults } from './LibraryGroupedSearchResults';
-import { LibrarySearchLoadMore } from './LibrarySearchLoadMore';
 import { useLibraryData } from './useLibraryData';
 import { useLibraryScrollReset } from './useLibraryScrollReset';
 import styles from './libraryPage.module.css';
 
 const LibrarySkeleton: React.FC = () => (
   <div className={styles.skeletonWrap} role="status" aria-label="Loading library">
-    <SkeletonBone height="38px" width="100%" />
-    <SkeletonBone height="28px" width="100%" />
-    <SkeletonBone height="28px" width="96%" />
-    <SkeletonBone height="28px" width="92%" />
-    <SkeletonBone height="28px" width="98%" />
+    {Array.from({ length: 6 }, (_, i) => (
+      <SkeletonBone key={i} height="60px" width="100%" />
+    ))}
   </div>
 );
+
+interface RowModalState {
+  mode: LibraryRowFormMode;
+  row?: LibraryDisplayRow;
+  tabName?: string;
+  headers?: string[];
+}
 
 export const LibraryPage: React.FC = () => {
   usePageTitle('Library');
@@ -34,107 +40,94 @@ export const LibraryPage: React.FC = () => {
   const tableScrollRef = useRef<HTMLDivElement | null>(null);
   useLibraryScrollReset(lib.page, cardRef, tableScrollRef);
 
-  const tabHeadersMap = useMemo(() => {
-    const map: Record<string, string[]> = {};
-    for (const tab of lib.tabs) map[tab.name] = tab.headers;
-    return map;
-  }, [lib.tabs]);
+  const [subjectModalOpen, setSubjectModalOpen] = useState(false);
+  const [rowModalState, setRowModalState] = useState<RowModalState | null>(null);
 
-  const searchView = useMemo(() => {
-    const matches = lib.searchResult?.matches || [];
-    if (matches.length === 0) return { mode: 'empty' as const };
-    const matchedTabs = new Set(matches.map((m) => m.tab));
-    if (matchedTabs.size > 1) return { mode: 'grouped' as const };
-    const tabName = matches[0].tab;
-    const headers = tabHeadersMap[tabName] || [];
-    const rows = matches.map((m, idx) => {
-      const cells = m.row.length >= headers.length
-        ? m.row
-        : [...m.row, ...Array(headers.length - m.row.length).fill('')];
-      return { key: `${tabName}-${idx}`, tab: tabName, cells };
-    });
-    return { mode: 'single' as const, headers, rows };
-  }, [lib.searchResult, tabHeadersMap]);
+  const tabRows = useMemo<LibraryDisplayRow[]>(() => {
+    if (!lib.activeRows) return [];
+    return lib.filteredIndexes.map((idx) => ({
+      key: `${lib.activeTab}-${lib.activeRows!.row_numbers[idx]}`,
+      rowNumber: lib.activeRows!.row_numbers[idx],
+      cells: lib.activeRows!.rows[idx],
+      links: lib.activeRows!.links[idx],
+    }));
+  }, [lib.activeRows, lib.filteredIndexes, lib.activeTab]);
 
-  const tabRows = useMemo(
-    () => lib.filteredRows.map((cells, idx) => ({ key: `${lib.activeTab}-${idx}`, cells })),
-    [lib.filteredRows, lib.activeTab]
-  );
+  const hasFilter = Boolean(lib.filters.grade || lib.filters.course || lib.filters.hasDeck);
+  const liveFiltered = lib.isSearchActive ? (lib.searchResult?.matches.length ?? 0) : tabRows.length;
+  const liveTotal = lib.isSearchActive ? (lib.searchResult?.total_matches ?? 0) : (lib.activeRows?.row_count ?? 0);
+  const isLoadingCount = lib.isSearchActive ? lib.searchLoading : (lib.rowsLoading || !lib.activeRows);
 
-  const renderSearchBody = () => {
-    if (lib.searchLoading) return <LibrarySkeleton />;
-    if (lib.searchError) {
-      return <ErrorState title="Search failed" message={lib.searchError} onRetry={lib.retrySearch} />;
-    }
-    const content = searchView.mode === 'grouped' && lib.searchResult ? (
-      <LibraryGroupedSearchResults
-        matches={lib.searchResult.matches}
-        totalMatches={lib.searchResult.total_matches}
-        catalogTabs={lib.tabs}
-      />
-    ) : (
-      <LibraryTable
-        headers={searchView.mode === 'single' ? searchView.headers : []}
-        rows={searchView.mode === 'single' ? searchView.rows : []}
-        totalCount={lib.searchResult?.total_matches ?? 0}
-        page={lib.page} onPageChange={lib.setPage} showTabColumn
-        emptyMessage={`No lesson matches "${lib.activeSearchQuery}" in any tab.`}
-        scrollContainerRef={tableScrollRef}
-      />
-    );
-    return (
-      <>
-        {content}
-        {lib.searchResult && (
-          <LibrarySearchLoadMore
-            loadedCount={lib.searchResult.matches.length} totalMatches={lib.searchResult.total_matches}
-            loading={lib.searchLoadingMore} onLoadMore={lib.loadMoreSearch}
-          />
-        )}
-      </>
-    );
-  };
-
-  const renderBody = () => {
-    if (lib.catalogLoading) return <LibrarySkeleton />;
-    if (lib.catalogError) return <ErrorState title="Could not load library" message={lib.catalogError} onRetry={lib.retryCatalog} />;
-    if (lib.tabs.length === 0) return <p className={styles.emptyText}>This library has no tabs yet.</p>;
-    return (
-      <>
-        <LibraryTabs tabs={lib.tabs} activeTab={lib.activeTab} onSelectTab={lib.selectTab} />
-        <LibraryToolbar
-          searchInput={lib.searchInput} onSearchChange={lib.setSearchInput}
-          showGradeFilter={!lib.isSearchActive && Boolean(lib.gradeColumn)}
-          gradeColumn={lib.gradeColumn} gradeOptions={lib.gradeOptions}
-          selectedGrade={lib.selectedGrade} onGradeChange={lib.setSelectedGrade}
-        />
-        {lib.isSearchActive ? renderSearchBody() : lib.rowsError ? (
-          <ErrorState title="Could not load tab" message={lib.rowsError} onRetry={lib.retryRows} />
-        ) : lib.rowsLoading || !lib.activeRows ? (
-          <LibrarySkeleton />
-        ) : (
-          <LibraryTable
-            headers={lib.activeRows.headers} rows={tabRows}
-            totalCount={lib.selectedGrade === 'ALL' ? lib.activeRows.row_count : tabRows.length}
-            page={lib.page} onPageChange={lib.setPage} showTabColumn={false}
-            truncated={lib.activeRows.truncated}
-            emptyMessage={lib.activeRows.rows.length === 0 ? 'This tab has no lessons yet.' : 'No lessons match the selected filter.'}
-            scrollContainerRef={tableScrollRef}
-          />
-        )}
-      </>
-    );
-  };
+  const modalTabName = rowModalState?.tabName ?? lib.activeTab;
+  const modalHeaders = rowModalState?.headers ?? lib.activeRows?.headers ?? [];
 
   return (
     <div className={doodleStyles.pageHost}>
       <PageDoodles />
       <div className={`${styles.page} ${doodleStyles.foreground}`}>
-        <PageHeader title="Library" subtitle={ROUTE_CONFIGS.library.subtitle} />
+        <PageHeader title="Library" />
+        {!lib.catalogLoading && !lib.catalogError && lib.tabs.length > 0 && (
+          <div className={styles.controlsBar}>
+            <LibraryTabs tabs={lib.visibleTabs} activeTab={lib.activeTab} tabStates={lib.tabStates} onSelectTab={lib.selectTab} onAddSubject={() => setSubjectModalOpen(true)} />
+            <LibraryToolbar
+              searchInput={lib.searchInput} onSearchChange={lib.setSearchInput}
+              gradeColumn={lib.gradeColumn} gradeOptions={lib.gradeOptions}
+              hasCourseColumn={lib.hasCourseColumn} courseOptions={lib.courseOptions}
+              filters={lib.filters} onGradeChange={lib.setGrade} onCourseChange={lib.setCourse}
+              onHasDeckChange={lib.setHasDeck} onClearAllFilters={lib.clearAllFilters}
+              onAddCourse={() => setRowModalState({ mode: 'add-course' })}
+              onAddLesson={() => setRowModalState({ mode: 'add-lesson' })}
+              filteredCount={liveFiltered} totalCount={liveTotal} isLoadingCount={isLoadingCount}
+              isSearchActive={lib.isSearchActive}
+            />
+          </div>
+        )}
         <section ref={cardRef} className={styles.card} data-glass-card="true" data-card-tint="blue" data-doodle-avoid="true" aria-label="Library">
-          {renderBody()}
+          {lib.catalogLoading ? <LibrarySkeleton /> : lib.catalogError ? (
+            <ErrorState title="Could not load library" message={lib.catalogError} onRetry={lib.retryCatalog} />
+          ) : lib.tabs.length === 0 ? (
+            <p className={styles.emptyText}>This library has no tabs yet.</p>
+          ) : lib.isSearchActive ? (
+            <LibrarySearchBody
+              loading={lib.searchLoading} error={lib.searchError} onRetry={lib.retrySearch}
+              searchResult={lib.searchResult} activeSearchQuery={lib.activeSearchQuery}
+              tabs={lib.tabs} page={lib.page} onPageChange={lib.setPage}
+              loadingMore={lib.searchLoadingMore} onLoadMore={lib.loadMoreSearch}
+              scrollContainerRef={tableScrollRef}
+              onEditRow={(row) => setRowModalState({
+                mode: 'edit', row, tabName: row.tab,
+                headers: lib.tabs.find((t) => t.name === row.tab)?.headers,
+              })}
+            />
+          ) : lib.rowsError ? (
+            <ErrorState title="Could not load tab" message={lib.rowsError} onRetry={lib.retryRows} />
+          ) : lib.rowsLoading || !lib.activeRows ? <LibrarySkeleton /> : (
+            <LibraryTable
+              headers={lib.activeRows.headers} rows={tabRows}
+              totalCount={hasFilter ? tabRows.length : lib.activeRows.row_count}
+              page={lib.page} onPageChange={lib.setPage} showTabColumn={false}
+              truncated={lib.activeRows.truncated} scrollContainerRef={tableScrollRef}
+              emptyMessage={lib.activeRows.rows.length === 0 ? 'This tab has no lessons yet.' : 'No lessons match the selected filter.'}
+              onEditRow={(row) => setRowModalState({ mode: 'edit', row })}
+            />
+          )}
         </section>
       </div>
+      <LibraryAddSubjectModal isOpen={subjectModalOpen} onClose={() => setSubjectModalOpen(false)} onSubmit={lib.saveNewTab} />
+      {modalHeaders.length > 0 && (
+        <LibraryRowFormModal
+          isOpen={Boolean(rowModalState)} mode={rowModalState?.mode ?? 'add-lesson'}
+          tabName={modalTabName} headers={modalHeaders} courseOptions={lib.courseOptions}
+          prefillCourse={rowModalState?.mode === 'add-lesson' ? lib.filters.course : undefined}
+          initialRow={rowModalState?.row?.cells} initialLinks={rowModalState?.row?.links}
+          onClose={() => setRowModalState(null)}
+          onSubmit={async (values, lessonLink) => {
+            if (rowModalState?.mode === 'edit' && rowModalState.row?.rowNumber) {
+              await lib.saveUpdatedRow(rowModalState.row.rowNumber, values, lessonLink, rowModalState.tabName);
+            } else { await lib.saveNewRow(values, lessonLink); }
+          }}
+        />
+      )}
     </div>
   );
 };

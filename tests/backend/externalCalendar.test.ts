@@ -84,6 +84,8 @@ describe('External Calendar Backend', () => {
   let origUtils: unknown;
 
   beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-23T12:00:00.000Z'));
     ss = new MockSpreadsheet();
     origProps = (globalThis as any).PropertiesService;
     origFetch = (globalThis as any).UrlFetchApp;
@@ -98,6 +100,7 @@ describe('External Calendar Backend', () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     (globalThis as any).PropertiesService = origProps;
     (globalThis as any).UrlFetchApp = origFetch;
     (globalThis as any).Utilities = origUtils;

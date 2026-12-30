@@ -1,0 +1,58 @@
+.filterGroup { display: inline-flex; align-items: center; gap: var(--space-2); flex-shrink: 0; }
+.filterSelect {
+  width: auto; min-width: 115px; max-width: 165px; height: var(--control-height);
+  padding: 0 var(--space-8) 0 var(--space-3); font-size: var(--font-size-sm);
+  border-radius: var(--radius-md); box-sizing: border-box; flex-shrink: 0;
+}
+.comboboxWrap { position: relative; display: inline-flex; align-items: center; width: 175px; }
+.comboboxInput {
+  width: 100%; height: var(--control-height); padding: 0 var(--space-6) 0 var(--space-3);
+  font-size: var(--font-size-sm); border-radius: var(--radius-md); box-sizing: border-box;
+}
+.comboboxClear {
+  position: absolute; right: var(--space-2); background: none; border: none; padding: 0;
+  color: var(--brand-slate); font-size: var(--font-size-base); line-height: 1; cursor: pointer;
+}
+.comboboxMenu {
+  position: absolute; top: calc(100% + 4px); left: 0; min-width: 220px; max-height: 280px;
+  overflow-y: auto; z-index: 40; background: var(--card-bg-solid);
+  border: 1px solid var(--color-border-strong); border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg); padding: var(--space-1);
+}
+.comboboxGroupLabel {
+  padding: var(--space-1) var(--space-2); font-size: var(--font-size-xs); font-weight: 700;
+  color: var(--brand-slate); text-transform: uppercase; letter-spacing: 0.04em;
+}
+.comboboxOption {
+  display: block; width: 100%; text-align: left; background: none; border: none;
+  padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm);
+  font-size: var(--font-size-sm); color: var(--color-text-main); cursor: pointer;
+}
+.comboboxOption:hover, .comboboxOptionActive { background: var(--brand-ice); color: var(--brand-navy); font-weight: 600; }
+.comboboxEmpty { padding: var(--space-2); font-size: var(--font-size-xs); color: var(--brand-slate); }
+.checkboxLabel {
+  display: inline-flex; align-items: center; gap: var(--space-1); height: var(--control-height);
+  padding: 0 var(--space-1); font-size: var(--font-size-sm); font-weight: 500;
+  color: var(--color-text-main); cursor: pointer; white-space: nowrap; flex-shrink: 0;
+}
+.checkboxInput { width: var(--space-4); height: var(--space-4); accent-color: var(--brand-blue); cursor: pointer; }
+.filterActions { display: inline-flex; align-items: center; gap: var(--space-2); flex-shrink: 0; white-space: nowrap; }
+.chipsRow { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }
+.chipsList { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.filterChip {
+  display: inline-flex; align-items: center; gap: var(--space-1); padding: 2px var(--space-2);
+  border-radius: var(--radius-pill); border: 1px solid var(--color-border);
+  background: var(--brand-ice); color: var(--brand-navy); font-size: var(--font-size-xs); font-weight: 500;
+  cursor: pointer; transition: background var(--transition-fast);
+}
+.filterChip:hover { background: var(--brand-ice-strong); }
+.clearAllBtn {
+  background: none; border: none; padding: 2px var(--space-1); color: var(--brand-slate);
+  font-size: var(--font-size-xs); font-weight: 500; cursor: pointer;
+}
+.clearAllBtn:hover { color: var(--brand-navy); text-decoration: underline; }
+.liveCount {
+  font-size: var(--font-size-xs); color: var(--brand-slate); font-weight: 500;
+  margin-left: auto; white-space: nowrap; flex-shrink: 0;
+}
+.visuallyHidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
