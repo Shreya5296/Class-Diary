@@ -5,7 +5,7 @@
 
 var LIBRARY_SEARCH_MATCH_CAP = 300;
 var LIBRARY_MIN_QUERY_LEN = 2;
-var LIBRARY_TABS_CACHE_PREFIX = 'lib_tabs_strip_v2_';
+var LIBRARY_TABS_CACHE_PREFIX = 'lib_tabs_strip_v3_';
 var LIBRARY_LIST_CACHE_PREFIX = 'lib_list_v1_';
 var LIBRARY_SEARCH_CACHE_PREFIX = 'lib_search_v1_';
 var LIBRARY_SEARCH_VER_PREFIX = 'lib_search_ver_';
@@ -120,7 +120,7 @@ function _openLibrarySpreadsheetSafe() {
   }
 }
 
-function LibrarySvc_get() {
+function LibrarySvc_get(payload) {
   var hasMock = _hasMockLibSpreadsheetSafe();
   var libId = _getLibSpreadsheetIdSafe();
   if (!hasMock && !libId) {
@@ -132,52 +132,67 @@ function LibrarySvc_get() {
     };
   }
 
+  var includeRows = Boolean(payload && payload.include_rows === true);
+  var requestedTab = (payload && typeof payload.tab === 'string') ? payload.tab : '';
   var cache = libId ? _getLibScriptCache() : null;
   var cacheKey = libId ? (LIBRARY_TABS_CACHE_PREFIX + libId) : '';
+  var tabs = null;
   if (cache && cacheKey) {
     try {
       var cached = cache.get(cacheKey);
       if (cached) {
         var parsed = JSON.parse(cached);
-        if (Array.isArray(parsed)) {
-          return { success: true, data: { tabs: parsed } };
-        }
+        if (Array.isArray(parsed)) tabs = parsed;
       }
     } catch (e) {}
   }
 
-  var open = _openLibrarySpreadsheetSafe();
-  if (!open.ok) return open.error;
-  var readTabs = typeof Library_readTabs === 'function' ? Library_readTabs : _libRepo.readTabs;
-  var skipPutFn = typeof SheetCache_setSkipPut === 'function'
-    ? SheetCache_setSkipPut
-    : (typeof require !== 'undefined' ? require('../sheets/SheetCache.gs').SheetCache_setSkipPut : null);
-  var tabs;
-  if (skipPutFn && typeof open.ss.getSheets === 'function') {
-    var skipMap = {};
-    var sheets = open.ss.getSheets();
-    for (var s = 0; s < sheets.length; s++) {
-      if (typeof sheets[s].getName === 'function') skipMap[sheets[s].getName()] = true;
+  var openedSs = null;
+  if (!tabs) {
+    var open = _openLibrarySpreadsheetSafe();
+    if (!open.ok) return open.error;
+    openedSs = open.ss;
+    var readTabs = typeof Library_readTabs === 'function' ? Library_readTabs : _libRepo.readTabs;
+    var skipPutFn = typeof SheetCache_setSkipPut === 'function'
+      ? SheetCache_setSkipPut
+      : (typeof require !== 'undefined' ? require('../sheets/SheetCache.gs').SheetCache_setSkipPut : null);
+    if (skipPutFn && typeof openedSs.getSheets === 'function') {
+      var skipMap = {};
+      var sheets = openedSs.getSheets();
+      for (var s = 0; s < sheets.length; s++) {
+        if (typeof sheets[s].getName === 'function') skipMap[sheets[s].getName()] = true;
+      }
+      skipPutFn(skipMap);
+      try {
+        tabs = readTabs(openedSs);
+      } finally {
+        skipPutFn({});
+      }
+    } else {
+      tabs = readTabs(openedSs);
     }
-    skipPutFn(skipMap);
-    try {
-      tabs = readTabs(open.ss);
-    } finally {
-      skipPutFn({});
+
+    if (cache && cacheKey) {
+      try {
+        cache.put(cacheKey, JSON.stringify(tabs), LIBRARY_TABS_CACHE_TTL_SECONDS);
+      } catch (e) {}
     }
-  } else {
-    tabs = readTabs(open.ss);
   }
 
-  if (cache && cacheKey) {
-    try {
-      cache.put(cacheKey, JSON.stringify(tabs), LIBRARY_TABS_CACHE_TTL_SECONDS);
-    } catch (e) {}
+  var data = { tabs: tabs };
+  if (includeRows && tabs.length > 0) {
+    var targetTab = requestedTab && tabs.some(function(t) { return t.name === requestedTab; })
+      ? requestedTab
+      : tabs[0].name;
+    var listRes = LibrarySvc_list({ tab: targetTab }, openedSs);
+    if (listRes && listRes.success && listRes.data) {
+      data.initial_rows = listRes.data;
+    }
   }
-  return { success: true, data: { tabs: tabs } };
+  return { success: true, data: data };
 }
 
-function LibrarySvc_list(payload) {
+function LibrarySvc_list(payload, existingSs) {
   var tab = payload && typeof payload.tab === 'string' ? payload.tab : '';
   if (!tab) {
     return {
@@ -201,7 +216,7 @@ function LibrarySvc_list(payload) {
       }
     } catch (e) {}
   }
-  var open = _openLibrarySpreadsheetSafe();
+  var open = existingSs ? { ok: true, ss: existingSs } : _openLibrarySpreadsheetSafe();
   if (!open.ok) return open.error;
   var readRows = typeof Library_readRows === 'function' ? Library_readRows : _libRepo.readRows;
   var result = readRows(open.ss, tab);

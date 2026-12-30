@@ -66,9 +66,11 @@ export const LibraryPage: React.FC = () => {
       <PageDoodles />
       <div className={`${styles.page} ${doodleStyles.foreground}`}>
         <PageHeader title="Library" />
-        {!lib.catalogLoading && !lib.catalogError && lib.tabs.length > 0 && (
+        {!lib.catalogError && (
           <div className={styles.controlsBar}>
-            <LibraryTabs tabs={lib.visibleTabs} activeTab={lib.activeTab} tabStates={lib.tabStates} onSelectTab={lib.selectTab} onAddSubject={() => setSubjectModalOpen(true)} />
+            {lib.tabs.length > 0 && (
+              <LibraryTabs tabs={lib.visibleTabs} activeTab={lib.activeTab} tabStates={lib.tabStates} onSelectTab={lib.selectTab} onAddSubject={() => setSubjectModalOpen(true)} />
+            )}
             <LibraryToolbar
               searchInput={lib.searchInput} onSearchChange={lib.setSearchInput}
               gradeColumn={lib.gradeColumn} gradeOptions={lib.gradeOptions}
@@ -77,7 +79,7 @@ export const LibraryPage: React.FC = () => {
               onHasDeckChange={lib.setHasDeck} onClearAllFilters={lib.clearAllFilters}
               onAddCourse={() => setRowModalState({ mode: 'add-course' })}
               onAddLesson={() => setRowModalState({ mode: 'add-lesson' })}
-              filteredCount={liveFiltered} totalCount={liveTotal} isLoadingCount={isLoadingCount}
+              filteredCount={liveFiltered} totalCount={liveTotal} isLoadingCount={lib.catalogLoading || isLoadingCount}
               isSearchActive={lib.isSearchActive}
             />
           </div>

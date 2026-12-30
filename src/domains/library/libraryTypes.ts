@@ -32,6 +32,7 @@ export interface LibraryMatch {
 
 export interface LibraryCatalog {
   tabs: LibraryTab[];
+  initial_rows?: LibraryRows;
 }
 
 export interface LibrarySearchFilters {

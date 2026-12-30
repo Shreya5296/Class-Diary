@@ -9,6 +9,7 @@ import { ROUTE_CONFIGS } from '../../src/app/routeAccess';
 import { isValidSection, parseSectionFromHash } from '../../src/auth/loginRoute';
 import { LibraryToolbar } from '../../src/domains/library/LibraryToolbar';
 import { LibraryTabs } from '../../src/domains/library/LibraryTabs';
+import { measureTabStripFade } from '../../src/domains/library/librarySubjectNarrowing';
 import { LibraryGroupedSearchResults } from '../../src/domains/library/LibraryGroupedSearchResults';
 import { LibraryFilterBar } from '../../src/domains/library/LibraryFilterBar';
 import { groupCourseOptions } from '../../src/domains/library/LibraryCourseCombobox';
@@ -91,6 +92,9 @@ describe('v94 Library Page & Navigation', () => {
     expect(css).toContain('.tabListFadeBoth');
     expect(css).toContain('transparent 56px, black 56px');
     expect(css).toContain('scroll-snap-type: x mandatory');
+    expect(css).toContain('flex: 0 0 auto');
+    expect(css).toContain('.tabScrollBtn');
+    expect(css).toContain('.tabScrollBtnHidden { visibility: hidden; pointer-events: none; }');
   });
 
   it('labels Deck/Homework/Extra/Worksheet chips uniquely, deduplicates and truncates order numbers, uses Level everywhere, sorts Course combobox numerically, and dims zero-match tabs', () => {
@@ -132,6 +136,20 @@ describe('v94 Library Page & Navigation', () => {
 
     const toolbarHtml = renderToStaticMarkup(<LibraryToolbar searchInput="" onSearchChange={() => {}} />);
     expect(toolbarHtml).toContain('placeholder="Search all tabs"');
+
+    const narrowStrip = {
+      scrollLeft: 0,
+      clientWidth: 215,
+      scrollWidth: 1414,
+      getBoundingClientRect: () => ({ left: 0, right: 215, width: 215 }),
+      children: [
+        { getBoundingClientRect: () => ({ left: 0, right: 140, width: 140 }) },
+        { getBoundingClientRect: () => ({ left: 144, right: 270, width: 126 }) },
+      ],
+    } as unknown as HTMLElement;
+    const fade = measureTabStripFade(narrowStrip);
+    expect(fade).toEqual({ left: false, right: true, leftPx: 0, rightPx: 73 });
+    expect(fade.leftPx + fade.rightPx).toBeLessThan(215);
 
     const manyCourses = Array.from({ length: 55 }, (_, i) => (i < 25 ? `ADV ${i + 1}` : `Pro ${i + 1}`));
     const comboHtml = renderToStaticMarkup(

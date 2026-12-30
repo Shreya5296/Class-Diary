@@ -36,10 +36,27 @@ function Library_formatCell(val) {
   if (typeof val === 'number') {
     return isFinite(val) ? val : '';
   }
-  return String(val).trim();
+  return String(val).replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
 }
 
-function Library_alignAndFormatRow(rawRow, width) {
+function Library_findTitleColumn(headers) {
+  var candidates = ['lesson', 'project', 'topic', 'title'];
+  for (var i = 0; i < candidates.length; i++) {
+    var idx = Library_findHeaderIndex(headers, candidates[i]);
+    if (idx !== -1) return idx;
+  }
+  return -1;
+}
+
+function Library_rowHasUrl(rawRow, width) {
+  var src = Array.isArray(rawRow) ? rawRow : [];
+  for (var c = 0; c < width; c++) {
+    if (_libraryExtractHttpUrl(Library_formatCell(src[c]))) return true;
+  }
+  return false;
+}
+
+function Library_alignAndFormatRow(rawRow, width, titleIdx) {
   var out = new Array(width);
   var empty = true;
   var src = Array.isArray(rawRow) ? rawRow : [];
@@ -48,15 +65,27 @@ function Library_alignAndFormatRow(rawRow, width) {
     out[c] = formatted;
     if (formatted !== '') empty = false;
   }
-  return empty ? null : out;
+  if (empty) return null;
+  if (typeof titleIdx === 'number' && titleIdx >= 0 && out[titleIdx] === '' && !Library_rowHasUrl(out, width)) {
+    return null;
+  }
+  return out;
 }
 
-function Library_rowHasContent(rawRow, width) {
+function Library_rowHasContent(rawRow, width, titleIdx) {
   var src = Array.isArray(rawRow) ? rawRow : [];
+  var hasAny = false;
   for (var c = 0; c < width; c++) {
-    if (Library_formatCell(src[c]) !== '') return true;
+    if (Library_formatCell(src[c]) !== '') {
+      hasAny = true;
+      break;
+    }
   }
-  return false;
+  if (!hasAny) return false;
+  if (typeof titleIdx === 'number' && titleIdx >= 0) {
+    return Library_formatCell(src[titleIdx]) !== '' || Library_rowHasUrl(src, width);
+  }
+  return true;
 }
 
 function Library_findHeaderIndex(headers, name) {
@@ -214,13 +243,14 @@ function Library_readTabs(ss) {
       continue;
     }
     var headers = Library_normalizeHeaders(rawRows[0]);
+    var titleIdx = Library_findTitleColumn(headers);
     var gradeCol = Library_findGradeColumn(headers);
     var gradeSeen = {};
     var gradeList = [];
     var rowCount = 0;
     if (headers.length > 0) {
       for (var r = 1; r < rawRows.length; r++) {
-        if (Library_rowHasContent(rawRows[r], headers.length)) {
+        if (Library_rowHasContent(rawRows[r], headers.length, titleIdx)) {
           rowCount++;
           if (gradeCol && Array.isArray(rawRows[r])) {
             var parts = Library_splitMultiValue(Library_formatCell(rawRows[r][gradeCol.index]));
@@ -254,6 +284,7 @@ function Library_readRows(ss, tabName) {
     return { headers: [], rows: [], row_numbers: [], links: [], row_count: 0, truncated: false };
   }
   var headers = Library_normalizeHeaders(rawRows[0]);
+  var titleIdx = Library_findTitleColumn(headers);
   var rows = [];
   var rowNumbers = [];
   var links = [];
@@ -262,7 +293,7 @@ function Library_readRows(ss, tabName) {
   if (headers.length > 0 && rawRows.length > 1) {
     var allLinks = Library_readRowLinks(sheet, headers, 2, rawRows.length - 1);
     for (var r = 1; r < rawRows.length; r++) {
-      var formatted = Library_alignAndFormatRow(rawRows[r], headers.length);
+      var formatted = Library_alignAndFormatRow(rawRows[r], headers.length, titleIdx);
       if (formatted === null) continue;
       totalNonEmpty++;
       if (rows.length < LIBRARY_ROW_CAP) {
@@ -290,11 +321,12 @@ function Library_readAllRowsUncapped(sheet) {
     return { headers: [], rows: [], row_numbers: [], raw_row_count: 0 };
   }
   var headers = Library_normalizeHeaders(rawRows[0]);
+  var titleIdx = Library_findTitleColumn(headers);
   var rows = [];
   var rowNumbers = [];
   if (headers.length > 0) {
     for (var r = 1; r < rawRows.length; r++) {
-      var formatted = Library_alignAndFormatRow(rawRows[r], headers.length);
+      var formatted = Library_alignAndFormatRow(rawRows[r], headers.length, titleIdx);
       if (formatted !== null) {
         rows.push(formatted);
         rowNumbers.push(r + 1);

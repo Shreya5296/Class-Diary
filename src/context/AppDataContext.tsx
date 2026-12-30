@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import { AuthContext } from '../auth/AuthProvider';
+import { prefetchLibraryBootstrap } from '../domains/library/libraryPrefetch';
 import { resetApiCapabilities, DashboardCombinedData, FinancesCombinedData } from '../api/combinedApi';
 import { AppDataController, AppDataSnapshot, APP_DATA_VISIBILITY_STALE_MS } from './appDataFetchers';
 import { AppDataContextValue, AppDataScope, registerAppDataHandlers, clearAppDataStore, invalidateAppData } from './appDataState';
@@ -51,6 +52,13 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
     controller.seedFromPersisted();
     controller.primeAfterSignIn(currentToken);
   }, [currentUserId, currentToken, controller, resetAllData]);
+
+  useEffect(() => {
+    if (!currentUserId || !currentToken || !auth?.user?.isAdmin) return;
+    if (!state.dashboardData || state.dashboardLoading) return;
+    const timer = setTimeout(() => { void prefetchLibraryBootstrap(currentToken); }, 400);
+    return () => clearTimeout(timer);
+  }, [currentUserId, currentToken, auth?.user?.isAdmin, state.dashboardData, state.dashboardLoading]);
 
   useEffect(() => {
     if (!currentUserId || typeof document === 'undefined') return;

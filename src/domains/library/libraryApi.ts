@@ -18,8 +18,15 @@ import {
   LibraryUpdateRowPayload,
 } from './libraryTypes';
 
-export async function fetchLibraryCatalog(token: string | null): Promise<LibraryCatalog> {
-  const res = await sendApiRequest<unknown>('library.get', {}, { token });
+export async function fetchLibraryCatalog(
+  token: string | null,
+  includeRows = false,
+  tab?: string
+): Promise<LibraryCatalog> {
+  const payload: Record<string, unknown> = includeRows
+    ? { include_rows: true, ...(tab ? { tab } : {}) }
+    : {};
+  const res = await sendApiRequest<unknown>('library.get', payload, { token });
   return parseCatalog(res.data);
 }
 

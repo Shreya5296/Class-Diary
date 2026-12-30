@@ -5,7 +5,7 @@
  * - Students:
  *     status === 'ACTIVE' -> Whole row Light Green (#dcfce7)
  *     status === 'INACTIVE' -> Whole row Light Red (#fee2e2)
- *     status === 'HOLD' -> Whole row Yellow (#fef08a)
+ *     status === 'HOLD' -> Whole row Pastel Yellow (#fef9c3)
  *
  * - ClassSessions:
  *     Attended (incl. legacy PRESENT) -> Whole row Light Green (#dcfce7)
@@ -21,7 +21,7 @@
 
 var COLOR_GREEN = '#dcfce7';   // Light green (Attended)
 var COLOR_RED = '#fee2e2';     // Light red (Not Attended)
-var COLOR_YELLOW = '#fef08a';  // Yellow (Hold)
+var COLOR_YELLOW = '#fef9c3';  // Pastel yellow (Hold)
 var COLOR_WHITE = '#ffffff';   // White (Upcoming / Not Marked / Default)
 
 var _attRowColor = typeof attendanceIsAttended === 'function'

@@ -1,14 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fetchLibraryCatalog, fetchLibraryRows } from './libraryApi';
+import { getInFlightLibraryPrefetch } from './libraryPrefetch';
 import { getLibraryCourseOptions } from './libraryCourseOptions';
-import { applyFilters, DEFAULT_LIBRARY_FILTERS, EMPTY_LIBRARY_FILTERS, findCourseColumnIndex, LibraryFilters } from './libraryFilters';
+import { applyFilters, EMPTY_LIBRARY_FILTERS, findCourseColumnIndex, LibraryFilters } from './libraryFilters';
 import { extractGradeOptions, findGradeColumn } from './libraryGradeFilter';
-import {
-  deleteLibrarySessionCache,
-  getLibrarySessionCache,
-  getLibrarySessionKey,
-  setLibrarySessionCache,
-} from './librarySessionCache';
+import { deleteLibrarySessionCache, getLibrarySessionCache, getLibrarySessionKey, setLibrarySessionCache } from './librarySessionCache';
 import { computeLibraryTabStates } from './librarySubjectNarrowing';
 import { LibraryRows, LibraryTab } from './libraryTypes';
 import { useLibraryMutations } from './useLibraryMutations';
@@ -30,9 +26,8 @@ export function useLibraryData(token: string | null) {
   const [rowsError, setRowsError] = useState<string | null>(null);
   const [rowsReloadKey, setRowsReloadKey] = useState(0);
 
-  const [filters, setFilters] = useState<LibraryFilters>(DEFAULT_LIBRARY_FILTERS);
+  const [filters, setFilters] = useState<LibraryFilters>(EMPTY_LIBRARY_FILTERS);
   const [page, setPage] = useState(1);
-
   const resetPage = useCallback(() => setPage(1), []);
   const search = useLibrarySearch(token, resetPage, filters, tabs, tabCache, catalogReloadKey + rowsReloadKey);
 
@@ -41,9 +36,15 @@ export function useLibraryData(token: string | null) {
     let cancelled = false;
     setCatalogLoading(true);
     setCatalogError(null);
-    fetchLibraryCatalog(token)
+    const pending = catalogReloadKey === 0 ? getInFlightLibraryPrefetch(token) : undefined;
+    const req = pending ? pending.then((c) => c ?? fetchLibraryCatalog(token, true)) : fetchLibraryCatalog(token, true);
+    req
       .then((catalog) => {
         if (cancelled) return;
+        if (catalog.initial_rows) {
+          tabCacheRef.current = { ...tabCacheRef.current, [catalog.initial_rows.tab]: catalog.initial_rows };
+          setTabCache(tabCacheRef.current);
+        }
         setTabs(catalog.tabs);
         setActiveTab((prev) => {
           const next = prev && catalog.tabs.some((t) => t.name === prev) ? prev : (catalog.tabs[0]?.name ?? '');
@@ -75,12 +76,32 @@ export function useLibraryData(token: string | null) {
     return () => { cancelled = true; };
   }, [activeTab, token, storeKey, rowsReloadKey]);
 
-  const visibleTabs = tabs;
-  const tabStates = useMemo(
-    () => computeLibraryTabStates(tabs, tabCache, filters, activeTab),
-    [tabs, tabCache, filters, activeTab]
-  );
+  useEffect(() => {
+    if (catalogLoading || tabs.length <= 1 || !activeTab || !tabCacheRef.current[activeTab]) return;
+    const missing = tabs.map((t) => t.name).filter((name) => !tabCacheRef.current[name]);
+    if (missing.length === 0) return;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      let cursor = 0;
+      const runNext = () => {
+        if (cancelled || cursor >= missing.length) return;
+        const tabName = missing[cursor++];
+        if (tabCacheRef.current[tabName]) { runNext(); return; }
+        fetchLibraryRows(tabName, token).then((data) => {
+          if (cancelled) return;
+          tabCacheRef.current = { ...tabCacheRef.current, [tabName]: data };
+          setTabCache(tabCacheRef.current);
+          const cur = getLibrarySessionCache(storeKey);
+          if (cur) setLibrarySessionCache(storeKey, { ...cur, tabCache: tabCacheRef.current });
+        }).catch(() => {}).finally(() => { if (!cancelled) runNext(); });
+      };
+      for (let w = 0; w < 3; w++) runNext();
+    }, 150);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [catalogLoading, tabs, activeTab, token, storeKey]);
 
+  const visibleTabs = tabs;
+  const tabStates = useMemo(() => computeLibraryTabStates(tabs, tabCache, filters, activeTab), [tabs, tabCache, filters, activeTab]);
   const activeRows = activeTab ? tabCache[activeTab] ?? null : null;
   const activeTabMeta = useMemo(() => tabs.find((t) => t.name === activeTab) ?? null, [tabs, activeTab]);
   const gradeColumn = useMemo(() => activeTabMeta?.grade_column ?? (activeRows ? findGradeColumn(activeRows.headers) : null), [activeTabMeta, activeRows]);
@@ -92,10 +113,8 @@ export function useLibraryData(token: string | null) {
   const invalidateAndReload = useCallback((tabToClear?: string) => {
     deleteLibrarySessionCache(storeKey);
     if (tabToClear) {
-      const next = { ...tabCacheRef.current };
-      delete next[tabToClear];
-      tabCacheRef.current = next;
-      setTabCache(next);
+      const next = { ...tabCacheRef.current }; delete next[tabToClear];
+      tabCacheRef.current = next; setTabCache(next);
     }
     setCatalogReloadKey((k) => k + 1);
     setRowsReloadKey((k) => k + 1);
@@ -106,10 +125,7 @@ export function useLibraryData(token: string | null) {
   return {
     tabs, visibleTabs, tabStates, catalogLoading, catalogError, activeTab,
     selectTab: useCallback((tabName: string) => {
-      setActiveTab(tabName);
-      setFilters((prev) => ({ ...prev, course: '' }));
-      setPage(1);
-      setRowsError(null);
+      setActiveTab(tabName); setFilters((prev) => ({ ...prev, course: '' })); setPage(1); setRowsError(null);
       const cur = getLibrarySessionCache(storeKey);
       if (cur) setLibrarySessionCache(storeKey, { ...cur, activeTab: tabName });
     }, [storeKey]),
