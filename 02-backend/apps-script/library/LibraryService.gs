@@ -7,6 +7,8 @@ var LIBRARY_SEARCH_MATCH_CAP = 300;
 var LIBRARY_MIN_QUERY_LEN = 2;
 var LIBRARY_TABS_CACHE_PREFIX = 'lib_tabs_strip_v2_';
 var LIBRARY_LIST_CACHE_PREFIX = 'lib_list_v1_';
+var LIBRARY_SEARCH_CACHE_PREFIX = 'lib_search_v1_';
+var LIBRARY_SEARCH_VER_PREFIX = 'lib_search_ver_';
 var LIBRARY_TABS_CACHE_TTL_SECONDS = 300;
 
 var _libProvider = typeof getLibrarySpreadsheet === 'function'
@@ -275,10 +277,32 @@ function LibrarySvc_search(payload) {
     }
   }
 
-  var open = _openLibrarySpreadsheetSafe();
-  if (!open.ok) return open.error;
   var libId = _getLibSpreadsheetIdSafe();
   var scriptCache = libId ? _getLibScriptCache() : null;
+  var searchVer = '1';
+  var searchCacheKey = '';
+  if (scriptCache && libId) {
+    try {
+      searchVer = scriptCache.get(LIBRARY_SEARCH_VER_PREFIX + libId) || '1';
+      var exclKey = Object.keys(excludedTabs).sort().join(',');
+      searchCacheKey = LIBRARY_SEARCH_CACHE_PREFIX + libId + '_' + searchVer + '_' +
+        [query.toLowerCase(), offset, matchCap, gradeFilter, courseFilter, hasDeckOnly ? '1' : '0', exclKey].join('|');
+      if (searchCacheKey.length <= 240) {
+        var cachedSearch = scriptCache.get(searchCacheKey);
+        if (cachedSearch) {
+          var parsedSearch = JSON.parse(cachedSearch);
+          if (parsedSearch && Array.isArray(parsedSearch.matches)) {
+            return { success: true, data: parsedSearch };
+          }
+        }
+      } else {
+        searchCacheKey = '';
+      }
+    } catch (e) {}
+  }
+
+  var open = _openLibrarySpreadsheetSafe();
+  if (!open.ok) return open.error;
   var readAll = typeof Library_readAllRowsUncapped === 'function'
     ? Library_readAllRowsUncapped
     : _libRepo.readAllRowsUncapped;
@@ -404,15 +428,24 @@ function LibrarySvc_search(payload) {
     rowCursor++;
   }
 
+  var searchData = {
+    query: query,
+    offset: offset,
+    matches: matches,
+    total_matches: totalMatches,
+    tab_counts: tabCounts
+  };
+  if (scriptCache && searchCacheKey) {
+    try {
+      var serializedSearch = JSON.stringify(searchData);
+      if (serializedSearch.length < 95000) {
+        scriptCache.put(searchCacheKey, serializedSearch, LIBRARY_TABS_CACHE_TTL_SECONDS);
+      }
+    } catch (e) {}
+  }
   return {
     success: true,
-    data: {
-      query: query,
-      offset: offset,
-      matches: matches,
-      total_matches: totalMatches,
-      tab_counts: tabCounts
-    }
+    data: searchData
   };
 }
 
@@ -444,6 +477,7 @@ function _invalidateLibCatalogCache(tabName) {
       if (tabName) {
         cache.remove(LIBRARY_LIST_CACHE_PREFIX + libId + '_' + tabName);
       }
+      cache.put(LIBRARY_SEARCH_VER_PREFIX + libId, String(Date.now()), LIBRARY_TABS_CACHE_TTL_SECONDS);
     } catch (e) {}
   }
 }

@@ -115,7 +115,7 @@ describe('Library Filters, Fields, Links & Writes', () => {
         onClearAll={() => {}}
       />
     );
-    expect(activeHtml).toContain('Grade: Grade 1');
+    expect(activeHtml).toContain('Level: Grade 1');
     expect(activeHtml).toContain('Course: Core');
     expect(activeHtml).toContain('Has deck');
     expect(activeHtml).toContain('Clear all');

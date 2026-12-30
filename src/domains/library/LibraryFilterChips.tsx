@@ -4,7 +4,7 @@ import styles from './libraryFilters.module.css';
 
 interface LibraryFilterChipsProps {
   filters: LibraryFilters;
-  gradeLabel: string;
+  gradeLabel?: string;
   onClearGrade: () => void;
   onClearCourse: () => void;
   onClearHasDeck: () => void;
@@ -13,7 +13,6 @@ interface LibraryFilterChipsProps {
 
 export const LibraryFilterChips: React.FC<LibraryFilterChipsProps> = ({
   filters,
-  gradeLabel,
   onClearGrade,
   onClearCourse,
   onClearHasDeck,
@@ -27,7 +26,7 @@ export const LibraryFilterChips: React.FC<LibraryFilterChipsProps> = ({
       <div className={styles.chipsList}>
         {filters.grade && (
           <button type="button" className={styles.filterChip} onClick={onClearGrade}>
-            <span>{gradeLabel}: {filters.grade}</span>
+            <span>Level: {filters.grade}</span>
             <span aria-hidden="true">×</span>
           </button>
         )}

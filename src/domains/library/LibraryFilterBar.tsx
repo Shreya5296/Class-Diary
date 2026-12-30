@@ -1,9 +1,12 @@
 import React from 'react';
 import { Button } from '../../components/buttons/Button';
 import formStyles from '../../components/forms/forms.module.css';
+import { LibraryCourseCombobox } from './LibraryCourseCombobox';
 import { LibraryFilters } from './libraryFilters';
 import { LibraryGradeColumn } from './libraryTypes';
 import styles from './libraryFilters.module.css';
+
+const COMBOBOX_THRESHOLD = 50;
 
 interface LibraryFilterBarProps {
   gradeColumn: LibraryGradeColumn | null;
@@ -35,7 +38,7 @@ export const LibraryFilterBar: React.FC<LibraryFilterBarProps> = ({
       {gradeColumn && (
         <div className={styles.filterGroup}>
           <label htmlFor="library-grade-filter" className={styles.visuallyHidden}>
-            {gradeColumn.label}
+            Level
           </label>
           <select
             id="library-grade-filter"
@@ -43,7 +46,7 @@ export const LibraryFilterBar: React.FC<LibraryFilterBarProps> = ({
             onChange={(e) => onGradeChange(e.target.value)}
             className={`${formStyles.select} ${styles.filterSelect}`}
           >
-            <option value="">All {gradeColumn.label.toLowerCase()}s</option>
+            <option value="">All levels</option>
             {gradeOptions.map((opt) => (
               <option key={opt} value={opt}>
                 {opt}
@@ -55,22 +58,28 @@ export const LibraryFilterBar: React.FC<LibraryFilterBarProps> = ({
 
       {hasCourseColumn && (
         <div className={styles.filterGroup}>
-          <label htmlFor="library-course-filter" className={styles.visuallyHidden}>
-            Course
-          </label>
-          <select
-            id="library-course-filter"
-            value={filters.course}
-            onChange={(e) => onCourseChange(e.target.value)}
-            className={`${formStyles.select} ${styles.filterSelect}`}
-          >
-            <option value="">All courses</option>
-            {courseOptions.map((opt) => (
-              <option key={opt} value={opt}>
-                {opt}
-              </option>
-            ))}
-          </select>
+          {courseOptions.length > COMBOBOX_THRESHOLD ? (
+            <LibraryCourseCombobox options={courseOptions} value={filters.course} onChange={onCourseChange} />
+          ) : (
+            <>
+              <label htmlFor="library-course-filter" className={styles.visuallyHidden}>
+                Course
+              </label>
+              <select
+                id="library-course-filter"
+                value={filters.course}
+                onChange={(e) => onCourseChange(e.target.value)}
+                className={`${formStyles.select} ${styles.filterSelect}`}
+              >
+                <option value="">All courses</option>
+                {courseOptions.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
         </div>
       )}
 

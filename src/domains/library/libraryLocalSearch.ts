@@ -17,6 +17,17 @@ export interface SearchMeta {
   backendTabCounts: Record<string, number>;
 }
 
+const tabIndexCache = new WeakMap<LibraryRows, string[]>();
+
+function getTabSearchIndex(cached: LibraryRows): string[] {
+  let index = tabIndexCache.get(cached);
+  if (!index) {
+    index = cached.rows.map((row) => row.map((cell) => String(cell).toLowerCase()).join('\0'));
+    tabIndexCache.set(cached, index);
+  }
+  return index;
+}
+
 export function searchLoadedTabs(
   query: string,
   tabs: LibraryTab[],
@@ -34,14 +45,14 @@ export function searchLoadedTabs(
     if (!cached || cached.truncated || cached.rows.length < tab.row_count) continue;
     loadedTabs.push(tab.name);
 
+    const index = getTabSearchIndex(cached);
     const allowed = applyFilters(cached.rows, cached.links, cached.headers, filters);
     const matched: LibraryMatch[] = [];
     for (const idx of allowed) {
-      const row = cached.rows[idx];
-      if (row.some((cell) => String(cell).toLowerCase().includes(needle))) {
+      if (index[idx].includes(needle)) {
         matched.push({
           tab: tab.name,
-          row,
+          row: cached.rows[idx],
           row_number: cached.row_numbers[idx],
           links: cached.links[idx],
         });

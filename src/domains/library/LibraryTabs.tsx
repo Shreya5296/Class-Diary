@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '../../components/buttons/Button';
 import { LibraryTab } from './libraryTypes';
 import styles from './libraryPage.module.css';
@@ -16,9 +16,43 @@ export const LibraryTabs: React.FC<LibraryTabsProps> = ({
   onSelectTab,
   onAddSubject,
 }) => {
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const [fade, setFade] = useState({ left: false, right: false });
+
+  const updateFade = useCallback(() => {
+    const el = listRef.current;
+    if (!el || typeof el.scrollWidth !== 'number') return;
+    const left = el.scrollLeft > 2;
+    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
+    setFade((prev) => (prev.left === left && prev.right === right ? prev : { left, right }));
+  }, []);
+
+  useEffect(() => {
+    updateFade();
+    const el = listRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(updateFade);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [tabs, updateFade]);
+
+  const fadeClass = fade.left && fade.right
+    ? styles.tabListFadeBoth
+    : fade.left
+      ? styles.tabListFadeLeft
+      : fade.right
+        ? styles.tabListFadeRight
+        : '';
+
   return (
     <div className={styles.tabStripRow}>
-      <div role="tablist" aria-label="Library tabs" className={styles.tabList}>
+      <div
+        ref={listRef}
+        role="tablist"
+        aria-label="Library tabs"
+        className={`${styles.tabList} ${fadeClass}`.trim()}
+        onScroll={updateFade}
+      >
         {tabs.map((tab) => {
           const isActive = tab.name === activeTab;
           const btnClass = `${styles.tabBtn} ${isActive ? styles.tabBtnActive : ''}`.trim();
