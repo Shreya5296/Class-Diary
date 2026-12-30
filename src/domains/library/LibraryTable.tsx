@@ -94,11 +94,11 @@ export const LibraryTable: React.FC<LibraryTableProps> = ({
   return (
     <div className={styles.listSection}>
       <div className={styles.listHeader} aria-hidden="true">
-        <span>Lesson, Grade, Course</span>
+        <span>Lesson</span>
         <div className={styles.listHeaderActions}>
           <span>Deck</span>
           <span>Homework</span>
-          <span />
+          <span className={styles.visuallyHidden}>Actions</span>
         </div>
       </div>
       <div className={styles.lessonList}>

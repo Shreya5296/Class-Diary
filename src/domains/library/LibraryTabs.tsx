@@ -95,7 +95,7 @@ export const LibraryTabs: React.FC<LibraryTabsProps> = ({
   return (
     <div className={styles.tabStripRow}>
       <button
-        type="button" className={`${styles.tabScrollBtn} ${!fade.left ? styles.tabScrollBtnHidden : ''}`.trim()}
+        type="button" className={`${styles.tabScrollBtn} ${styles.tabScrollBtnLeft} ${!fade.left ? styles.tabScrollBtnHidden : ''}`.trim()}
         aria-label="Scroll tabs left" aria-hidden={!fade.left || undefined} tabIndex={fade.left ? 0 : -1}
         disabled={!fade.left} onClick={() => scrollByStep(-1)}
       >‹</button>

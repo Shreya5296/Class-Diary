@@ -39,7 +39,11 @@ export const LibraryLessonCard: React.FC<LibraryLessonCardProps> = ({
   const deckChips = mapped.linkChips.filter((c) => c.chipRole === 'deck');
   const otherChips = mapped.linkChips.filter((c) => c.chipRole !== 'deck');
   const primaryDeck = deckChips[0] ?? null;
-  const trailingChips = [...deckChips.slice(1), ...otherChips];
+  const trailingChips = [
+    ...deckChips.slice(1),
+    ...otherChips.filter((c) => c.chipRole === 'homework'),
+    ...otherChips.filter((c) => c.chipRole !== 'homework'),
+  ];
 
   return (
     <article className={styles.lessonCard}>

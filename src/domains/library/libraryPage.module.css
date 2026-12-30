@@ -1,5 +1,5 @@
 .page {
-  --lib-chevron-size: 28px; --lib-tab-fade: 24px; --lib-search-min: 140px; --lib-search-basis: 170px;
+  --lib-chevron-size: 28px; --lib-tab-fade: 28px; --lib-search-min: 140px; --lib-search-basis: 170px;
   --lib-search-max: 260px; --lib-skeleton-min-h: 440px; --lib-tab-count-pad: 1px 6px;
   --lib-meta-line-height: 1.35; --lib-deck-slot-w: 72px; --lib-homework-slot-w: 96px; --lib-edit-slot-w: 28px;
   display: flex; flex-direction: column; gap: var(--space-3);
@@ -16,7 +16,7 @@
   padding: 0; display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; overflow: hidden;
 }
 
-.tabStripRow { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: nowrap; min-width: 0; border-bottom: 1px solid var(--color-border); }
+.tabStripRow { position: relative; display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: nowrap; min-width: 0; border-bottom: 1px solid var(--color-border); }
 .tabScrollBtn {
   height: var(--lib-chevron-size); width: var(--lib-chevron-size); padding: 0; display: inline-flex; align-items: center; justify-content: center;
   border-radius: var(--radius-md); border: 1px solid var(--color-border-input);
@@ -24,6 +24,7 @@
   cursor: pointer; flex-shrink: 0; line-height: 1; transition: background var(--transition-fast), border-color var(--transition-fast);
 }
 .tabScrollBtn:hover { background: var(--brand-ice); border-color: var(--color-border-strong); }
+.tabScrollBtnLeft { position: absolute; left: 0; top: 50%; transform: translateY(-50%); z-index: 2; }
 .tabScrollBtnHidden { display: none; }
 .tabList {
   display: flex; gap: var(--space-1); align-items: center; flex-wrap: nowrap; overflow-x: auto;
@@ -69,7 +70,7 @@
 .searchInput { width: 100%; height: var(--control-height); padding: 0 var(--space-3); font-size: var(--font-size-sm); border-radius: var(--radius-control); box-sizing: border-box; }
 
 .listSection { display: flex; flex-direction: column; gap: 0; min-width: 0; }
-.listHeader { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-4); background-color: var(--brand-ice); color: var(--brand-navy); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; line-height: 1.45; padding: 0.75rem 1rem; min-height: 40px; box-sizing: border-box; border-bottom: 1px solid var(--color-border); }
+.listHeader { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-4); background-color: var(--brand-ice); color: var(--brand-navy); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.02em; line-height: 1.45; padding: 0.75rem 0.75rem; min-height: 40px; box-sizing: border-box; border-bottom: 1px solid var(--color-border); }
 .listHeaderActions { display: grid; grid-template-columns: var(--lib-deck-slot-w) var(--lib-homework-slot-w) var(--lib-edit-slot-w); align-items: center; gap: var(--space-2); flex-shrink: 0; }
 .lessonList { display: flex; flex-direction: column; gap: 0; min-width: 0; }
 .lessonCard { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-4); background: transparent; border: none; border-bottom: 1px solid var(--color-border-subtle); border-radius: 0; padding: 0.8125rem 1rem; min-width: 0; transition: background-color 100ms ease; }
@@ -127,6 +128,6 @@
   .searchGroup { grid-column: 1 / -1; width: 100%; max-width: 100%; min-width: 0; }
   .listHeaderActions { display: none; }
   .lessonCard { grid-template-columns: 1fr; gap: var(--space-2); }
-  .lessonActions { display: flex; align-items: center; flex-wrap: wrap; }
+  .lessonActions { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); }
   .deckSlot:empty, .otherChipsSlot:empty, .editSlot:empty { display: none; }
 }
