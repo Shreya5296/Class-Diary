@@ -56,6 +56,10 @@ export function findLevelColumn(headers: string[]): GradeColumnInfo | null {
   return null;
 }
 
+export function isRealGradeValue(value: string): boolean {
+  return /^(?:kg|lkg|ukg|pre-?k|nursery|grade\s*\d+|level\s*\d+|class\s*\d+|std\s*\d+|\d+)$/i.test(value.trim());
+}
+
 export function deriveLevelAndGradeMeta(
   headers: string[] | undefined,
   rows: LibraryCell[][] | undefined,
@@ -64,14 +68,19 @@ export function deriveLevelAndGradeMeta(
 ): {
   levelColumn: GradeColumnInfo | null;
   levelOptions: string[];
+  hasUnassignedLevel: boolean;
   strictGradeColumn: GradeColumnInfo | null;
   strictGradeOptions: string[];
+  hasUnassignedGrade: boolean;
 } {
   const levelColumn = headers ? findLevelColumn(headers) : (tabGradeCol?.label.toLowerCase() === 'level' ? tabGradeCol : null);
   const strictGradeColumn = headers ? findStrictGradeColumn(headers) : (tabGradeCol?.label.toLowerCase() === 'grade' ? tabGradeCol : null);
   const levelOptions = rows && levelColumn ? extractGradeOptions(rows, levelColumn.index) : (levelColumn && tabGradeCol?.label.toLowerCase() === 'level' ? (tabGradeValues ?? []) : []);
-  const strictGradeOptions = rows && strictGradeColumn ? extractGradeOptions(rows, strictGradeColumn.index) : (strictGradeColumn && tabGradeCol?.label.toLowerCase() === 'grade' ? (tabGradeValues ?? []) : []);
-  return { levelColumn, levelOptions, strictGradeColumn, strictGradeOptions };
+  const rawGrades = rows && strictGradeColumn ? extractGradeOptions(rows, strictGradeColumn.index) : (strictGradeColumn && tabGradeCol?.label.toLowerCase() === 'grade' ? (tabGradeValues ?? []) : []);
+  const strictGradeOptions = rawGrades.filter(isRealGradeValue);
+  const hasUnassignedLevel = Boolean(rows && levelColumn && rows.some((r) => splitGradeCell(r[levelColumn.index]).length === 0));
+  const hasUnassignedGrade = Boolean(rows && strictGradeColumn && rows.some((r) => splitGradeCell(r[strictGradeColumn.index]).length === 0));
+  return { levelColumn, levelOptions, hasUnassignedLevel, strictGradeColumn, strictGradeOptions, hasUnassignedGrade };
 }
 
 function splitGradeCell(cell: LibraryCell | undefined): string[] {

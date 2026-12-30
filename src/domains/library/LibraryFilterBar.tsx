@@ -11,8 +11,10 @@ const COMBOBOX_THRESHOLD = 50;
 interface LibraryFilterBarProps {
   gradeColumn: LibraryGradeColumn | null;
   gradeOptions: string[];
+  hasUnassignedGrade?: boolean;
   levelColumn?: LibraryGradeColumn | null;
   levelOptions?: string[];
+  hasUnassignedLevel?: boolean;
   hasCourseColumn: boolean;
   courseOptions: string[];
   filters: LibraryFilters;
@@ -30,8 +32,10 @@ interface LibraryFilterBarProps {
 export const LibraryFilterBar: React.FC<LibraryFilterBarProps> = ({
   gradeColumn,
   gradeOptions,
+  hasUnassignedGrade = false,
   levelColumn = null,
   levelOptions = [],
+  hasUnassignedLevel = false,
   hasCourseColumn,
   courseOptions,
   filters,
@@ -49,63 +53,67 @@ export const LibraryFilterBar: React.FC<LibraryFilterBarProps> = ({
 
   return (
     <>
-      <div className={styles.discoveryRow}>
-        {searchNode}
-        <div className={styles.filterGroup}>
-          <label htmlFor="library-level-filter" className={styles.visuallyHidden}>Level</label>
-          <select
-            id="library-level-filter"
-            value={levelColumn ? (filters.level || '') : ''}
-            disabled={!levelColumn}
-            onChange={(e) => onLevelChange(e.target.value)}
-            className={`${formStyles.select} ${styles.filterSelect}`}
-          >
-            <option value="">All levels</option>
-            {levelColumn && levelOptions.map((opt) => <option key={opt} value={opt}>{opt}</option>)}
-            {levelColumn && <option value={UNASSIGNED_GRADE_VALUE}>Unassigned</option>}
-          </select>
-        </div>
-        <div className={styles.filterGroup}>
-          <label htmlFor="library-grade-filter" className={styles.visuallyHidden}>{gradeLabel}</label>
-          <select
-            id="library-grade-filter"
-            value={gradeColumn ? filters.grade : ''}
-            disabled={!gradeColumn}
-            onChange={(e) => onGradeChange(e.target.value)}
-            className={`${formStyles.select} ${styles.filterSelect}`}
-          >
-            <option value="">All grades</option>
-            {gradeColumn && gradeOptions.map((opt) => <option key={opt} value={opt}>{opt}</option>)}
-            {gradeColumn && <option value={UNASSIGNED_GRADE_VALUE}>Unassigned</option>}
-          </select>
-        </div>
-
-      <div className={styles.filterGroup}>
-        {hasCourseColumn && courseOptions.length > COMBOBOX_THRESHOLD ? (
-          <LibraryCourseCombobox options={courseOptions} value={filters.course} onChange={onCourseChange} />
-        ) : (
-          <>
-            <label htmlFor="library-course-filter" className={styles.visuallyHidden}>
-              Course
-            </label>
+      <div className={styles.topRow}>
+        <div className={styles.discoveryRow}>
+          {searchNode}
+          <div className={styles.filterGroup}>
+            <label htmlFor="library-level-filter" className={styles.visuallyHidden}>Level</label>
             <select
-              id="library-course-filter"
-              value={hasCourseColumn ? filters.course : ''}
-              disabled={!hasCourseColumn}
-              onChange={(e) => onCourseChange(e.target.value)}
+              id="library-level-filter"
+              value={levelColumn ? (filters.level || '') : ''}
+              disabled={!levelColumn}
+              onChange={(e) => onLevelChange(e.target.value)}
               className={`${formStyles.select} ${styles.filterSelect}`}
             >
-              <option value="">All courses</option>
-              {hasCourseColumn && courseOptions.map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt}
-                </option>
-              ))}
+              <option value="">All levels</option>
+              {levelColumn && levelOptions.map((opt) => <option key={opt} value={opt}>{opt}</option>)}
+              {levelColumn && hasUnassignedLevel && <option value={UNASSIGNED_GRADE_VALUE}>Unassigned</option>}
             </select>
-          </>
-        )}
+          </div>
+          <div className={styles.filterGroup}>
+            <label htmlFor="library-grade-filter" className={styles.visuallyHidden}>{gradeLabel}</label>
+            <select
+              id="library-grade-filter"
+              value={gradeColumn ? filters.grade : ''}
+              disabled={!gradeColumn}
+              onChange={(e) => onGradeChange(e.target.value)}
+              className={`${formStyles.select} ${styles.filterSelect}`}
+            >
+              <option value="">All grades</option>
+              {gradeColumn && gradeOptions.map((opt) => <option key={opt} value={opt}>{opt}</option>)}
+              {gradeColumn && hasUnassignedGrade && <option value={UNASSIGNED_GRADE_VALUE}>Unassigned</option>}
+            </select>
+          </div>
+          <div className={styles.filterGroup}>
+            {hasCourseColumn && courseOptions.length > COMBOBOX_THRESHOLD ? (
+              <LibraryCourseCombobox options={courseOptions} value={filters.course} onChange={onCourseChange} />
+            ) : (
+              <>
+                <label htmlFor="library-course-filter" className={styles.visuallyHidden}>Course</label>
+                <select
+                  id="library-course-filter"
+                  value={hasCourseColumn ? filters.course : ''}
+                  disabled={!hasCourseColumn}
+                  onChange={(e) => onCourseChange(e.target.value)}
+                  className={`${formStyles.select} ${styles.filterSelect}`}
+                >
+                  <option value="">All courses</option>
+                  {hasCourseColumn && courseOptions.map((opt) => <option key={opt} value={opt}>{opt}</option>)}
+                </select>
+              </>
+            )}
+          </div>
+        </div>
+        <div className={styles.managementRow}>
+          <div className={styles.filterActions}>
+            {onAddSubject && <Button variant="outline" onClick={onAddSubject}>+ Add subject</Button>}
+            <Button variant="outline" disabled={!hasCourseColumn} onClick={onAddCourse}>+ Add course</Button>
+            <Button variant="primary" onClick={onAddLesson}>+ Add lesson</Button>
+          </div>
+          {liveCountNode}
+        </div>
       </div>
-
+      <div className={styles.deckRow}>
         <label className={styles.checkboxLabel}>
           <input
             type="checkbox"
@@ -115,24 +123,6 @@ export const LibraryFilterBar: React.FC<LibraryFilterBarProps> = ({
           />
           <span>Has deck</span>
         </label>
-      </div>
-
-      <div className={styles.managementRow}>
-        <div className={styles.filterActions}>
-          {onAddSubject && (
-            <Button variant="outline" onClick={onAddSubject}>
-              + Add subject
-            </Button>
-          )}
-          <Button variant="outline" disabled={!hasCourseColumn} onClick={onAddCourse}>
-            + Add course
-          </Button>
-          <Button variant="primary" onClick={onAddLesson}>
-            + Add lesson
-          </Button>
-        </div>
-
-        {liveCountNode}
       </div>
     </>
   );

@@ -54,7 +54,7 @@ export function useLibrarySearch(
       return;
     }
 
-    const cacheKey = `${activeSearchQuery}|${filters.grade}|${filters.course}`;
+    const cacheKey = `${activeSearchQuery}|${filters.grade}|${filters.level || ''}|${filters.course}|${filters.hasDeck ? '1' : '0'}`;
     const hit = searchReloadKey === 0 ? cacheRef.current.get(cacheKey) : undefined;
     if (hit) {
       metaRef.current = hit.meta; setSearchResult(hit.result); setSearchLoading(false); setSearchError(null);
@@ -76,6 +76,7 @@ export function useLibrarySearch(
     searchLibrary(activeSearchQuery, token, 0, {
       grade: filters.grade || undefined,
       course: filters.course || undefined,
+      has_deck: filters.hasDeck || undefined,
       exclude_tabs: local.loadedTabs.length > 0 ? local.loadedTabs : undefined,
     })
       .then((res) => {
@@ -94,14 +95,14 @@ export function useLibrarySearch(
       .finally(() => { if (!cancelled && generationRef.current === gen) setSearchLoading(false); });
 
     return () => { cancelled = true; };
-  }, [activeSearchQuery, token, searchReloadKey, filters.grade, filters.course]);
+  }, [activeSearchQuery, token, searchReloadKey, filters.grade, filters.level, filters.course, filters.hasDeck]);
 
   const loadMoreSearch = useCallback((fetchAll = false) => {
     if (!activeSearchQuery || !searchResult || !metaRef.current) return;
     if (searchLoading || loadingMoreRef.current || searchResult.matches.length >= searchResult.total_matches) return;
 
     const meta = metaRef.current;
-    const cacheKey = `${activeSearchQuery}|${filters.grade}|${filters.course}`;
+    const cacheKey = `${activeSearchQuery}|${filters.grade}|${filters.level || ''}|${filters.course}|${filters.hasDeck ? '1' : '0'}`;
     if (meta.backendMatches.length >= meta.backendTotal) {
       const next = buildMergedSearchResult(activeSearchQuery, meta, searchResult.total_matches);
       cacheRef.current.set(cacheKey, { result: next, meta }); setSearchResult(next);
@@ -115,6 +116,7 @@ export function useLibrarySearch(
 
     searchLibrary(activeSearchQuery, token, offset, {
       grade: filters.grade || undefined, course: filters.course || undefined,
+      has_deck: filters.hasDeck || undefined,
       exclude_tabs: meta.local.loadedTabs.length > 0 ? meta.local.loadedTabs : undefined,
     }, fetchAll ? Math.max(meta.backendTotal - offset, 1) : undefined)
       .then((res) => {
@@ -133,7 +135,7 @@ export function useLibrarySearch(
         setSearchError((err as Error)?.message || 'Search failed. Please try again.');
       })
       .finally(() => { if (generationRef.current === gen) { loadingMoreRef.current = false; setSearchLoadingMore(false); } });
-  }, [activeSearchQuery, searchResult, searchLoading, token, filters.grade, filters.course]);
+  }, [activeSearchQuery, searchResult, searchLoading, token, filters.grade, filters.level, filters.course, filters.hasDeck]);
 
   const setSearchInput = useCallback((value: string) => { setSearchInputState(value); onQueryInputChange(); }, [onQueryInputChange]);
   const retrySearch = useCallback(() => setSearchReloadKey((k) => k + 1), []);

@@ -62,13 +62,8 @@ export function applyFilters(
   filters: LibraryFilters
 ): number[] {
   const gradeCol = filters.grade ? (findStrictGradeColumn(headers) ?? findGradeColumn(headers)) : null;
-  if (filters.grade && !gradeCol) return [];
-
   const levelCol = filters.level ? findLevelColumn(headers) : null;
-  if (filters.level && !levelCol) return [];
-
   const courseIdx = filters.course ? findCourseColumnIndex(headers) : -1;
-  if (filters.course && courseIdx === -1) return [];
 
   const matchedIndexes: number[] = [];
   for (let i = 0; i < rows.length; i++) {

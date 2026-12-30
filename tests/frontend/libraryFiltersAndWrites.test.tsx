@@ -34,7 +34,7 @@ describe('Library Filters, Fields, Links & Writes', () => {
     ];
 
     expect(applyFilters(rows, links, headers, { grade: 'Grade 1', course: 'Core', hasDeck: true })).toEqual([0]);
-    expect(applyFilters(rows, links, ['Grade', 'Lesson'], { grade: '', course: 'Core', hasDeck: false })).toEqual([]);
+    expect(applyFilters(rows, links, ['Grade', 'Lesson'], { grade: '', course: 'Core', hasDeck: false })).toEqual([0, 1, 2]);
     expect(getLibraryCourseOptions(rows, headers, 'Grade 1')).toEqual(['Core', 'Foundations']);
     expect(getLibraryCourseOptions(rows, ['Grade', 'Lesson'], 'Grade 1')).toEqual([]);
 
@@ -224,7 +224,7 @@ describe('Library Filters, Fields, Links & Writes', () => {
       await act(async () => { hook.setGrade('Grade 1'); });
       await act(async () => { await Promise.resolve(); await Promise.resolve(); });
       expect(hook.visibleTabs.map((t) => t.name)).toEqual(['Phonics', 'Math']);
-      expect(hook.tabStates?.Phonics).toEqual({ count: 0, disabled: true });
+      expect(hook.tabStates?.Phonics).toEqual({ count: 0, disabled: false });
       expect(hook.tabStates?.Math).toEqual({ count: 1, disabled: false });
       await act(async () => { hook.selectTab('Math'); });
       await act(async () => { await Promise.resolve(); await Promise.resolve(); });

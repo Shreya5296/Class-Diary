@@ -12,8 +12,10 @@ interface LibraryToolbarProps {
   onSearchChange: (value: string) => void;
   gradeColumn?: LibraryGradeColumn | null;
   gradeOptions?: string[];
+  hasUnassignedGrade?: boolean;
   levelColumn?: LibraryGradeColumn | null;
   levelOptions?: string[];
+  hasUnassignedLevel?: boolean;
   hasCourseColumn?: boolean;
   courseOptions?: string[];
   filters?: LibraryFilters;
@@ -38,8 +40,10 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
   onSearchChange,
   gradeColumn = null,
   gradeOptions = [],
+  hasUnassignedGrade = false,
   levelColumn = null,
   levelOptions = [],
+  hasUnassignedLevel = false,
   hasCourseColumn = false,
   courseOptions = [],
   filters = EMPTY_LIBRARY_FILTERS,
@@ -58,7 +62,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
 }) => {
   const showMinLengthHint = searchInput.trim().length === 1;
   const activeSearchTerm = isSearchActive ? searchInput.trim() : '';
-  const hasAnyFilter = Boolean(filters.grade || filters.level || filters.course || filters.hasDeck);
+  const hasAnyFilter = Boolean((gradeColumn && filters.grade) || (levelColumn && filters.level) || (hasCourseColumn && filters.course) || filters.hasDeck);
   const isNarrowed = (isSearchActive || hasAnyFilter) && filteredCount < totalCount;
   const countText = isLoadingCount
     ? 'Loading…'
@@ -89,8 +93,10 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
           searchNode={searchNode}
           gradeColumn={gradeColumn}
           gradeOptions={gradeOptions}
+          hasUnassignedGrade={hasUnassignedGrade}
           levelColumn={levelColumn}
           levelOptions={levelOptions}
+          hasUnassignedLevel={hasUnassignedLevel}
           hasCourseColumn={hasCourseColumn}
           courseOptions={courseOptions}
           filters={filters}
@@ -120,6 +126,9 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
       <LibraryFilterChips
         filters={filters}
         gradeLabel={gradeColumn?.label ?? 'Grade'}
+        showGrade={Boolean(gradeColumn)}
+        showLevel={Boolean(levelColumn)}
+        showCourse={hasCourseColumn}
         searchTerm={activeSearchTerm}
         onClearGrade={() => onGradeChange('')}
         onClearLevel={() => onLevelChange('')}

@@ -19,14 +19,9 @@ export function computeLibraryTabStates(
   filters: LibraryFilters,
   activeTab: string
 ): Record<string, { count: number; disabled: boolean }> | undefined {
-  if (!filters.grade && !filters.course) return undefined;
-  const allowedByGrade = new Set(getSubjectsForGrade(tabs, filters.grade));
+  if (!filters.grade && !filters.level && !filters.course) return undefined;
   const states: Record<string, { count: number; disabled: boolean }> = {};
   for (const tab of tabs) {
-    if (!allowedByGrade.has(tab.name)) {
-      states[tab.name] = { count: 0, disabled: true };
-      continue;
-    }
     const cachedRows = tabCache[tab.name];
     if (cachedRows && !cachedRows.truncated) {
       const count = applyFilters(cachedRows.rows, cachedRows.links, cachedRows.headers, {

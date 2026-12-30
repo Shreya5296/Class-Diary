@@ -104,7 +104,7 @@ export function useLibraryData(token: string | null) {
   const tabStates = useMemo(() => computeLibraryTabStates(tabs, tabCache, filters, activeTab), [tabs, tabCache, filters, activeTab]);
   const activeRows = activeTab ? tabCache[activeTab] ?? null : null;
   const activeTabMeta = useMemo(() => tabs.find((t) => t.name === activeTab) ?? null, [tabs, activeTab]);
-  const { levelColumn, levelOptions, strictGradeColumn, strictGradeOptions } = useMemo(
+  const { levelColumn, levelOptions, hasUnassignedLevel, strictGradeColumn, strictGradeOptions, hasUnassignedGrade } = useMemo(
     () => deriveLevelAndGradeMeta(activeRows?.headers, activeRows?.rows, activeTabMeta?.grade_column, activeTabMeta?.grade_values), [activeRows, activeTabMeta]);
   const hasCourseColumn = useMemo(() => Boolean(activeRows && findCourseColumnIndex(activeRows.headers) !== -1), [activeRows]);
   const courseOptions = useMemo(() => (activeRows ? getLibraryCourseOptions(activeRows.rows, activeRows.headers, filters.grade) : []), [activeRows, filters.grade]);
@@ -129,16 +129,9 @@ export function useLibraryData(token: string | null) {
       const cur = getLibrarySessionCache(storeKey); if (cur) setLibrarySessionCache(storeKey, { ...cur, activeTab: tabName });
     }, [storeKey]),
     activeRows, rowsLoading, rowsError, gradeColumn: strictGradeColumn ?? levelColumn, gradeOptions: strictGradeColumn ? strictGradeOptions : levelOptions,
-    levelColumn, levelOptions, strictGradeColumn, strictGradeOptions, hasCourseColumn, courseOptions, filters,
+    levelColumn, levelOptions, hasUnassignedLevel, strictGradeColumn, strictGradeOptions, hasUnassignedGrade, hasCourseColumn, courseOptions, filters,
     setLevel: useCallback((level: string) => { setFilters((prev) => ({ ...prev, level })); setPage(1); }, []),
-    setGrade: useCallback((grade: string) => {
-      setFilters((prev) => {
-        if (!grade || !prev.course || !activeRows) return { ...prev, grade };
-        const nextCourses = getLibraryCourseOptions(activeRows.rows, activeRows.headers, grade);
-        return { ...prev, grade, course: nextCourses.includes(prev.course) ? prev.course : '' };
-      });
-      setPage(1);
-    }, [activeRows]),
+    setGrade: useCallback((grade: string) => { setFilters((prev) => ({ ...prev, grade })); setPage(1); }, []),
     setCourse: useCallback((course: string) => { setFilters((prev) => ({ ...prev, course })); setPage(1); }, []),
     setHasDeck: useCallback((hasDeck: boolean) => { setFilters((prev) => ({ ...prev, hasDeck })); setPage(1); }, []),
     clearAllFilters: useCallback(() => { setFilters(EMPTY_LIBRARY_FILTERS); setPage(1); }, []),

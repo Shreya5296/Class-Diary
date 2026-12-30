@@ -64,6 +64,11 @@
 .comboboxOption:hover, .comboboxOptionActive { background: var(--brand-ice); color: var(--brand-navy); font-weight: 600; }
 .comboboxEmpty { padding: var(--space-2); font-size: var(--font-size-xs); color: var(--brand-slate); }
 
+.topRow {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
+  flex-wrap: wrap; width: 100%; min-width: 0;
+}
+.deckRow { display: flex; align-items: center; justify-content: flex-start; width: 100%; }
 .discoveryRow {
   display: flex;
   align-items: center;
@@ -86,8 +91,8 @@
   .discoveryRow { flex-wrap: wrap; }
 }
 .checkboxLabel {
-  display: inline-flex; align-items: center; gap: var(--space-1); height: var(--control-height);
-  padding: 0 var(--space-2) 0 var(--space-1); font-size: var(--font-size-sm); font-weight: 500;
+  display: inline-flex; align-items: center; gap: var(--space-1); height: var(--space-6);
+  padding: 0; font-size: var(--font-size-sm); font-weight: 500;
   color: var(--color-text-main); cursor: pointer; white-space: nowrap; flex-shrink: 0;
 }
 .checkboxInput { width: var(--space-4); height: var(--space-4); accent-color: var(--brand-blue); cursor: pointer; }
@@ -127,10 +132,10 @@
   }
   .managementRow {
     width: 100%;
-    justify-content: space-between;
+    flex-wrap: wrap;
+    justify-content: flex-start;
     margin-left: 0;
   }
-  .filterActions { flex-wrap: wrap; }
-  .checkboxLabel { grid-column: 1 / -1; justify-self: start; }
-  .liveCount { min-width: 0; margin-left: auto; }
+  .filterActions { flex-wrap: wrap; width: 100%; max-width: 100%; }
+  .liveCount { min-width: 0; margin-left: 0; }
 }

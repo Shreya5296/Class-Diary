@@ -1,5 +1,5 @@
 import { findCourseColumnIndex, splitLibraryMultiValue } from './libraryFilters';
-import { findGradeColumn } from './libraryGradeFilter';
+import { findGradeColumn, findStrictGradeColumn } from './libraryGradeFilter';
 import { LibraryCell } from './libraryTypes';
 
 export function getLibraryCourseOptions(
@@ -10,7 +10,7 @@ export function getLibraryCourseOptions(
   const courseIdx = findCourseColumnIndex(headers);
   if (courseIdx === -1) return [];
 
-  const gradeCol = selectedGrade ? findGradeColumn(headers) : null;
+  const gradeCol = selectedGrade ? (findStrictGradeColumn(headers) ?? findGradeColumn(headers)) : null;
   if (selectedGrade && !gradeCol) return [];
 
   const unique = new Set<string>();

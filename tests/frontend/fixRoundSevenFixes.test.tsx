@@ -92,22 +92,28 @@ describe('Seven-fix round verification', () => {
     expect(tokensCss).toContain('--font-weight-bold: 700;');
 
     const finCss = fs.readFileSync(path.resolve('src/domains/finances/financesPage.module.css'), 'utf8');
-    expect(finCss).toContain('var(--font-weight-regular)');
+    expect(finCss).toContain('var(--font-weight-medium)');
     expect(finCss).toContain('var(--font-weight-semibold)');
 
     const libCss = fs.readFileSync(path.resolve('src/domains/library/libraryPage.module.css'), 'utf8');
-    expect(libCss).toContain('padding: var(--space-2) var(--space-4);');
+    expect(libCss).toMatch(/\.controlsBar\s*\{[^}]*padding:\s*0;/);
   });
 
-  it('Fix 7, 10, 12: Grade filter reads sheet values, Actual Earnings bounds months, and upcoming previews are deterministic', () => {
+  it('Fix 7, 10, 12: Grade filter excludes course names, Actual Earnings bounds months, and upcoming previews are deterministic', () => {
     const meta = deriveLevelAndGradeMeta(
       ['Level', 'Grade', 'Course'],
-      [['Junior', 'Grade 2', 'Math'], ['Kids', 'KG', 'Math']],
+      [
+        ['Junior', 'Grade 2', 'Math'],
+        ['Kids', 'KG', 'Math'],
+        ['Kids', 'Young Communication L0', 'Math'],
+        ['Senior', 'Young Readers Advanced', 'Math'],
+      ],
       { index: 0, label: 'Level' },
-      ['Junior', 'Kids']
+      ['Junior', 'Kids', 'Senior']
     );
-    expect(meta.levelOptions).toEqual(['Junior', 'Kids']);
+    expect(meta.levelOptions).toEqual(['Junior', 'Kids', 'Senior']);
     expect(meta.strictGradeOptions).toEqual(['KG', 'Grade 2']);
+    expect(meta.hasUnassignedGrade).toBe(false);
 
     const range = getAvailableEarningsMonthRange([
       { session_id: '1', student_id: 's1', schedule_date: '2026-08-10', session_status: 'COMPLETED', attendance_status: 'Attended' },

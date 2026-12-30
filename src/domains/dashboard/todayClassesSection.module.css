@@ -3,7 +3,7 @@
   -webkit-backdrop-filter: var(--card-blur); backdrop-filter: var(--card-blur);
   border: var(--card-border);
   border-radius: var(--card-radius);
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-4);
   box-shadow: var(--card-shadow);
   height: fit-content;
   box-sizing: border-box;
@@ -50,7 +50,7 @@
   padding: var(--space-1) var(--space-2); border-radius: var(--radius-md); letter-spacing: 0.02em;
 }
 
-.emptyWrap { display: flex; flex-direction: column; gap: var(--space-1); }
+.emptyWrap { display: flex; flex-direction: column; gap: var(--space-2); }
 .emptyState {
   display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2);
   background: var(--glass-bg-subtle); border: 1px solid var(--color-border);

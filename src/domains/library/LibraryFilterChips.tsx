@@ -5,6 +5,9 @@ import styles from './libraryFilters.module.css';
 interface LibraryFilterChipsProps {
   filters: LibraryFilters;
   gradeLabel?: string;
+  showGrade?: boolean;
+  showLevel?: boolean;
+  showCourse?: boolean;
   searchTerm?: string;
   onClearGrade: () => void;
   onClearLevel?: () => void;
@@ -17,6 +20,9 @@ interface LibraryFilterChipsProps {
 export const LibraryFilterChips: React.FC<LibraryFilterChipsProps> = ({
   filters,
   gradeLabel = 'Grade',
+  showGrade = true,
+  showLevel = true,
+  showCourse = true,
   searchTerm = '',
   onClearGrade,
   onClearLevel,
@@ -25,30 +31,33 @@ export const LibraryFilterChips: React.FC<LibraryFilterChipsProps> = ({
   onClearAll,
 }) => {
   const trimmedSearch = searchTerm.trim();
-  const hasAnyChip = Boolean(filters.grade || filters.level || filters.course || trimmedSearch);
+  const activeGrade = showGrade ? filters.grade : '';
+  const activeLevel = showLevel ? (filters.level || '') : '';
+  const activeCourse = showCourse ? filters.course : '';
+  const hasAnyChip = Boolean(activeGrade || activeLevel || activeCourse || trimmedSearch);
   if (!hasAnyChip) return null;
 
-  const gradeText = filters.grade === UNASSIGNED_GRADE_VALUE ? 'Unassigned' : filters.grade;
-  const levelText = filters.level === UNASSIGNED_GRADE_VALUE ? 'Unassigned' : (filters.level || '');
+  const gradeText = activeGrade === UNASSIGNED_GRADE_VALUE ? 'Unassigned' : activeGrade;
+  const levelText = activeLevel === UNASSIGNED_GRADE_VALUE ? 'Unassigned' : activeLevel;
 
   return (
     <div className={styles.chipsRow}>
       <div className={styles.chipsList}>
-        {filters.level && (
+        {activeLevel && (
           <button type="button" className={styles.filterChip} onClick={onClearLevel}>
             <span>Level: {levelText}</span>
             <span aria-hidden="true">×</span>
           </button>
         )}
-        {filters.grade && (
+        {activeGrade && (
           <button type="button" className={styles.filterChip} onClick={onClearGrade}>
             <span>{gradeLabel}: {gradeText}</span>
             <span aria-hidden="true">×</span>
           </button>
         )}
-        {filters.course && (
+        {activeCourse && (
           <button type="button" className={styles.filterChip} onClick={onClearCourse}>
-            <span>Course: {filters.course}</span>
+            <span>Course: {activeCourse}</span>
             <span aria-hidden="true">×</span>
           </button>
         )}

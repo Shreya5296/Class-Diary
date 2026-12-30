@@ -175,7 +175,7 @@ describe('v94 Library Page & Navigation', () => {
     );
     expect(comboHtml).toContain('>Grade</label>');
     expect(comboHtml).toContain('>All grades</option>');
-    expect(comboHtml).toContain('>Unassigned</option>');
+    expect(comboHtml).not.toContain('>Unassigned</option>');
     expect(comboHtml).toContain('role="combobox"');
 
     const selectHtml = renderToStaticMarkup(
