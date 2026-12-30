@@ -56,10 +56,14 @@ function makeUniqueChipLabels(chips: MappedLinkChip[]): MappedLinkChip[] {
 }
 
 function formatMetaValue(header: string, headerLower: string, val: string): string {
-  if (ORDER_HEADERS.has(headerLower)) return `#${val.replace(/^#/, '')}`;
-  if (headerLower === 'grade' && /^\d+$/.test(val)) return `Grade ${val}`;
-  if (headerLower === 'level' && /^\d+$/.test(val)) return `Level ${val}`;
-  if (/^\d+$/.test(val) && header.trim()) return `${header.trim()}: ${val}`;
+  if (ORDER_HEADERS.has(headerLower)) {
+    const stripped = val.replace(/^#/, '').trim();
+    const num = Number(stripped);
+    return Number.isFinite(num) ? `#${Math.trunc(num)}` : `#${stripped}`;
+  }
+  if (headerLower === 'grade' && /^\d+(?:\.\d+)?$/.test(val)) return `Grade ${Math.trunc(Number(val))}`;
+  if (headerLower === 'level' && /^\d+(?:\.\d+)?$/.test(val)) return `Level ${Math.trunc(Number(val))}`;
+  if (/^\d+(?:\.\d+)?$/.test(val) && header.trim()) return `${header.trim()}: ${Math.trunc(Number(val))}`;
   return val;
 }
 
@@ -82,20 +86,18 @@ export function mapRowToLessonCard(
 
   for (let i = 0; i < headers.length; i++) {
     const raw = row[i];
-    if (typeof raw === 'string') {
-      const parsed = parseLibraryCellLink(raw);
-      if (parsed) {
-        const header = headers[i]?.trim() || undefined;
-        rawChips.push({
-          href: parsed.href,
-          label: getChipDisplayLabel(header, parsed.label),
-          linkKind: parsed.label.toLowerCase() as Lowercase<LibraryLinkLabel>,
-          originalLabel: parsed.label,
-          header,
-        });
-        usedAsChip.add(i);
-      }
-    }
+    if (typeof raw !== 'string') continue;
+    const parsed = parseLibraryCellLink(raw);
+    if (!parsed) continue;
+    const header = headers[i]?.trim() || undefined;
+    rawChips.push({
+      href: parsed.href,
+      label: getChipDisplayLabel(header, parsed.label),
+      linkKind: parsed.label.toLowerCase() as Lowercase<LibraryLinkLabel>,
+      originalLabel: parsed.label,
+      header,
+    });
+    usedAsChip.add(i);
   }
 
   if (titleIdx === -1) {

@@ -18,10 +18,11 @@ export function groupCourseOptions(options: string[], query = ''): CourseGroup[]
     else if (/^pro\b/i.test(opt)) pro.push(opt);
     else other.push(opt);
   }
+  const cmp = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
   const groups: CourseGroup[] = [];
-  if (adv.length > 0) groups.push({ label: 'ADV', options: adv });
-  if (pro.length > 0) groups.push({ label: 'Pro', options: pro });
-  if (other.length > 0) groups.push({ label: 'Other', options: other });
+  if (adv.length > 0) groups.push({ label: 'ADV', options: adv.sort(cmp) });
+  if (pro.length > 0) groups.push({ label: 'Pro', options: pro.sort(cmp) });
+  if (other.length > 0) groups.push({ label: 'Other', options: other.sort(cmp) });
   return groups;
 }
 

@@ -203,10 +203,14 @@ describe('Library Filters, Fields, Links & Writes', () => {
       await act(async () => { await Promise.resolve(); await Promise.resolve(); });
 
       expect(hook.activeTab).toBe('Phonics');
-      // Selecting Grade 1 hides Phonics and switches activeTab to Math
+      // Selecting Grade 1 keeps all tabs visible, marks Phonics disabled with count 0, and allows switching to Math
       await act(async () => { hook.setGrade('Grade 1'); });
       await act(async () => { await Promise.resolve(); await Promise.resolve(); });
-      expect(hook.visibleTabs.map((t) => t.name)).toEqual(['Math']);
+      expect(hook.visibleTabs.map((t) => t.name)).toEqual(['Phonics', 'Math']);
+      expect(hook.tabStates?.Phonics).toEqual({ count: 0, disabled: true });
+      expect(hook.tabStates?.Math).toEqual({ count: 1, disabled: false });
+      await act(async () => { hook.selectTab('Math'); });
+      await act(async () => { await Promise.resolve(); await Promise.resolve(); });
       expect(hook.activeTab).toBe('Math');
 
       // Removing Grade chip keeps Course filter intact, Clear all resets everything

@@ -8,6 +8,7 @@ import { AppRoutes } from '../../src/app/appRoutes';
 import { ROUTE_CONFIGS } from '../../src/app/routeAccess';
 import { isValidSection, parseSectionFromHash } from '../../src/auth/loginRoute';
 import { LibraryToolbar } from '../../src/domains/library/LibraryToolbar';
+import { LibraryTabs } from '../../src/domains/library/LibraryTabs';
 import { LibraryGroupedSearchResults } from '../../src/domains/library/LibraryGroupedSearchResults';
 import { LibraryFilterBar } from '../../src/domains/library/LibraryFilterBar';
 import { groupCourseOptions } from '../../src/domains/library/LibraryCourseCombobox';
@@ -88,18 +89,20 @@ describe('v94 Library Page & Navigation', () => {
     expect(css).toContain('overflow-x: auto');
     expect(css).toContain('min-width: max-content');
     expect(css).toContain('.tabListFadeBoth');
+    expect(css).toContain('64px');
+    expect(css).toContain('scroll-snap-type: x mandatory');
   });
 
-  it('labels Deck/Homework/Extra/Worksheet chips uniquely, deduplicates order numbers, uses Level everywhere, and uses Course combobox when > 50 courses', () => {
+  it('labels Deck/Homework/Extra/Worksheet chips uniquely, deduplicates and truncates order numbers, uses Level everywhere, sorts Course combobox numerically, and dims zero-match tabs', () => {
     const mapped = mapRowToLessonCard(
       ['Grade', 'Course', 'Course order', '#', 'Lesson', 'Deck Link', 'Extra link', 'Homework Link', 'Homework Link 2', 'Link'],
       [
-        'Canva: Young Readers Program (Basic)', 'Young Readers Basic', 5, 1, 'Fractions',
+        'Canva: Young Readers Program (Basic)', 'Young Readers Basic', '3.0', 1, 'Fractions',
         'https://www.canva.com/design/1', 'https://www.canva.com/design/2',
         'https://example.org/hw1', 'https://example.org/hw2', 'https://planetspark.in/ws',
       ]
     );
-    expect(mapped.metaLine).toBe('Young Readers Basic · Canva: Young Readers Program (Basic) · #5');
+    expect(mapped.metaLine).toBe('Young Readers Basic · Canva: Young Readers Program (Basic) · #3');
     expect(mapped.linkChips.map((c) => ({ label: c.label, linkKind: c.linkKind }))).toEqual([
       { label: 'Deck', linkKind: 'canva' },
       { label: 'Extra link', linkKind: 'canva' },
@@ -108,8 +111,27 @@ describe('v94 Library Page & Navigation', () => {
       { label: 'Worksheet', linkKind: 'link' },
     ]);
 
-    const grouped = groupCourseOptions(['ADV 1', 'Pro 1', 'Python Basics'], 'pro');
-    expect(grouped).toEqual([{ label: 'Pro', options: ['Pro 1'] }]);
+    const grouped = groupCourseOptions(['ADV 10', 'ADV 2', 'ADV 1', 'ADV 100', 'Pro 1', 'Python Basics']);
+    expect(grouped[0]).toEqual({ label: 'ADV', options: ['ADV 1', 'ADV 2', 'ADV 10', 'ADV 100'] });
+
+    const tabsHtml = renderToStaticMarkup(
+      <LibraryTabs
+        tabs={[
+          { name: 'Phonics', row_count: 171, headers: [], grade_column: null, grade_values: [] },
+          { name: 'Math', row_count: 34, headers: [], grade_column: null, grade_values: [] },
+        ]}
+        activeTab="Math"
+        tabStates={{ Phonics: { count: 0, disabled: true }, Math: { count: 5, disabled: false } }}
+        onSelectTab={() => {}}
+      />
+    );
+    expect(tabsHtml).toContain('disabled=""');
+    expect(tabsHtml).toContain('aria-disabled="true"');
+    expect(tabsHtml).toContain('>0</span>');
+    expect(tabsHtml).toContain('>5</span>');
+
+    const toolbarHtml = renderToStaticMarkup(<LibraryToolbar searchInput="" onSearchChange={() => {}} />);
+    expect(toolbarHtml).toContain('placeholder="Search all tabs"');
 
     const manyCourses = Array.from({ length: 55 }, (_, i) => (i < 25 ? `ADV ${i + 1}` : `Pro ${i + 1}`));
     const comboHtml = renderToStaticMarkup(

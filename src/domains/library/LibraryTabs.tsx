@@ -3,9 +3,15 @@ import { Button } from '../../components/buttons/Button';
 import { LibraryTab } from './libraryTypes';
 import styles from './libraryPage.module.css';
 
+export interface LibraryTabState {
+  count: number;
+  disabled: boolean;
+}
+
 interface LibraryTabsProps {
   tabs: LibraryTab[];
   activeTab: string;
+  tabStates?: Record<string, LibraryTabState>;
   onSelectTab: (name: string) => void;
   onAddSubject?: () => void;
 }
@@ -13,6 +19,7 @@ interface LibraryTabsProps {
 export const LibraryTabs: React.FC<LibraryTabsProps> = ({
   tabs,
   activeTab,
+  tabStates,
   onSelectTab,
   onAddSubject,
 }) => {
@@ -55,19 +62,24 @@ export const LibraryTabs: React.FC<LibraryTabsProps> = ({
       >
         {tabs.map((tab) => {
           const isActive = tab.name === activeTab;
-          const btnClass = `${styles.tabBtn} ${isActive ? styles.tabBtnActive : ''}`.trim();
+          const state = tabStates?.[tab.name];
+          const isDisabled = Boolean(state?.disabled);
+          const count = state ? state.count : tab.row_count;
+          const btnClass = `${styles.tabBtn} ${isActive ? styles.tabBtnActive : ''} ${isDisabled ? styles.tabBtnDisabled : ''}`.trim();
           return (
             <button
               key={tab.name}
               type="button"
               role="tab"
               aria-selected={isActive}
-              tabIndex={isActive ? 0 : -1}
+              aria-disabled={isDisabled || undefined}
+              disabled={isDisabled}
+              tabIndex={isActive && !isDisabled ? 0 : -1}
               className={btnClass}
-              onClick={() => onSelectTab(tab.name)}
+              onClick={() => { if (!isDisabled) onSelectTab(tab.name); }}
             >
               <span>{tab.name}</span>
-              <span className={styles.tabCount}>{tab.row_count.toLocaleString()}</span>
+              <span className={styles.tabCount}>{count.toLocaleString()}</span>
             </button>
           );
         })}

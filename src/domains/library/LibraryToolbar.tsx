@@ -70,7 +70,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
             type="search"
             value={searchInput}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search all tabs (min 2 chars)"
+            placeholder="Search all tabs"
             className={`${formStyles.input} ${styles.searchInput}`}
           />
         </div>

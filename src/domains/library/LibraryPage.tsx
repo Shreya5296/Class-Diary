@@ -68,7 +68,7 @@ export const LibraryPage: React.FC = () => {
         <PageHeader title="Library" />
         {!lib.catalogLoading && !lib.catalogError && lib.tabs.length > 0 && (
           <div className={styles.controlsBar}>
-            <LibraryTabs tabs={lib.visibleTabs} activeTab={lib.activeTab} onSelectTab={lib.selectTab} onAddSubject={() => setSubjectModalOpen(true)} />
+            <LibraryTabs tabs={lib.visibleTabs} activeTab={lib.activeTab} tabStates={lib.tabStates} onSelectTab={lib.selectTab} onAddSubject={() => setSubjectModalOpen(true)} />
             <LibraryToolbar
               searchInput={lib.searchInput} onSearchChange={lib.setSearchInput}
               gradeColumn={lib.gradeColumn} gradeOptions={lib.gradeOptions}

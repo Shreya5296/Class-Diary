@@ -9,7 +9,7 @@ import {
   getLibrarySessionKey,
   setLibrarySessionCache,
 } from './librarySessionCache';
-import { getSubjectsForGrade } from './librarySubjectNarrowing';
+import { computeLibraryTabStates } from './librarySubjectNarrowing';
 import { LibraryRows, LibraryTab } from './libraryTypes';
 import { useLibraryMutations } from './useLibraryMutations';
 import { useLibrarySearch } from './useLibrarySearch';
@@ -75,18 +75,11 @@ export function useLibraryData(token: string | null) {
     return () => { cancelled = true; };
   }, [activeTab, token, storeKey, rowsReloadKey]);
 
-  const visibleTabs = useMemo(() => {
-    const allowed = new Set(getSubjectsForGrade(tabs, filters.grade));
-    return tabs.filter((t) => allowed.has(t.name));
-  }, [tabs, filters.grade]);
-
-  useEffect(() => {
-    if (visibleTabs.length > 0 && activeTab && !visibleTabs.some((t) => t.name === activeTab)) {
-      setActiveTab(visibleTabs[0].name);
-      setFilters((prev) => ({ ...prev, course: '' }));
-      setPage(1);
-    }
-  }, [visibleTabs, activeTab]);
+  const visibleTabs = tabs;
+  const tabStates = useMemo(
+    () => computeLibraryTabStates(tabs, tabCache, filters, activeTab),
+    [tabs, tabCache, filters, activeTab]
+  );
 
   const activeRows = activeTab ? tabCache[activeTab] ?? null : null;
   const activeTabMeta = useMemo(() => tabs.find((t) => t.name === activeTab) ?? null, [tabs, activeTab]);
@@ -111,7 +104,7 @@ export function useLibraryData(token: string | null) {
   const mutations = useLibraryMutations({ token, activeTab, activeRows, filters, setFilters, setActiveTab, setPage, invalidateAndReload });
 
   return {
-    tabs, visibleTabs, catalogLoading, catalogError, activeTab,
+    tabs, visibleTabs, tabStates, catalogLoading, catalogError, activeTab,
     selectTab: useCallback((tabName: string) => {
       setActiveTab(tabName);
       setFilters((prev) => ({ ...prev, course: '' }));
