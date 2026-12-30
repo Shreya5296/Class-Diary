@@ -2,10 +2,11 @@
 .headerWrap { margin-bottom: var(--space-2); }
 
 /* Month View */
-.monthCard { overflow: hidden; width: 100%; min-width: 0; max-width: 100%; }
-.monthScroll { width: 100%; min-width: 0; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.monthCard { overflow: clip; width: 100%; min-width: 0; max-width: 100%; }
+.monthScroll { width: 100%; min-width: 0; overflow: visible; }
 .monthMinWidth { min-width: 700px; }
 .weekdayRow {
+  position: sticky; top: 0; z-index: 25;
   display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
   background: var(--brand-ice); border-bottom: 1px solid var(--color-border);
 }
@@ -134,6 +135,9 @@
 .extraField { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
 .extraActions { margin-top: var(--space-3); }
 .monthScrollHint { display: none; font-size: 11px; color: var(--brand-slate); padding: 6px 10px 0; }
+@media (max-width: 767px) {
+  .monthScroll { overflow-x: auto; overflow-y: auto; max-height: 65vh; -webkit-overflow-scrolling: touch; }
+}
 @media (max-width: 640px) {
   .monthScrollHint { display: block; }
   .monthMinWidth { min-width: 560px; } .dayCell { padding: 4px 5px; }

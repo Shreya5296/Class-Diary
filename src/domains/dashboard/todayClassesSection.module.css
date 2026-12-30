@@ -3,7 +3,7 @@
   -webkit-backdrop-filter: var(--card-blur); backdrop-filter: var(--card-blur);
   border: var(--card-border);
   border-radius: var(--card-radius);
-  padding: 1rem 1.25rem;
+  padding: var(--space-3) var(--space-4);
   box-shadow: var(--card-shadow);
   height: fit-content;
   box-sizing: border-box;
@@ -15,12 +15,12 @@
   align-items: center;
   margin-bottom: var(--space-2);
   border-bottom: 1px solid var(--color-border-subtle);
-  padding-bottom: 0.5rem;
+  padding-bottom: var(--space-1);
   flex-wrap: wrap;
-  gap: var(--space-3);
+  gap: var(--space-1) var(--space-2);
 }
 .titleStack { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
-.title { margin: 0; font-size: var(--font-size-base); font-weight: 700; color: var(--color-text-main); letter-spacing: -0.01em; }
+.title { margin: 0; font-size: var(--font-size-base); font-weight: 700; color: var(--color-text-main); letter-spacing: -0.01em; line-height: 1.25; }
 
 .goToTodayBtn {
   border: 1px solid var(--color-border-strong);
@@ -28,7 +28,7 @@
   color: var(--color-primary);
   font-size: var(--font-size-xs);
   font-weight: 600;
-  padding: 0.3rem 0.75rem;
+  padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-full);
   cursor: pointer;
   transition: all var(--transition-fast);
@@ -46,12 +46,12 @@
 .selectedDateBadge {
   font-size: var(--font-size-xs); color: var(--brand-blue-hover); font-weight: 700;
   background: var(--color-primary-bg); border: 1px solid var(--color-primary-border);
-  padding: 0.3rem 0.75rem; border-radius: var(--radius-md); letter-spacing: 0.02em;
+  padding: var(--space-1) var(--space-2); border-radius: var(--radius-md); letter-spacing: 0.02em;
 }
 
-.emptyWrap { display: flex; flex-direction: column; gap: 4px; }
+.emptyWrap { display: flex; flex-direction: column; gap: var(--space-1); }
 .emptyState {
-  display: flex; align-items: center; gap: var(--space-2); padding: 0.45rem 0.75rem;
+  display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2);
   background: var(--glass-bg-subtle); border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
 }
@@ -60,11 +60,11 @@
   display: flex; flex-direction: column; gap: 2px;
 }
 .upcomingPreviewItem {
-  font-size: 11px; color: var(--brand-slate); font-weight: 500;
+  font-size: var(--font-size-xs); color: var(--brand-slate); font-weight: 500;
   line-height: 1.25;
 }
 .emptyIconCircle {
-  width: 24px; height: 24px; border-radius: var(--radius-full);
+  width: var(--space-5); height: var(--space-5); margin: 0; border-radius: var(--radius-full);
   background: var(--card-bg-solid); color: var(--color-primary);
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
   box-shadow: var(--shadow-sm);
