@@ -20,6 +20,13 @@
   font-weight: 600;
 }
 
+.optionalTag {
+  color: var(--color-text-muted);
+  font-weight: 400;
+  font-size: var(--font-size-xs);
+  margin-left: var(--space-1);
+}
+
 .input,
 .select {
   height: var(--control-height);

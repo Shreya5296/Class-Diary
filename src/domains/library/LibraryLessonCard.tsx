@@ -80,7 +80,6 @@ export const LibraryLessonCard: React.FC<LibraryLessonCardProps> = ({
               className={styles.editRowBtn}
               onClick={onEdit}
               aria-label="Edit lesson"
-              title="Edit lesson"
             >
               <PencilIcon size={14} />
             </button>

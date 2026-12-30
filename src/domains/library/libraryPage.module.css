@@ -49,7 +49,7 @@
 .tabBtn {
   height: var(--control-height); padding: 0 var(--space-3); background: none; border: none;
   border-bottom: 3px solid transparent; color: var(--brand-slate); font-weight: 500; font-size: var(--font-size-sm);
-  cursor: pointer; display: inline-flex; align-items: center; gap: var(--space-2);
+  cursor: pointer; display: inline-flex; align-items: center; gap: var(--space-2); overflow: visible;
   border-radius: var(--radius-sm) var(--radius-sm) 0 0; white-space: nowrap; flex-shrink: 0; min-width: max-content;
   scroll-snap-align: start; transition: color var(--transition-fast), border-color var(--transition-fast);
 }
@@ -66,7 +66,7 @@
 .toolbar { display: flex; align-items: center; justify-content: center; gap: var(--space-2); flex-wrap: nowrap; min-width: 0; }
 .searchHintSlot { min-height: 1.25em; display: flex; align-items: center; }
 .searchHint { margin: 0; font-size: var(--font-size-xs); line-height: 1.25; color: var(--brand-slate); }
-.searchGroup { flex: 1 1 var(--lib-search-basis); max-width: var(--lib-search-max); min-width: 110px; }
+.searchGroup { flex: 1 1 180px; min-width: 120px; }
 .searchInput { width: 100%; height: var(--control-height); padding: 0 var(--space-3); font-size: var(--font-size-sm); border-radius: var(--radius-control); box-sizing: border-box; }
 
 .listSection { display: flex; flex-direction: column; gap: 0; min-width: 0; }
@@ -75,19 +75,20 @@
 .lessonList { display: flex; flex-direction: column; gap: 0; min-width: 0; }
 .lessonCard { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-4); background: transparent; border: none; border-bottom: 1px solid var(--color-border-subtle); border-radius: 0; padding: 0.8125rem 1rem; min-width: 0; transition: background-color 100ms ease; }
 .lessonCard:last-child { border-bottom: none; }
-.lessonCard:hover { background-color: var(--card-bg-inner); }
+.lessonCard:hover { background-color: var(--blue-a09); }
 .lessonMain { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
 .lessonTitleRow { display: flex; align-items: baseline; gap: var(--space-2); flex-wrap: wrap; min-width: 0; }
 .lessonTitle { font-size: var(--font-size-base); font-weight: 600; color: var(--brand-navy); line-height: var(--lib-meta-line-height); min-width: 0; max-width: 100%; overflow-wrap: anywhere; word-break: break-word; }
 .lessonLink { color: var(--brand-blue); text-decoration: none; }
 .lessonLink:hover { color: var(--brand-blue-hover); text-decoration: underline; }
-.lessonMeta { margin: 0; font-size: var(--font-size-xs); color: var(--brand-slate); line-height: var(--lib-meta-line-height); overflow-wrap: anywhere; word-break: break-word; }
+.lessonMeta { margin: 0; font-size: 11px; color: var(--color-text-subtle); line-height: var(--lib-meta-line-height); overflow-wrap: anywhere; word-break: break-word; }
 .lessonActions { display: grid; grid-template-columns: var(--lib-deck-slot-w) var(--lib-homework-slot-w) var(--lib-edit-slot-w); align-items: center; gap: var(--space-2); flex-shrink: 0; }
 .deckSlot { display: flex; align-items: center; }
 .otherChipsSlot { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
 .editSlot { display: flex; align-items: center; justify-content: flex-end; }
-.editRowBtn { display: inline-flex; align-items: center; justify-content: center; padding: var(--space-1); border-radius: var(--radius-sm); border: 1px solid transparent; background: transparent; color: var(--brand-slate); cursor: pointer; }
+.editRowBtn { position: relative; width: 24px; height: 24px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-sm); border: 1px solid transparent; background: transparent; color: var(--brand-slate); cursor: pointer; }
 .editRowBtn:hover { color: var(--brand-navy); background: var(--blue-a08); border-color: var(--color-border); }
+.editRowBtn:hover::after, .editRowBtn:focus-visible::after { content: attr(aria-label); position: absolute; right: 0; bottom: calc(100% + 4px); padding: 2px 6px; border-radius: var(--radius-sm); background: var(--slate-900); color: var(--card-bg-solid); font-size: 11px; font-weight: 500; white-space: nowrap; pointer-events: none; z-index: 10; }
 
 .tabBadge {
   display: inline-block; padding: 2px var(--space-2); border-radius: var(--radius-chip);

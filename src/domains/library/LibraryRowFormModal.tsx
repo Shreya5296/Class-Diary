@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Button } from '../../components/buttons/Button';
 import { FormField } from '../../components/forms/FormField';
+import formStyles from '../../components/forms/forms.module.css';
 import { ModalPortal } from '../../components/overlays/ModalPortal';
 import { findLessonColumnIndex, hasLinkColumn } from './libraryFilters';
 import {
@@ -91,12 +92,12 @@ export const LibraryRowFormModal: React.FC<LibraryRowFormModalProps> = ({
         <form onSubmit={handleSubmit} className={styles.modalForm}>
           <div className={styles.modalBody}>
             {fields.map((f) => (
-              <FormField key={f.header} id={`lib-field-${f.header}`} label={f.label} required={f.required}>
+              <FormField key={f.header} id={`lib-field-${f.header}`} label={f.label} required={f.required} optional={!f.required}>
                 {mode === 'add-lesson' && f.isCourse && courseOptions.length > 0 ? (
                   <select
                     value={values[f.header] ?? ''}
                     onChange={(e) => setValues((prev) => ({ ...prev, [f.header]: e.target.value }))}
-                    className={styles.modalInput}
+                    className={`${formStyles.select} ${styles.modalSelect}`}
                   >
                     <option value="">Select course...</option>
                     {courseOptions.map((c) => <option key={c} value={c}>{c}</option>)}
@@ -104,6 +105,7 @@ export const LibraryRowFormModal: React.FC<LibraryRowFormModalProps> = ({
                 ) : (
                   <input
                     type={f.type}
+                    inputMode={f.type === 'url' ? 'url' : f.type === 'number' ? 'numeric' : undefined}
                     value={values[f.header] ?? ''}
                     list={f.isCourse ? 'lib-course-datalist' : undefined}
                     placeholder={f.isCourse ? 'Select course...' : undefined}
@@ -115,13 +117,8 @@ export const LibraryRowFormModal: React.FC<LibraryRowFormModalProps> = ({
               </FormField>
             ))}
             {showRichLessonLink && (
-              <FormField id="lib-field-lesson-link" label="Lesson link (URL)">
-                <input
-                  type="url"
-                  value={lessonLink}
-                  onChange={(e) => setLessonLink(e.target.value)}
-                  className={styles.modalInput}
-                />
+              <FormField id="lib-field-lesson-link" label="Lesson link (URL)" optional>
+                <input type="url" inputMode="url" value={lessonLink} onChange={(e) => setLessonLink(e.target.value)} className={styles.modalInput} />
               </FormField>
             )}
             <datalist id="lib-course-datalist">

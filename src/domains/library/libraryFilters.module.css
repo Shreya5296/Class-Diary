@@ -81,8 +81,9 @@
 .clearAllBtn:hover { color: var(--brand-navy); text-decoration: underline; }
 .liveCount {
   --lib-count-min-width: 96px;
-  font-size: var(--font-size-xs); color: var(--brand-slate); font-weight: 600;
-  min-width: var(--lib-count-min-width); white-space: nowrap; flex-shrink: 0;
+  font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: var(--radius-pill);
+  background-color: var(--brand-ice); color: var(--brand-navy); text-align: center;
+  min-width: var(--lib-count-min-width); white-space: nowrap; flex-shrink: 0; box-sizing: border-box;
 }
 .visuallyHidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 
