@@ -41,7 +41,7 @@
 .label {
   font-size: var(--font-size-xs);
   color: var(--brand-slate);
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   margin-bottom: 6px;
@@ -54,7 +54,7 @@
 
 .amount {
   font-size: clamp(1.625rem, 2.3vw, 2.75rem);
-  font-weight: 800;
+  font-weight: var(--font-weight-semibold);
   color: var(--brand-navy);
   letter-spacing: -0.03em;
   line-height: 1.05;

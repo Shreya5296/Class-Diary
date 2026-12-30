@@ -44,6 +44,7 @@
 }
 .moreEventsBtn { background: none; border: none; padding: 1px 4px; text-align: left; font-size: 10px; font-weight: 700; color: var(--brand-blue); cursor: pointer; line-height: 1.2; width: fit-content; }
 .moreEventsBtn:hover { text-decoration: underline; color: var(--brand-blue-hover); }
+.moreEventsBtn:focus-visible { outline: var(--focus-ring-outline); outline-offset: 1px; border-radius: var(--radius-sm); }
 .pillPast { opacity: 0.88; }
 .pillUpcoming { background: var(--brand-ice); border: 1px solid var(--color-info-border); border-left: 3px solid var(--brand-blue); color: var(--brand-navy); }
 .pillCompleted { background: var(--color-success-bg); border: 1px solid var(--color-success-border); border-left: 3px solid var(--color-success); color: var(--color-success-text); }

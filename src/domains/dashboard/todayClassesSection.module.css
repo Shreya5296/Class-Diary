@@ -13,13 +13,14 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: var(--space-2);
+  margin-bottom: var(--space-1);
   border-bottom: 1px solid var(--color-border-subtle);
   padding-bottom: var(--space-1);
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-2);
 }
-.titleStack { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.titleStack { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 220px; }
+.titleRow { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
 .title { margin: 0; font-size: var(--font-size-base); font-weight: 700; color: var(--color-text-main); letter-spacing: -0.01em; line-height: 1.25; }
 
 .goToTodayBtn {
@@ -60,8 +61,8 @@
   display: flex; flex-direction: column; gap: 2px;
 }
 .upcomingPreviewItem {
-  font-size: var(--font-size-xs); color: var(--brand-slate); font-weight: 500;
-  line-height: 1.25;
+  font-size: 11px; color: var(--brand-slate); font-weight: 500;
+  line-height: 1.2;
 }
 .emptyIconCircle {
   width: var(--space-5); height: var(--space-5); margin: 0; border-radius: var(--radius-full);
@@ -69,16 +70,16 @@
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
   box-shadow: var(--shadow-sm);
 }
-.emptyText { color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: 500; }
+.emptyText { color: var(--color-text-muted); font-size: var(--font-size-xs); font-weight: 500; line-height: 1.25; }
 
 .rowTop { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); min-width: 0; width: 100%; }
 .rowBottom { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-4); width: 100%; min-width: 0; margin-top: auto; }
 .rowNoteSlot { min-width: 0; width: 100%; overflow: hidden; }
 
 .otherClassRow {
-  display: flex; flex-direction: column; gap: var(--space-2);
-  padding: var(--space-3) var(--space-4); border-radius: var(--radius-md);
-  min-height: 76px; box-sizing: border-box;
+  display: flex; flex-direction: column; gap: var(--space-1);
+  padding: var(--space-2) var(--space-4); border-radius: var(--radius-md);
+  min-height: 66px; box-sizing: border-box;
   background: var(--card-bg-solid); border: 1px solid var(--color-border);
   box-shadow: var(--shadow-xs);
   min-width: 0;

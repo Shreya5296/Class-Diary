@@ -32,7 +32,7 @@
   margin: 0;
   font-family: var(--font-sans);
   font-size: 1.45rem;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--brand-navy);
   letter-spacing: -0.02em;
   line-height: 1.25;

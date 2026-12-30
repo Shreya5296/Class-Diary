@@ -93,13 +93,18 @@ export const TodayClassesSection: React.FC<TodayClassesSectionProps> = ({
     <div className={styles.sectionCard} data-glass-card="true" data-card-tint="sky">
       <div className={styles.sectionHeader}>
         <div className={styles.titleStack}>
-          <h3 className={styles.title}>Today&apos;s Schedule</h3>
+          <div className={styles.titleRow}>
+            <h3 className={styles.title}>Today&apos;s Schedule</h3>
+            {showExtNote && onRefresh && (
+              <button type="button" className={mergedStyles.externalRefreshBtn} onClick={handleRefreshSync} disabled={refreshing}>{refreshing ? 'Refreshing…' : 'Refresh'}</button>
+            )}
+          </div>
           {showExtNote && (
             <div className={isStaleButUsable ? mergedStyles.externalStaleLine : mergedStyles.externalErrorLine}
-              role={isStaleButUsable ? 'status' : 'alert'} data-sync-state={isStaleButUsable ? 'stale' : extStatus.kind}>
-              <span>{extStatus.message}</span>
+              role={isStaleButUsable ? 'status' : 'alert'} data-sync-state={isStaleButUsable ? 'stale' : extStatus.kind}
+              title={hasExtError && externalLastSyncedAt ? `${extStatus.message} · ${formatLastSyncedLabel(externalLastSyncedAt, nowMs)}` : extStatus.message}>
+              <span className={mergedStyles.externalSyncMsg}>{extStatus.message}</span>
               {hasExtError && externalLastSyncedAt && <span className={mergedStyles.externalSyncTime}> · {formatLastSyncedLabel(externalLastSyncedAt, nowMs)}</span>}
-              {onRefresh && <button type="button" className={mergedStyles.externalRefreshBtn} onClick={handleRefreshSync} disabled={refreshing}>{refreshing ? 'Refreshing…' : 'Refresh'}</button>}
             </div>
           )}
         </div>

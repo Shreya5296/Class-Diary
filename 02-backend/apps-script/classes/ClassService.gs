@@ -1907,6 +1907,28 @@ function _createMakeupForSession(spreadsheet, session, allSessionsAfterMark, dat
                 }
 
                 if (nextSlot) {
+                  var liveSessions = allSessions;
+                  if (_clsRepo && typeof _clsRepo.Classes_getAll === 'function') {
+                    var liveSafety = 0;
+                    while (liveSafety < 52) {
+                      liveSessions = _clsRepo.Classes_getAll(spreadsheet) || allSessions;
+                      var liveKeys = {};
+                      for (var lk = 0; lk < liveSessions.length; lk++) {
+                        var lRow = liveSessions[lk];
+                        if (!lRow || lRow.student_id !== session.student_id) continue;
+                        var lDate = _toYyyyMmDdHelper(lRow.schedule_date || lRow.class_date || lRow.scheduled_start);
+                        var lTime = (cFmt2 && cFmt2.normalizeTime)
+                          ? cFmt2.normalizeTime(lRow.schedule_time || lRow.start_time || lRow.scheduled_start)
+                          : String(lRow.schedule_time || lRow.start_time || '').slice(0, 5);
+                        if (lDate && lTime) liveKeys[lDate + '__' + lTime] = true;
+                      }
+                      if (!liveKeys[nextSlot.dateStr + '__' + nextSlot.timeStr]) break;
+                      var advDate = _addDaysYyyyMmDd(nextSlot.dateStr, 7);
+                      if (!advDate || advDate === nextSlot.dateStr) break;
+                      nextSlot = { dateStr: advDate, timeStr: nextSlot.timeStr, endStr: nextSlot.endStr };
+                      liveSafety++;
+                    }
+                  }
                   var dur = _normalizeValidDuration(session.duration_minutes, stuPkg && stuPkg.class_duration);
                   var startIso = nextSlot.dateStr + 'T' + nextSlot.timeStr + ':00+05:30';
                   var endIso = (nextSlot.endStr && nextSlot.endStr > nextSlot.timeStr)
@@ -1936,7 +1958,7 @@ function _createMakeupForSession(spreadsheet, session, allSessionsAfterMark, dat
                       globalThis.__sessionMetaMap[newSession.class_session_id] = { package_id: cancelPkgId };
                     }
                   }
-                  _clsRepo.Classes_insert(spreadsheet, newSession, allSessions);
+                  _clsRepo.Classes_insert(spreadsheet, newSession, liveSessions);
                   var repTitle = (newSession.student_name || 'Class') + ' - Session';
                   replacementSession = Object.assign({}, newSession, {
                     session_id: newSession.class_session_id,
@@ -1946,7 +1968,7 @@ function _createMakeupForSession(spreadsheet, session, allSessionsAfterMark, dat
                     topic: repTitle,
                     class_title: repTitle
                   });
-                  cachedSessionsForSync = allSessions.concat([newSession]);
+                  cachedSessionsForSync = liveSessions.concat([newSession]);
                 }
               }
             }

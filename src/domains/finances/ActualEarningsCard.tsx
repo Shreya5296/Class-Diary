@@ -1,9 +1,9 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { formatCurrency } from '../../lib/currencyFormat';
-import { formatDate } from '../../lib/dateFormat';
 import { ClassSession } from '../classes/classTypes';
 import { Package } from '../packages/packageTypes';
 import { Payment } from '../payments/paymentTypes';
+import { EyeIcon, EyeOffIcon } from '../../components/icons/ActionIcons';
 import { useActualEarnings } from './useActualEarnings';
 import cardStyles from './financeSummaryCards.module.css';
 import styles from './actualEarningsCard.module.css';
@@ -14,6 +14,14 @@ interface ActualEarningsCardProps {
   packages?: Package[];
   payments?: Payment[];
   timeZone?: string;
+}
+
+let persistedAmountHidden = false;
+const hiddenListeners = new Set<() => void>();
+
+function togglePersistedHidden(): void {
+  persistedAmountHidden = !persistedAmountHidden;
+  hiddenListeners.forEach((fn) => fn());
 }
 
 function formatMonthPeriodLabel(monthStr: string): string {
@@ -32,16 +40,25 @@ export const ActualEarningsCard: React.FC<ActualEarningsCardProps> = ({
   payments,
   timeZone,
 }) => {
-  const { selectedMonth, amountInr, startDate, endDate, loading, stepMonth } = useActualEarnings({
+  const { selectedMonth, amountInr, loading, stepMonth } = useActualEarnings({
     token,
     classes,
     packages,
     payments,
     timeZone,
   });
+  const [isHidden, setIsHidden] = useState(persistedAmountHidden);
+
+  useEffect(() => {
+    const sync = () => setIsHidden(persistedAmountHidden);
+    hiddenListeners.add(sync);
+    return () => {
+      hiddenListeners.delete(sync);
+    };
+  }, []);
 
   const periodLabel = formatMonthPeriodLabel(selectedMonth);
-  const dateLine = startDate && endDate ? `${formatDate(startDate)} to ${formatDate(endDate)}` : '—';
+  const formattedAmount = formatCurrency(amountInr, true, 'INR');
 
   return (
     <div
@@ -52,10 +69,7 @@ export const ActualEarningsCard: React.FC<ActualEarningsCardProps> = ({
       data-doodle-avoid="true"
     >
       <div className={styles.headerRow}>
-        <div className={styles.headerTitleGroup}>
-          <span className={styles.headerLabel}>Actual Earnings</span>
-          <span className={styles.headerCaption}>From classes attended</span>
-        </div>
+        <span className={styles.headerLabel}>Actual Earnings</span>
         <div className={styles.stepper}>
           <button
             type="button"
@@ -77,11 +91,27 @@ export const ActualEarningsCard: React.FC<ActualEarningsCardProps> = ({
           </button>
         </div>
       </div>
-      <div className={cardStyles.amount}>
-        {loading ? '…' : formatCurrency(amountInr, true, 'INR')}
+      <div className={styles.amountRow}>
+        <div className={cardStyles.amount}>
+          {loading ? '…' : isHidden ? (
+            <span className={styles.maskedWrap} aria-label="Actual earnings hidden">
+              <span className={styles.maskedMeasure} aria-hidden="true">{formattedAmount}</span>
+              <span className={styles.maskedDots} aria-hidden="true">{'•'.repeat(Math.max(4, formattedAmount.length))}</span>
+            </span>
+          ) : formattedAmount}
+        </div>
+        <button
+          type="button"
+          className={styles.eyeToggleBtn}
+          onClick={togglePersistedHidden}
+          aria-pressed={isHidden}
+          aria-label={isHidden ? 'Show actual earnings' : 'Hide actual earnings'}
+          title={isHidden ? 'Show actual earnings' : 'Hide actual earnings'}
+        >
+          {isHidden ? <EyeOffIcon size={16} /> : <EyeIcon size={16} />}
+        </button>
       </div>
       <span className={styles.periodLabel}>{periodLabel}</span>
-      <span className={cardStyles.dateRange}>{dateLine}</span>
     </div>
   );
 };

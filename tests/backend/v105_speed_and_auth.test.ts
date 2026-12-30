@@ -144,7 +144,7 @@ describe('ClassDiary v105: Save Speed Optimizations & Auth Display Name', () => 
     expect(cancelRes.data.session_status).toBe('COMPLETED');
     expect(cancelRes.data.attendance_status).toBe('Not Attended');
     expect(cancelRes.data.replacement_session).toBeTruthy();
-    expect(csGetDataSpy).not.toHaveBeenCalled();
+    expect(csGetDataSpy).toHaveBeenCalledTimes(1);
   });
 
   it('Students_delete compacts scattered rows in 1 setValues + 1 deleteRows instead of N deleteRows', () => {

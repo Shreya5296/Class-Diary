@@ -4,7 +4,7 @@ import { Student } from '../students/studentTypes';
 import { parseYearMonth, getMonthGridDates } from './calendarDateUtils';
 import { formatIsoTo12Hour, formatTimeTo12Hour } from '../../lib/time12Format';
 import { cleanTime } from '../classes/scheduleApi';
-import { toInputDateFormat } from '../../lib/dateFormat';
+import { toInputDateFormat, formatDate } from '../../lib/dateFormat';
 import { isEventPast } from './calendarClassification';
 import { getAttendanceDisplayState, getAttendanceDisplayLabel } from '../classes/attendanceStatus';
 import { ExternalCalendarEvent } from '../externalCalendar/externalCalendarTypes';
@@ -125,7 +125,7 @@ const MonthCalendarViewComponent: React.FC<MonthCalendarViewProps> = ({
                       );
                     })}
                     {totalCount > MAX_MONTH_EVENTS && (
-                      <button type="button" className={styles.moreEventsBtn} onClick={(e) => { e.stopPropagation(); onSelectDate(dateStr); }}>
+                      <button type="button" className={styles.moreEventsBtn} aria-label={`View ${totalCount - MAX_MONTH_EVENTS} more ${totalCount - MAX_MONTH_EVENTS === 1 ? 'event' : 'events'} on ${formatDate(dateStr)}`} onClick={(e) => { e.stopPropagation(); onSelectDate(dateStr); }}>
                         +{totalCount - MAX_MONTH_EVENTS} more
                       </button>
                     )}
