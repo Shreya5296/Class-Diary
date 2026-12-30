@@ -125,9 +125,7 @@ export const StudentExpandedDetails: React.FC<StudentExpandedDetailsProps> = ({
           <div className={styles.textWrap}>Agreed Value ({financials.currency}): <strong className={styles.textStrong}>{formatCurrency(financials.totalInvoiced, true, financials.currency)}</strong></div>
           <div className={`${styles.textWrap} ${styles.receivedTotalRow}`}>
             Received Total ({financials.currency}): <strong className={styles.textSuccess}>{formatCurrency(financials.totalPaid, true, financials.currency)}</strong>
-            {inrEquiv && (
-              <span className={`${styles.textMuted} ${styles.rateTooltip}`} tabIndex={0} title={inrTooltip} data-tooltip={inrTooltip} aria-label={inrTooltip}> ≈ {inrEquiv}</span>
-            )}
+            {inrEquiv && <> <span className={`${styles.receivedInrEquiv} ${styles.rateTooltip}`} tabIndex={0} title={inrTooltip} data-tooltip={inrTooltip} aria-label={inrTooltip}>≈ {inrEquiv}</span></>}
           </div>
           <div className={styles.textWrap}>Outstanding ({financials.currency}): <strong className={outstandingCls}>{formatCurrency(Math.max(0, financials.outstanding), true, financials.currency)}</strong></div>
           <div className={styles.textWrap}>Status: <strong className={outstandingCls}>{financials.outstanding > 0 ? 'Payment due' : 'Settled'}</strong></div>

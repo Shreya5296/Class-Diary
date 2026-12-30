@@ -13,7 +13,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: var(--space-1);
+  margin-bottom: var(--space-2);
   border-bottom: 1px solid var(--color-border-subtle);
   padding-bottom: var(--space-1);
   flex-wrap: wrap;
@@ -58,11 +58,11 @@
 }
 .upcomingPreviewList {
   list-style: none; margin: 0; padding: 0 var(--space-1);
-  display: flex; flex-direction: column; gap: 2px;
+  display: flex; flex-direction: column; gap: var(--space-1);
 }
 .upcomingPreviewItem {
-  font-size: 11px; color: var(--brand-slate); font-weight: 500;
-  line-height: 1.2;
+  font-size: var(--font-size-sm); color: var(--brand-slate); font-weight: 500;
+  line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .emptyIconCircle {
   width: var(--space-5); height: var(--space-5); margin: 0; border-radius: var(--radius-full);
@@ -70,7 +70,7 @@
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
   box-shadow: var(--shadow-sm);
 }
-.emptyText { color: var(--color-text-muted); font-size: var(--font-size-xs); font-weight: 500; line-height: 1.25; }
+.emptyText { color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: 500; line-height: 1.3; }
 
 .rowTop { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); min-width: 0; width: 100%; }
 .rowBottom { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-4); width: 100%; min-width: 0; margin-top: auto; }

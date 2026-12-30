@@ -11,10 +11,13 @@ const COMBOBOX_THRESHOLD = 50;
 interface LibraryFilterBarProps {
   gradeColumn: LibraryGradeColumn | null;
   gradeOptions: string[];
+  levelColumn?: LibraryGradeColumn | null;
+  levelOptions?: string[];
   hasCourseColumn: boolean;
   courseOptions: string[];
   filters: LibraryFilters;
   onGradeChange: (grade: string) => void;
+  onLevelChange?: (level: string) => void;
   onCourseChange: (course: string) => void;
   onHasDeckChange: (hasDeck: boolean) => void;
   onAddSubject?: () => void;
@@ -27,10 +30,13 @@ interface LibraryFilterBarProps {
 export const LibraryFilterBar: React.FC<LibraryFilterBarProps> = ({
   gradeColumn,
   gradeOptions,
+  levelColumn = null,
+  levelOptions = [],
   hasCourseColumn,
   courseOptions,
   filters,
   onGradeChange,
+  onLevelChange = () => {},
   onCourseChange,
   onHasDeckChange,
   onAddSubject,
@@ -40,32 +46,39 @@ export const LibraryFilterBar: React.FC<LibraryFilterBarProps> = ({
   searchNode,
 }) => {
   const gradeLabel = gradeColumn?.label ?? 'Grade';
-  const defaultGradeOption = gradeLabel.toLowerCase() === 'level' ? 'All levels' : 'All grades';
 
   return (
     <>
       <div className={styles.discoveryRow}>
         {searchNode}
         <div className={styles.filterGroup}>
-        <label htmlFor="library-grade-filter" className={styles.visuallyHidden}>
-          {gradeLabel}
-        </label>
-        <select
-          id="library-grade-filter"
-          value={gradeColumn ? filters.grade : ''}
-          disabled={!gradeColumn}
-          onChange={(e) => onGradeChange(e.target.value)}
-          className={`${formStyles.select} ${styles.filterSelect}`}
-        >
-          <option value="">{defaultGradeOption}</option>
-          {gradeColumn && gradeOptions.map((opt) => (
-            <option key={opt} value={opt}>
-              {opt}
-            </option>
-          ))}
-          {gradeColumn && <option value={UNASSIGNED_GRADE_VALUE}>Unassigned</option>}
-        </select>
-      </div>
+          <label htmlFor="library-level-filter" className={styles.visuallyHidden}>Level</label>
+          <select
+            id="library-level-filter"
+            value={levelColumn ? (filters.level || '') : ''}
+            disabled={!levelColumn}
+            onChange={(e) => onLevelChange(e.target.value)}
+            className={`${formStyles.select} ${styles.filterSelect}`}
+          >
+            <option value="">All levels</option>
+            {levelColumn && levelOptions.map((opt) => <option key={opt} value={opt}>{opt}</option>)}
+            {levelColumn && <option value={UNASSIGNED_GRADE_VALUE}>Unassigned</option>}
+          </select>
+        </div>
+        <div className={styles.filterGroup}>
+          <label htmlFor="library-grade-filter" className={styles.visuallyHidden}>{gradeLabel}</label>
+          <select
+            id="library-grade-filter"
+            value={gradeColumn ? filters.grade : ''}
+            disabled={!gradeColumn}
+            onChange={(e) => onGradeChange(e.target.value)}
+            className={`${formStyles.select} ${styles.filterSelect}`}
+          >
+            <option value="">All grades</option>
+            {gradeColumn && gradeOptions.map((opt) => <option key={opt} value={opt}>{opt}</option>)}
+            {gradeColumn && <option value={UNASSIGNED_GRADE_VALUE}>Unassigned</option>}
+          </select>
+        </div>
 
       <div className={styles.filterGroup}>
         {hasCourseColumn && courseOptions.length > COMBOBOX_THRESHOLD ? (

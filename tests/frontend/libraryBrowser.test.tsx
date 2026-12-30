@@ -314,9 +314,10 @@ describe('LibraryPage & LibraryTable rendering', () => {
     expect(tabButtons[0].getAttribute('aria-selected')).toBe('true');
 
     const mathSelects = findAll(container, (n) => n.tagName === 'SELECT');
-    expect(mathSelects.length).toBe(2);
-    expect(mathSelects[0].getAttribute('disabled') !== null).toBe(false);
-    expect(mathSelects[1].getAttribute('disabled') !== null).toBe(true);
+    expect(mathSelects.length).toBe(3);
+    expect(mathSelects[0].getAttribute('disabled') !== null).toBe(true);
+    expect(mathSelects[1].getAttribute('disabled') !== null).toBe(false);
+    expect(mathSelects[2].getAttribute('disabled') !== null).toBe(true);
     // "Has deck" starts enabled by default
     expect(container.textContent).toContain('1 of 2 lessons');
     expect(container.textContent).toContain('Fractions');
@@ -334,7 +335,7 @@ describe('LibraryPage & LibraryTable rendering', () => {
     await act(async () => { tabButtons[1].dispatchEvent({ type: 'click', bubbles: true }); });
     await act(async () => { await flushMicrotasks(); });
     const notesSelects = findAll(container, (n) => n.tagName === 'SELECT');
-    expect(notesSelects.length).toBe(2);
+    expect(notesSelects.length).toBe(3);
     expect(notesSelects.every((s) => s.getAttribute('disabled') !== null)).toBe(true);
     expect(container.textContent).toContain('Keep sessions upbeat');
 

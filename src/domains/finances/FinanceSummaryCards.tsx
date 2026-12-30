@@ -77,27 +77,33 @@ export const FinanceSummaryCards: React.FC<FinanceSummaryCardsProps> = ({
     >
       <div className={styles.card} data-glass-card="true" data-card-tint="gold" data-doodle-avoid="true">
         <span className={styles.label}>Lifetime Earnings</span>
-        <div className={styles.amount}>
-          {formatCurrency(lifetimeEarnings, true, 'INR')}
+        <div className={styles.bottomGroup}>
+          <div className={styles.amount}>
+            {formatCurrency(lifetimeEarnings, true, 'INR')}
+          </div>
+          <span className={styles.dateRange}>{lifetimeDateLine}</span>
         </div>
-        <span className={styles.dateRange}>{lifetimeDateLine}</span>
       </div>
 
       <div className={styles.card} data-glass-card="true" data-card-tint="gold" data-doodle-avoid="true">
         <span className={styles.label}>Yearly Earnings</span>
-        <div className={styles.amount}>
-          {formatCurrency(yearlyEarnings, true, 'INR')}
+        <div className={styles.bottomGroup}>
+          <div className={styles.amount}>
+            {formatCurrency(yearlyEarnings, true, 'INR')}
+          </div>
+          <span className={styles.dateRange}>{yearlyDateLine}</span>
         </div>
-        <span className={styles.dateRange}>{yearlyDateLine}</span>
       </div>
 
       {!hidePeriodCard && (
         <div className={styles.card} data-glass-card="true" data-card-tint="gold" data-doodle-avoid="true">
           <span className={styles.label}>{periodLabel}</span>
-          <div className={styles.amount}>
-            {formatCurrency(monthlyEarnings, true, 'INR')}
+          <div className={styles.bottomGroup}>
+            <div className={styles.amount}>
+              {formatCurrency(monthlyEarnings, true, 'INR')}
+            </div>
+            <span className={styles.dateRange}>{monthlyDateLine}</span>
           </div>
-          <span className={styles.dateRange}>{monthlyDateLine}</span>
         </div>
       )}
 
@@ -107,6 +113,7 @@ export const FinanceSummaryCards: React.FC<FinanceSummaryCardsProps> = ({
         packages={packages}
         payments={payments}
         timeZone={activeTz}
+        showHideToggle={false}
       />
     </div>
   );

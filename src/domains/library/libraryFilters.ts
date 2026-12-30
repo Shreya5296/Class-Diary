@@ -1,22 +1,25 @@
-import { findGradeColumn } from './libraryGradeFilter';
+import { findGradeColumn, findLevelColumn, findStrictGradeColumn } from './libraryGradeFilter';
 import { LibraryCell } from './libraryTypes';
 
 export const UNASSIGNED_GRADE_VALUE = '__UNASSIGNED__';
 
 export interface LibraryFilters {
   grade: string;
+  level?: string;
   course: string;
   hasDeck: boolean;
 }
 
 export const EMPTY_LIBRARY_FILTERS: LibraryFilters = {
   grade: '',
+  level: '',
   course: '',
   hasDeck: false,
 };
 
 export const DEFAULT_LIBRARY_FILTERS: LibraryFilters = {
   grade: '',
+  level: '',
   course: '',
   hasDeck: true,
 };
@@ -58,8 +61,11 @@ export function applyFilters(
   headers: string[],
   filters: LibraryFilters
 ): number[] {
-  const gradeCol = filters.grade ? findGradeColumn(headers) : null;
+  const gradeCol = filters.grade ? (findStrictGradeColumn(headers) ?? findGradeColumn(headers)) : null;
   if (filters.grade && !gradeCol) return [];
+
+  const levelCol = filters.level ? findLevelColumn(headers) : null;
+  if (filters.level && !levelCol) return [];
 
   const courseIdx = filters.course ? findCourseColumnIndex(headers) : -1;
   if (filters.course && courseIdx === -1) return [];
@@ -71,6 +77,13 @@ export function applyFilters(
       if (filters.grade === UNASSIGNED_GRADE_VALUE) {
         if (splitLibraryMultiValue(row[gradeCol.index]).length > 0) continue;
       } else if (!splitLibraryMultiValue(row[gradeCol.index]).includes(filters.grade)) {
+        continue;
+      }
+    }
+    if (filters.level && levelCol) {
+      if (filters.level === UNASSIGNED_GRADE_VALUE) {
+        if (splitLibraryMultiValue(row[levelCol.index]).length > 0) continue;
+      } else if (!splitLibraryMultiValue(row[levelCol.index]).includes(filters.level)) {
         continue;
       }
     }

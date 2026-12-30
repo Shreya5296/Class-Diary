@@ -97,6 +97,19 @@ export function getUpcomingClassPreviews(params: {
     });
   }
 
-  candidates.sort((a, b) => a.sortDate.localeCompare(b.sortDate) || a.sortMin - b.sortMin);
-  return candidates.slice(0, limit).map(({ key, label }) => ({ key, label }));
+  candidates.sort((a, b) =>
+    a.sortDate.localeCompare(b.sortDate)
+    || a.sortMin - b.sortMin
+    || a.label.localeCompare(b.label)
+    || a.key.localeCompare(b.key)
+  );
+  const seen = new Set<string>();
+  const deduped: UpcomingPreviewItem[] = [];
+  for (const item of candidates) {
+    if (seen.has(item.key)) continue;
+    seen.add(item.key);
+    deduped.push({ key: item.key, label: item.label });
+    if (deduped.length >= limit) break;
+  }
+  return deduped;
 }

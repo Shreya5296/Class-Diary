@@ -5,7 +5,7 @@ import { getSavedTimezone } from '../../lib/userPreferences';
 import { ClassSession } from '../classes/classTypes';
 import { Package } from '../packages/packageTypes';
 import { Payment } from '../payments/paymentTypes';
-import { calculateActualMonthlyEarnings, getMonthBounds, stepMonthString } from './actualEarnings';
+import { calculateActualMonthlyEarnings, getAvailableEarningsMonthRange, getMonthBounds, stepMonthString } from './actualEarnings';
 
 interface UseActualEarningsOptions {
   token?: string | null;
@@ -56,20 +56,41 @@ export function useActualEarnings({
   const packages = propPackages ?? ctx?.financesData?.packages ?? ctx?.dashboardData?.packages ?? [];
   const payments = propPayments ?? ctx?.financesData?.payments ?? ctx?.dashboardData?.payments ?? [];
 
+  const monthRange = useMemo(() => getAvailableEarningsMonthRange(classes), [classes]);
+
+  useEffect(() => {
+    if (!monthRange) return;
+    setSelectedMonth((prev) => {
+      if (prev < monthRange.minMonth) return monthRange.minMonth;
+      if (prev > monthRange.maxMonth) return monthRange.maxMonth;
+      return prev;
+    });
+  }, [monthRange]);
+
   const result = useMemo(
     () => calculateActualMonthlyEarnings(classes, packages, payments, selectedMonth),
     [classes, packages, payments, selectedMonth]
   );
 
+  const canStepPrev = Boolean(monthRange && selectedMonth > monthRange.minMonth);
+  const canStepNext = Boolean(monthRange && selectedMonth < monthRange.maxMonth);
+
   const stepMonth = useCallback((delta: number) => {
-    setSelectedMonth((prev) => stepMonthString(prev, delta));
-  }, []);
+    if (!monthRange) return;
+    setSelectedMonth((prev) => {
+      const next = stepMonthString(prev, delta);
+      if (next < monthRange.minMonth || next > monthRange.maxMonth) return prev;
+      return next;
+    });
+  }, [monthRange]);
 
   return {
     selectedMonth,
     startDate,
     endDate,
     loading: loadingMonth,
+    canStepPrev,
+    canStepNext,
     stepMonth,
     ...result,
   };

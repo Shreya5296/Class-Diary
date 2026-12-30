@@ -3,7 +3,7 @@ import { fetchLibraryCatalog, fetchLibraryRows } from './libraryApi';
 import { getInFlightLibraryPrefetch } from './libraryPrefetch';
 import { getLibraryCourseOptions } from './libraryCourseOptions';
 import { applyFilters, DEFAULT_LIBRARY_FILTERS, EMPTY_LIBRARY_FILTERS, findCourseColumnIndex, LibraryFilters } from './libraryFilters';
-import { extractGradeOptions, findGradeColumn } from './libraryGradeFilter';
+import { deriveLevelAndGradeMeta } from './libraryGradeFilter';
 import { deleteLibrarySessionCache, getLibrarySessionCache, getLibrarySessionKey, setLibrarySessionCache } from './librarySessionCache';
 import { computeLibraryTabStates } from './librarySubjectNarrowing';
 import { LibraryRows, LibraryTab } from './libraryTypes';
@@ -104,8 +104,8 @@ export function useLibraryData(token: string | null) {
   const tabStates = useMemo(() => computeLibraryTabStates(tabs, tabCache, filters, activeTab), [tabs, tabCache, filters, activeTab]);
   const activeRows = activeTab ? tabCache[activeTab] ?? null : null;
   const activeTabMeta = useMemo(() => tabs.find((t) => t.name === activeTab) ?? null, [tabs, activeTab]);
-  const gradeColumn = useMemo(() => activeTabMeta?.grade_column ?? (activeRows ? findGradeColumn(activeRows.headers) : null), [activeTabMeta, activeRows]);
-  const gradeOptions = useMemo(() => (activeRows && gradeColumn ? extractGradeOptions(activeRows.rows, gradeColumn.index) : activeTabMeta?.grade_values ?? []), [activeRows, gradeColumn, activeTabMeta]);
+  const { levelColumn, levelOptions, strictGradeColumn, strictGradeOptions } = useMemo(
+    () => deriveLevelAndGradeMeta(activeRows?.headers, activeRows?.rows, activeTabMeta?.grade_column, activeTabMeta?.grade_values), [activeRows, activeTabMeta]);
   const hasCourseColumn = useMemo(() => Boolean(activeRows && findCourseColumnIndex(activeRows.headers) !== -1), [activeRows]);
   const courseOptions = useMemo(() => (activeRows ? getLibraryCourseOptions(activeRows.rows, activeRows.headers, filters.grade) : []), [activeRows, filters.grade]);
   const filteredIndexes = useMemo(() => (activeRows ? applyFilters(activeRows.rows, activeRows.links, activeRows.headers, filters) : []), [activeRows, filters]);
@@ -126,10 +126,11 @@ export function useLibraryData(token: string | null) {
     tabs, visibleTabs, tabStates, catalogLoading, catalogError, activeTab,
     selectTab: useCallback((tabName: string) => {
       setActiveTab(tabName); setFilters((prev) => ({ ...prev, course: '' })); setPage(1); setRowsError(null);
-      const cur = getLibrarySessionCache(storeKey);
-      if (cur) setLibrarySessionCache(storeKey, { ...cur, activeTab: tabName });
+      const cur = getLibrarySessionCache(storeKey); if (cur) setLibrarySessionCache(storeKey, { ...cur, activeTab: tabName });
     }, [storeKey]),
-    activeRows, rowsLoading, rowsError, gradeColumn, gradeOptions, hasCourseColumn, courseOptions, filters,
+    activeRows, rowsLoading, rowsError, gradeColumn: strictGradeColumn ?? levelColumn, gradeOptions: strictGradeColumn ? strictGradeOptions : levelOptions,
+    levelColumn, levelOptions, strictGradeColumn, strictGradeOptions, hasCourseColumn, courseOptions, filters,
+    setLevel: useCallback((level: string) => { setFilters((prev) => ({ ...prev, level })); setPage(1); }, []),
     setGrade: useCallback((grade: string) => {
       setFilters((prev) => {
         if (!grade || !prev.course || !activeRows) return { ...prev, grade };

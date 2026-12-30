@@ -40,6 +40,40 @@ export function findGradeColumn(headers: string[]): GradeColumnInfo | null {
   return levelIdx === -1 ? null : { index: levelIdx, label: levelLabel };
 }
 
+export function findStrictGradeColumn(headers: string[]): GradeColumnInfo | null {
+  for (let i = 0; i < headers.length; i++) {
+    const trimmed = headers[i].trim();
+    if (trimmed.toLowerCase() === 'grade') return { index: i, label: trimmed };
+  }
+  return null;
+}
+
+export function findLevelColumn(headers: string[]): GradeColumnInfo | null {
+  for (let i = 0; i < headers.length; i++) {
+    const trimmed = headers[i].trim();
+    if (trimmed.toLowerCase() === 'level') return { index: i, label: trimmed };
+  }
+  return null;
+}
+
+export function deriveLevelAndGradeMeta(
+  headers: string[] | undefined,
+  rows: LibraryCell[][] | undefined,
+  tabGradeCol: GradeColumnInfo | null | undefined,
+  tabGradeValues: string[] | undefined
+): {
+  levelColumn: GradeColumnInfo | null;
+  levelOptions: string[];
+  strictGradeColumn: GradeColumnInfo | null;
+  strictGradeOptions: string[];
+} {
+  const levelColumn = headers ? findLevelColumn(headers) : (tabGradeCol?.label.toLowerCase() === 'level' ? tabGradeCol : null);
+  const strictGradeColumn = headers ? findStrictGradeColumn(headers) : (tabGradeCol?.label.toLowerCase() === 'grade' ? tabGradeCol : null);
+  const levelOptions = rows && levelColumn ? extractGradeOptions(rows, levelColumn.index) : (levelColumn && tabGradeCol?.label.toLowerCase() === 'level' ? (tabGradeValues ?? []) : []);
+  const strictGradeOptions = rows && strictGradeColumn ? extractGradeOptions(rows, strictGradeColumn.index) : (strictGradeColumn && tabGradeCol?.label.toLowerCase() === 'grade' ? (tabGradeValues ?? []) : []);
+  return { levelColumn, levelOptions, strictGradeColumn, strictGradeOptions };
+}
+
 function splitGradeCell(cell: LibraryCell | undefined): string[] {
   if (cell === undefined || cell === null) return [];
   return String(cell)

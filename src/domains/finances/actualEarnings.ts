@@ -36,6 +36,22 @@ export function stepMonthString(monthStr: string, delta: number): string {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
 }
 
+export function getAvailableEarningsMonthRange(
+  classes: ClassSession[]
+): { minMonth: string; maxMonth: string } | null {
+  let minMonth = '';
+  let maxMonth = '';
+  for (const session of classes) {
+    if (!isAttendedSession(session.session_status, session.attendance_status)) continue;
+    const rawDate = String(session.schedule_date || session.class_date || '').trim();
+    const monthStr = rawDate.slice(0, 7);
+    if (!/^\d{4}-\d{2}$/.test(monthStr)) continue;
+    if (!minMonth || monthStr < minMonth) minMonth = monthStr;
+    if (!maxMonth || monthStr > maxMonth) maxMonth = monthStr;
+  }
+  return minMonth && maxMonth ? { minMonth, maxMonth } : null;
+}
+
 export function calculateActualMonthlyEarnings(
   classes: ClassSession[],
   packages: Package[],

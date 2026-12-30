@@ -1,10 +1,15 @@
+.earningsCard {
+  justify-content: space-between;
+  height: 100%;
+}
+
 .headerRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  margin-bottom: 6px;
-  min-height: 22px;
+  margin-bottom: var(--space-2);
+  min-height: 32px;
   font-size: var(--font-size-xs);
 }
 
@@ -16,6 +21,21 @@
   letter-spacing: 0.05em;
   line-height: 1.35;
   white-space: nowrap;
+}
+
+.bottomRow {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+  margin-top: var(--space-2);
+}
+
+.amountGroup {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .stepper {
@@ -46,93 +66,35 @@
   transition: background var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
-.stepBtn:focus-visible {
-  outline: var(--focus-ring-outline);
-  outline-offset: 2px;
-}
-
+.stepBtn:focus-visible { outline: var(--focus-ring-outline); outline-offset: 2px; }
 .stepBtn:hover::after,
 .stepBtn:focus-visible::after {
   content: attr(aria-label);
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + 4px);
-  padding: 2px 6px;
-  border-radius: var(--radius-sm);
-  background: var(--slate-900);
-  color: var(--card-bg-solid);
-  font-size: 11px;
-  font-weight: var(--font-weight-medium);
-  white-space: nowrap;
-  pointer-events: none;
-  z-index: 10;
+  position: absolute; right: 0; bottom: calc(100% + 4px);
+  padding: 2px 6px; border-radius: var(--radius-sm);
+  background: var(--slate-900); color: var(--card-bg-solid);
+  font-size: 11px; font-weight: var(--font-weight-medium);
+  white-space: nowrap; pointer-events: none; z-index: 10;
 }
+.stepBtn:hover:not(:disabled) { background: var(--brand-ice); border-color: var(--btn-secondary-hover-border); box-shadow: var(--shadow-xs); }
+.stepBtn:disabled { background: var(--btn-disabled-bg); color: var(--btn-disabled-text); border-color: transparent; opacity: 0.65; cursor: not-allowed; }
 
-.stepBtn:hover:not(:disabled) {
-  background: var(--brand-ice);
-  border-color: var(--btn-secondary-hover-border);
-  box-shadow: var(--shadow-xs);
-}
-
-.stepBtn:disabled {
-  background: var(--btn-disabled-bg);
-  color: var(--btn-disabled-text);
-  border-color: transparent;
-  opacity: 0.65;
-  cursor: not-allowed;
-}
-
-.amountRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.maskedWrap {
-  position: relative;
-  display: inline-block;
-}
-
-.maskedMeasure {
-  visibility: hidden;
-  white-space: nowrap;
-}
-
+.maskedWrap { position: relative; display: inline-block; min-width: 3.5rem; }
+.maskedMeasure { visibility: hidden; white-space: nowrap; }
 .maskedDots {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  overflow: hidden;
-  letter-spacing: 0.04em;
+  position: absolute; inset: 0; display: flex; align-items: center;
+  font-size: 0.85em; letter-spacing: 0.06em; white-space: nowrap;
 }
 
 .eyeToggleBtn {
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-lg);
-  background: var(--blue-a10);
-  color: var(--brand-blue);
-  border: 1px solid transparent;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  cursor: pointer;
-  transition: background var(--transition-fast), border-color var(--transition-fast);
+  width: 32px; height: 32px; border-radius: var(--radius-lg);
+  background: var(--blue-a10); color: var(--brand-blue); border: none;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast);
 }
-
-.eyeToggleBtn:hover {
-  background: var(--brand-ice);
-  border-color: var(--color-border-strong);
-}
-
-.eyeToggleBtn:focus-visible {
-  outline: var(--focus-ring-outline);
-  outline-offset: 2px;
-}
+.eyeToggleBtn:hover { background: var(--blue-a16); color: var(--brand-blue-hover); }
+.eyeToggleBtn:focus-visible { outline: var(--focus-ring-outline); outline-offset: 2px; }
 
 .periodLabel {
   font-size: var(--font-size-xs);

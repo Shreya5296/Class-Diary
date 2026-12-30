@@ -41,12 +41,13 @@ interface TodayClassesSectionProps {
   externalStale?: boolean;
   externalLastSyncedAt?: string | null;
   externalError?: string | null;
+  previewLoading?: boolean;
 }
 
 export const TodayClassesSection: React.FC<TodayClassesSectionProps> = ({
   classes, allClasses, schedules = [], lastAttendedNotes, students = [], packages = [], meetingLinks = [], activeTz = 'Asia/Kolkata',
   selectedDateKey: propDateKey, onSelectDateKey, token, onRefresh, onMakeupCreated,
-  externalEvents = [], externalStale = false, externalLastSyncedAt = null, externalError = null,
+  externalEvents = [], externalStale = false, externalLastSyncedAt = null, externalError = null, previewLoading = false,
 }) => {
   const todayKey = toInputDateFormat(new Date(), activeTz);
   const [localDateKey, setLocalDateKey] = useState<string>(todayKey);
@@ -84,10 +85,10 @@ export const TodayClassesSection: React.FC<TodayClassesSectionProps> = ({
   const getLastNote = (sid?: string) => (sid ? (resolvedNotes[sid] || '') : '');
   const headerMeta = `${formatSelectedDateDisplay(currentDateKey)} · ${formatScheduleCountLabel(mergedItems.length, extItems.length, extLabel)}`;
   const upcomingPreviews = useMemo(() => (
-    mergedItems.length === 0 && !hasExtError
+    mergedItems.length === 0 && !hasExtError && !previewLoading
       ? getUpcomingClassPreviews({ afterDateKey: currentDateKey, allClasses, schedules, students, packages, externalEvents, activeTz })
       : []
-  ), [mergedItems.length, hasExtError, currentDateKey, allClasses, schedules, students, packages, externalEvents, activeTz]);
+  ), [mergedItems.length, hasExtError, previewLoading, currentDateKey, allClasses, schedules, students, packages, externalEvents, activeTz]);
 
   return (
     <div className={styles.sectionCard} data-glass-card="true" data-card-tint="sky">
@@ -120,13 +121,10 @@ export const TodayClassesSection: React.FC<TodayClassesSectionProps> = ({
             <React.Fragment key={item.key}>
               {item.kind === 'internal' ? (
                 <TodayClassRow
-                  session={item.session} startLabel={item.startLabel} endLabel={item.endLabel}
-                  muted={!isUpcomingClass(item.session)} subject={getSubject(item.session)}
-                  lastNote={getLastNote(item.session.student_id)}
-                  packageDuration={getSessionDuration(item.session, item.pkg)}
-                  joinUrl={getMeetingUrl(item.session.student_id, item.session.meeting_url)}
-                  canJoin={isEligible(item.session)} activeTz={activeTz}
-                  token={token} onRefresh={onRefresh} onMakeupCreated={onMakeupCreated}
+                  session={item.session} startLabel={item.startLabel} endLabel={item.endLabel} muted={!isUpcomingClass(item.session)}
+                  subject={getSubject(item.session)} lastNote={getLastNote(item.session.student_id)} packageDuration={getSessionDuration(item.session, item.pkg)}
+                  joinUrl={getMeetingUrl(item.session.student_id, item.session.meeting_url)} canJoin={isEligible(item.session)}
+                  activeTz={activeTz} token={token} onRefresh={onRefresh} onMakeupCreated={onMakeupCreated}
                 />
               ) : (
                 <ExternalScheduleRow
@@ -139,7 +137,7 @@ export const TodayClassesSection: React.FC<TodayClassesSectionProps> = ({
           ))}
         </div>
       ) : !hasExtError ? (
-        <TodayScheduleEmptyState isToday={isToday} currentDateKey={currentDateKey} isStaleButUsable={isStaleButUsable} upcomingPreviews={upcomingPreviews} />
+        <TodayScheduleEmptyState isToday={isToday} currentDateKey={currentDateKey} isStaleButUsable={isStaleButUsable} upcomingPreviews={upcomingPreviews} previewLoading={previewLoading} />
       ) : null}
 
       <ExternalEventPopup event={selectedExternal} onClose={() => setSelectedExternal(null)} />

@@ -8,6 +8,8 @@ import { resolveDisplayName } from './userProfileStorage';
 import { useOptionalAppData } from '../context/AppDataContext';
 import { DashboardCombinedData } from '../api/combinedApi';
 import { Button } from '../components/buttons/Button';
+import { AppShell } from '../layout/AppShell';
+import { DashboardSkeleton } from '../components/feedback/Skeleton';
 import authStyles from './requireAdmin.module.css';
 import { LoginDoodles } from './LoginDoodles';
 import { LOGIN_BLOCK_SHIFT_CSS } from './loginDoodleSlotGeometry';
@@ -37,9 +39,9 @@ export const RequireAdmin: React.FC<{ children: React.ReactNode; doodleRandom?: 
 
   if (status === 'loading') {
     return (
-      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', color: 'var(--color-text-muted)' }}>
-        <p>Loading application session…</p>
-      </div>
+      <AppShell activeSection="dashboard" onNavigate={() => {}}>
+        <DashboardSkeleton />
+      </AppShell>
     );
   }
 

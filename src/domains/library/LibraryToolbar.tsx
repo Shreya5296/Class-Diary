@@ -12,10 +12,13 @@ interface LibraryToolbarProps {
   onSearchChange: (value: string) => void;
   gradeColumn?: LibraryGradeColumn | null;
   gradeOptions?: string[];
+  levelColumn?: LibraryGradeColumn | null;
+  levelOptions?: string[];
   hasCourseColumn?: boolean;
   courseOptions?: string[];
   filters?: LibraryFilters;
   onGradeChange?: (value: string) => void;
+  onLevelChange?: (value: string) => void;
   onCourseChange?: (value: string) => void;
   onHasDeckChange?: (hasDeck: boolean) => void;
   onClearAllFilters?: () => void;
@@ -35,10 +38,13 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
   onSearchChange,
   gradeColumn = null,
   gradeOptions = [],
+  levelColumn = null,
+  levelOptions = [],
   hasCourseColumn = false,
   courseOptions = [],
   filters = EMPTY_LIBRARY_FILTERS,
   onGradeChange = noop,
+  onLevelChange = noop,
   onCourseChange = noop,
   onHasDeckChange = noop,
   onClearAllFilters = noop,
@@ -52,7 +58,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
 }) => {
   const showMinLengthHint = searchInput.trim().length === 1;
   const activeSearchTerm = isSearchActive ? searchInput.trim() : '';
-  const hasAnyFilter = Boolean(filters.grade || filters.course || filters.hasDeck);
+  const hasAnyFilter = Boolean(filters.grade || filters.level || filters.course || filters.hasDeck);
   const isNarrowed = (isSearchActive || hasAnyFilter) && filteredCount < totalCount;
   const countText = isLoadingCount
     ? 'Loading…'
@@ -83,10 +89,13 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
           searchNode={searchNode}
           gradeColumn={gradeColumn}
           gradeOptions={gradeOptions}
+          levelColumn={levelColumn}
+          levelOptions={levelOptions}
           hasCourseColumn={hasCourseColumn}
           courseOptions={courseOptions}
           filters={filters}
           onGradeChange={onGradeChange}
+          onLevelChange={onLevelChange}
           onCourseChange={onCourseChange}
           onHasDeckChange={onHasDeckChange}
           onAddSubject={onAddSubject}
@@ -113,6 +122,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
         gradeLabel={gradeColumn?.label ?? 'Grade'}
         searchTerm={activeSearchTerm}
         onClearGrade={() => onGradeChange('')}
+        onClearLevel={() => onLevelChange('')}
         onClearCourse={() => onCourseChange('')}
         onClearSearch={() => onSearchChange('')}
         onClearAll={() => {

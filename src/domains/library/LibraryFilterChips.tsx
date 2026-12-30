@@ -7,6 +7,7 @@ interface LibraryFilterChipsProps {
   gradeLabel?: string;
   searchTerm?: string;
   onClearGrade: () => void;
+  onClearLevel?: () => void;
   onClearCourse: () => void;
   onClearSearch?: () => void;
   onClearHasDeck?: () => void;
@@ -18,19 +19,27 @@ export const LibraryFilterChips: React.FC<LibraryFilterChipsProps> = ({
   gradeLabel = 'Grade',
   searchTerm = '',
   onClearGrade,
+  onClearLevel,
   onClearCourse,
   onClearSearch,
   onClearAll,
 }) => {
   const trimmedSearch = searchTerm.trim();
-  const hasAnyChip = Boolean(filters.grade || filters.course || trimmedSearch);
+  const hasAnyChip = Boolean(filters.grade || filters.level || filters.course || trimmedSearch);
   if (!hasAnyChip) return null;
 
   const gradeText = filters.grade === UNASSIGNED_GRADE_VALUE ? 'Unassigned' : filters.grade;
+  const levelText = filters.level === UNASSIGNED_GRADE_VALUE ? 'Unassigned' : (filters.level || '');
 
   return (
     <div className={styles.chipsRow}>
       <div className={styles.chipsList}>
+        {filters.level && (
+          <button type="button" className={styles.filterChip} onClick={onClearLevel}>
+            <span>Level: {levelText}</span>
+            <span aria-hidden="true">×</span>
+          </button>
+        )}
         {filters.grade && (
           <button type="button" className={styles.filterChip} onClick={onClearGrade}>
             <span>{gradeLabel}: {gradeText}</span>

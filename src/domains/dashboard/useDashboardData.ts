@@ -18,6 +18,13 @@ export function isAttentionReady(params: {
   return Boolean(params.financesFresh || params.financesError || (Array.isArray(params.paymentsArray) && params.dashboardFresh !== false) || params.localData);
 }
 
+export function isScheduleReady(params: {
+  data: unknown; dashboardFresh?: boolean; dashboardError?: string | null; localData?: unknown;
+}): boolean {
+  if (!params.data) return false;
+  return Boolean(params.dashboardFresh || params.dashboardError || params.localData);
+}
+
 export function useDashboardData(token?: string | null) {
   let ctx: ReturnType<typeof useAppData> | null = null;
   try {
@@ -72,12 +79,11 @@ export function useDashboardData(token?: string | null) {
   const error = ctx ? ctx.dashboardError : localError;
 
   const attentionReady = isAttentionReady({
-    data,
-    paymentsArray: data?.payments,
-    financesFresh: ctx?.financesFresh,
-    financesError: ctx?.financesError,
-    dashboardFresh: ctx ? ctx.dashboardFresh : true,
-    localData,
+    data, paymentsArray: data?.payments, financesFresh: ctx?.financesFresh,
+    financesError: ctx?.financesError, dashboardFresh: ctx ? ctx.dashboardFresh : true, localData,
+  });
+  const scheduleReady = isScheduleReady({
+    data, dashboardFresh: ctx ? ctx.dashboardFresh : true, dashboardError: ctx?.dashboardError, localData,
   });
 
   const schedules = useMemo(() => {
@@ -133,6 +139,7 @@ export function useDashboardData(token?: string | null) {
     externalCalendar,
     loading,
     attentionReady,
+    scheduleReady,
     error,
     refreshData: () => loadData(true),
   };

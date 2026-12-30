@@ -7,6 +7,10 @@ import { MonthCalendarView } from '../../src/domains/calendar/MonthCalendarView'
 import { ActualEarningsCard } from '../../src/domains/finances/ActualEarningsCard';
 import { StudentExpandedDetails } from '../../src/domains/students/StudentExpandedDetails';
 import { TodayClassesSection } from '../../src/domains/dashboard/TodayClassesSection';
+import { getAvailableEarningsMonthRange } from '../../src/domains/finances/actualEarnings';
+import { getUpcomingClassPreviews } from '../../src/domains/dashboard/upcomingPreview';
+import { isScheduleReady } from '../../src/domains/dashboard/useDashboardData';
+import { deriveLevelAndGradeMeta } from '../../src/domains/library/libraryGradeFilter';
 
 describe('Seven-fix round verification', () => {
   it('Fix 1: TodayClassesSection renders Refresh in titleRow and single-line sync message', () => {
@@ -46,12 +50,12 @@ describe('Seven-fix round verification', () => {
     expect(calCss).toContain('.moreEventsBtn:focus-visible');
   });
 
-  it('Fix 4: ActualEarningsCard removes caption & date range, has eye toggle with aria-pressed and 32px steppers', () => {
+  it('Fix 4: ActualEarningsCard removes caption & date range, has eye toggle defaulting to hidden and 32px steppers', () => {
     const html = renderToStaticMarkup(<ActualEarningsCard classes={[]} packages={[]} payments={[]} />);
     expect(html).not.toContain('From classes attended');
     expect(html).not.toContain('dateRange');
-    expect(html).toContain('aria-pressed="false"');
-    expect(html).toContain('Hide actual earnings');
+    expect(html).toContain('aria-pressed="true"');
+    expect(html).toContain('Show actual earnings');
     const css = fs.readFileSync(path.resolve('src/domains/finances/actualEarningsCard.module.css'), 'utf8');
     expect(css).toContain('width: 32px;');
     expect(css).toContain('height: 32px;');
@@ -93,5 +97,40 @@ describe('Seven-fix round verification', () => {
 
     const libCss = fs.readFileSync(path.resolve('src/domains/library/libraryPage.module.css'), 'utf8');
     expect(libCss).toContain('padding: var(--space-2) var(--space-4);');
+  });
+
+  it('Fix 7, 10, 12: Grade filter reads sheet values, Actual Earnings bounds months, and upcoming previews are deterministic', () => {
+    const meta = deriveLevelAndGradeMeta(
+      ['Level', 'Grade', 'Course'],
+      [['Junior', 'Grade 2', 'Math'], ['Kids', 'KG', 'Math']],
+      { index: 0, label: 'Level' },
+      ['Junior', 'Kids']
+    );
+    expect(meta.levelOptions).toEqual(['Junior', 'Kids']);
+    expect(meta.strictGradeOptions).toEqual(['KG', 'Grade 2']);
+
+    const range = getAvailableEarningsMonthRange([
+      { session_id: '1', student_id: 's1', schedule_date: '2026-08-10', session_status: 'COMPLETED', attendance_status: 'Attended' },
+      { session_id: '2', student_id: 's1', schedule_date: '2026-12-05', session_status: 'COMPLETED', attendance_status: 'Attended' },
+      { session_id: '3', student_id: 's1', schedule_date: '2027-02-01', session_status: 'SCHEDULED', attendance_status: 'NOT_MARKED' },
+    ] as any);
+    expect(range).toEqual({ minMonth: '2026-08', maxMonth: '2026-12' });
+
+    expect(isScheduleReady({ data: { classes: [] }, dashboardFresh: false })).toBe(false);
+    expect(isScheduleReady({ data: { classes: [] }, dashboardFresh: true })).toBe(true);
+
+    const p1 = getUpcomingClassPreviews({
+      afterDateKey: '2026-12-31',
+      allClasses: [{ session_id: 'a', student_id: 's1', student_name: 'Saieesh', schedule_date: '2027-01-01', schedule_time: '16:00', session_status: 'SCHEDULED' }] as any,
+      externalEvents: [{ calendar_id: 'c1', uid: 'u1', date_key: '2027-01-01', start_time: '16:00', end_time: '17:00', all_day: false, summary: 'Ayaan', calendar_name: 'Bambinos' }] as any,
+    });
+    const p2 = getUpcomingClassPreviews({
+      afterDateKey: '2026-12-31',
+      allClasses: [{ session_id: 'a', student_id: 's1', student_name: 'Saieesh', schedule_date: '2027-01-01', schedule_time: '16:00', session_status: 'SCHEDULED' }] as any,
+      externalEvents: [{ calendar_id: 'c1', uid: 'u1', date_key: '2027-01-01', start_time: '16:00', end_time: '17:00', all_day: false, summary: 'Ayaan', calendar_name: 'Bambinos' }] as any,
+    });
+    expect(p1).toEqual(p2);
+    expect(p1[0].label).toContain('Ayaan');
+    expect(p1[1].label).toContain('Saieesh');
   });
 });

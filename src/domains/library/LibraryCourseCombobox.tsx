@@ -112,7 +112,7 @@ export const LibraryCourseCombobox: React.FC<LibraryCourseComboboxProps> = ({ op
                   className={`${styles.comboboxOption} ${opt === value ? styles.comboboxOptionActive : ''}`.trim()}
                   onClick={() => handleSelect(opt)}
                 >
-                  {opt}
+                  <span className={styles.comboboxOptionLabel} title={opt}>{opt}</span>
                 </button>
               ))}
             </div>

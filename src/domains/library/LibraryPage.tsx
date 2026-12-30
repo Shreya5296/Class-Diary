@@ -74,9 +74,10 @@ export const LibraryPage: React.FC = () => {
             )}
             <LibraryToolbar
               searchInput={lib.searchInput} onSearchChange={lib.setSearchInput}
-              gradeColumn={lib.gradeColumn} gradeOptions={lib.gradeOptions}
+              gradeColumn={lib.strictGradeColumn} gradeOptions={lib.strictGradeOptions}
+              levelColumn={lib.levelColumn} levelOptions={lib.levelOptions}
               hasCourseColumn={lib.hasCourseColumn} courseOptions={lib.courseOptions}
-              filters={lib.filters} onGradeChange={lib.setGrade} onCourseChange={lib.setCourse}
+              filters={lib.filters} onGradeChange={lib.setGrade} onLevelChange={lib.setLevel} onCourseChange={lib.setCourse}
               onHasDeckChange={lib.setHasDeck} onClearAllFilters={lib.clearAllFilters}
               onAddSubject={() => setSubjectModalOpen(true)}
               onAddCourse={() => setRowModalState({ mode: 'add-course' })}

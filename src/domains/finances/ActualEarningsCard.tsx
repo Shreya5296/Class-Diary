@@ -14,9 +14,10 @@ interface ActualEarningsCardProps {
   packages?: Package[];
   payments?: Payment[];
   timeZone?: string;
+  showHideToggle?: boolean;
 }
 
-let persistedAmountHidden = false;
+let persistedAmountHidden = true;
 const hiddenListeners = new Set<() => void>();
 
 function togglePersistedHidden(): void {
@@ -39,8 +40,9 @@ export const ActualEarningsCard: React.FC<ActualEarningsCardProps> = ({
   packages,
   payments,
   timeZone,
+  showHideToggle = true,
 }) => {
-  const { selectedMonth, amountInr, loading, stepMonth } = useActualEarnings({
+  const { selectedMonth, amountInr, loading, canStepPrev, canStepNext, stepMonth } = useActualEarnings({
     token,
     classes,
     packages,
@@ -59,10 +61,12 @@ export const ActualEarningsCard: React.FC<ActualEarningsCardProps> = ({
 
   const periodLabel = formatMonthPeriodLabel(selectedMonth);
   const formattedAmount = formatCurrency(amountInr, true, 'INR');
+  const maskDots = '••••';
+  const showMasked = showHideToggle && isHidden;
 
   return (
     <div
-      className={cardStyles.card}
+      className={`${cardStyles.card} ${styles.earningsCard}`}
       data-testid="actual-earnings-card"
       data-glass-card="true"
       data-card-tint="gold"
@@ -70,11 +74,37 @@ export const ActualEarningsCard: React.FC<ActualEarningsCardProps> = ({
     >
       <div className={styles.headerRow}>
         <span className={styles.headerLabel}>Actual Earnings</span>
+        {showHideToggle && (
+          <button
+            type="button"
+            className={styles.eyeToggleBtn}
+            onClick={togglePersistedHidden}
+            aria-pressed={isHidden}
+            aria-label={isHidden ? 'Show actual earnings' : 'Hide actual earnings'}
+            title={isHidden ? 'Show actual earnings' : 'Hide actual earnings'}
+          >
+            {isHidden ? <EyeOffIcon size={16} /> : <EyeIcon size={16} />}
+          </button>
+        )}
+      </div>
+      <div className={styles.bottomRow}>
+        <div className={styles.amountGroup}>
+          <div className={cardStyles.amount}>
+            {loading ? '…' : showMasked ? (
+              <span className={styles.maskedWrap} aria-label="Actual earnings hidden">
+                <span className={styles.maskedMeasure} aria-hidden="true">{formattedAmount}</span>
+                <span className={styles.maskedDots} aria-hidden="true">{maskDots}</span>
+              </span>
+            ) : formattedAmount}
+          </div>
+          <span className={styles.periodLabel}>{periodLabel}</span>
+        </div>
         <div className={styles.stepper}>
           <button
             type="button"
             className={styles.stepBtn}
             onClick={() => stepMonth(-1)}
+            disabled={!canStepPrev}
             aria-label="Previous month"
             title="Previous month"
           >
@@ -84,6 +114,7 @@ export const ActualEarningsCard: React.FC<ActualEarningsCardProps> = ({
             type="button"
             className={styles.stepBtn}
             onClick={() => stepMonth(1)}
+            disabled={!canStepNext}
             aria-label="Next month"
             title="Next month"
           >
@@ -91,27 +122,6 @@ export const ActualEarningsCard: React.FC<ActualEarningsCardProps> = ({
           </button>
         </div>
       </div>
-      <div className={styles.amountRow}>
-        <div className={cardStyles.amount}>
-          {loading ? '…' : isHidden ? (
-            <span className={styles.maskedWrap} aria-label="Actual earnings hidden">
-              <span className={styles.maskedMeasure} aria-hidden="true">{formattedAmount}</span>
-              <span className={styles.maskedDots} aria-hidden="true">{'•'.repeat(Math.max(4, formattedAmount.length))}</span>
-            </span>
-          ) : formattedAmount}
-        </div>
-        <button
-          type="button"
-          className={styles.eyeToggleBtn}
-          onClick={togglePersistedHidden}
-          aria-pressed={isHidden}
-          aria-label={isHidden ? 'Show actual earnings' : 'Hide actual earnings'}
-          title={isHidden ? 'Show actual earnings' : 'Hide actual earnings'}
-        >
-          {isHidden ? <EyeOffIcon size={16} /> : <EyeIcon size={16} />}
-        </button>
-      </div>
-      <span className={styles.periodLabel}>{periodLabel}</span>
     </div>
   );
 };

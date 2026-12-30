@@ -92,6 +92,7 @@
 .textCredit { color: var(--brand-blue); }
 .textMuted { color: var(--brand-slate); font-size: 11px; }
 .receivedTotalRow { white-space: nowrap; }
+.receivedInrEquiv { color: var(--brand-slate); font-size: inherit; vertical-align: baseline; }
 @media (max-width: 900px) { .receivedTotalRow { white-space: normal; } }
 .rateTooltip { position: relative; display: inline-block; width: fit-content; cursor: help; text-decoration: underline dotted; text-underline-offset: 2px; }
 .rateTooltip:hover::after, .rateTooltip:focus-visible::after { content: attr(data-tooltip); position: absolute; left: 0; bottom: calc(100% + 4px); padding: 4px 8px; border-radius: var(--radius-sm); background: var(--slate-900); color: var(--card-bg-solid); font-size: 11px; font-weight: 500; white-space: nowrap; pointer-events: none; z-index: 20; }
