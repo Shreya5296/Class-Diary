@@ -9,6 +9,7 @@ import { useLibraryData } from '../../src/domains/library/useLibraryData';
 import { extractGradeOptions, findGradeColumn, findStickyColumnIndex, rowMatchesGrade } from '../../src/domains/library/libraryGradeFilter';
 import { parseLibraryCellLink } from '../../src/domains/library/libraryLinkUtils';
 import { fetchLibraryCatalog, fetchLibraryRows, searchLibrary } from '../../src/domains/library/libraryApi';
+import { clearLibrarySessionCache } from '../../src/domains/library/librarySessionCache';
 import * as apiClient from '../../src/api/apiClient';
 
 vi.mock('../../src/auth/AuthProvider', () => ({
@@ -202,6 +203,7 @@ describe('LibraryPage & LibraryTable rendering', () => {
   let dom: ReturnType<typeof installDomStub>;
 
   beforeEach(() => {
+    clearLibrarySessionCache();
     dom = installDomStub();
     vi.useRealTimers();
   });
@@ -354,8 +356,8 @@ describe('LibraryPage & LibraryTable rendering', () => {
     const searchHtml = renderToStaticMarkup(
       <LibraryTable headers={['Grade', 'Lesson']} rows={[{ key: 'm-0', tab: 'Math', cells: ['Grade 1', 'Addition'] }]} totalCount={1} page={1} onPageChange={() => {}} showTabColumn emptyMessage="Empty" />
     );
-    expect(searchHtml).toContain('>Tab</th>');
     expect(searchHtml).toContain('>Math</span>');
+    expect(searchHtml).toContain('Addition');
 
     vi.spyOn(apiClient, 'sendApiRequest').mockImplementation(async (op, payload) => {
       if (op === 'library.get') {
@@ -403,41 +405,34 @@ describe('LibraryPage & LibraryTable rendering', () => {
     await act(async () => { root.unmount(); });
   });
 
-  it('groups multi-tab search results in catalog order with real headers, pads short rows, omits Tab column and pagination, and keeps single-tab pagination', () => {
+  it('groups multi-tab search results in catalog order as lesson cards, hides LESSON ID and SOURCE, and keeps single-tab infinite scroll', () => {
     const catalog = [
-      { name: 'Math', row_count: 2, headers: ['Grade', 'Lesson', 'Deck Link'] },
-      { name: 'Coding', row_count: 2, headers: ['Level', 'Project', 'Notes', 'Extra'] },
+      { name: 'Math', row_count: 2, headers: ['Grade', 'Lesson', 'LESSON ID', 'SOURCE', 'Deck Link'], grade_column: { index: 0, label: 'Grade' }, grade_values: ['Grade 1'] },
+      { name: 'Coding', row_count: 2, headers: ['Level', 'Project', 'Notes', 'Extra'], grade_column: { index: 0, label: 'Level' }, grade_values: ['Level 0'] },
     ];
     // Intentionally supply Coding match BEFORE Math match to verify catalog ordering
     const groupedHtml = renderToStaticMarkup(
       <LibraryGroupedSearchResults
         matches={[
           { tab: 'Coding', row: ['Level 0', 'Loop Game'] },
-          { tab: 'Math', row: ['Grade 1', 'Addition', 'https://www.canva.com/design/1'] },
+          { tab: 'Math', row: ['Grade 1', 'Addition', 'L-999', 'DriveSource', 'https://www.canva.com/design/1'] },
         ]}
         totalMatches={350}
         catalogTabs={catalog}
       />
     );
-    expect(groupedHtml).not.toContain('Column 1');
-    expect(groupedHtml).not.toContain('>Tab</th>');
     expect(groupedHtml).not.toContain('Previous');
     expect(groupedHtml).not.toContain('Next');
-    expect(groupedHtml).not.toContain('first 2 matches shown');
+    expect(groupedHtml).not.toContain('L-999');
+    expect(groupedHtml).not.toContain('DriveSource');
     expect(groupedHtml).toContain('Showing 2 of 350 matches across 2 tabs');
-    expect(groupedHtml).toContain('stickyCol');
     expect(groupedHtml).toContain('Math search results');
     expect(groupedHtml).toContain('Coding search results');
     expect(groupedHtml.indexOf('Math search results')).toBeLessThan(groupedHtml.indexOf('Coding search results'));
-    expect(groupedHtml).toContain('>Grade</th>');
-    expect(groupedHtml).toContain('>Deck Link</th>');
-    expect(groupedHtml).toContain('>Level</th>');
-    expect(groupedHtml).toContain('>Extra</th>');
-    // Padded cells for Coding row (2 values -> 4 <td> cells)
-    const codingSection = groupedHtml.split('Coding search results')[1];
-    expect((codingSection.match(/<td/g) || []).length).toBe(4);
+    expect(groupedHtml).toContain('Addition');
+    expect(groupedHtml).toContain('Loop Game');
+    expect(groupedHtml).toContain('>Canva</a>');
 
-    // Single-tab search keeps Tab column and 100-row pagination
     const singleRows = Array.from({ length: 120 }, (_, i) => ({
       key: `Math-${i}`,
       tab: 'Math',
@@ -448,110 +443,14 @@ describe('LibraryPage & LibraryTable rendering', () => {
         headers={['Grade', 'Lesson', 'Deck Link']}
         rows={singleRows}
         totalCount={120}
-        page={1}
-        onPageChange={() => {}}
         showTabColumn
         emptyMessage="Empty"
       />
     );
-    expect(singleHtml).toContain('>Tab</th>');
-    expect(singleHtml).toContain('stickyCol');
+    expect(singleHtml).toContain('>Math</span>');
     expect(singleHtml).toContain('Loading more lessons…');
     expect(singleHtml).not.toContain('Previous');
     expect(singleHtml).not.toContain('Next');
-  });
-
-  it('applies stickyCol by header name (Level, then Subject / level, else first column) in both tab and grouped search tables', () => {
-    const levelHtml = renderToStaticMarkup(
-      <LibraryTable
-        headers={['Course', 'Level', 'Topic']}
-        rows={[{ key: 'w-0', cells: ['', 'Level 1', 'Shapes'] }]}
-        totalCount={1}
-        page={1}
-        onPageChange={() => {}}
-        showTabColumn={false}
-        emptyMessage="Empty"
-      />
-    );
-    expect(levelHtml).toMatch(/<th class="[^"]*">Course<\/th>/);
-    expect(levelHtml).not.toMatch(/<th class="[^"]*stickyCol[^"]*">Course<\/th>/);
-    expect(levelHtml).toMatch(/<th class="[^"]*stickyCol[^"]*">Level<\/th>/);
-    expect(levelHtml).toMatch(/<td class="[^"]*stickyCol[^"]*">.*Level 1/s);
-    expect((levelHtml.match(/<th class="[^"]*stickyCol[^"]*"/g) || []).length).toBe(1);
-    expect((levelHtml.match(/<td class="[^"]*stickyCol[^"]*"/g) || []).length).toBe(1);
-
-    const subjectLevelHtml = renderToStaticMarkup(
-      <LibraryTable
-        headers={['Course', '  Subject / Level  ', 'Topic']}
-        rows={[{ key: 's-0', cells: ['', 'Civics / L2', 'Rights'] }]}
-        totalCount={1}
-        page={1}
-        onPageChange={() => {}}
-        showTabColumn={false}
-        emptyMessage="Empty"
-      />
-    );
-    expect(subjectLevelHtml).not.toMatch(/<th class="[^"]*stickyCol[^"]*">Course<\/th>/);
-    expect(subjectLevelHtml).toMatch(/<th class="[^"]*stickyCol[^"]*">\s*Subject \/ Level\s*<\/th>/);
-    expect(subjectLevelHtml).toMatch(/<td class="[^"]*stickyCol[^"]*">.*Civics \/ L2/s);
-
-    const fallbackHtml = renderToStaticMarkup(
-      <LibraryTable
-        headers={['Grade', 'Lesson']}
-        rows={[{ key: 'r-0', cells: ['Grade 1', 'Fractions'] }]}
-        totalCount={1}
-        page={1}
-        onPageChange={() => {}}
-        showTabColumn={false}
-        emptyMessage="Empty"
-      />
-    );
-    expect(fallbackHtml).toMatch(/<th class="[^"]*stickyCol[^"]*">Grade<\/th>/);
-    expect(fallbackHtml).not.toMatch(/<th class="[^"]*stickyCol[^"]*">Lesson<\/th>/);
-    expect(fallbackHtml).toMatch(/<td class="[^"]*stickyCol[^"]*">.*Grade 1/s);
-
-    const groupedHtml = renderToStaticMarkup(
-      <LibraryGroupedSearchResults
-        matches={[
-          { tab: 'Worksheets', row: ['', 'Level 2', 'Patterns'] },
-          { tab: 'Social Science', row: ['', 'History / L1', 'Empires'] },
-          { tab: 'Math', row: ['Grade 1', 'Addition'] },
-        ]}
-        totalMatches={3}
-        catalogTabs={[
-          { name: 'Worksheets', row_count: 1, headers: ['Course', 'Level', 'Topic'] },
-          { name: 'Social Science', row_count: 1, headers: ['Course', 'Subject / level', 'Topic'] },
-          { name: 'Math', row_count: 1, headers: ['Grade', 'Lesson'] },
-        ]}
-      />
-    );
-    const wsSection = groupedHtml.split('Worksheets search results')[1].split('Social Science search results')[0];
-    expect(wsSection).not.toMatch(/<th class="[^"]*stickyCol[^"]*">Course<\/th>/);
-    expect(wsSection).toMatch(/<th class="[^"]*stickyCol[^"]*">Level<\/th>/);
-    expect(wsSection).toMatch(/<td class="[^"]*stickyCol[^"]*">.*Level 2/s);
-
-    const ssSection = groupedHtml.split('Social Science search results')[1].split('Math search results')[0];
-    expect(ssSection).not.toMatch(/<th class="[^"]*stickyCol[^"]*">Course<\/th>/);
-    expect(ssSection).toMatch(/<th class="[^"]*stickyCol[^"]*">Subject \/ level<\/th>/);
-    expect(ssSection).toMatch(/<td class="[^"]*stickyCol[^"]*">.*History \/ L1/s);
-
-    const mathSection = groupedHtml.split('Math search results')[1];
-    expect(mathSection).toMatch(/<th class="[^"]*stickyCol[^"]*">Grade<\/th>/);
-
-    const tabHtml = renderToStaticMarkup(
-      <LibraryTable
-        headers={['Course', 'Level', 'Topic']}
-        rows={[{ key: 'r-0', tab: 'Worksheets', cells: ['', 'Level 1', 'Shapes'] }]}
-        totalCount={1}
-        page={1}
-        onPageChange={() => {}}
-        showTabColumn
-        emptyMessage="Empty"
-      />
-    );
-    expect(tabHtml).toMatch(/<th class="[^"]*stickyCol[^"]*">Tab<\/th>/);
-    expect((tabHtml.match(/<th class="[^"]*stickyCol[^"]*"/g) || []).length).toBe(1);
-    expect((tabHtml.match(/<td class="[^"]*stickyCol[^"]*"/g) || []).length).toBe(1);
   });
 
   it('renders arbitrary sheet-driven columns including Project code link 2 without hardcoding headers', () => {
@@ -560,69 +459,13 @@ describe('LibraryPage & LibraryTable rendering', () => {
         headers={['Level', 'Project', 'Project code link 2']}
         rows={[{ key: 'c-0', cells: ['Level 0', 'Snake', 'https://example.org/code-2'] }]}
         totalCount={1}
-        page={1}
-        onPageChange={() => {}}
         showTabColumn={false}
         emptyMessage="Empty"
       />
     );
-    expect(html).toContain('>Project code link 2</th>');
+    expect(html).toContain('title="Project code link 2: Open Link"');
     expect(html).toContain('href="https://example.org/code-2"');
-  });
-
-  it('renders scroll hint only when the scroll container overflows horizontally', async () => {
-    const prevResizeObserver = (globalThis as any).ResizeObserver;
-    const observers: Array<() => void> = [];
-    (globalThis as any).ResizeObserver = class {
-      cb: () => void;
-      constructor(cb: () => void) { this.cb = cb; observers.push(cb); }
-      observe() {}
-      disconnect() {}
-    };
-
-    try {
-      const container = dom.doc.createElement('div');
-      const root = createRoot(container);
-      await act(async () => {
-        root.render(
-          <LibraryTable
-            headers={['Grade', 'Lesson']}
-            rows={[{ key: 'r-0', cells: ['Grade 1', 'Fractions'] }]}
-            totalCount={1}
-            page={1}
-            onPageChange={() => {}}
-            showTabColumn={false}
-            emptyMessage="Empty"
-          />
-        );
-      });
-
-      const tableEl = findAll(container, (n) => n.tagName === 'TABLE')[0];
-      const scrollEl = tableEl?.parentNode;
-      expect(scrollEl).toBeTruthy();
-
-      // Not overflowing
-      scrollEl.scrollWidth = 600;
-      scrollEl.clientWidth = 800;
-      await act(async () => { observers.forEach((cb) => cb()); });
-      expect(container.textContent).not.toContain('Scroll sideways to see all columns');
-
-      // Overflowing
-      scrollEl.scrollWidth = 1200;
-      scrollEl.clientWidth = 800;
-      await act(async () => { observers.forEach((cb) => cb()); });
-      expect(container.textContent).toContain('Scroll sideways to see all columns');
-
-      // Resize back to fit
-      scrollEl.scrollWidth = 800;
-      scrollEl.clientWidth = 800;
-      await act(async () => { observers.forEach((cb) => cb()); });
-      expect(container.textContent).not.toContain('Scroll sideways to see all columns');
-
-      await act(async () => { root.unmount(); });
-    } finally {
-      (globalThis as any).ResizeObserver = prevResizeObserver;
-    }
+    expect(html).not.toContain('Scroll sideways to see all columns');
   });
 
   it('loads additional search matches via Show more button and hides it when all matches are loaded', async () => {
@@ -671,7 +514,7 @@ describe('LibraryPage & LibraryTable rendering', () => {
     expect(container.textContent).toContain('Match 1');
     expect(container.textContent).toContain('Match 2');
     expect(container.textContent).not.toContain('Match 3');
-    const moreBtn = findAll(container, (n) => n.tagName === 'BUTTON' && n.textContent.includes('Show 1 more match'))[0];
+    const moreBtn = findAll(container, (n) => n.tagName === 'BUTTON' && n.textContent.includes('Show all 3 matches'))[0];
     expect(moreBtn).toBeTruthy();
 
     await act(async () => { moreBtn.dispatchEvent({ type: 'click', bubbles: true }); });
@@ -680,7 +523,7 @@ describe('LibraryPage & LibraryTable rendering', () => {
     expect(container.textContent).toContain('Match 1');
     expect(container.textContent).toContain('Match 2');
     expect(container.textContent).toContain('Match 3');
-    expect(findAll(container, (n) => n.tagName === 'BUTTON' && n.textContent.includes('more match')).length).toBe(0);
+    expect(findAll(container, (n) => n.tagName === 'BUTTON' && n.textContent.includes('Show all')).length).toBe(0);
     const searchCalls = sendSpy.mock.calls.filter(([op]) => op === 'library.search');
     expect(searchCalls.map(([, p]) => p?.offset)).toEqual([0, 2]);
 

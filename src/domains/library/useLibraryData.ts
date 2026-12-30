@@ -3,20 +3,29 @@ import { fetchLibraryCatalog, fetchLibraryRows } from './libraryApi';
 import { getLibraryCourseOptions } from './libraryCourseOptions';
 import { applyFilters, EMPTY_LIBRARY_FILTERS, findCourseColumnIndex, LibraryFilters } from './libraryFilters';
 import { extractGradeOptions, findGradeColumn } from './libraryGradeFilter';
+import {
+  deleteLibrarySessionCache,
+  getLibrarySessionCache,
+  getLibrarySessionKey,
+  setLibrarySessionCache,
+} from './librarySessionCache';
 import { getSubjectsForGrade } from './librarySubjectNarrowing';
 import { LibraryRows, LibraryTab } from './libraryTypes';
 import { useLibraryMutations } from './useLibraryMutations';
 import { useLibrarySearch } from './useLibrarySearch';
 
 export function useLibraryData(token: string | null) {
-  const [tabs, setTabs] = useState<LibraryTab[]>([]);
-  const [catalogLoading, setCatalogLoading] = useState(true);
+  const storeKey = getLibrarySessionKey(token);
+  const cached = getLibrarySessionCache(storeKey);
+
+  const [tabs, setTabs] = useState<LibraryTab[]>(() => cached?.tabs ?? []);
+  const [catalogLoading, setCatalogLoading] = useState(() => !cached);
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const [catalogReloadKey, setCatalogReloadKey] = useState(0);
 
-  const [activeTab, setActiveTab] = useState('');
-  const [tabCache, setTabCache] = useState<Record<string, LibraryRows>>({});
-  const tabCacheRef = useRef<Record<string, LibraryRows>>({});
+  const [activeTab, setActiveTab] = useState(() => cached?.activeTab ?? '');
+  const [tabCache, setTabCache] = useState<Record<string, LibraryRows>>(() => cached?.tabCache ?? {});
+  const tabCacheRef = useRef<Record<string, LibraryRows>>(cached?.tabCache ?? {});
   const [rowsLoading, setRowsLoading] = useState(false);
   const [rowsError, setRowsError] = useState<string | null>(null);
   const [rowsReloadKey, setRowsReloadKey] = useState(0);
@@ -28,6 +37,7 @@ export function useLibraryData(token: string | null) {
   const search = useLibrarySearch(token, resetPage, filters);
 
   useEffect(() => {
+    if (catalogReloadKey === 0 && getLibrarySessionCache(storeKey)) return;
     let cancelled = false;
     setCatalogLoading(true);
     setCatalogError(null);
@@ -35,24 +45,20 @@ export function useLibraryData(token: string | null) {
       .then((catalog) => {
         if (cancelled) return;
         setTabs(catalog.tabs);
-        setActiveTab((prev) => (prev && catalog.tabs.some((t) => t.name === prev) ? prev : catalog.tabs[0]?.name ?? ''));
+        setActiveTab((prev) => {
+          const next = prev && catalog.tabs.some((t) => t.name === prev) ? prev : (catalog.tabs[0]?.name ?? '');
+          setLibrarySessionCache(storeKey, { tabs: catalog.tabs, activeTab: next, tabCache: tabCacheRef.current });
+          return next;
+        });
       })
-      .catch((err: unknown) => {
-        if (!cancelled) setCatalogError((err as Error)?.message || 'Failed to load library tabs.');
-      })
-      .finally(() => {
-        if (!cancelled) setCatalogLoading(false);
-      });
+      .catch((err: unknown) => { if (!cancelled) setCatalogError((err as Error)?.message || 'Failed to load library tabs.'); })
+      .finally(() => { if (!cancelled) setCatalogLoading(false); });
     return () => { cancelled = true; };
-  }, [token, catalogReloadKey]);
+  }, [token, storeKey, catalogReloadKey]);
 
   useEffect(() => {
     if (!activeTab) return;
-    if (tabCacheRef.current[activeTab]) {
-      setRowsLoading(false);
-      setRowsError(null);
-      return;
-    }
+    if (tabCacheRef.current[activeTab]) { setRowsLoading(false); setRowsError(null); return; }
     let cancelled = false;
     setRowsLoading(true);
     setRowsError(null);
@@ -61,15 +67,13 @@ export function useLibraryData(token: string | null) {
         if (cancelled) return;
         tabCacheRef.current = { ...tabCacheRef.current, [activeTab]: data };
         setTabCache(tabCacheRef.current);
+        const cur = getLibrarySessionCache(storeKey);
+        if (cur) setLibrarySessionCache(storeKey, { ...cur, activeTab, tabCache: tabCacheRef.current });
       })
-      .catch((err: unknown) => {
-        if (!cancelled) setRowsError((err as Error)?.message || 'Failed to load lessons for this tab.');
-      })
-      .finally(() => {
-        if (!cancelled) setRowsLoading(false);
-      });
+      .catch((err: unknown) => { if (!cancelled) setRowsError((err as Error)?.message || 'Failed to load lessons for this tab.'); })
+      .finally(() => { if (!cancelled) setRowsLoading(false); });
     return () => { cancelled = true; };
-  }, [activeTab, token, rowsReloadKey]);
+  }, [activeTab, token, storeKey, rowsReloadKey]);
 
   const visibleTabs = useMemo(() => {
     const allowed = new Set(getSubjectsForGrade(tabs, filters.grade));
@@ -86,25 +90,14 @@ export function useLibraryData(token: string | null) {
 
   const activeRows = activeTab ? tabCache[activeTab] ?? null : null;
   const activeTabMeta = useMemo(() => tabs.find((t) => t.name === activeTab) ?? null, [tabs, activeTab]);
-  const gradeColumn = useMemo(
-    () => activeTabMeta?.grade_column ?? (activeRows ? findGradeColumn(activeRows.headers) : null),
-    [activeTabMeta, activeRows]
-  );
-  const gradeOptions = useMemo(
-    () => (activeRows && gradeColumn ? extractGradeOptions(activeRows.rows, gradeColumn.index) : activeTabMeta?.grade_values ?? []),
-    [activeRows, gradeColumn, activeTabMeta]
-  );
+  const gradeColumn = useMemo(() => activeTabMeta?.grade_column ?? (activeRows ? findGradeColumn(activeRows.headers) : null), [activeTabMeta, activeRows]);
+  const gradeOptions = useMemo(() => (activeRows && gradeColumn ? extractGradeOptions(activeRows.rows, gradeColumn.index) : activeTabMeta?.grade_values ?? []), [activeRows, gradeColumn, activeTabMeta]);
   const hasCourseColumn = useMemo(() => Boolean(activeRows && findCourseColumnIndex(activeRows.headers) !== -1), [activeRows]);
-  const courseOptions = useMemo(
-    () => (activeRows ? getLibraryCourseOptions(activeRows.rows, activeRows.headers, filters.grade) : []),
-    [activeRows, filters.grade]
-  );
-  const filteredIndexes = useMemo(
-    () => (activeRows ? applyFilters(activeRows.rows, activeRows.links, activeRows.headers, filters) : []),
-    [activeRows, filters]
-  );
+  const courseOptions = useMemo(() => (activeRows ? getLibraryCourseOptions(activeRows.rows, activeRows.headers, filters.grade) : []), [activeRows, filters.grade]);
+  const filteredIndexes = useMemo(() => (activeRows ? applyFilters(activeRows.rows, activeRows.links, activeRows.headers, filters) : []), [activeRows, filters]);
 
   const invalidateAndReload = useCallback((tabToClear?: string) => {
+    deleteLibrarySessionCache(storeKey);
     if (tabToClear) {
       const next = { ...tabCacheRef.current };
       delete next[tabToClear];
@@ -113,11 +106,9 @@ export function useLibraryData(token: string | null) {
     }
     setCatalogReloadKey((k) => k + 1);
     setRowsReloadKey((k) => k + 1);
-  }, []);
+  }, [storeKey]);
 
-  const mutations = useLibraryMutations({
-    token, activeTab, activeRows, filters, setFilters, setActiveTab, setPage, invalidateAndReload,
-  });
+  const mutations = useLibraryMutations({ token, activeTab, activeRows, filters, setFilters, setActiveTab, setPage, invalidateAndReload });
 
   return {
     tabs, visibleTabs, catalogLoading, catalogError, activeTab,
@@ -126,9 +117,10 @@ export function useLibraryData(token: string | null) {
       setFilters((prev) => ({ ...prev, course: '' }));
       setPage(1);
       setRowsError(null);
-    }, []),
-    activeRows, rowsLoading, rowsError, gradeColumn, gradeOptions, hasCourseColumn, courseOptions,
-    filters,
+      const cur = getLibrarySessionCache(storeKey);
+      if (cur) setLibrarySessionCache(storeKey, { ...cur, activeTab: tabName });
+    }, [storeKey]),
+    activeRows, rowsLoading, rowsError, gradeColumn, gradeOptions, hasCourseColumn, courseOptions, filters,
     setGrade: useCallback((grade: string) => {
       setFilters((prev) => {
         if (!grade || !prev.course || !activeRows) return { ...prev, grade };

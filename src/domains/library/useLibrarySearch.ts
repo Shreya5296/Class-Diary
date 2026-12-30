@@ -67,21 +67,28 @@ export function useLibrarySearch(
     };
   }, [activeSearchQuery, token, searchReloadKey, filters.grade, filters.course, filters.hasDeck]);
 
-  const loadMoreSearch = useCallback(() => {
+  const loadMoreSearch = useCallback((fetchAll = false) => {
     if (!activeSearchQuery || !searchResult) return;
     if (searchLoading || loadingMoreRef.current) return;
     if (searchResult.matches.length >= searchResult.total_matches) return;
 
     const gen = generationRef.current;
     const offset = searchResult.matches.length;
+    const remaining = searchResult.total_matches - offset;
     loadingMoreRef.current = true;
     setSearchLoadingMore(true);
 
-    searchLibrary(activeSearchQuery, token, offset, {
-      grade: filters.grade || undefined,
-      course: filters.course || undefined,
-      has_deck: filters.hasDeck || undefined,
-    })
+    searchLibrary(
+      activeSearchQuery,
+      token,
+      offset,
+      {
+        grade: filters.grade || undefined,
+        course: filters.course || undefined,
+        has_deck: filters.hasDeck || undefined,
+      },
+      fetchAll ? Math.max(remaining, 1) : undefined
+    )
       .then((res) => {
         if (generationRef.current !== gen) return;
         setSearchResult((prev) => {

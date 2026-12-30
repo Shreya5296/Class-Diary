@@ -32,12 +32,14 @@ export async function searchLibrary(
   query: string,
   token: string | null,
   offset = 0,
-  filters: LibrarySearchFilters = {}
+  filters: LibrarySearchFilters = {},
+  limit?: number
 ): Promise<LibrarySearchResult> {
   const payload: Record<string, unknown> = { query, offset };
   if (filters.grade) payload.grade = filters.grade;
   if (filters.course) payload.course = filters.course;
   if (filters.has_deck) payload.has_deck = true;
+  if (limit !== undefined) payload.limit = limit;
   const res = await sendApiRequest<unknown>('library.search', payload, { token });
   return parseSearchResult(res.data);
 }

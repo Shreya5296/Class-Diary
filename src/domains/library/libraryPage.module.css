@@ -1,13 +1,15 @@
 .page { display: flex; flex-direction: column; gap: var(--space-4); }
+.controlsBar { display: flex; flex-direction: column; gap: var(--space-3); }
 .card {
   background: var(--card-bg); -webkit-backdrop-filter: var(--card-blur); backdrop-filter: var(--card-blur);
   border: var(--card-border); border-radius: var(--card-radius); box-shadow: var(--card-shadow);
   padding: var(--space-5) var(--space-6); display: flex; flex-direction: column; gap: var(--space-4); min-width: 0;
 }
 
+.tabStripRow { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
 .tabList {
   display: flex; column-gap: var(--space-1); row-gap: var(--space-1); align-items: center;
-  flex-wrap: wrap; max-width: 100%; border-bottom: 1px solid var(--color-border);
+  flex-wrap: wrap; flex: 1 1 auto; min-width: 0; border-bottom: 1px solid var(--color-border);
 }
 .tabBtn {
   height: var(--control-height); padding: 0 var(--space-3); background: none; border: none;
@@ -26,21 +28,32 @@
 .toolbar { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
 .searchHintSlot { min-height: 1.25em; display: flex; align-items: center; }
 .searchHint { margin: 0; font-size: var(--font-size-xs); line-height: 1.25; color: var(--brand-slate); }
-.searchGroup { flex: 1 1 220px; min-width: 0; }
+.searchGroup { flex: 1 1 220px; max-width: 340px; min-width: 0; }
 .searchInput {
-  width: 100%; height: var(--control-height); padding: 0 var(--space-3); font-size: var(--font-size-sm);
-  color: var(--color-text-main); background: var(--card-bg-solid);
-  border-radius: var(--radius-control); box-sizing: border-box;
+  width: 100%; height: var(--control-height); padding: 0 var(--space-3);
+  font-size: var(--font-size-sm); border-radius: var(--radius-md); box-sizing: border-box;
 }
-.addSubjectBtn {
-  height: var(--control-height); padding: 0 var(--space-3); background: none; border: none;
-  color: var(--brand-blue); font-size: var(--font-size-sm); font-weight: 600; cursor: pointer;
-  white-space: nowrap; flex-shrink: 0; border-radius: var(--radius-sm);
+
+.listSection { display: flex; flex-direction: column; gap: 0; min-width: 0; }
+.lessonList { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.lessonCard {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-4);
+  background: var(--card-bg-solid); border: 1px solid var(--color-border-input);
+  border-radius: var(--radius-control); padding: var(--space-3) var(--space-4);
+  transition: box-shadow var(--transition-fast), border-color var(--transition-fast);
 }
-.addSubjectBtn:hover { color: var(--brand-blue-hover); background: var(--blue-a06); }
-.lessonLink { color: var(--brand-blue); text-decoration: none; font-weight: 600; }
+.lessonCard:hover { box-shadow: var(--shadow-md); border-color: var(--color-border-strong); }
+.lessonMain { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; flex: 1; }
+.lessonTitleRow { display: flex; align-items: baseline; gap: var(--space-2); flex-wrap: wrap; min-width: 0; }
+.lessonTitle {
+  font-size: var(--font-size-base); font-weight: 600; color: var(--brand-navy);
+  line-height: 1.35; overflow-wrap: break-word;
+}
+.lessonLink { color: var(--brand-blue); text-decoration: none; }
 .lessonLink:hover { color: var(--brand-blue-hover); text-decoration: underline; }
-.actionsCol { width: var(--space-10); text-align: center; }
+.lessonMeta { margin: 0; font-size: var(--font-size-xs); color: var(--brand-slate); line-height: 1.35; }
+.lessonActions { display: flex; align-items: center; gap: var(--space-2); flex-shrink: 0; flex-wrap: wrap; }
+
 .editRowBtn {
   display: inline-flex; align-items: center; justify-content: center; padding: var(--space-1);
   border-radius: var(--radius-sm); border: 1px solid transparent; background: transparent;
@@ -48,37 +61,6 @@
 }
 .editRowBtn:hover { color: var(--brand-navy); background: var(--blue-a08); border-color: var(--color-border); }
 
-.tableSection { display: flex; flex-direction: column; gap: 0; min-width: 0; }
-.scrollHint { margin: 0 0 var(--space-2) 0; font-size: var(--font-size-xs); color: var(--brand-slate); }
-.tableScroll {
-  width: 100%; max-height: 62vh; overflow: auto;
-  border-radius: var(--radius-control); background: var(--card-bg-solid);
-  scrollbar-width: thin; scrollbar-color: var(--slate-400) var(--brand-ice);
-}
-.tableScrollPaged { max-height: calc(100vh - 210px); min-height: 320px; }
-.tableScroll::-webkit-scrollbar { height: 8px; width: 8px; }
-.tableScroll::-webkit-scrollbar-track { background: var(--brand-ice); border-radius: var(--radius-pill); }
-.tableScroll::-webkit-scrollbar-thumb { background: var(--slate-400); border-radius: var(--radius-pill); }
-.tableScroll::-webkit-scrollbar-thumb:hover { background: var(--brand-slate); }
-.table { width: 100%; border-collapse: collapse; font-size: var(--font-size-sm); text-align: left; }
-.th {
-  position: sticky; top: 0; z-index: 1; background: var(--brand-ice); color: var(--brand-navy);
-  font-size: var(--font-size-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.02em;
-  padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--color-border-subtle); white-space: nowrap;
-}
-.stickyCol { position: sticky; left: 0; z-index: 2; }
-.th.stickyCol { z-index: 3; background: var(--brand-ice); }
-.td.stickyCol { background: var(--card-bg-solid); }
-.tr { transition: background var(--transition-fast); }
-.tr:hover .td, .tr:hover .td.stickyCol { background: var(--blue-tint-50); }
-.td {
-  padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--color-border-subtle);
-  color: var(--color-text-main); max-width: 280px; white-space: nowrap; overflow: hidden;
-  text-overflow: ellipsis; vertical-align: middle;
-}
-.cellText { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cellPrimary { font-weight: 600; color: var(--brand-navy); }
-.cellMuted { font-size: var(--font-size-xs); color: var(--brand-slate); }
 .tabBadge {
   display: inline-block; padding: 2px var(--space-2); border-radius: var(--radius-pill);
   background: var(--brand-ice); color: var(--brand-navy); font-size: var(--font-size-xs); font-weight: 600;
@@ -95,16 +77,13 @@
 .linkChip[data-link-kind="link"] { background: var(--chip-neutral-bg); border-color: var(--chip-neutral-border); color: var(--chip-neutral-text); }
 .linkChip[data-link-kind="link"]:hover { background: var(--chip-neutral-hover-bg); }
 
-.infiniteFooter {
-  display: flex; align-items: center; justify-content: center;
-  padding: var(--space-4) var(--space-3); background: var(--card-bg-solid);
-}
+.infiniteFooter { display: flex; align-items: center; justify-content: center; padding: var(--space-4) var(--space-3); }
 .loadingMoreText, .endOfListText { font-size: var(--font-size-xs); color: var(--brand-slate); }
 .loadMoreWrap { display: flex; justify-content: center; padding-top: var(--space-2); }
-.paginationInfo { font-size: var(--font-size-xs); color: var(--brand-slate); }
-.skeletonWrap { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-2) 0; }
+.searchSummary { margin: 0; font-size: var(--font-size-xs); color: var(--brand-slate); }
+.skeletonWrap { display: flex; flex-direction: column; gap: var(--space-3); min-height: 440px; }
 .searchGroupsWrap { display: flex; flex-direction: column; gap: var(--space-5); min-width: 0; }
-.searchGroup { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.searchGroup { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 .searchGroupHeader { display: flex; align-items: center; gap: var(--space-2); }
 .searchGroupTitle { margin: 0; font-size: var(--font-size-md); font-weight: 700; color: var(--brand-navy); }
 .emptyText { margin: 0; padding: var(--space-8) var(--space-4); text-align: center; font-size: var(--font-size-sm); color: var(--brand-slate); }
@@ -113,4 +92,6 @@
 @media (max-width: 640px) {
   .card { padding: var(--space-4); }
   .toolbar { flex-direction: column; align-items: stretch; }
+  .searchGroup { max-width: 100%; }
+  .lessonCard { flex-direction: column; align-items: flex-start; }
 }

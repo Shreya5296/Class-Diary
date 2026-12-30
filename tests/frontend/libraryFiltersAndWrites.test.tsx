@@ -9,11 +9,13 @@ import { buildLibraryRowFields } from '../../src/domains/library/libraryRowFormF
 import { LibraryCellContent } from '../../src/domains/library/LibraryCellContent';
 import { LibraryFilterChips } from '../../src/domains/library/LibraryFilterChips';
 import { useLibraryData } from '../../src/domains/library/useLibraryData';
+import { clearLibrarySessionCache } from '../../src/domains/library/librarySessionCache';
 import { LibraryTab } from '../../src/domains/library/libraryTypes';
 import * as apiClient from '../../src/api/apiClient';
 
 describe('Library Filters, Fields, Links & Writes', () => {
   afterEach(() => {
+    clearLibrarySessionCache();
     vi.restoreAllMocks();
   });
 

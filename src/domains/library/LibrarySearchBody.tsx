@@ -17,7 +17,7 @@ interface LibrarySearchBodyProps {
   page: number;
   onPageChange: (next: number) => void;
   loadingMore: boolean;
-  onLoadMore: () => void;
+  onLoadMore: (fetchAll?: boolean) => void;
   scrollContainerRef: React.RefObject<HTMLDivElement>;
 }
 
@@ -49,9 +49,9 @@ export const LibrarySearchBody: React.FC<LibrarySearchBodyProps> = ({
   if (loading) {
     return (
       <div className={styles.skeletonWrap} role="status" aria-label="Loading search results">
-        <SkeletonBone height="38px" width="100%" />
-        <SkeletonBone height="28px" width="100%" />
-        <SkeletonBone height="28px" width="96%" />
+        {Array.from({ length: 6 }, (_, i) => (
+          <SkeletonBone key={i} height="68px" width="100%" />
+        ))}
       </div>
     );
   }
@@ -78,7 +78,7 @@ export const LibrarySearchBody: React.FC<LibrarySearchBodyProps> = ({
           loadedCount={searchResult.matches.length}
           totalMatches={searchResult.total_matches}
           loading={loadingMore}
-          onLoadMore={onLoadMore}
+          onLoadMore={() => onLoadMore(true)}
         />
       )}
     </>

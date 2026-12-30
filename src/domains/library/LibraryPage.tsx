@@ -19,10 +19,9 @@ import styles from './libraryPage.module.css';
 
 const LibrarySkeleton: React.FC = () => (
   <div className={styles.skeletonWrap} role="status" aria-label="Loading library">
-    <SkeletonBone height="38px" width="100%" />
-    <SkeletonBone height="28px" width="100%" />
-    <SkeletonBone height="28px" width="96%" />
-    <SkeletonBone height="28px" width="92%" />
+    {Array.from({ length: 6 }, (_, i) => (
+      <SkeletonBone key={i} height="68px" width="100%" />
+    ))}
   </div>
 );
 
@@ -57,45 +56,45 @@ export const LibraryPage: React.FC = () => {
       <PageDoodles />
       <div className={`${styles.page} ${doodleStyles.foreground}`}>
         <PageHeader title="Library" />
+        {!lib.catalogLoading && !lib.catalogError && lib.tabs.length > 0 && (
+          <div className={styles.controlsBar}>
+            <LibraryTabs tabs={lib.visibleTabs} activeTab={lib.activeTab} onSelectTab={lib.selectTab} onAddSubject={() => setSubjectModalOpen(true)} />
+            <LibraryToolbar
+              searchInput={lib.searchInput} onSearchChange={lib.setSearchInput}
+              gradeColumn={lib.gradeColumn} gradeOptions={lib.gradeOptions}
+              hasCourseColumn={lib.hasCourseColumn} courseOptions={lib.courseOptions}
+              filters={lib.filters} onGradeChange={lib.setGrade} onCourseChange={lib.setCourse}
+              onHasDeckChange={lib.setHasDeck} onClearAllFilters={lib.clearAllFilters}
+              onAddCourse={() => setRowModalState({ mode: 'add-course' })}
+              onAddLesson={() => setRowModalState({ mode: 'add-lesson' })}
+              filteredCount={liveFiltered} totalCount={liveTotal} isLoadingCount={isLoadingCount}
+            />
+          </div>
+        )}
         <section ref={cardRef} className={styles.card} data-glass-card="true" data-card-tint="blue" data-doodle-avoid="true" aria-label="Library">
           {lib.catalogLoading ? <LibrarySkeleton /> : lib.catalogError ? (
             <ErrorState title="Could not load library" message={lib.catalogError} onRetry={lib.retryCatalog} />
           ) : lib.tabs.length === 0 ? (
             <p className={styles.emptyText}>This library has no tabs yet.</p>
-          ) : (
-            <>
-              <LibraryTabs tabs={lib.visibleTabs} activeTab={lib.activeTab} onSelectTab={lib.selectTab} onAddSubject={() => setSubjectModalOpen(true)} />
-              <LibraryToolbar
-                searchInput={lib.searchInput} onSearchChange={lib.setSearchInput}
-                gradeColumn={lib.gradeColumn} gradeOptions={lib.gradeOptions}
-                hasCourseColumn={lib.hasCourseColumn} courseOptions={lib.courseOptions}
-                filters={lib.filters} onGradeChange={lib.setGrade} onCourseChange={lib.setCourse}
-                onHasDeckChange={lib.setHasDeck} onClearAllFilters={lib.clearAllFilters}
-                onAddCourse={() => setRowModalState({ mode: 'add-course' })}
-                onAddLesson={() => setRowModalState({ mode: 'add-lesson' })}
-                filteredCount={liveFiltered} totalCount={liveTotal} isLoadingCount={isLoadingCount}
-              />
-              {lib.isSearchActive ? (
-                <LibrarySearchBody
-                  loading={lib.searchLoading} error={lib.searchError} onRetry={lib.retrySearch}
-                  searchResult={lib.searchResult} activeSearchQuery={lib.activeSearchQuery}
-                  tabs={lib.tabs} page={lib.page} onPageChange={lib.setPage}
-                  loadingMore={lib.searchLoadingMore} onLoadMore={lib.loadMoreSearch}
-                  scrollContainerRef={tableScrollRef}
-                />
-              ) : lib.rowsError ? (
-                <ErrorState title="Could not load tab" message={lib.rowsError} onRetry={lib.retryRows} />
-              ) : lib.rowsLoading || !lib.activeRows ? <LibrarySkeleton /> : (
-                <LibraryTable
-                  headers={lib.activeRows.headers} rows={tabRows}
-                  totalCount={hasFilter ? tabRows.length : lib.activeRows.row_count}
-                  page={lib.page} onPageChange={lib.setPage} showTabColumn={false}
-                  truncated={lib.activeRows.truncated} scrollContainerRef={tableScrollRef}
-                  emptyMessage={lib.activeRows.rows.length === 0 ? 'This tab has no lessons yet.' : 'No lessons match the selected filter.'}
-                  onEditRow={(row) => setRowModalState({ mode: 'edit', row })}
-                />
-              )}
-            </>
+          ) : lib.isSearchActive ? (
+            <LibrarySearchBody
+              loading={lib.searchLoading} error={lib.searchError} onRetry={lib.retrySearch}
+              searchResult={lib.searchResult} activeSearchQuery={lib.activeSearchQuery}
+              tabs={lib.tabs} page={lib.page} onPageChange={lib.setPage}
+              loadingMore={lib.searchLoadingMore} onLoadMore={lib.loadMoreSearch}
+              scrollContainerRef={tableScrollRef}
+            />
+          ) : lib.rowsError ? (
+            <ErrorState title="Could not load tab" message={lib.rowsError} onRetry={lib.retryRows} />
+          ) : lib.rowsLoading || !lib.activeRows ? <LibrarySkeleton /> : (
+            <LibraryTable
+              headers={lib.activeRows.headers} rows={tabRows}
+              totalCount={hasFilter ? tabRows.length : lib.activeRows.row_count}
+              page={lib.page} onPageChange={lib.setPage} showTabColumn={false}
+              truncated={lib.activeRows.truncated} scrollContainerRef={tableScrollRef}
+              emptyMessage={lib.activeRows.rows.length === 0 ? 'This tab has no lessons yet.' : 'No lessons match the selected filter.'}
+              onEditRow={(row) => setRowModalState({ mode: 'edit', row })}
+            />
           )}
         </section>
       </div>

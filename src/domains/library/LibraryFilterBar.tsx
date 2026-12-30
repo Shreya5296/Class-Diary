@@ -1,5 +1,6 @@
 import React from 'react';
 import { Button } from '../../components/buttons/Button';
+import formStyles from '../../components/forms/forms.module.css';
 import { LibraryFilters } from './libraryFilters';
 import { LibraryGradeColumn } from './libraryTypes';
 import styles from './libraryFilters.module.css';
@@ -40,7 +41,7 @@ export const LibraryFilterBar: React.FC<LibraryFilterBarProps> = ({
             id="library-grade-filter"
             value={filters.grade}
             onChange={(e) => onGradeChange(e.target.value)}
-            className={styles.filterSelect}
+            className={`${formStyles.select} ${styles.filterSelect}`}
           >
             <option value="">All grades</option>
             {gradeOptions.map((opt) => (
@@ -61,7 +62,7 @@ export const LibraryFilterBar: React.FC<LibraryFilterBarProps> = ({
             id="library-course-filter"
             value={filters.course}
             onChange={(e) => onCourseChange(e.target.value)}
-            className={styles.filterSelect}
+            className={`${formStyles.select} ${styles.filterSelect}`}
           >
             <option value="">All courses</option>
             {courseOptions.map((opt) => (
@@ -85,11 +86,11 @@ export const LibraryFilterBar: React.FC<LibraryFilterBarProps> = ({
 
       <div className={styles.filterActions}>
         {hasCourseColumn && (
-          <Button variant="outline" size="sm" onClick={onAddCourse}>
+          <Button variant="outline" onClick={onAddCourse}>
             + Add course
           </Button>
         )}
-        <Button variant="primary" size="sm" onClick={onAddLesson}>
+        <Button variant="primary" onClick={onAddLesson}>
           + Add lesson
         </Button>
       </div>

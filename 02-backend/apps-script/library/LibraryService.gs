@@ -257,6 +257,12 @@ function LibrarySvc_search(payload) {
   var offset = (typeof rawOffset === 'number' && isFinite(rawOffset) && rawOffset >= 0)
     ? Math.floor(rawOffset)
     : 0;
+  var rawLimit = payload && payload.limit;
+  var matchCap = (payload && payload.all === true)
+    ? 6000
+    : (typeof rawLimit === 'number' && isFinite(rawLimit) && rawLimit > 0)
+      ? Math.min(Math.floor(rawLimit), 6000)
+      : LIBRARY_SEARCH_MATCH_CAP;
   var gradeFilter = payload && typeof payload.grade === 'string' ? payload.grade.trim() : '';
   var courseFilter = payload && typeof payload.course === 'string' ? payload.course.trim() : '';
   var hasDeckOnly = Boolean(payload && payload.has_deck === true);
@@ -331,13 +337,13 @@ function LibrarySvc_search(payload) {
   var matches = [];
   var seenCount = 0;
   var rowCursor = 0;
-  while (matches.length < LIBRARY_SEARCH_MATCH_CAP) {
+  while (matches.length < matchCap) {
     var anyAtCursor = false;
     for (var b = 0; b < tabBuckets.length; b++) {
       var bucket = tabBuckets[b];
       if (rowCursor < bucket.rows.length) {
         anyAtCursor = true;
-        if (seenCount >= offset && matches.length < LIBRARY_SEARCH_MATCH_CAP) {
+        if (seenCount >= offset && matches.length < matchCap) {
           matches.push({ tab: bucket.tab, row: bucket.rows[rowCursor] });
         }
         seenCount++;

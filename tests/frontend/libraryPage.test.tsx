@@ -69,14 +69,14 @@ describe('v94 Library Page & Navigation', () => {
     expect(twoCharHtml).not.toContain('Type at least 2 characters to search all tabs.');
   });
 
-  it('keeps infinite scroll footer in normal flow beneath the table without sticky positioning', () => {
+  it('keeps infinite scroll footer in normal flow beneath the card list without sticky positioning or inner scroll box', () => {
     const css = fs.readFileSync(path.resolve('src/domains/library/libraryPage.module.css'), 'utf8');
     const footerRule = css.match(/\.infiniteFooter\s*\{([^}]*)\}/)?.[1] || '';
-    const tableSectionRule = css.match(/\.tableSection\s*\{([^}]*)\}/)?.[1] || '';
+    const listSectionRule = css.match(/\.listSection\s*\{([^}]*)\}/)?.[1] || '';
 
     expect(footerRule).not.toContain('position: sticky');
     expect(footerRule).not.toContain('bottom: 0');
-    expect(footerRule).toContain('background: var(--card-bg-solid)');
-    expect(tableSectionRule).toContain('gap: 0');
+    expect(listSectionRule).toContain('gap: 0');
+    expect(css).not.toContain('max-height: 62vh');
   });
 });

@@ -2,9 +2,8 @@
 .filterGroup { display: inline-flex; align-items: center; gap: var(--space-2); flex-shrink: 0; }
 .filterLabel { font-size: var(--font-size-xs); font-weight: 600; color: var(--brand-slate); white-space: nowrap; }
 .filterSelect {
-  height: var(--control-height); min-width: 135px; padding: 0 var(--space-8) 0 var(--space-3);
-  font-size: var(--font-size-sm); color: var(--color-text-main); background: var(--card-bg-solid);
-  border-radius: var(--radius-control); box-sizing: border-box;
+  width: auto; min-width: 135px; height: var(--control-height); padding: 0 var(--space-8) 0 var(--space-3);
+  font-size: var(--font-size-sm); border-radius: var(--radius-md); box-sizing: border-box; flex-shrink: 0;
 }
 .checkboxLabel {
   display: inline-flex; align-items: center; gap: var(--space-2); height: var(--control-height);

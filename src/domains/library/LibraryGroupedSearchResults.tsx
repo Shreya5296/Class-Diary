@@ -1,8 +1,6 @@
-import React, { useMemo, useRef } from 'react';
-import { LibraryCellContent } from './LibraryCellContent';
-import { findStickyColumnIndex } from './libraryGradeFilter';
+import React, { useMemo } from 'react';
+import { LibraryLessonCard } from './LibraryLessonCard';
 import { LibraryCell, LibraryMatch, LibraryTab } from './libraryTypes';
-import { useTableOverflowHint } from './useTableOverflowHint';
 import styles from './libraryPage.module.css';
 
 export interface SearchResultGroup {
@@ -52,54 +50,6 @@ export function groupMatchesByCatalogOrder(
   });
 }
 
-const SearchGroupSection: React.FC<{ group: SearchResultGroup }> = ({ group }) => {
-  const scrollRef = useRef<HTMLDivElement | null>(null);
-  const isOverflowing = useTableOverflowHint(scrollRef, `${group.headers.length}-${group.rows.length}`);
-  const stickyColIdx = findStickyColumnIndex(group.headers);
-
-  return (
-    <section className={styles.searchGroup} aria-label={`${group.tab} search results`}>
-      <div className={styles.searchGroupHeader}>
-        <h2 className={styles.searchGroupTitle}>{group.tab}</h2>
-        <span className={styles.tabCount}>{group.rows.length.toLocaleString()}</span>
-      </div>
-      {isOverflowing && (
-        <p className={styles.scrollHint}>Scroll sideways to see all columns</p>
-      )}
-      <div ref={scrollRef} className={styles.tableScroll}>
-        <table className={styles.table}>
-          <thead>
-            <tr>
-              {group.headers.map((header, idx) => (
-                <th
-                  key={`${idx}-${header}`}
-                  className={idx === stickyColIdx ? `${styles.th} ${styles.stickyCol}` : styles.th}
-                >
-                  {header || '\u00A0'}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {group.rows.map((cells, rowIdx) => (
-              <tr key={`${group.tab}-${rowIdx}`} className={styles.tr}>
-                {group.headers.map((header, colIdx) => (
-                  <td
-                    key={colIdx}
-                    className={colIdx === stickyColIdx ? `${styles.td} ${styles.stickyCol}` : styles.td}
-                  >
-                    <LibraryCellContent value={cells[colIdx]} headerName={header || undefined} />
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  );
-};
-
 interface LibraryGroupedSearchResultsProps {
   matches: LibraryMatch[];
   totalMatches: number;
@@ -120,11 +70,25 @@ export const LibraryGroupedSearchResults: React.FC<LibraryGroupedSearchResultsPr
 
   return (
     <div className={styles.searchGroupsWrap}>
-      <p className={styles.paginationInfo}>
+      <p className={styles.searchSummary}>
         Showing {matches.length.toLocaleString()} of {displayTotal.toLocaleString()} matches across {groups.length} tabs
       </p>
       {groups.map((group) => (
-        <SearchGroupSection key={group.tab} group={group} />
+        <section key={group.tab} className={styles.searchGroup} aria-label={`${group.tab} search results`}>
+          <div className={styles.searchGroupHeader}>
+            <h2 className={styles.searchGroupTitle}>{group.tab}</h2>
+            <span className={styles.tabCount}>{group.rows.length.toLocaleString()}</span>
+          </div>
+          <div className={styles.lessonList}>
+            {group.rows.map((cells, rowIdx) => (
+              <LibraryLessonCard
+                key={`${group.tab}-${rowIdx}`}
+                headers={group.headers}
+                row={cells}
+              />
+            ))}
+          </div>
+        </section>
       ))}
     </div>
   );

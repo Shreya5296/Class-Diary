@@ -1,4 +1,5 @@
 import React from 'react';
+import formStyles from '../../components/forms/forms.module.css';
 import { LibraryFilterBar } from './LibraryFilterBar';
 import { LibraryFilterChips } from './LibraryFilterChips';
 import { EMPTY_LIBRARY_FILTERS, LibraryFilters } from './libraryFilters';
@@ -59,7 +60,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
             value={searchInput}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Search all tabs (min 2 characters)"
-            className={styles.searchInput}
+            className={`${formStyles.input} ${styles.searchInput}`}
           />
         </div>
       </div>
