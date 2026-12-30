@@ -1,6 +1,7 @@
 :root {
   /* Shared Control & Button Size Tokens */
   --control-height: 38px;
+  --select-arrow-inset: 2rem;
   --btn-action-height: 36px;
   --btn-padding-x: 12px;
   --btn-sm-height: 30px;

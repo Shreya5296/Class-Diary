@@ -20,7 +20,7 @@
 }
 
 .toolbarInput { width: 100%; height: var(--control-height); padding: 0 0.75rem; font-size: var(--font-size-sm); box-sizing: border-box; text-align: left; }
-.toolbarSelect { width: auto; min-width: 135px; height: var(--control-height); padding: 0 2rem 0 0.75rem; font-size: var(--font-size-sm); box-sizing: border-box; flex-shrink: 0; }
+.toolbarSelect { width: auto; min-width: 135px; height: var(--control-height); padding: 0 var(--select-arrow-inset) 0 0.75rem; font-size: var(--font-size-sm); box-sizing: border-box; flex-shrink: 0; }
 
 .tableBlock { display: block; width: 100%; min-width: 0; box-sizing: border-box; }
 .tableHead { display: block; width: 100%; }

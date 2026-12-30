@@ -59,27 +59,40 @@ export const LibraryAddSubjectModal: React.FC<LibraryAddSubjectModalProps> = ({
   return (
     <ModalPortal isOpen={isOpen} onClose={onClose} closeDisabled={saving} ariaLabelledBy="add-subject-title">
       <div className={styles.modalCard}>
-        <h2 id="add-subject-title" className={styles.modalTitle}>Add subject</h2>
+        <div className={styles.modalHeader}>
+          <h2 id="add-subject-title" className={styles.modalTitle}>Add subject</h2>
+          <button
+            type="button"
+            className={styles.modalCloseBtn}
+            onClick={onClose}
+            disabled={saving}
+            aria-label="Close modal"
+          >
+            ×
+          </button>
+        </div>
         <form onSubmit={handleSubmit} className={styles.modalForm}>
-          <FormField id="lib-subject-name" label="Subject name" required>
-            <input
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              maxLength={60}
-              className={styles.modalInput}
-              autoFocus
-            />
-          </FormField>
-          <FormField id="lib-subject-cols" label="Columns (comma separated)" required>
-            <input
-              type="text"
-              value={columnsText}
-              onChange={(e) => setColumnsText(e.target.value)}
-              className={styles.modalInput}
-            />
-          </FormField>
-          {error && <p className={styles.modalError} role="alert">{error}</p>}
+          <div className={styles.modalBody}>
+            <FormField id="lib-subject-name" label="Subject name" required>
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                maxLength={60}
+                className={styles.modalInput}
+                autoFocus
+              />
+            </FormField>
+            <FormField id="lib-subject-cols" label="Columns (comma separated)" required>
+              <input
+                type="text"
+                value={columnsText}
+                onChange={(e) => setColumnsText(e.target.value)}
+                className={styles.modalInput}
+              />
+            </FormField>
+            {error && <p className={styles.modalError} role="alert">{error}</p>}
+          </div>
           <div className={styles.modalActions}>
             <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
               Cancel

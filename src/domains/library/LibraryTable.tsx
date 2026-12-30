@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Button } from '../../components/buttons/Button';
 import { LibraryLessonCard } from './LibraryLessonCard';
 import { LibraryCell } from './libraryTypes';
 import styles from './libraryPage.module.css';
@@ -23,13 +24,15 @@ interface LibraryTableProps {
   showTabColumn: boolean;
   truncated?: boolean;
   emptyMessage: string;
+  onClearFilters?: () => void;
+  clearLabel?: string;
   scrollContainerRef?: React.RefObject<HTMLDivElement>;
   onEditRow?: (row: LibraryDisplayRow) => void;
 }
 
 export const LibraryTable: React.FC<LibraryTableProps> = ({
   headers, rows, totalCount, showTabColumn, truncated = false,
-  emptyMessage, onEditRow,
+  emptyMessage, onClearFilters, clearLabel, onEditRow,
 }) => {
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const [visibleCount, setVisibleCount] = useState(LIBRARY_BATCH_SIZE);
@@ -72,13 +75,32 @@ export const LibraryTable: React.FC<LibraryTableProps> = ({
     return () => window.removeEventListener('scroll', onScroll);
   }, [hasMore, loadNextBatch]);
 
-  if (rows.length === 0) return <p className={styles.emptyText}>{emptyMessage}</p>;
+  if (rows.length === 0) {
+    return (
+      <div className={styles.emptyState}>
+        <p className={styles.emptyText}>{emptyMessage}</p>
+        {onClearFilters && (
+          <Button variant="outline" size="sm" onClick={onClearFilters}>
+            {clearLabel ?? 'Clear filters'}
+          </Button>
+        )}
+      </div>
+    );
+  }
 
   const visibleRows = rows.slice(0, visibleCount);
   const displayTotal = totalCount > rows.length ? totalCount : rows.length;
 
   return (
     <div className={styles.listSection}>
+      <div className={styles.listHeader} aria-hidden="true">
+        <span>Lesson</span>
+        <div className={styles.listHeaderActions}>
+          <span>Deck</span>
+          <span>Homework</span>
+          <span className={styles.visuallyHidden}>Actions</span>
+        </div>
+      </div>
       <div className={styles.lessonList}>
         {visibleRows.map((row) => (
           <LibraryLessonCard

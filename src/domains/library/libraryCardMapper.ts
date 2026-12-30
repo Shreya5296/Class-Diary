@@ -1,19 +1,13 @@
 import { LibraryLinkLabel, parseLibraryCellLink } from './libraryLinkUtils';
 import { LibraryCell } from './libraryTypes';
 
+export type LibraryChipRole = 'deck' | 'homework' | 'other';
 export interface MappedLinkChip {
-  href: string;
-  label: string;
-  linkKind: Lowercase<LibraryLinkLabel>;
-  originalLabel: LibraryLinkLabel;
-  header?: string;
+  href: string; label: string; linkKind: Lowercase<LibraryLinkLabel>; chipRole: LibraryChipRole;
+  originalLabel: LibraryLinkLabel; header?: string;
 }
-
 export interface MappedLessonCard {
-  title: string;
-  titleLink: string | null;
-  metaLine: string;
-  linkChips: MappedLinkChip[];
+  title: string; titleLink: string | null; metaLine: string; linkChips: MappedLinkChip[];
 }
 
 const HIDDEN_HEADERS = new Set(['lesson id', 'source']);
@@ -41,6 +35,11 @@ function getChipDisplayLabel(header: string | undefined, fallback: LibraryLinkLa
   return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
 }
 
+const getChipRole = (label: string): LibraryChipRole => {
+  const lower = label.toLowerCase();
+  return lower.startsWith('deck') ? 'deck' : lower.startsWith('homework') ? 'homework' : 'other';
+};
+
 function makeUniqueChipLabels(chips: MappedLinkChip[]): MappedLinkChip[] {
   const used = new Set<string>();
   return chips.map((chip) => {
@@ -61,41 +60,34 @@ function formatMetaValue(header: string, headerLower: string, val: string): stri
     const num = Number(stripped);
     return Number.isFinite(num) ? `#${Math.trunc(num)}` : `#${stripped}`;
   }
+  if ((headerLower === 'grade' || headerLower === 'level') && val.includes(' / ')) {
+    return val.split(' / ').map((p) => p.trim()).filter(Boolean).join(' + ');
+  }
   if (headerLower === 'grade' && /^\d+(?:\.\d+)?$/.test(val)) return `Grade ${Math.trunc(Number(val))}`;
   if (headerLower === 'level' && /^\d+(?:\.\d+)?$/.test(val)) return `Level ${Math.trunc(Number(val))}`;
   if (/^\d+(?:\.\d+)?$/.test(val) && header.trim()) return `${header.trim()}: ${Math.trunc(Number(val))}`;
   return val;
 }
 
-export function mapRowToLessonCard(
-  headers: string[],
-  row: LibraryCell[],
-  links?: (string | null)[]
-): MappedLessonCard {
+export function mapRowToLessonCard(headers: string[], row: LibraryCell[], links?: (string | null)[]): MappedLessonCard {
   let titleIdx = -1;
   for (const candidate of TITLE_CANDIDATES) {
     const idx = headers.findIndex((h) => h.trim().toLowerCase() === candidate);
-    if (idx !== -1 && String(row[idx] ?? '').trim() !== '') {
-      titleIdx = idx;
-      break;
-    }
+    if (idx !== -1 && String(row[idx] ?? '').trim() !== '') { titleIdx = idx; break; }
   }
 
   const rawChips: MappedLinkChip[] = [];
   const usedAsChip = new Set<number>();
-
   for (let i = 0; i < headers.length; i++) {
     const raw = row[i];
     if (typeof raw !== 'string') continue;
     const parsed = parseLibraryCellLink(raw);
     if (!parsed) continue;
     const header = headers[i]?.trim() || undefined;
+    const label = getChipDisplayLabel(header, parsed.label);
     rawChips.push({
-      href: parsed.href,
-      label: getChipDisplayLabel(header, parsed.label),
-      linkKind: parsed.label.toLowerCase() as Lowercase<LibraryLinkLabel>,
-      originalLabel: parsed.label,
-      header,
+      href: parsed.href, label, linkKind: parsed.label.toLowerCase() as Lowercase<LibraryLinkLabel>,
+      chipRole: getChipRole(label), originalLabel: parsed.label, header,
     });
     usedAsChip.add(i);
   }
@@ -104,10 +96,7 @@ export function mapRowToLessonCard(
     for (let i = 0; i < headers.length; i++) {
       const hLower = headers[i].trim().toLowerCase();
       if (HIDDEN_HEADERS.has(hLower) || usedAsChip.has(i)) continue;
-      if (String(row[i] ?? '').trim() !== '') {
-        titleIdx = i;
-        break;
-      }
+      if (String(row[i] ?? '').trim() !== '') { titleIdx = i; break; }
     }
   }
 
@@ -145,5 +134,5 @@ export function mapRowToLessonCard(
     if (val !== '') metaParts.push(formatMetaValue(headers[i], hLower, val));
   }
 
-  return { title, titleLink, metaLine: metaParts.join(' · '), linkChips: makeUniqueChipLabels(rawChips) };
+  return { title, titleLink, metaLine: metaParts.join(' | '), linkChips: makeUniqueChipLabels(rawChips) };
 }

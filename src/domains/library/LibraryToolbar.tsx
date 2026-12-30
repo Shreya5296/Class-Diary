@@ -86,11 +86,12 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
           onHasDeckChange={onHasDeckChange}
           onAddCourse={onAddCourse}
           onAddLesson={onAddLesson}
+          liveCountNode={(
+            <span className={filterStyles.liveCount} role="status" aria-live="polite">
+              {countText}
+            </span>
+          )}
         />
-
-        <span className={filterStyles.liveCount} role="status" aria-live="polite">
-          {countText}
-        </span>
       </div>
 
       {showMinLengthHint && (

@@ -61,43 +61,47 @@ export const LibraryTabs: React.FC<LibraryTabsProps> = ({
     };
   }, [tabs, tabStates, measureFade, scheduleFadeUpdate]);
 
-  const fadeClass = fade.left && fade.right
-    ? styles.tabListFadeBoth
-    : fade.left ? styles.tabListFadeLeft : fade.right ? styles.tabListFadeRight : '';
+  const centerActiveTab = useCallback(() => {
+    const el = listRef.current;
+    if (!el || typeof el.querySelector !== 'function') return;
+    const activeBtn = el.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    if (!activeBtn) { scheduleFadeUpdate(); return; }
+    if (el.clientWidth > 0 && activeBtn.offsetWidth > 0) {
+      const targetLeft = activeBtn.offsetLeft - (el.clientWidth - activeBtn.offsetWidth) / 2;
+      const clamped = Math.max(0, Math.min(targetLeft, Math.max(0, el.scrollWidth - el.clientWidth)));
+      if (typeof el.scrollTo === 'function') el.scrollTo({ left: clamped, behavior: 'auto' });
+      else el.scrollLeft = clamped;
+    } else if (typeof activeBtn.scrollIntoView === 'function') {
+      activeBtn.scrollIntoView({ inline: 'center', block: 'nearest' });
+    }
+    scheduleFadeUpdate();
+  }, [scheduleFadeUpdate]);
 
-  const maskImage = fade.left || fade.right
-    ? `linear-gradient(to right, transparent 0, transparent ${fade.left ? fade.leftPx : 0}px, black ${fade.left ? fade.leftPx : 0}px, black calc(100% - ${fade.right ? fade.rightPx : 0}px), transparent calc(100% - ${fade.right ? fade.rightPx : 0}px), transparent 100%)`
-    : undefined;
-  const maskStyle: React.CSSProperties | undefined = maskImage
-    ? { WebkitMaskImage: maskImage, maskImage, scrollPaddingLeft: fade.left ? `${fade.leftPx}px` : undefined }
-    : undefined;
+  useEffect(() => {
+    centerActiveTab();
+    if (typeof requestAnimationFrame !== 'function') return;
+    const id = requestAnimationFrame(centerActiveTab);
+    return () => { if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(id); };
+  }, [activeTab, tabs.length, centerActiveTab]);
+
+  const fadeClass = fade.left && fade.right ? styles.tabListFadeBoth
+    : fade.left ? styles.tabListFadeLeft : fade.right ? styles.tabListFadeRight : '';
 
   const scrollByStep = useCallback((direction: -1 | 1) => {
     const el = listRef.current;
-    if (!el || typeof el.scrollBy !== 'function') return;
-    el.scrollBy({ left: direction * 160, behavior: 'smooth' });
+    if (el && typeof el.scrollBy === 'function') el.scrollBy({ left: direction * 160, behavior: 'smooth' });
   }, []);
 
   return (
     <div className={styles.tabStripRow}>
       <button
-        type="button"
-        className={`${styles.tabScrollBtn} ${!fade.left ? styles.tabScrollBtnHidden : ''}`.trim()}
-        aria-label="Scroll tabs left"
-        aria-hidden={!fade.left || undefined}
-        tabIndex={fade.left ? 0 : -1}
-        disabled={!fade.left}
-        onClick={() => scrollByStep(-1)}
-      >
-        ‹
-      </button>
+        type="button" className={`${styles.tabScrollBtn} ${styles.tabScrollBtnLeft} ${!fade.left ? styles.tabScrollBtnHidden : ''}`.trim()}
+        aria-label="Scroll tabs left" aria-hidden={!fade.left || undefined} tabIndex={fade.left ? 0 : -1}
+        disabled={!fade.left} onClick={() => scrollByStep(-1)}
+      >‹</button>
       <div
-        ref={listRef}
-        role="tablist"
-        aria-label="Library tabs"
-        className={`${styles.tabList} ${fadeClass}`.trim()}
-        style={maskStyle}
-        onScroll={scheduleFadeUpdate}
+        ref={listRef} role="tablist" aria-label="Library tabs"
+        className={`${styles.tabList} ${fadeClass}`.trim()} onScroll={scheduleFadeUpdate}
       >
         {tabs.map((tab) => {
           const isActive = tab.name === activeTab;
@@ -107,14 +111,9 @@ export const LibraryTabs: React.FC<LibraryTabsProps> = ({
           const btnClass = `${styles.tabBtn} ${isActive ? styles.tabBtnActive : ''} ${isDisabled ? styles.tabBtnDisabled : ''}`.trim();
           return (
             <button
-              key={tab.name}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              aria-disabled={isDisabled || undefined}
-              disabled={isDisabled}
-              tabIndex={isActive && !isDisabled ? 0 : -1}
-              className={btnClass}
+              key={tab.name} type="button" role="tab" aria-selected={isActive}
+              aria-disabled={isDisabled || undefined} disabled={isDisabled}
+              tabIndex={isActive && !isDisabled ? 0 : -1} className={btnClass}
               onClick={() => { if (!isDisabled) onSelectTab(tab.name); }}
             >
               <span>{tab.name}</span>
@@ -124,16 +123,10 @@ export const LibraryTabs: React.FC<LibraryTabsProps> = ({
         })}
       </div>
       <button
-        type="button"
-        className={`${styles.tabScrollBtn} ${!fade.right ? styles.tabScrollBtnHidden : ''}`.trim()}
-        aria-label="Scroll tabs right"
-        aria-hidden={!fade.right || undefined}
-        tabIndex={fade.right ? 0 : -1}
-        disabled={!fade.right}
-        onClick={() => scrollByStep(1)}
-      >
-        ›
-      </button>
+        type="button" className={`${styles.tabScrollBtn} ${!fade.right ? styles.tabScrollBtnHidden : ''}`.trim()}
+        aria-label="Scroll tabs right" aria-hidden={!fade.right || undefined} tabIndex={fade.right ? 0 : -1}
+        disabled={!fade.right} onClick={() => scrollByStep(1)}
+      >›</button>
       {onAddSubject && (
         <div className={styles.addSubjectWrap}>
           <Button variant="outline" size="sm" onClick={onAddSubject}>+ Add subject</Button>

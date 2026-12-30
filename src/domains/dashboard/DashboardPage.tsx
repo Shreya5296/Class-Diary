@@ -83,7 +83,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
           overview={defaultOverview}
           students={students}
           packages={packages}
+          payments={payments}
           classes={classes}
+          token={token}
           loading={loading}
         />
       </div>

@@ -20,6 +20,7 @@
 .rangeGroup { display: flex; gap: var(--space-2); align-items: center; }
 .monthLabel { font-size: var(--font-size-xs); display: flex; align-items: center; gap: 6px; color: var(--brand-slate); font-weight: 500; }
 .monthInput { padding: 0.45rem 0.65rem; font-size: var(--font-size-sm); cursor: pointer; min-width: 150px; width: auto; }
+select.monthInput { padding-right: var(--select-arrow-inset); }
 .toolbarActions { display: flex; gap: var(--space-2); align-items: center; }
 
 .cellPrimary { font-weight: 600; color: var(--brand-navy); display: block; }

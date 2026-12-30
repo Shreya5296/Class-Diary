@@ -76,45 +76,59 @@ export const LibraryRowFormModal: React.FC<LibraryRowFormModalProps> = ({
   return (
     <ModalPortal isOpen={isOpen} onClose={onClose} closeDisabled={saving} ariaLabelledBy="row-form-title">
       <div className={styles.modalCard}>
-        <h2 id="row-form-title" className={styles.modalTitle}>{title}</h2>
+        <div className={styles.modalHeader}>
+          <h2 id="row-form-title" className={styles.modalTitle}>{title}</h2>
+          <button
+            type="button"
+            className={styles.modalCloseBtn}
+            onClick={onClose}
+            disabled={saving}
+            aria-label="Close modal"
+          >
+            ×
+          </button>
+        </div>
         <form onSubmit={handleSubmit} className={styles.modalForm}>
-          {fields.map((f) => (
-            <FormField key={f.header} id={`lib-field-${f.header}`} label={f.label} required={f.required}>
-              {mode === 'add-lesson' && f.isCourse && courseOptions.length > 0 ? (
-                <select
-                  value={values[f.header] ?? ''}
-                  onChange={(e) => setValues((prev) => ({ ...prev, [f.header]: e.target.value }))}
-                  className={styles.modalInput}
-                >
-                  <option value="">Select course...</option>
-                  {courseOptions.map((c) => <option key={c} value={c}>{c}</option>)}
-                </select>
-              ) : (
+          <div className={styles.modalBody}>
+            {fields.map((f) => (
+              <FormField key={f.header} id={`lib-field-${f.header}`} label={f.label} required={f.required}>
+                {mode === 'add-lesson' && f.isCourse && courseOptions.length > 0 ? (
+                  <select
+                    value={values[f.header] ?? ''}
+                    onChange={(e) => setValues((prev) => ({ ...prev, [f.header]: e.target.value }))}
+                    className={styles.modalInput}
+                  >
+                    <option value="">Select course...</option>
+                    {courseOptions.map((c) => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                ) : (
+                  <input
+                    type={f.type}
+                    value={values[f.header] ?? ''}
+                    list={f.isCourse ? 'lib-course-datalist' : undefined}
+                    placeholder={f.isCourse ? 'Select course...' : undefined}
+                    autoFocus={mode === 'add-course' && f.isCourse}
+                    onChange={(e) => setValues((prev) => ({ ...prev, [f.header]: e.target.value }))}
+                    className={styles.modalInput}
+                  />
+                )}
+              </FormField>
+            ))}
+            {showRichLessonLink && (
+              <FormField id="lib-field-lesson-link" label="Lesson link (URL)">
                 <input
-                  type={f.type}
-                  value={values[f.header] ?? ''}
-                  list={f.isCourse ? 'lib-course-datalist' : undefined}
-                  autoFocus={mode === 'add-course' && f.isCourse}
-                  onChange={(e) => setValues((prev) => ({ ...prev, [f.header]: e.target.value }))}
+                  type="url"
+                  value={lessonLink}
+                  onChange={(e) => setLessonLink(e.target.value)}
                   className={styles.modalInput}
                 />
-              )}
-            </FormField>
-          ))}
-          {showRichLessonLink && (
-            <FormField id="lib-field-lesson-link" label="Lesson link (URL)">
-              <input
-                type="url"
-                value={lessonLink}
-                onChange={(e) => setLessonLink(e.target.value)}
-                className={styles.modalInput}
-              />
-            </FormField>
-          )}
-          <datalist id="lib-course-datalist">
-            {courseOptions.map((c) => <option key={c} value={c} />)}
-          </datalist>
-          {error && <p className={styles.modalError} role="alert">{error}</p>}
+              </FormField>
+            )}
+            <datalist id="lib-course-datalist">
+              {courseOptions.map((c) => <option key={c} value={c} />)}
+            </datalist>
+            {error && <p className={styles.modalError} role="alert">{error}</p>}
+          </div>
           <div className={styles.modalActions}>
             <Button type="button" variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
             <Button type="submit" variant="primary" isLoading={saving} loadingText="Saving…">Save</Button>

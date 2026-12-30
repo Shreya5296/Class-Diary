@@ -1,6 +1,8 @@
 import { findGradeColumn } from './libraryGradeFilter';
 import { LibraryCell } from './libraryTypes';
 
+export const UNASSIGNED_GRADE_VALUE = '__UNASSIGNED__';
+
 export interface LibraryFilters {
   grade: string;
   course: string;
@@ -65,8 +67,12 @@ export function applyFilters(
   const matchedIndexes: number[] = [];
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i];
-    if (filters.grade && gradeCol && !splitLibraryMultiValue(row[gradeCol.index]).includes(filters.grade)) {
-      continue;
+    if (filters.grade && gradeCol) {
+      if (filters.grade === UNASSIGNED_GRADE_VALUE) {
+        if (splitLibraryMultiValue(row[gradeCol.index]).length > 0) continue;
+      } else if (!splitLibraryMultiValue(row[gradeCol.index]).includes(filters.grade)) {
+        continue;
+      }
     }
     if (filters.course && courseIdx !== -1 && !splitLibraryMultiValue(row[courseIdx]).includes(filters.course)) {
       continue;

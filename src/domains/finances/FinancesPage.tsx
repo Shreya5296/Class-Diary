@@ -75,7 +75,13 @@ export const FinancesPage: React.FC = () => {
               ℹ️ {otherAdminCount} unverified payment attempt{otherAdminCount > 1 ? 's are' : ' is'} recorded by another administrator session on this device.
             </div>
           )}
-          <FinanceSummaryCards payments={payments} selectedMonth={filter.selectedMonth} rangeType={filter.rangeType} />
+          <FinanceSummaryCards
+            payments={payments}
+            packages={packages}
+            token={token}
+            selectedMonth={filter.selectedMonth}
+            rangeType={filter.rangeType}
+          />
           <FinanceToolbar filter={filter} onFilterChange={setFilter} onAddPayment={() => setIsAddPaymentOpen(true)} />
 
           <div role="tablist" aria-label="Finances ledger views" className={styles.tabContainer}>

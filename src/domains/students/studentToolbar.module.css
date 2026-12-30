@@ -38,7 +38,7 @@
   width: 100%;
   height: var(--control-height);
   padding: 0 0.75rem;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-control);
   font-size: var(--font-size-sm);
   box-sizing: border-box;
   text-align: left;
