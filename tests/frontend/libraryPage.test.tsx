@@ -94,6 +94,7 @@ describe('v94 Library Page & Navigation', () => {
     expect(css).toContain('scroll-snap-type: x mandatory');
     expect(css).toContain('flex: 0 0 auto');
     expect(css).toContain('.tabScrollBtn');
+    expect(css).toContain('.tabScrollBtnHidden { visibility: hidden; pointer-events: none; }');
   });
 
   it('labels Deck/Homework/Extra/Worksheet chips uniquely, deduplicates and truncates order numbers, uses Level everywhere, sorts Course combobox numerically, and dims zero-match tabs', () => {
