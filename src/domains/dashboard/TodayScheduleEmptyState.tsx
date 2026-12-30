@@ -23,7 +23,7 @@ export const TodayScheduleEmptyState: React.FC<TodayScheduleEmptyStateProps> = (
   return (
     <div className={styles.emptyWrap}>
       <div className={styles.emptyState}>
-        <div className={styles.emptyIconCircle}><CalendarIcon size={18} /></div>
+        <div className={styles.emptyIconCircle}><CalendarIcon size={14} /></div>
         <span className={styles.emptyText}>{emptyText}</span>
       </div>
       {upcomingPreviews.length > 0 && (

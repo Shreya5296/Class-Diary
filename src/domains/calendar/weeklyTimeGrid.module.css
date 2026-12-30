@@ -9,6 +9,8 @@
   overflow: hidden; display: flex; flex-direction: column;
 }
 .scrollContainer { width: 100%; min-width: 0; overflow-y: auto; overflow-x: auto; max-height: 720px; position: relative; }
+.stickyHeaderRow { position: sticky; top: 0; z-index: 25; display: flex; width: 100%; min-width: 0; box-sizing: border-box; background: var(--brand-ice); }
+.headerColumnsWrapper { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); flex: 1 1 0; min-width: 0; width: 100%; box-sizing: border-box; }
 .gridTable { display: flex; width: 100%; min-width: 0; box-sizing: border-box; }
 .timeAxis {
   width: 72px; min-width: 72px; flex-shrink: 0; box-sizing: border-box;
@@ -16,7 +18,7 @@
   background: var(--glass-bg-hover); backdrop-filter: blur(8px);
   position: sticky; left: 0; z-index: 20;
 }
-.timeAxisHeader { height: 52px; border-bottom: 1px solid var(--color-border); background: var(--brand-ice); }
+.timeAxisHeader { width: 72px; min-width: 72px; flex-shrink: 0; height: 52px; border-right: 1px solid var(--color-border); border-bottom: 1px solid var(--color-border); background: var(--brand-ice); position: sticky; left: 0; z-index: 30; box-sizing: border-box; }
 .timeSlot {
   height: 56px; border-bottom: 1px solid var(--color-border-subtle);
   padding: 4px 8px 0 0; text-align: right; font-size: 11px; font-weight: 500;
@@ -32,11 +34,11 @@
 }
 .dayColumn:last-child { border-right: none; }
 .dayHeader {
-  height: 52px; border-bottom: 1px solid var(--color-border);
-  background: var(--brand-ice); backdrop-filter: blur(8px);
+  height: 52px; border-bottom: 1px solid var(--color-border); border-right: 1px solid var(--color-border-subtle);
+  background: var(--brand-ice); min-width: 0; box-sizing: border-box;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  position: sticky; top: 0; z-index: 10;
 }
+.dayHeader:last-child { border-right: none; }
 .dayHeaderToday { background: var(--brand-ice-strong); border-bottom-color: var(--brand-blue); }
 .dayName { font-size: 11px; font-weight: 600; color: var(--brand-slate); text-transform: uppercase; }
 .dayNumber { font-size: var(--font-size-sm); font-weight: 700; color: var(--brand-navy); }
@@ -120,8 +122,8 @@
 .joinBtnCompact { margin-top: 0; min-height: 22px; padding: 2px 8px; font-size: 10px; line-height: 1.2; flex-shrink: 0; }
 .joinBtnDisabled { background: var(--btn-disabled-bg); color: var(--btn-disabled-text); box-shadow: none; cursor: not-allowed; }
 @media (max-width: 767px) {
-  .gridTable { min-width: 860px; }
-  .timeAxis { width: 52px; min-width: 52px; }
+  .stickyHeaderRow, .gridTable { min-width: 860px; }
+  .timeAxis, .timeAxisHeader { width: 52px; min-width: 52px; }
   .scrollContainer::-webkit-scrollbar { height: 6px; -webkit-appearance: none; }
   .scrollContainer::-webkit-scrollbar-thumb { background: var(--color-border-strong); border-radius: var(--radius-pill); }
   .eventCard { min-height: 36px; padding: 3px 5px; }

@@ -3,7 +3,7 @@
   transition: background-color 140ms ease;
   border-bottom: 1px solid var(--color-border-subtle);
   width: 100%;
-  min-height: 76px;
+  min-height: 96px;
 }
 
 .row:focus-visible {

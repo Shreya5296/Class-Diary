@@ -43,24 +43,27 @@ const WeeklyTimeGridComponent: React.FC<WeeklyTimeGridProps> = ({ dayColumns, st
     <div className={styles.calendarOuter} data-doodle-avoid="true">
       <UntimedClassesStrip events={untimedEvents} showDay />
       <div className={styles.scrollContainer}>
+        <div className={styles.stickyHeaderRow}>
+          <div className={styles.timeAxisHeader} />
+          <div className={styles.headerColumnsWrapper}>
+            {dayColumns.map((col) => (
+              <div key={col.dateKey} className={`${styles.dayHeader} ${col.isToday ? styles.dayHeaderToday : ''}`}>
+                <span className={styles.dayName}>{col.dayName}</span>
+                <span className={styles.dayNumber}>{col.dayNumber}</span>
+              </div>
+            ))}
+          </div>
+        </div>
         <div className={styles.gridTable}>
           <div className={styles.timeAxis}>
-            <div className={styles.timeAxisHeader} />
             {hours.map((hourStr) => (
-              <div key={hourStr} className={styles.timeSlot}>
-                {formatTimeTo12Hour(hourStr)}
-              </div>
+              <div key={hourStr} className={styles.timeSlot}>{formatTimeTo12Hour(hourStr)}</div>
             ))}
           </div>
 
           <div className={styles.dayColumnsWrapper}>
             {dayColumns.map((col) => (
               <div key={col.dateKey} className={styles.dayColumn}>
-                <div className={`${styles.dayHeader} ${col.isToday ? styles.dayHeaderToday : ''}`}>
-                  <span className={styles.dayName}>{col.dayName}</span>
-                  <span className={styles.dayNumber}>{col.dayNumber}</span>
-                </div>
-
                 <div className={`${styles.dayBody} ${col.isToday ? styles.dayBodyToday : ''}`}>
                   {layoutOverlappingWeekEvents(col.events).map(({ event: evt, colIndex, totalCols }) => {
                     const cardClass = getEventCardClass(evt);
