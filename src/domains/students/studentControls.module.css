@@ -17,13 +17,13 @@
 .subjBadge {
   display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px;
   background-color: var(--color-primary-bg); color: var(--color-primary);
-  border: 1px solid var(--color-primary-border); border-radius: var(--radius-sm);
+  border: 1px solid var(--color-primary-border); border-radius: var(--radius-chip);
   font-size: var(--font-size-xs); font-weight: 500;
 }
 .subjRemoveBtn {
   border: none; background: transparent; color: var(--color-primary); cursor: pointer;
   padding: 2px 5px; min-width: 22px; min-height: 22px; font-size: 12px; line-height: 1;
-  display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-sm);
+  display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-chip);
 }
 .subjRemoveBtn:hover { background-color: var(--color-primary-border); }
 

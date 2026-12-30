@@ -1,6 +1,6 @@
 import { Payment } from '../payments/paymentTypes';
 import { toInputDateFormat } from '../../lib/dateFormat';
-import { FinanceRangeType, isPaymentInDateRange } from './financeDateRanges';
+import { FinanceRangeType, getIndianFinancialYearRange, isPaymentInDateRange } from './financeDateRanges';
 
 /**
  * Checks if a payment record is valid and completed/recorded (excludes VOID, CANCELLED, REVERSED).
@@ -64,10 +64,13 @@ interface FinanceEarningsSummary {
   lifetimeEarnings: number;
   yearlyEarnings: number;
   monthlyEarnings: number;
+  firstEarningDate: string | null;
+  financialYearStart: string;
+  financialYearEnd: string;
 }
 
 /**
- * Calculates lifetime, yearly, and monthly/range earnings in INR for valid recorded payments based on active timezone
+ * Calculates lifetime, yearly (Indian FY), and monthly/range earnings in INR for valid recorded payments based on active timezone
  * and optional selected range / month.
  */
 export function calculateFinanceEarnings(
@@ -78,7 +81,7 @@ export function calculateFinanceEarnings(
   rangeType: FinanceRangeType = 'month'
 ): FinanceEarningsSummary {
   const todayStr = toInputDateFormat(referenceDate, timeZone);
-  const currentYearStr = todayStr.slice(0, 4);
+  const fy = getIndianFinancialYearRange(referenceDate, timeZone);
   const targetMonthStr = selectedMonthStr && /^\d{4}-\d{2}$/.test(selectedMonthStr)
     ? selectedMonthStr
     : todayStr.slice(0, 7);
@@ -86,6 +89,7 @@ export function calculateFinanceEarnings(
   let lifetimeEarnings = 0;
   let yearlyEarnings = 0;
   let monthlyEarnings = 0;
+  let firstEarningDate: string | null = null;
 
   for (const p of payments) {
     if (!isValidRecordedPayment(p)) continue;
@@ -96,8 +100,11 @@ export function calculateFinanceEarnings(
     if (amtInr <= 0) continue;
 
     lifetimeEarnings += amtInr;
+    if (!firstEarningDate || payDateInTz < firstEarningDate) {
+      firstEarningDate = payDateInTz;
+    }
 
-    if (payDateInTz.startsWith(currentYearStr)) {
+    if (isPaymentInDateRange(payDateInTz, 'financial_year', undefined, referenceDate, timeZone)) {
       yearlyEarnings += amtInr;
     }
 
@@ -110,6 +117,9 @@ export function calculateFinanceEarnings(
     lifetimeEarnings: Math.round(lifetimeEarnings * 100) / 100,
     yearlyEarnings: Math.round(yearlyEarnings * 100) / 100,
     monthlyEarnings: Math.round(monthlyEarnings * 100) / 100,
+    firstEarningDate,
+    financialYearStart: fy.startDate,
+    financialYearEnd: fy.endDate,
   };
 }
 

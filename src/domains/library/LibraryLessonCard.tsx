@@ -1,6 +1,6 @@
 import React from 'react';
 import { PencilIcon } from '../../components/icons/ActionIcons';
-import { mapRowToLessonCard } from './libraryCardMapper';
+import { mapRowToLessonCard, MappedLinkChip } from './libraryCardMapper';
 import { LibraryCell } from './libraryTypes';
 import styles from './libraryPage.module.css';
 
@@ -12,6 +12,22 @@ interface LibraryLessonCardProps {
   onEdit?: () => void;
 }
 
+const renderChip = (chip: MappedLinkChip, key: string) => (
+  <a
+    key={key}
+    href={chip.href}
+    target="_blank"
+    rel="noopener noreferrer"
+    className={styles.linkChip}
+    data-link-kind={chip.linkKind}
+    data-chip-role={chip.chipRole}
+    title={chip.header ? `${chip.header}: Open ${chip.originalLabel}` : `Open ${chip.originalLabel}`}
+    aria-label={`Open ${chip.label}`}
+  >
+    {chip.label}
+  </a>
+);
+
 export const LibraryLessonCard: React.FC<LibraryLessonCardProps> = ({
   headers,
   row,
@@ -20,6 +36,10 @@ export const LibraryLessonCard: React.FC<LibraryLessonCardProps> = ({
   onEdit,
 }) => {
   const mapped = mapRowToLessonCard(headers, row, links);
+  const deckChips = mapped.linkChips.filter((c) => c.chipRole === 'deck');
+  const otherChips = mapped.linkChips.filter((c) => c.chipRole !== 'deck');
+  const primaryDeck = deckChips[0] ?? null;
+  const trailingChips = [...deckChips.slice(1), ...otherChips];
 
   return (
     <article className={styles.lessonCard}>
@@ -44,31 +64,25 @@ export const LibraryLessonCard: React.FC<LibraryLessonCardProps> = ({
 
       {(mapped.linkChips.length > 0 || onEdit) && (
         <div className={styles.lessonActions}>
-          {mapped.linkChips.map((chip, idx) => (
-            <a
-              key={`${chip.href}-${idx}`}
-              href={chip.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={styles.linkChip}
-              data-link-kind={chip.linkKind}
-              title={chip.header ? `${chip.header}: Open ${chip.originalLabel}` : `Open ${chip.originalLabel}`}
-              aria-label={`Open ${chip.label}`}
-            >
-              {chip.label}
-            </a>
-          ))}
-          {onEdit && (
-            <button
-              type="button"
-              className={styles.editRowBtn}
-              onClick={onEdit}
-              aria-label="Edit lesson"
-              title="Edit lesson"
-            >
-              <PencilIcon size={14} />
-            </button>
-          )}
+          <div className={styles.deckSlot}>
+            {primaryDeck && renderChip(primaryDeck, `${primaryDeck.href}-deck`)}
+          </div>
+          <div className={styles.otherChipsSlot}>
+            {trailingChips.map((chip, idx) => renderChip(chip, `${chip.href}-${idx}`))}
+          </div>
+          <div className={styles.editSlot}>
+            {onEdit && (
+              <button
+                type="button"
+                className={styles.editRowBtn}
+                onClick={onEdit}
+                aria-label="Edit lesson"
+                title="Edit lesson"
+              >
+                <PencilIcon size={14} />
+              </button>
+            )}
+          </div>
         </div>
       )}
     </article>

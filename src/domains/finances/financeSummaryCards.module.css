@@ -1,16 +1,20 @@
 .grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-4);
   margin-bottom: var(--space-6);
 }
 
+.gridThree {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 @media (max-width: 900px) {
-  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid, .gridThree { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 540px) {
-  .grid { grid-template-columns: 1fr; }
+  .grid, .gridThree { grid-template-columns: 1fr; }
 }
 
 .card {
@@ -50,3 +54,10 @@
 }
 .amountBlue { color: var(--brand-blue); }
 .amountSuccess { color: var(--color-success); }
+
+.dateRange {
+  font-size: var(--font-size-xs);
+  color: var(--brand-slate);
+  margin-top: var(--space-1);
+  line-height: 1.3;
+}

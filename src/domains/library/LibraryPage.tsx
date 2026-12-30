@@ -96,6 +96,7 @@ export const LibraryPage: React.FC = () => {
               tabs={lib.tabs} page={lib.page} onPageChange={lib.setPage}
               loadingMore={lib.searchLoadingMore} onLoadMore={lib.loadMoreSearch}
               scrollContainerRef={tableScrollRef}
+              onClearSearchAndFilters={() => { lib.setSearchInput(''); lib.clearAllFilters(); }}
               onEditRow={(row) => setRowModalState({
                 mode: 'edit', row, tabName: row.tab,
                 headers: lib.tabs.find((t) => t.name === row.tab)?.headers,
@@ -110,6 +111,7 @@ export const LibraryPage: React.FC = () => {
               page={lib.page} onPageChange={lib.setPage} showTabColumn={false}
               truncated={lib.activeRows.truncated} scrollContainerRef={tableScrollRef}
               emptyMessage={lib.activeRows.rows.length === 0 ? 'This tab has no lessons yet.' : 'No lessons match the selected filter.'}
+              onClearFilters={hasFilter ? lib.clearAllFilters : undefined}
               onEditRow={(row) => setRowModalState({ mode: 'edit', row })}
             />
           )}

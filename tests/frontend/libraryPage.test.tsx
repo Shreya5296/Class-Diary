@@ -90,11 +90,11 @@ describe('v94 Library Page & Navigation', () => {
     expect(css).toContain('overflow-x: auto');
     expect(css).toContain('min-width: max-content');
     expect(css).toContain('.tabListFadeBoth');
-    expect(css).toContain('transparent 56px, black 56px');
+    expect(css).toContain('var(--lib-tab-fade)');
     expect(css).toContain('scroll-snap-type: x mandatory');
-    expect(css).toContain('flex: 0 0 auto');
+    expect(css).toContain('grid-column: 1 / -1');
     expect(css).toContain('.tabScrollBtn');
-    expect(css).toContain('.tabScrollBtnHidden { visibility: hidden; pointer-events: none; }');
+    expect(css).toContain('.tabScrollBtnHidden { display: none; }');
   });
 
   it('labels Deck/Homework/Extra/Worksheet chips uniquely, deduplicates and truncates order numbers, uses Level everywhere, sorts Course combobox numerically, and dims zero-match tabs', () => {
@@ -106,7 +106,7 @@ describe('v94 Library Page & Navigation', () => {
         'https://example.org/hw1', 'https://example.org/hw2', 'https://planetspark.in/ws',
       ]
     );
-    expect(mapped.metaLine).toBe('Young Readers Basic · Canva: Young Readers Program (Basic) · #3');
+    expect(mapped.metaLine).toBe('Young Readers Basic | Canva: Young Readers Program (Basic) | #3');
     expect(mapped.linkChips.map((c) => ({ label: c.label, linkKind: c.linkKind }))).toEqual([
       { label: 'Deck', linkKind: 'canva' },
       { label: 'Extra link', linkKind: 'canva' },
@@ -148,7 +148,7 @@ describe('v94 Library Page & Navigation', () => {
       ],
     } as unknown as HTMLElement;
     const fade = measureTabStripFade(narrowStrip);
-    expect(fade).toEqual({ left: false, right: true, leftPx: 0, rightPx: 73 });
+    expect(fade).toEqual({ left: false, right: true, leftPx: 0, rightPx: 24 });
     expect(fade.leftPx + fade.rightPx).toBeLessThan(215);
 
     const manyCourses = Array.from({ length: 55 }, (_, i) => (i < 25 ? `ADV ${i + 1}` : `Pro ${i + 1}`));
@@ -166,8 +166,9 @@ describe('v94 Library Page & Navigation', () => {
         onAddLesson={() => {}}
       />
     );
-    expect(comboHtml).toContain('>Level</label>');
-    expect(comboHtml).toContain('>All levels</option>');
+    expect(comboHtml).toContain('>Grade</label>');
+    expect(comboHtml).toContain('>All grades</option>');
+    expect(comboHtml).toContain('>Unassigned</option>');
     expect(comboHtml).toContain('role="combobox"');
 
     const selectHtml = renderToStaticMarkup(
@@ -193,7 +194,7 @@ describe('v94 Library Page & Navigation', () => {
       ['Grade', '#', 'Lesson', 'Deck Link', 'Homework Link'],
       ['Grade 1', 4, 'Fractions', 'https://www.canva.com/design/1', 'https://example.org/hw']
     );
-    expect(mapped.metaLine).toBe('Grade 1 · #4');
+    expect(mapped.metaLine).toBe('Grade 1 | #4');
     expect(mapped.linkChips.map((c) => ({ label: c.label, linkKind: c.linkKind }))).toEqual([
       { label: 'Deck', linkKind: 'canva' },
       { label: 'Homework', linkKind: 'link' },

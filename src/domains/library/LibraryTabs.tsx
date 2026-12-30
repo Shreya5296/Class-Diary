@@ -61,16 +61,19 @@ export const LibraryTabs: React.FC<LibraryTabsProps> = ({
     };
   }, [tabs, tabStates, measureFade, scheduleFadeUpdate]);
 
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el || typeof el.querySelector !== 'function') return;
+    const activeBtn = el.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
+      activeBtn.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+    }
+    scheduleFadeUpdate();
+  }, [activeTab, tabs.length, scheduleFadeUpdate]);
+
   const fadeClass = fade.left && fade.right
     ? styles.tabListFadeBoth
     : fade.left ? styles.tabListFadeLeft : fade.right ? styles.tabListFadeRight : '';
-
-  const maskImage = fade.left || fade.right
-    ? `linear-gradient(to right, transparent 0, transparent ${fade.left ? fade.leftPx : 0}px, black ${fade.left ? fade.leftPx : 0}px, black calc(100% - ${fade.right ? fade.rightPx : 0}px), transparent calc(100% - ${fade.right ? fade.rightPx : 0}px), transparent 100%)`
-    : undefined;
-  const maskStyle: React.CSSProperties | undefined = maskImage
-    ? { WebkitMaskImage: maskImage, maskImage, scrollPaddingLeft: fade.left ? `${fade.leftPx}px` : undefined }
-    : undefined;
 
   const scrollByStep = useCallback((direction: -1 | 1) => {
     const el = listRef.current;
@@ -96,7 +99,6 @@ export const LibraryTabs: React.FC<LibraryTabsProps> = ({
         role="tablist"
         aria-label="Library tabs"
         className={`${styles.tabList} ${fadeClass}`.trim()}
-        style={maskStyle}
         onScroll={scheduleFadeUpdate}
       >
         {tabs.map((tab) => {

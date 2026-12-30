@@ -17,11 +17,38 @@ export function formatRateWithCurrency(amount: number, currency: string): string
   return `${formatRateAmount(amount, true, currency)} / class`;
 }
 
+function pickPackageForDate(studentPkgs: Package[], asOfDate?: string): Package | undefined {
+  if (asOfDate) {
+    const target = asOfDate.slice(0, 10);
+    const covering = studentPkgs.filter((p) => {
+      const start = String(p.start_date || '').slice(0, 10);
+      const end = String(p.end_date || p.expiry_date || '').slice(0, 10);
+      return start && start <= target && (!end || target <= end);
+    });
+    if (covering.length > 0) {
+      return covering.sort((a, b) => String(b.start_date || '').localeCompare(String(a.start_date || '')))[0];
+    }
+    const prior = studentPkgs.filter((p) => {
+      const start = String(p.start_date || '').slice(0, 10);
+      return start && start <= target;
+    });
+    if (prior.length > 0) {
+      return prior.sort((a, b) => String(b.start_date || '').localeCompare(String(a.start_date || '')))[0];
+    }
+    return undefined;
+  }
+  return (
+    studentPkgs.find((p) => p.status === 'ACTIVE') ||
+    studentPkgs.slice().sort((a, b) => String(b.start_date || '').localeCompare(String(a.start_date || '')))[0]
+  );
+}
+
 export function calculateStudentPerClassRate(
   studentId: string,
   packages: Package[],
   payments: Payment[] = [],
-  sessions?: ClassSession[] | null
+  sessions?: ClassSession[] | null,
+  asOfDate?: string
 ): StudentPerClassRateResult {
   if (!studentId) return { hasRate: false, inrDisplay: null, localDisplay: null };
 
@@ -30,9 +57,7 @@ export function calculateStudentPerClassRate(
     return { hasRate: false, inrDisplay: null, localDisplay: null };
   }
 
-  const pkg =
-    studentPkgs.find((p) => p.status === 'ACTIVE') ||
-    studentPkgs.slice().sort((a, b) => String(b.start_date || '').localeCompare(String(a.start_date || '')))[0];
+  const pkg = pickPackageForDate(studentPkgs, asOfDate);
 
   if (!pkg) return { hasRate: false, inrDisplay: null, localDisplay: null };
 

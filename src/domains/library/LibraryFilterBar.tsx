@@ -2,7 +2,7 @@ import React from 'react';
 import { Button } from '../../components/buttons/Button';
 import formStyles from '../../components/forms/forms.module.css';
 import { LibraryCourseCombobox } from './LibraryCourseCombobox';
-import { LibraryFilters } from './libraryFilters';
+import { LibraryFilters, UNASSIGNED_GRADE_VALUE } from './libraryFilters';
 import { LibraryGradeColumn } from './libraryTypes';
 import styles from './libraryFilters.module.css';
 
@@ -19,6 +19,7 @@ interface LibraryFilterBarProps {
   onHasDeckChange: (hasDeck: boolean) => void;
   onAddCourse: () => void;
   onAddLesson: () => void;
+  liveCountNode?: React.ReactNode;
 }
 
 export const LibraryFilterBar: React.FC<LibraryFilterBarProps> = ({
@@ -32,76 +33,81 @@ export const LibraryFilterBar: React.FC<LibraryFilterBarProps> = ({
   onHasDeckChange,
   onAddCourse,
   onAddLesson,
+  liveCountNode,
 }) => {
+  const gradeLabel = gradeColumn?.label ?? 'Grade';
+  const defaultGradeOption = gradeLabel.toLowerCase() === 'level' ? 'All levels' : 'All grades';
+
   return (
     <>
-      {gradeColumn && (
-        <div className={styles.filterGroup}>
-          <label htmlFor="library-grade-filter" className={styles.visuallyHidden}>
-            Level
-          </label>
-          <select
-            id="library-grade-filter"
-            value={filters.grade}
-            onChange={(e) => onGradeChange(e.target.value)}
-            className={`${formStyles.select} ${styles.filterSelect}`}
-          >
-            <option value="">All levels</option>
-            {gradeOptions.map((opt) => (
-              <option key={opt} value={opt}>
-                {opt}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
+      <div className={styles.filterGroup}>
+        <label htmlFor="library-grade-filter" className={styles.visuallyHidden}>
+          {gradeLabel}
+        </label>
+        <select
+          id="library-grade-filter"
+          value={gradeColumn ? filters.grade : ''}
+          disabled={!gradeColumn}
+          onChange={(e) => onGradeChange(e.target.value)}
+          className={`${formStyles.select} ${styles.filterSelect}`}
+        >
+          <option value="">{defaultGradeOption}</option>
+          {gradeColumn && gradeOptions.map((opt) => (
+            <option key={opt} value={opt}>
+              {opt}
+            </option>
+          ))}
+          {gradeColumn && <option value={UNASSIGNED_GRADE_VALUE}>Unassigned</option>}
+        </select>
+      </div>
 
-      {hasCourseColumn && (
-        <div className={styles.filterGroup}>
-          {courseOptions.length > COMBOBOX_THRESHOLD ? (
-            <LibraryCourseCombobox options={courseOptions} value={filters.course} onChange={onCourseChange} />
-          ) : (
-            <>
-              <label htmlFor="library-course-filter" className={styles.visuallyHidden}>
-                Course
-              </label>
-              <select
-                id="library-course-filter"
-                value={filters.course}
-                onChange={(e) => onCourseChange(e.target.value)}
-                className={`${formStyles.select} ${styles.filterSelect}`}
-              >
-                <option value="">All courses</option>
-                {courseOptions.map((opt) => (
-                  <option key={opt} value={opt}>
-                    {opt}
-                  </option>
-                ))}
-              </select>
-            </>
-          )}
-        </div>
-      )}
+      <div className={styles.filterGroup}>
+        {hasCourseColumn && courseOptions.length > COMBOBOX_THRESHOLD ? (
+          <LibraryCourseCombobox options={courseOptions} value={filters.course} onChange={onCourseChange} />
+        ) : (
+          <>
+            <label htmlFor="library-course-filter" className={styles.visuallyHidden}>
+              Course
+            </label>
+            <select
+              id="library-course-filter"
+              value={hasCourseColumn ? filters.course : ''}
+              disabled={!hasCourseColumn}
+              onChange={(e) => onCourseChange(e.target.value)}
+              className={`${formStyles.select} ${styles.filterSelect}`}
+            >
+              <option value="">All courses</option>
+              {hasCourseColumn && courseOptions.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
+      </div>
 
-      <label className={styles.checkboxLabel}>
-        <input
-          type="checkbox"
-          checked={filters.hasDeck}
-          onChange={(e) => onHasDeckChange(e.target.checked)}
-          className={styles.checkboxInput}
-        />
-        <span>Has deck</span>
-      </label>
+      <div className={styles.toolbarTail}>
+        <label className={styles.checkboxLabel}>
+          <input
+            type="checkbox"
+            checked={filters.hasDeck}
+            onChange={(e) => onHasDeckChange(e.target.checked)}
+            className={styles.checkboxInput}
+          />
+          <span>Has deck</span>
+        </label>
 
-      <div className={styles.filterActions}>
-        {hasCourseColumn && (
-          <Button variant="outline" size="sm" onClick={onAddCourse}>
+        <div className={styles.filterActions}>
+          <Button variant="outline" size="sm" disabled={!hasCourseColumn} onClick={onAddCourse}>
             + Add course
           </Button>
-        )}
-        <Button variant="primary" size="sm" onClick={onAddLesson}>
-          + Add lesson
-        </Button>
+          <Button variant="primary" size="sm" onClick={onAddLesson}>
+            + Add lesson
+          </Button>
+        </div>
+
+        {liveCountNode}
       </div>
     </>
   );

@@ -19,12 +19,13 @@ interface LibrarySearchBodyProps {
   loadingMore: boolean;
   onLoadMore: (fetchAll?: boolean) => void;
   scrollContainerRef: React.RefObject<HTMLDivElement>;
+  onClearSearchAndFilters?: () => void;
   onEditRow?: (row: LibraryDisplayRow) => void;
 }
 
 export const LibrarySearchBody: React.FC<LibrarySearchBodyProps> = ({
   loading, error, onRetry, searchResult, activeSearchQuery,
-  tabs, page, onPageChange, loadingMore, onLoadMore, scrollContainerRef, onEditRow,
+  tabs, page, onPageChange, loadingMore, onLoadMore, scrollContainerRef, onClearSearchAndFilters, onEditRow,
 }) => {
   const tabHeadersMap = useMemo(() => {
     const map: Record<string, string[]> = {};
@@ -75,6 +76,8 @@ export const LibrarySearchBody: React.FC<LibrarySearchBodyProps> = ({
       totalCount={searchResult?.total_matches ?? 0}
       page={page} onPageChange={onPageChange} showTabColumn
       emptyMessage={`No lesson matches "${activeSearchQuery}" in any tab.`}
+      onClearFilters={onClearSearchAndFilters}
+      clearLabel="Clear search & filters"
       scrollContainerRef={scrollContainerRef}
       onEditRow={onEditRow}
     />

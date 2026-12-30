@@ -313,7 +313,10 @@ describe('LibraryPage & LibraryTable rendering', () => {
     expect(tabButtons[0].textContent).toContain('2');
     expect(tabButtons[0].getAttribute('aria-selected')).toBe('true');
 
-    expect(findAll(container, (n) => n.tagName === 'SELECT').length).toBe(1);
+    const mathSelects = findAll(container, (n) => n.tagName === 'SELECT');
+    expect(mathSelects.length).toBe(2);
+    expect(mathSelects[0].getAttribute('disabled') !== null).toBe(false);
+    expect(mathSelects[1].getAttribute('disabled') !== null).toBe(true);
     expect(container.textContent).toContain('2 lessons');
     expect(container.textContent).toContain('Fractions');
     expect(container.textContent).toContain('Decimals');
@@ -331,7 +334,9 @@ describe('LibraryPage & LibraryTable rendering', () => {
     // Switch to Notes (no Grade/Level column)
     await act(async () => { tabButtons[1].dispatchEvent({ type: 'click', bubbles: true }); });
     await act(async () => { await flushMicrotasks(); });
-    expect(findAll(container, (n) => n.tagName === 'SELECT').length).toBe(0);
+    const notesSelects = findAll(container, (n) => n.tagName === 'SELECT');
+    expect(notesSelects.length).toBe(2);
+    expect(notesSelects.every((s) => s.getAttribute('disabled') !== null)).toBe(true);
     expect(container.textContent).toContain('Keep sessions upbeat');
 
     // Switch back to Math — must NOT refetch library.list

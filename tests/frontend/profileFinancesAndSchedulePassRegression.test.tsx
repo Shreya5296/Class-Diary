@@ -68,8 +68,10 @@ describe('Profile, Finances & Class Schedule Refinements Regression', () => {
       { payment_id: 'p1', student_id: 's1', amount: 25000, currency: 'INR', payment_date: '2026-11-15', status: 'RECORDED' },
       // November 2026: USD with in_inr = 8,200
       { payment_id: 'p2', student_id: 's2', amount: 100, currency: 'USD', in_inr: 8200, payment_date: '2026-11-02', status: 'RECORDED' },
-      // October 2026 (same year, different month): INR 30,000
+      // October 2026 (same FY, different month): INR 30,000
       { payment_id: 'p3', student_id: 's3', amount: 30000, currency: 'INR', payment_date: '2026-10-18', status: 'RECORDED' },
+      // Jan 2026 (same calendar year 2026, prior Indian FY 2025-26): INR 40,000
+      { payment_id: 'p_jan', student_id: 's5', amount: 40000, currency: 'INR', payment_date: '2026-01-19', status: 'RECORDED' },
       // 2025 (prior year): INR 50,000
       { payment_id: 'p4', student_id: 's4', amount: 50000, currency: 'INR', payment_date: '2025-11-15', status: 'RECORDED' },
     ];
@@ -77,7 +79,7 @@ describe('Profile, Finances & Class Schedule Refinements Regression', () => {
     const result = calculateMonthlyAndYearlyEarnings(payments, 'Asia/Kolkata', refDate);
     // November 2026: 25,000 + 8,200 = 33,200
     expect(result.monthlyEarnings).toBe(33200);
-    // Year 2026: 25,000 + 8,200 + 30,000 = 63,200
+    // FY 2026-27 (Apr 2026 - Mar 2027): 25,000 + 8,200 + 30,000 = 63,200 (excludes Jan 2026)
     expect(result.yearlyEarnings).toBe(63200);
   });
 
