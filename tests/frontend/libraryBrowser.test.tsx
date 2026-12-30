@@ -237,8 +237,8 @@ describe('LibraryPage & LibraryTable rendering', () => {
           ok: true,
           data: {
             tabs: [
-              { name: 'Math', row_count: 2, headers: ['Grade', 'Lesson', 'Deck Link'] },
-              { name: 'Notes', row_count: 1, headers: ['Topic', 'Summary'] },
+              { name: 'Math', row_count: 2, headers: ['Grade', 'Lesson', 'Deck Link'], grade_column: { index: 0, label: 'Grade' }, grade_values: ['Grade 1', 'Grade 2'] },
+              { name: 'Notes', row_count: 1, headers: ['Topic', 'Summary'], grade_column: null, grade_values: [] },
             ],
           },
         } as any;
@@ -253,6 +253,11 @@ describe('LibraryPage & LibraryTable rendering', () => {
               ['Grade 1', 'Fractions', 'https://drive.google.com/file/1'],
               ['Grade 2', 'Decimals', ''],
             ],
+            row_numbers: [2, 3],
+            links: [
+              [null, null, 'https://drive.google.com/file/1'],
+              [null, null, null],
+            ],
             row_count: 2,
             truncated: false,
           },
@@ -265,6 +270,8 @@ describe('LibraryPage & LibraryTable rendering', () => {
             tab: 'Notes',
             headers: ['Topic', 'Summary'],
             rows: [['Tips', 'Keep sessions upbeat']],
+            row_numbers: [2],
+            links: [[null, null]],
             row_count: 1,
             truncated: false,
           },
@@ -345,13 +352,13 @@ describe('LibraryPage & LibraryTable rendering', () => {
 
     vi.spyOn(apiClient, 'sendApiRequest').mockImplementation(async (op, payload) => {
       if (op === 'library.get') {
-        return { ok: true, data: { tabs: [{ name: 'Math', row_count: 2, headers: ['Grade', 'Lesson'] }, { name: 'Coding', row_count: 1, headers: ['Topic'] }] } } as any;
+        return { ok: true, data: { tabs: [{ name: 'Math', row_count: 2, headers: ['Grade', 'Lesson'], grade_column: { index: 0, label: 'Grade' }, grade_values: ['Grade 1', 'Grade 2'] }, { name: 'Coding', row_count: 1, headers: ['Topic'], grade_column: null, grade_values: [] }] } } as any;
       }
       if (op === 'library.list' && payload?.tab === 'Math') {
-        return { ok: true, data: { tab: 'Math', headers: ['Grade', 'Lesson'], rows: [['Grade 1', 'Fractions'], ['Grade 2', 'Decimals']], row_count: 2, truncated: false } } as any;
+        return { ok: true, data: { tab: 'Math', headers: ['Grade', 'Lesson'], rows: [['Grade 1', 'Fractions'], ['Grade 2', 'Decimals']], row_numbers: [2, 3], links: [[null, null], [null, null]], row_count: 2, truncated: false } } as any;
       }
       if (op === 'library.list' && payload?.tab === 'Coding') {
-        return { ok: true, data: { tab: 'Coding', headers: ['Topic'], rows: [['Loops']], row_count: 1, truncated: false } } as any;
+        return { ok: true, data: { tab: 'Coding', headers: ['Topic'], rows: [['Loops']], row_numbers: [2], links: [[null]], row_count: 1, truncated: false } } as any;
       }
       if (op === 'library.search') {
         return { ok: true, data: { query: String(payload?.query || ''), matches: [{ tab: 'Coding', row: ['Loops'] }], total_matches: 1 } } as any;
@@ -366,13 +373,14 @@ describe('LibraryPage & LibraryTable rendering', () => {
     await act(async () => { root.render(<Harness />); });
     await act(async () => { await flushMicrotasks(); await flushMicrotasks(); });
 
-    expect(hook.filteredRows.length).toBe(2);
+    expect(hook.filteredIndexes.length).toBe(2);
     await act(async () => { hook.setPage(3); });
     expect(hook.page).toBe(3);
 
-    await act(async () => { hook.setSelectedGrade('Grade 1'); });
+    await act(async () => { hook.setGrade('Grade 1'); });
     expect(hook.page).toBe(1);
-    expect(hook.filteredRows).toEqual([['Grade 1', 'Fractions']]);
+    expect(hook.filteredIndexes).toEqual([0]);
+    expect(hook.activeRows?.rows[hook.filteredIndexes[0]]).toEqual(['Grade 1', 'Fractions']);
 
     await act(async () => { hook.setPage(2); hook.setSearchInput('loop'); });
     expect(hook.page).toBe(1);
@@ -613,10 +621,10 @@ describe('LibraryPage & LibraryTable rendering', () => {
   it('loads additional search matches via Show more button and hides it when all matches are loaded', async () => {
     const sendSpy = vi.spyOn(apiClient, 'sendApiRequest').mockImplementation(async (op, payload) => {
       if (op === 'library.get') {
-        return { ok: true, data: { tabs: [{ name: 'Math', row_count: 3, headers: ['Lesson'] }] } } as any;
+        return { ok: true, data: { tabs: [{ name: 'Math', row_count: 3, headers: ['Lesson'], grade_column: null, grade_values: [] }] } } as any;
       }
       if (op === 'library.list') {
-        return { ok: true, data: { tab: 'Math', headers: ['Lesson'], rows: [['L1']], row_count: 1, truncated: false } } as any;
+        return { ok: true, data: { tab: 'Math', headers: ['Lesson'], rows: [['L1']], row_numbers: [2], links: [[null]], row_count: 1, truncated: false } } as any;
       }
       if (op === 'library.search') {
         const offset = Number(payload?.offset || 0);

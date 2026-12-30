@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fetchLibraryCatalog, fetchLibraryRows } from './libraryApi';
-import {
-  ALL_GRADES_VALUE,
-  extractGradeOptions,
-  findGradeColumn,
-  rowMatchesGrade,
-} from './libraryGradeFilter';
+import { getLibraryCourseOptions } from './libraryCourseOptions';
+import { applyFilters, EMPTY_LIBRARY_FILTERS, findCourseColumnIndex, LibraryFilters } from './libraryFilters';
+import { extractGradeOptions, findGradeColumn } from './libraryGradeFilter';
+import { getSubjectsForGrade } from './librarySubjectNarrowing';
 import { LibraryRows, LibraryTab } from './libraryTypes';
+import { useLibraryMutations } from './useLibraryMutations';
 import { useLibrarySearch } from './useLibrarySearch';
 
 export function useLibraryData(token: string | null) {
@@ -22,11 +21,11 @@ export function useLibraryData(token: string | null) {
   const [rowsError, setRowsError] = useState<string | null>(null);
   const [rowsReloadKey, setRowsReloadKey] = useState(0);
 
-  const [selectedGrade, setSelectedGrade] = useState(ALL_GRADES_VALUE);
+  const [filters, setFilters] = useState<LibraryFilters>(EMPTY_LIBRARY_FILTERS);
   const [page, setPage] = useState(1);
 
   const resetPage = useCallback(() => setPage(1), []);
-  const search = useLibrarySearch(token, resetPage);
+  const search = useLibrarySearch(token, resetPage, filters);
 
   useEffect(() => {
     let cancelled = false;
@@ -36,14 +35,10 @@ export function useLibraryData(token: string | null) {
       .then((catalog) => {
         if (cancelled) return;
         setTabs(catalog.tabs);
-        setActiveTab((prev) => {
-          if (prev && catalog.tabs.some((t) => t.name === prev)) return prev;
-          return catalog.tabs[0]?.name ?? '';
-        });
+        setActiveTab((prev) => (prev && catalog.tabs.some((t) => t.name === prev) ? prev : catalog.tabs[0]?.name ?? ''));
       })
       .catch((err: unknown) => {
-        if (cancelled) return;
-        setCatalogError((err as Error)?.message || 'Failed to load library tabs.');
+        if (!cancelled) setCatalogError((err as Error)?.message || 'Failed to load library tabs.');
       })
       .finally(() => {
         if (!cancelled) setCatalogLoading(false);
@@ -68,8 +63,7 @@ export function useLibraryData(token: string | null) {
         setTabCache(tabCacheRef.current);
       })
       .catch((err: unknown) => {
-        if (cancelled) return;
-        setRowsError((err as Error)?.message || 'Failed to load lessons for this tab.');
+        if (!cancelled) setRowsError((err as Error)?.message || 'Failed to load lessons for this tab.');
       })
       .finally(() => {
         if (!cancelled) setRowsLoading(false);
@@ -77,32 +71,70 @@ export function useLibraryData(token: string | null) {
     return () => { cancelled = true; };
   }, [activeTab, token, rowsReloadKey]);
 
-  const activeRows = activeTab ? tabCache[activeTab] ?? null : null;
-  const gradeColumn = useMemo(() => (activeRows ? findGradeColumn(activeRows.headers) : null), [activeRows]);
-  const gradeOptions = useMemo(
-    () => (activeRows && gradeColumn ? extractGradeOptions(activeRows.rows, gradeColumn.index) : []),
-    [activeRows, gradeColumn]
-  );
-  const filteredRows = useMemo(() => {
-    if (!activeRows) return [];
-    if (!gradeColumn || selectedGrade === ALL_GRADES_VALUE) return activeRows.rows;
-    return activeRows.rows.filter((row) => rowMatchesGrade(row, gradeColumn.index, selectedGrade));
-  }, [activeRows, gradeColumn, selectedGrade]);
+  const visibleTabs = useMemo(() => {
+    const allowed = new Set(getSubjectsForGrade(tabs, filters.grade));
+    return tabs.filter((t) => allowed.has(t.name));
+  }, [tabs, filters.grade]);
 
-  const selectTab = useCallback((tabName: string) => {
-    setActiveTab(tabName);
-    setSelectedGrade(ALL_GRADES_VALUE);
-    setPage(1);
-    setRowsError(null);
+  useEffect(() => {
+    if (visibleTabs.length > 0 && activeTab && !visibleTabs.some((t) => t.name === activeTab)) {
+      setActiveTab(visibleTabs[0].name);
+      setFilters((prev) => ({ ...prev, course: '' }));
+      setPage(1);
+    }
+  }, [visibleTabs, activeTab]);
+
+  const activeRows = activeTab ? tabCache[activeTab] ?? null : null;
+  const activeTabMeta = useMemo(() => tabs.find((t) => t.name === activeTab) ?? null, [tabs, activeTab]);
+  const gradeColumn = useMemo(
+    () => activeTabMeta?.grade_column ?? (activeRows ? findGradeColumn(activeRows.headers) : null),
+    [activeTabMeta, activeRows]
+  );
+  const gradeOptions = useMemo(
+    () => (activeRows && gradeColumn ? extractGradeOptions(activeRows.rows, gradeColumn.index) : activeTabMeta?.grade_values ?? []),
+    [activeRows, gradeColumn, activeTabMeta]
+  );
+  const hasCourseColumn = useMemo(() => Boolean(activeRows && findCourseColumnIndex(activeRows.headers) !== -1), [activeRows]);
+  const courseOptions = useMemo(
+    () => (activeRows ? getLibraryCourseOptions(activeRows.rows, activeRows.headers, filters.grade) : []),
+    [activeRows, filters.grade]
+  );
+  const filteredIndexes = useMemo(
+    () => (activeRows ? applyFilters(activeRows.rows, activeRows.links, activeRows.headers, filters) : []),
+    [activeRows, filters]
+  );
+
+  const invalidateAndReload = useCallback((tabToClear?: string) => {
+    if (tabToClear) {
+      const next = { ...tabCacheRef.current };
+      delete next[tabToClear];
+      tabCacheRef.current = next;
+      setTabCache(next);
+    }
+    setCatalogReloadKey((k) => k + 1);
+    setRowsReloadKey((k) => k + 1);
   }, []);
-  const handleGradeChange = useCallback((grade: string) => { setSelectedGrade(grade); setPage(1); }, []);
-  const retryCatalog = useCallback(() => setCatalogReloadKey((k) => k + 1), []);
-  const retryRows = useCallback(() => setRowsReloadKey((k) => k + 1), []);
+
+  const mutations = useLibraryMutations({
+    token, activeTab, activeRows, filters, setFilters, setActiveTab, setPage, invalidateAndReload,
+  });
 
   return {
-    tabs, catalogLoading, catalogError, activeTab, selectTab,
-    activeRows, rowsLoading, rowsError, gradeColumn, gradeOptions,
-    selectedGrade, setSelectedGrade: handleGradeChange, filteredRows,
-    ...search, page, setPage, retryCatalog, retryRows,
+    tabs, visibleTabs, catalogLoading, catalogError, activeTab,
+    selectTab: useCallback((tabName: string) => {
+      setActiveTab(tabName);
+      setFilters((prev) => ({ ...prev, course: '' }));
+      setPage(1);
+      setRowsError(null);
+    }, []),
+    activeRows, rowsLoading, rowsError, gradeColumn, gradeOptions, hasCourseColumn, courseOptions,
+    filters,
+    setGrade: useCallback((grade: string) => { setFilters((prev) => ({ ...prev, grade, course: '' })); setPage(1); }, []),
+    setCourse: useCallback((course: string) => { setFilters((prev) => ({ ...prev, course })); setPage(1); }, []),
+    setHasDeck: useCallback((hasDeck: boolean) => { setFilters((prev) => ({ ...prev, hasDeck })); setPage(1); }, []),
+    clearAllFilters: useCallback(() => { setFilters(EMPTY_LIBRARY_FILTERS); setPage(1); }, []),
+    filteredIndexes, ...mutations, ...search, page, setPage,
+    retryCatalog: useCallback(() => setCatalogReloadKey((k) => k + 1), []),
+    retryRows: useCallback(() => setRowsReloadKey((k) => k + 1), []),
   };
 }

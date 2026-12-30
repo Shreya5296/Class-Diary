@@ -1,25 +1,46 @@
 import React from 'react';
-import { ALL_GRADES_VALUE, GradeColumnInfo } from './libraryGradeFilter';
+import { LibraryFilterBar } from './LibraryFilterBar';
+import { LibraryFilterChips } from './LibraryFilterChips';
+import { EMPTY_LIBRARY_FILTERS, LibraryFilters } from './libraryFilters';
+import { LibraryGradeColumn } from './libraryTypes';
 import styles from './libraryPage.module.css';
 
 interface LibraryToolbarProps {
   searchInput: string;
   onSearchChange: (value: string) => void;
-  showGradeFilter: boolean;
-  gradeColumn: GradeColumnInfo | null;
-  gradeOptions: string[];
-  selectedGrade: string;
-  onGradeChange: (value: string) => void;
+  gradeColumn?: LibraryGradeColumn | null;
+  gradeOptions?: string[];
+  hasCourseColumn?: boolean;
+  courseOptions?: string[];
+  filters?: LibraryFilters;
+  onGradeChange?: (value: string) => void;
+  onCourseChange?: (value: string) => void;
+  onHasDeckChange?: (hasDeck: boolean) => void;
+  onClearAllFilters?: () => void;
+  onAddCourse?: () => void;
+  onAddLesson?: () => void;
+  filteredCount?: number;
+  totalCount?: number;
 }
+
+const noop = () => {};
 
 export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
   searchInput,
   onSearchChange,
-  showGradeFilter,
-  gradeColumn,
-  gradeOptions,
-  selectedGrade,
-  onGradeChange,
+  gradeColumn = null,
+  gradeOptions = [],
+  hasCourseColumn = false,
+  courseOptions = [],
+  filters = EMPTY_LIBRARY_FILTERS,
+  onGradeChange = noop,
+  onCourseChange = noop,
+  onHasDeckChange = noop,
+  onClearAllFilters = noop,
+  onAddCourse = noop,
+  onAddLesson = noop,
+  filteredCount = 0,
+  totalCount = 0,
 }) => {
   const showMinLengthHint = searchInput.trim().length === 1;
 
@@ -39,28 +60,32 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
             className={styles.searchInput}
           />
         </div>
-
-        {showGradeFilter && gradeColumn && (
-          <div className={styles.filterGroup}>
-            <label htmlFor="library-grade-filter" className={styles.filterLabel}>
-              {gradeColumn.label}
-            </label>
-            <select
-              id="library-grade-filter"
-              value={selectedGrade}
-              onChange={(e) => onGradeChange(e.target.value)}
-              className={styles.filterSelect}
-            >
-              <option value={ALL_GRADES_VALUE}>All</option>
-              {gradeOptions.map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
       </div>
+
+      <LibraryFilterBar
+        gradeColumn={gradeColumn}
+        gradeOptions={gradeOptions}
+        hasCourseColumn={hasCourseColumn}
+        courseOptions={courseOptions}
+        filters={filters}
+        onGradeChange={onGradeChange}
+        onCourseChange={onCourseChange}
+        onHasDeckChange={onHasDeckChange}
+        onAddCourse={onAddCourse}
+        onAddLesson={onAddLesson}
+      />
+
+      <LibraryFilterChips
+        filters={filters}
+        gradeLabel={gradeColumn?.label ?? 'Grade'}
+        filteredCount={filteredCount}
+        totalCount={totalCount}
+        onClearGrade={() => onGradeChange('')}
+        onClearCourse={() => onCourseChange('')}
+        onClearHasDeck={() => onHasDeckChange(false)}
+        onClearAll={onClearAllFilters}
+      />
+
       <div className={styles.searchHintSlot}>
         {showMinLengthHint && (
           <p className={styles.searchHint} role="status" aria-live="polite">

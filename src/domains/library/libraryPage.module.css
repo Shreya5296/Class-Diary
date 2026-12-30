@@ -33,14 +33,21 @@
   border-radius: var(--radius-control); box-sizing: border-box;
 }
 .searchInput:focus { outline: none; box-shadow: var(--focus-ring); border-color: var(--brand-navy); }
-.filterGroup { display: inline-flex; align-items: center; gap: var(--space-2); flex-shrink: 0; }
-.filterLabel { font-size: var(--font-size-sm); font-weight: 600; color: var(--brand-navy); white-space: nowrap; }
-.filterSelect {
-  height: var(--control-height); min-width: 130px; padding: 0 var(--space-6) 0 var(--space-3);
-  font-size: var(--font-size-sm); color: var(--color-text-main); background: var(--surface-white-95);
-  border: 1px solid var(--color-border-input); border-radius: var(--radius-control); box-sizing: border-box;
+.addSubjectBtn {
+  height: var(--control-height); padding: 0 var(--space-3); background: none; border: none;
+  color: var(--brand-blue); font-size: var(--font-size-sm); font-weight: 600; cursor: pointer;
+  white-space: nowrap; flex-shrink: 0; border-radius: var(--radius-sm);
 }
-.filterSelect:focus { outline: none; box-shadow: var(--focus-ring); border-color: var(--brand-navy); }
+.addSubjectBtn:hover { color: var(--brand-blue-hover); background: var(--blue-a06); }
+.lessonLink { color: var(--brand-blue); text-decoration: none; font-weight: 500; }
+.lessonLink:hover { color: var(--brand-blue-hover); text-decoration: underline; }
+.actionsCol { width: var(--space-10); text-align: center; }
+.editRowBtn {
+  display: inline-flex; align-items: center; justify-content: center; padding: var(--space-1);
+  border-radius: var(--radius-sm); border: 1px solid transparent; background: transparent;
+  color: var(--brand-slate); cursor: pointer;
+}
+.editRowBtn:hover { color: var(--brand-navy); background: var(--blue-a08); border-color: var(--color-border); }
 
 .tableSection { display: flex; flex-direction: column; gap: 0; min-width: 0; }
 .scrollHint { margin: 0; font-size: var(--font-size-xs); color: var(--brand-slate); }

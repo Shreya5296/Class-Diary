@@ -1,0 +1,115 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { Button } from '../../components/buttons/Button';
+import { FormField } from '../../components/forms/FormField';
+import { ModalPortal } from '../../components/overlays/ModalPortal';
+import { findLessonColumnIndex, hasLinkColumn } from './libraryFilters';
+import {
+  buildInitialRowValues,
+  buildLibraryRowFields,
+  LibraryRowFormMode,
+} from './libraryRowFormFields';
+import { LibraryCell } from './libraryTypes';
+import styles from './libraryModals.module.css';
+
+interface LibraryRowFormModalProps {
+  isOpen: boolean;
+  mode: LibraryRowFormMode;
+  tabName: string;
+  headers: string[];
+  courseOptions: string[];
+  prefillCourse?: string;
+  initialRow?: LibraryCell[];
+  initialLinks?: (string | null)[];
+  onClose: () => void;
+  onSubmit: (values: Record<string, string>, lessonLink?: string) => Promise<void>;
+}
+
+export const LibraryRowFormModal: React.FC<LibraryRowFormModalProps> = ({
+  isOpen, mode, tabName, headers, courseOptions, prefillCourse,
+  initialRow, initialLinks, onClose, onSubmit,
+}) => {
+  const fields = useMemo(() => buildLibraryRowFields(headers, mode), [headers, mode]);
+  const showRichLessonLink = useMemo(
+    () => !hasLinkColumn(headers) && findLessonColumnIndex(headers) !== -1,
+    [headers]
+  );
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [lessonLink, setLessonLink] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setValues(buildInitialRowValues(headers, initialRow, prefillCourse));
+    const lessonIdx = findLessonColumnIndex(headers);
+    setLessonLink(lessonIdx !== -1 && initialLinks?.[lessonIdx] ? String(initialLinks[lessonIdx]) : '');
+    setError(null);
+    setSaving(false);
+  }, [isOpen, headers, initialRow, initialLinks, prefillCourse]);
+
+  const title = mode === 'edit' ? `Edit row in ${tabName}` : mode === 'add-course' ? `Add course to ${tabName}` : `Add lesson to ${tabName}`;
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    for (const f of fields) {
+      if (f.required && !(values[f.header] || '').trim()) {
+        setError(`${f.label} is required.`);
+        return;
+      }
+    }
+    if (!Object.values(values).some((v) => v.trim() !== '')) {
+      setError('At least one field must be filled.');
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    try {
+      await onSubmit(values, showRichLessonLink ? lessonLink.trim() : undefined);
+      onClose();
+    } catch (err: unknown) {
+      setError((err as Error)?.message || 'Failed to save row.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <ModalPortal isOpen={isOpen} onClose={onClose} closeDisabled={saving} ariaLabelledBy="row-form-title">
+      <div className={styles.modalCard}>
+        <h2 id="row-form-title" className={styles.modalTitle}>{title}</h2>
+        <form onSubmit={handleSubmit} className={styles.modalForm}>
+          {fields.map((f) => (
+            <FormField key={f.header} id={`lib-field-${f.header}`} label={f.label} required={f.required}>
+              <input
+                type={f.type}
+                value={values[f.header] ?? ''}
+                list={f.isCourse ? 'lib-course-datalist' : undefined}
+                autoFocus={mode === 'add-course' && f.isCourse}
+                onChange={(e) => setValues((prev) => ({ ...prev, [f.header]: e.target.value }))}
+                className={styles.modalInput}
+              />
+            </FormField>
+          ))}
+          {showRichLessonLink && (
+            <FormField id="lib-field-lesson-link" label="Lesson link (URL)">
+              <input
+                type="url"
+                value={lessonLink}
+                onChange={(e) => setLessonLink(e.target.value)}
+                className={styles.modalInput}
+              />
+            </FormField>
+          )}
+          <datalist id="lib-course-datalist">
+            {courseOptions.map((c) => <option key={c} value={c} />)}
+          </datalist>
+          {error && <p className={styles.modalError} role="alert">{error}</p>}
+          <div className={styles.modalActions}>
+            <Button type="button" variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
+            <Button type="submit" variant="primary" isLoading={saving} loadingText="Saving…">Save</Button>
+          </div>
+        </form>
+      </div>
+    </ModalPortal>
+  );
+};

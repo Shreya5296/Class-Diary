@@ -6,9 +6,14 @@ import styles from './libraryPage.module.css';
 interface LibraryCellContentProps {
   value: LibraryCell | undefined;
   headerName?: string;
+  linkUrl?: string | null;
 }
 
-export const LibraryCellContent: React.FC<LibraryCellContentProps> = ({ value, headerName }) => {
+export const LibraryCellContent: React.FC<LibraryCellContentProps> = ({
+  value,
+  headerName,
+  linkUrl,
+}) => {
   if (value === undefined || value === null || value === '') return null;
   if (typeof value === 'number') {
     const str = String(value);
@@ -31,6 +36,19 @@ export const LibraryCellContent: React.FC<LibraryCellContentProps> = ({ value, h
         aria-label={`Open ${link.label}`}
       >
         {link.label}
+      </a>
+    );
+  }
+  if (linkUrl) {
+    return (
+      <a
+        href={linkUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={styles.lessonLink}
+        title={headerName ? `${headerName}: ${value}` : value}
+      >
+        {value}
       </a>
     );
   }

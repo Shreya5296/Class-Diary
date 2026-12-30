@@ -6,9 +6,15 @@ interface LibraryTabsProps {
   tabs: LibraryTab[];
   activeTab: string;
   onSelectTab: (name: string) => void;
+  onAddSubject?: () => void;
 }
 
-export const LibraryTabs: React.FC<LibraryTabsProps> = ({ tabs, activeTab, onSelectTab }) => {
+export const LibraryTabs: React.FC<LibraryTabsProps> = ({
+  tabs,
+  activeTab,
+  onSelectTab,
+  onAddSubject,
+}) => {
   return (
     <div role="tablist" aria-label="Library tabs" className={styles.tabList}>
       {tabs.map((tab) => {
@@ -29,6 +35,15 @@ export const LibraryTabs: React.FC<LibraryTabsProps> = ({ tabs, activeTab, onSel
           </button>
         );
       })}
+      {onAddSubject && (
+        <button
+          type="button"
+          className={styles.addSubjectBtn}
+          onClick={onAddSubject}
+        >
+          + Add subject
+        </button>
+      )}
     </div>
   );
 };

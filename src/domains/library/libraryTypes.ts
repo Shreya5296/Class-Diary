@@ -1,15 +1,24 @@
 export type LibraryCell = string | number;
 
+export interface LibraryGradeColumn {
+  index: number;
+  label: string;
+}
+
 export interface LibraryTab {
   name: string;
   row_count: number;
   headers: string[];
+  grade_column: LibraryGradeColumn | null;
+  grade_values: string[];
 }
 
 export interface LibraryRows {
   tab: string;
   headers: string[];
   rows: LibraryCell[][];
+  row_numbers: number[];
+  links: (string | null)[][];
   row_count: number;
   truncated: boolean;
 }
@@ -23,9 +32,39 @@ export interface LibraryCatalog {
   tabs: LibraryTab[];
 }
 
+export interface LibrarySearchFilters {
+  grade?: string;
+  course?: string;
+  has_deck?: boolean;
+}
+
 export interface LibrarySearchResult {
   query: string;
   offset?: number;
   matches: LibraryMatch[];
   total_matches: number;
+}
+
+export interface LibraryAddRowPayload {
+  tab: string;
+  values: Record<string, string>;
+  lesson_link?: string;
+}
+
+export interface LibraryUpdateRowPayload {
+  tab: string;
+  row_number: number;
+  values: Record<string, string>;
+  lesson_link?: string;
+}
+
+export interface LibraryRowWriteResult {
+  row_number: number;
+  row: LibraryCell[];
+  links: (string | null)[];
+}
+
+export interface LibraryAddTabPayload {
+  name: string;
+  headers: string[];
 }

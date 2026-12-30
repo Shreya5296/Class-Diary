@@ -1,11 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { searchLibrary } from './libraryApi';
+import { LibraryFilters } from './libraryFilters';
 import { LibrarySearchResult } from './libraryTypes';
 
 const MIN_SEARCH_LEN = 2;
 
-export function useLibrarySearch(token: string | null, onQueryInputChange: () => void) {
+export function useLibrarySearch(
+  token: string | null,
+  onQueryInputChange: () => void,
+  filters: LibraryFilters
+) {
   const [searchInput, setSearchInputState] = useState('');
   const debouncedSearch = useDebouncedValue(searchInput, 300);
   const [searchResult, setSearchResult] = useState<LibrarySearchResult | null>(null);
@@ -40,7 +45,11 @@ export function useLibrarySearch(token: string | null, onQueryInputChange: () =>
     let cancelled = false;
     setSearchLoading(true);
     setSearchError(null);
-    searchLibrary(activeSearchQuery, token, 0)
+    searchLibrary(activeSearchQuery, token, 0, {
+      grade: filters.grade || undefined,
+      course: filters.course || undefined,
+      has_deck: filters.hasDeck || undefined,
+    })
       .then((res) => {
         if (!cancelled && generationRef.current === gen) setSearchResult(res);
       })
@@ -56,7 +65,7 @@ export function useLibrarySearch(token: string | null, onQueryInputChange: () =>
     return () => {
       cancelled = true;
     };
-  }, [activeSearchQuery, token, searchReloadKey]);
+  }, [activeSearchQuery, token, searchReloadKey, filters.grade, filters.course, filters.hasDeck]);
 
   const loadMoreSearch = useCallback(() => {
     if (!activeSearchQuery || !searchResult) return;
@@ -68,7 +77,11 @@ export function useLibrarySearch(token: string | null, onQueryInputChange: () =>
     loadingMoreRef.current = true;
     setSearchLoadingMore(true);
 
-    searchLibrary(activeSearchQuery, token, offset)
+    searchLibrary(activeSearchQuery, token, offset, {
+      grade: filters.grade || undefined,
+      course: filters.course || undefined,
+      has_deck: filters.hasDeck || undefined,
+    })
       .then((res) => {
         if (generationRef.current !== gen) return;
         setSearchResult((prev) => {
@@ -91,7 +104,7 @@ export function useLibrarySearch(token: string | null, onQueryInputChange: () =>
           setSearchLoadingMore(false);
         }
       });
-  }, [activeSearchQuery, searchResult, searchLoading, token]);
+  }, [activeSearchQuery, searchResult, searchLoading, token, filters.grade, filters.course, filters.hasDeck]);
 
   const setSearchInput = useCallback(
     (value: string) => {

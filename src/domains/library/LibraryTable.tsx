@@ -1,4 +1,5 @@
 import React, { useRef } from 'react';
+import { PencilIcon } from '../../components/icons/ActionIcons';
 import { LibraryCellContent } from './LibraryCellContent';
 import { findStickyColumnIndex } from './libraryGradeFilter';
 import { LibraryCell } from './libraryTypes';
@@ -7,16 +8,18 @@ import styles from './libraryPage.module.css';
 
 export const LIBRARY_PAGE_SIZE = 100;
 
-interface DisplayRow {
+export interface LibraryDisplayRow {
   key: string;
   tab?: string;
+  rowNumber?: number;
   cells: LibraryCell[];
+  links?: (string | null)[];
   cellHeaders?: string[];
 }
 
 interface LibraryTableProps {
   headers: string[];
-  rows: DisplayRow[];
+  rows: LibraryDisplayRow[];
   totalCount: number;
   page: number;
   onPageChange: (nextPage: number) => void;
@@ -24,18 +27,12 @@ interface LibraryTableProps {
   truncated?: boolean;
   emptyMessage: string;
   scrollContainerRef?: React.RefObject<HTMLDivElement>;
+  onEditRow?: (row: LibraryDisplayRow) => void;
 }
 
 export const LibraryTable: React.FC<LibraryTableProps> = ({
-  headers,
-  rows,
-  totalCount,
-  page,
-  onPageChange,
-  showTabColumn,
-  truncated = false,
-  emptyMessage,
-  scrollContainerRef,
+  headers, rows, totalCount, page, onPageChange,
+  showTabColumn, truncated = false, emptyMessage, scrollContainerRef, onEditRow,
 }) => {
   const internalScrollRef = useRef<HTMLDivElement | null>(null);
   const effectiveScrollRef = scrollContainerRef ?? internalScrollRef;
@@ -68,13 +65,11 @@ export const LibraryTable: React.FC<LibraryTableProps> = ({
             <tr>
               {showTabColumn && <th className={`${styles.th} ${styles.stickyCol}`}>Tab</th>}
               {headers.map((header, idx) => (
-                <th
-                  key={`${idx}-${header}`}
-                  className={idx === stickyColIdx ? `${styles.th} ${styles.stickyCol}` : styles.th}
-                >
+                <th key={`${idx}-${header}`} className={idx === stickyColIdx ? `${styles.th} ${styles.stickyCol}` : styles.th}>
                   {header || '\u00A0'}
                 </th>
               ))}
+              {onEditRow && <th className={`${styles.th} ${styles.actionsCol}`} aria-label="Actions" />}
             </tr>
           </thead>
           <tbody>
@@ -82,45 +77,46 @@ export const LibraryTable: React.FC<LibraryTableProps> = ({
               <tr key={row.key} className={styles.tr}>
                 {showTabColumn && (
                   <td className={`${styles.td} ${styles.stickyCol}`}>
-                    <span className={styles.tabBadge} title={row.tab || ''}>
-                      {row.tab || ''}
-                    </span>
+                    <span className={styles.tabBadge} title={row.tab || ''}>{row.tab || ''}</span>
                   </td>
                 )}
                 {headers.map((_, colIdx) => (
-                  <td
-                    key={colIdx}
-                    className={colIdx === stickyColIdx ? `${styles.td} ${styles.stickyCol}` : styles.td}
-                  >
-                    <LibraryCellContent value={row.cells[colIdx]} headerName={row.cellHeaders?.[colIdx]} />
+                  <td key={colIdx} className={colIdx === stickyColIdx ? `${styles.td} ${styles.stickyCol}` : styles.td}>
+                    <LibraryCellContent
+                      value={row.cells[colIdx]}
+                      headerName={row.cellHeaders?.[colIdx]}
+                      linkUrl={row.links?.[colIdx]}
+                    />
                   </td>
                 ))}
+                {onEditRow && (
+                  <td className={`${styles.td} ${styles.actionsCol}`}>
+                    <button
+                      type="button"
+                      className={styles.editRowBtn}
+                      onClick={() => onEditRow(row)}
+                      aria-label="Edit lesson"
+                      title="Edit lesson"
+                    >
+                      <PencilIcon size={14} />
+                    </button>
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-
       <div className={styles.pagination}>
         <span className={styles.paginationInfo}>
           Showing {rangeStart.toLocaleString()}-{rangeEnd.toLocaleString()} of {displayTotal.toLocaleString()}
           {truncated ? ' (first 6,000 rows loaded)' : ''}
         </span>
         <div className={styles.paginationActions}>
-          <button
-            type="button"
-            className={styles.pageBtn}
-            disabled={safePage <= 1}
-            onClick={() => onPageChange(safePage - 1)}
-          >
+          <button type="button" className={styles.pageBtn} disabled={safePage <= 1} onClick={() => onPageChange(safePage - 1)}>
             Previous
           </button>
-          <button
-            type="button"
-            className={styles.pageBtn}
-            disabled={safePage >= totalPages}
-            onClick={() => onPageChange(safePage + 1)}
-          >
+          <button type="button" className={styles.pageBtn} disabled={safePage >= totalPages} onClick={() => onPageChange(safePage + 1)}>
             Next
           </button>
         </div>
