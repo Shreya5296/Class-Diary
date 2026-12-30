@@ -1,8 +1,8 @@
 .filterGroup {
-  --lib-select-min: 105px;
-  --lib-select-max: 145px;
-  --lib-combo-min: 110px;
-  --lib-combo-width: 155px;
+  --lib-select-min: 96px;
+  --lib-select-max: 130px;
+  --lib-combo-min: 100px;
+  --lib-combo-width: 140px;
   --lib-combo-menu-min: 220px;
   --lib-combo-menu-max-h: 280px;
   display: inline-flex;
@@ -80,7 +80,7 @@
 }
 .clearAllBtn:hover { color: var(--brand-navy); text-decoration: underline; }
 .liveCount {
-  --lib-count-min-width: 96px;
+  --lib-count-min-width: 84px;
   font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: var(--radius-pill);
   background-color: var(--brand-ice); color: var(--brand-navy); text-align: center;
   min-width: var(--lib-count-min-width); white-space: nowrap; flex-shrink: 0; box-sizing: border-box;
@@ -99,6 +99,7 @@
     flex-wrap: wrap;
     gap: var(--space-2);
   }
+  .filterActions { flex-wrap: wrap; }
   .checkboxLabel { flex-basis: auto; }
   .liveCount { min-width: 0; margin-left: auto; }
 }

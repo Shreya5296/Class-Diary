@@ -19,6 +19,7 @@ interface LibraryToolbarProps {
   onCourseChange?: (value: string) => void;
   onHasDeckChange?: (hasDeck: boolean) => void;
   onClearAllFilters?: () => void;
+  onAddSubject?: () => void;
   onAddCourse?: () => void;
   onAddLesson?: () => void;
   filteredCount?: number;
@@ -41,6 +42,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
   onCourseChange = noop,
   onHasDeckChange = noop,
   onClearAllFilters = noop,
+  onAddSubject,
   onAddCourse = noop,
   onAddLesson = noop,
   filteredCount = 0,
@@ -84,6 +86,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
           onGradeChange={onGradeChange}
           onCourseChange={onCourseChange}
           onHasDeckChange={onHasDeckChange}
+          onAddSubject={onAddSubject}
           onAddCourse={onAddCourse}
           onAddLesson={onAddLesson}
           liveCountNode={(

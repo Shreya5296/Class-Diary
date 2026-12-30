@@ -38,7 +38,7 @@ export const ActualEarningsCard: React.FC<ActualEarningsCardProps> = ({
       className={cardStyles.card}
       data-testid="actual-earnings-card"
       data-glass-card="true"
-      data-card-tint="blue"
+      data-card-tint="gold"
       data-doodle-avoid="true"
     >
       <div className={styles.headerRow}>
@@ -64,7 +64,7 @@ export const ActualEarningsCard: React.FC<ActualEarningsCardProps> = ({
           </button>
         </div>
       </div>
-      <div className={`${cardStyles.amount} ${cardStyles.amountBlue}`}>
+      <div className={cardStyles.amount}>
         {loading ? '…' : formatCurrency(amountInr, true, 'INR')}
       </div>
       <span className={cardStyles.dateRange}>{dateLine}</span>

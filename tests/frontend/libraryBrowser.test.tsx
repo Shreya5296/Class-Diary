@@ -317,19 +317,18 @@ describe('LibraryPage & LibraryTable rendering', () => {
     expect(mathSelects.length).toBe(2);
     expect(mathSelects[0].getAttribute('disabled') !== null).toBe(false);
     expect(mathSelects[1].getAttribute('disabled') !== null).toBe(true);
-    expect(container.textContent).toContain('2 lessons');
+    // "Has deck" starts enabled by default
+    expect(container.textContent).toContain('1 of 2 lessons');
     expect(container.textContent).toContain('Fractions');
-    expect(container.textContent).toContain('Decimals');
+    expect(container.textContent).not.toContain('Decimals');
 
-    // Check "Has deck" to filter to only lessons with a deck link
+    // Uncheck "Has deck" to show all lessons including those without a deck link
     const hasDeckCheckbox = findAll(container, (n) => n.tagName === 'INPUT' && n.getAttribute('type') === 'checkbox')[0];
     const reactPropsKey = Object.keys(hasDeckCheckbox).find((k) => k.startsWith('__reactProps$'))!;
-    await act(async () => { hasDeckCheckbox[reactPropsKey].onChange({ target: { checked: true } }); });
-    await act(async () => { await flushMicrotasks(); });
-    expect(container.textContent).toContain('1 of 2 lessons');
-    expect(container.textContent).not.toContain('Decimals');
     await act(async () => { hasDeckCheckbox[reactPropsKey].onChange({ target: { checked: false } }); });
     await act(async () => { await flushMicrotasks(); });
+    expect(container.textContent).toContain('2 lessons');
+    expect(container.textContent).toContain('Decimals');
 
     // Switch to Notes (no Grade/Level column)
     await act(async () => { tabButtons[1].dispatchEvent({ type: 'click', bubbles: true }); });
@@ -398,7 +397,9 @@ describe('LibraryPage & LibraryTable rendering', () => {
     await act(async () => { root.render(<Harness />); });
     await act(async () => { await flushMicrotasks(); await flushMicrotasks(); });
 
-    expect(hook.filters.hasDeck).toBe(false);
+    expect(hook.filters.hasDeck).toBe(true);
+    expect(hook.filteredIndexes.length).toBe(0);
+    await act(async () => { hook.setHasDeck(false); });
     expect(hook.filteredIndexes.length).toBe(2);
     await act(async () => { hook.setPage(3); });
     expect(hook.page).toBe(3);

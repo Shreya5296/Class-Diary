@@ -60,9 +60,9 @@ export const FinanceSummaryCards: React.FC<FinanceSummaryCardsProps> = ({
       data-testid="finance-summary-cards"
       className={`${styles.grid} ${hidePeriodCard ? styles.gridThree : ''}`.trim()}
     >
-      <div className={styles.card} data-glass-card="true" data-card-tint="blue" data-doodle-avoid="true">
+      <div className={styles.card} data-glass-card="true" data-card-tint="gold" data-doodle-avoid="true">
         <span className={styles.label}>Lifetime Earnings (Since start)</span>
-        <div className={`${styles.amount} ${styles.amountBlue}`}>
+        <div className={styles.amount}>
           {formatCurrency(lifetimeEarnings, true, 'INR')}
         </div>
         <span className={styles.dateRange}>{lifetimeDateLine}</span>
@@ -77,9 +77,9 @@ export const FinanceSummaryCards: React.FC<FinanceSummaryCardsProps> = ({
       </div>
 
       {!hidePeriodCard && (
-        <div className={styles.card} data-glass-card="true" data-card-tint="sky" data-doodle-avoid="true">
+        <div className={styles.card} data-glass-card="true" data-card-tint="gold" data-doodle-avoid="true">
           <span className={styles.label}>{periodLabel}</span>
-          <div className={`${styles.amount} ${styles.amountSuccess}`}>
+          <div className={styles.amount}>
             {formatCurrency(monthlyEarnings, true, 'INR')}
           </div>
           <span className={styles.dateRange} aria-hidden="true">{'\u00A0'}</span>

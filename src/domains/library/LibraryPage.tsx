@@ -69,7 +69,7 @@ export const LibraryPage: React.FC = () => {
         {!lib.catalogError && (
           <div className={styles.controlsBar}>
             {lib.tabs.length > 0 && (
-              <LibraryTabs tabs={lib.visibleTabs} activeTab={lib.activeTab} tabStates={lib.tabStates} onSelectTab={lib.selectTab} onAddSubject={() => setSubjectModalOpen(true)} />
+              <LibraryTabs tabs={lib.visibleTabs} activeTab={lib.activeTab} tabStates={lib.tabStates} onSelectTab={lib.selectTab} />
             )}
             <LibraryToolbar
               searchInput={lib.searchInput} onSearchChange={lib.setSearchInput}
@@ -77,6 +77,7 @@ export const LibraryPage: React.FC = () => {
               hasCourseColumn={lib.hasCourseColumn} courseOptions={lib.courseOptions}
               filters={lib.filters} onGradeChange={lib.setGrade} onCourseChange={lib.setCourse}
               onHasDeckChange={lib.setHasDeck} onClearAllFilters={lib.clearAllFilters}
+              onAddSubject={() => setSubjectModalOpen(true)}
               onAddCourse={() => setRowModalState({ mode: 'add-course' })}
               onAddLesson={() => setRowModalState({ mode: 'add-lesson' })}
               filteredCount={liveFiltered} totalCount={liveTotal} isLoadingCount={lib.catalogLoading || isLoadingCount}

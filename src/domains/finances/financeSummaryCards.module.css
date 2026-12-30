@@ -18,7 +18,7 @@
 }
 
 .card {
-  padding: 1.125rem 1.25rem;
+  padding: 1.25rem 1.5rem;
   background: var(--card-bg);
   -webkit-backdrop-filter: var(--card-blur);
   backdrop-filter: var(--card-blur);
@@ -30,12 +30,20 @@
   justify-content: flex-start;
   min-width: 0;
   box-sizing: border-box;
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.card:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--card-shadow-hover);
 }
 
 .label {
   font-size: var(--font-size-xs);
   color: var(--brand-slate);
-  font-weight: 600;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
   margin-bottom: 6px;
   line-height: 1.35;
   min-height: 2.7em;
@@ -44,16 +52,17 @@
 }
 
 .amount {
-  font-size: 1.375rem;
-  font-weight: 700;
+  font-size: clamp(1.625rem, 2.3vw, 2.75rem);
+  font-weight: 800;
   color: var(--brand-navy);
-  line-height: 1.2;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.amountBlue { color: var(--brand-blue); }
-.amountSuccess { color: var(--color-success); }
+.amountBlue { color: var(--brand-navy); }
+.amountSuccess { color: var(--brand-navy); }
 
 .dateRange {
   font-size: var(--font-size-xs);

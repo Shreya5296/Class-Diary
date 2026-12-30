@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Button } from '../../components/buttons/Button';
 import { measureTabStripFade, TabStripFade } from './librarySubjectNarrowing';
 import { LibraryTab } from './libraryTypes';
 import styles from './libraryPage.module.css';
@@ -14,7 +13,6 @@ interface LibraryTabsProps {
   activeTab: string;
   tabStates?: Record<string, LibraryTabState>;
   onSelectTab: (name: string) => void;
-  onAddSubject?: () => void;
 }
 
 export const LibraryTabs: React.FC<LibraryTabsProps> = ({
@@ -22,7 +20,6 @@ export const LibraryTabs: React.FC<LibraryTabsProps> = ({
   activeTab,
   tabStates,
   onSelectTab,
-  onAddSubject,
 }) => {
   const listRef = useRef<HTMLDivElement | null>(null);
   const rafRef = useRef<number | null>(null);
@@ -127,11 +124,6 @@ export const LibraryTabs: React.FC<LibraryTabsProps> = ({
         aria-label="Scroll tabs right" aria-hidden={!fade.right || undefined} tabIndex={fade.right ? 0 : -1}
         disabled={!fade.right} onClick={() => scrollByStep(1)}
       >›</button>
-      {onAddSubject && (
-        <div className={styles.addSubjectWrap}>
-          <Button variant="outline" size="sm" onClick={onAddSubject}>+ Add subject</Button>
-        </div>
-      )}
     </div>
   );
 };

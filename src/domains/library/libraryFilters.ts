@@ -18,7 +18,7 @@ export const EMPTY_LIBRARY_FILTERS: LibraryFilters = {
 export const DEFAULT_LIBRARY_FILTERS: LibraryFilters = {
   grade: '',
   course: '',
-  hasDeck: false,
+  hasDeck: true,
 };
 
 export function splitLibraryMultiValue(cell: LibraryCell | undefined): string[] {

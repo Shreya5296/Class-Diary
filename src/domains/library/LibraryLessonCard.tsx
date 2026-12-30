@@ -39,11 +39,8 @@ export const LibraryLessonCard: React.FC<LibraryLessonCardProps> = ({
   const deckChips = mapped.linkChips.filter((c) => c.chipRole === 'deck');
   const otherChips = mapped.linkChips.filter((c) => c.chipRole !== 'deck');
   const primaryDeck = deckChips[0] ?? null;
-  const trailingChips = [
-    ...deckChips.slice(1),
-    ...otherChips.filter((c) => c.chipRole === 'homework'),
-    ...otherChips.filter((c) => c.chipRole !== 'homework'),
-  ];
+  const hwChips = otherChips.filter((c) => c.chipRole === 'homework');
+  const extraChips = [...deckChips.slice(1), ...otherChips.filter((c) => c.chipRole !== 'homework')];
 
   return (
     <article className={styles.lessonCard}>
@@ -69,9 +66,10 @@ export const LibraryLessonCard: React.FC<LibraryLessonCardProps> = ({
       <div className={styles.lessonActions}>
         <div className={styles.deckSlot}>
           {primaryDeck && renderChip(primaryDeck, `${primaryDeck.href}-deck`)}
+          {extraChips.map((chip, idx) => renderChip(chip, `${chip.href}-extra-${idx}`))}
         </div>
         <div className={styles.otherChipsSlot}>
-          {trailingChips.map((chip, idx) => renderChip(chip, `${chip.href}-${idx}`))}
+          {hwChips.map((chip, idx) => renderChip(chip, `${chip.href}-${idx}`))}
         </div>
         <div className={styles.editSlot}>
           {onEdit && (

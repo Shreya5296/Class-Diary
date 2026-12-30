@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fetchLibraryCatalog, fetchLibraryRows } from './libraryApi';
 import { getInFlightLibraryPrefetch } from './libraryPrefetch';
 import { getLibraryCourseOptions } from './libraryCourseOptions';
-import { applyFilters, EMPTY_LIBRARY_FILTERS, findCourseColumnIndex, LibraryFilters } from './libraryFilters';
+import { applyFilters, DEFAULT_LIBRARY_FILTERS, EMPTY_LIBRARY_FILTERS, findCourseColumnIndex, LibraryFilters } from './libraryFilters';
 import { extractGradeOptions, findGradeColumn } from './libraryGradeFilter';
 import { deleteLibrarySessionCache, getLibrarySessionCache, getLibrarySessionKey, setLibrarySessionCache } from './librarySessionCache';
 import { computeLibraryTabStates } from './librarySubjectNarrowing';
@@ -26,7 +26,7 @@ export function useLibraryData(token: string | null) {
   const [rowsError, setRowsError] = useState<string | null>(null);
   const [rowsReloadKey, setRowsReloadKey] = useState(0);
 
-  const [filters, setFilters] = useState<LibraryFilters>(EMPTY_LIBRARY_FILTERS);
+  const [filters, setFilters] = useState<LibraryFilters>(DEFAULT_LIBRARY_FILTERS);
   const [page, setPage] = useState(1);
   const resetPage = useCallback(() => setPage(1), []);
   const search = useLibrarySearch(token, resetPage, filters, tabs, tabCache, catalogReloadKey + rowsReloadKey);

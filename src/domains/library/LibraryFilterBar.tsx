@@ -17,6 +17,7 @@ interface LibraryFilterBarProps {
   onGradeChange: (grade: string) => void;
   onCourseChange: (course: string) => void;
   onHasDeckChange: (hasDeck: boolean) => void;
+  onAddSubject?: () => void;
   onAddCourse: () => void;
   onAddLesson: () => void;
   liveCountNode?: React.ReactNode;
@@ -31,6 +32,7 @@ export const LibraryFilterBar: React.FC<LibraryFilterBarProps> = ({
   onGradeChange,
   onCourseChange,
   onHasDeckChange,
+  onAddSubject,
   onAddCourse,
   onAddLesson,
   liveCountNode,
@@ -99,6 +101,11 @@ export const LibraryFilterBar: React.FC<LibraryFilterBarProps> = ({
         </label>
 
         <div className={styles.filterActions}>
+          {onAddSubject && (
+            <Button variant="outline" onClick={onAddSubject}>
+              + Add subject
+            </Button>
+          )}
           <Button variant="outline" disabled={!hasCourseColumn} onClick={onAddCourse}>
             + Add course
           </Button>

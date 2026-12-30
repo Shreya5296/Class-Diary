@@ -11,7 +11,9 @@
 .headerLabel {
   font-size: var(--font-size-xs);
   color: var(--brand-slate);
-  font-weight: 600;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
   line-height: 1.35;
 }
 
