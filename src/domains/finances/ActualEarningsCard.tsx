@@ -16,6 +16,15 @@ interface ActualEarningsCardProps {
   timeZone?: string;
 }
 
+function formatMonthPeriodLabel(monthStr: string): string {
+  const [yStr, mStr] = monthStr.split('-');
+  const year = Number(yStr);
+  const month = Number(mStr);
+  if (!Number.isFinite(year) || !Number.isFinite(month) || month < 1 || month > 12) return monthStr;
+  return new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+    .format(new Date(Date.UTC(year, month - 1, 1)));
+}
+
 export const ActualEarningsCard: React.FC<ActualEarningsCardProps> = ({
   token,
   classes,
@@ -23,7 +32,7 @@ export const ActualEarningsCard: React.FC<ActualEarningsCardProps> = ({
   payments,
   timeZone,
 }) => {
-  const { amountInr, startDate, endDate, loading, stepMonth } = useActualEarnings({
+  const { selectedMonth, amountInr, startDate, endDate, loading, stepMonth } = useActualEarnings({
     token,
     classes,
     packages,
@@ -31,6 +40,7 @@ export const ActualEarningsCard: React.FC<ActualEarningsCardProps> = ({
     timeZone,
   });
 
+  const periodLabel = formatMonthPeriodLabel(selectedMonth);
   const dateLine = startDate && endDate ? `${formatDate(startDate)} to ${formatDate(endDate)}` : '—';
 
   return (
@@ -67,6 +77,7 @@ export const ActualEarningsCard: React.FC<ActualEarningsCardProps> = ({
       <div className={cardStyles.amount}>
         {loading ? '…' : formatCurrency(amountInr, true, 'INR')}
       </div>
+      <span className={styles.periodLabel}>{periodLabel}</span>
       <span className={cardStyles.dateRange}>{dateLine}</span>
     </div>
   );

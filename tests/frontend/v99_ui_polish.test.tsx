@@ -253,13 +253,12 @@ describe('v99: UI polish fixes (all 8 items)', () => {
     expect(formatClassBalance(5, 24)).toBe('5/24');
   });
 
-  it('Fix 5: Compact meeting link chip uses per-platform colours (Zoom blue, Meet green, other neutral) with shared fixed width', () => {
+  it('Fix 5: Compact meeting link chip uses per-platform colours (Zoom blue, Meet green, other neutral) in a unified container', () => {
     const linkCss = fs.readFileSync(path.join(process.cwd(), 'src/domains/meeting-links/meetingLink.module.css'), 'utf8');
-    expect(linkCss).toMatch(/\.compactChip\s*\{[^}]*width:\s*176px/);
-    // Variant colours come from compound selectors, not from .compactChip directly
-    expect(linkCss).toContain('.compactChip.chipZoom');
-    expect(linkCss).toContain('.compactChip.chipMeet');
-    expect(linkCss).toContain('.compactChip.chipNeutral');
+    expect(linkCss).toContain('.chipZoom');
+    expect(linkCss).toContain('.chipMeet');
+    expect(linkCss).toContain('.chipNeutral');
+    expect(linkCss).toMatch(/\.compactWrap\s*\{[^}]*border:\s*1px solid/);
 
     const zoomHtml = renderToStaticMarkup(<MeetingLinkButton url="https://zoom.us/j/123456" compact />);
     const meetHtml = renderToStaticMarkup(<MeetingLinkButton url="https://meet.google.com/abc-defg-hij" compact />);

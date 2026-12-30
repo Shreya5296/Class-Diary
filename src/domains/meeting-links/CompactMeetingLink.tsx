@@ -24,7 +24,8 @@ export const CompactMeetingLink: React.FC<CompactMeetingLinkProps> = ({
     <div
       role="group"
       aria-label={`Meeting link for ${platform}`}
-      className={styles.compactWrap}
+      title={cleanUrl}
+      className={`${styles.compactWrap} ${variantClass}`.trim()}
       onClick={(e) => e.stopPropagation()}
     >
       <a
@@ -34,7 +35,7 @@ export const CompactMeetingLink: React.FC<CompactMeetingLinkProps> = ({
         rel="noopener noreferrer"
         title={cleanUrl}
         onClick={(e) => e.stopPropagation()}
-        className={`${styles.compactChip} ${variantClass}`.trim()}
+        className={styles.compactChip}
       >
         {cleanUrl.replace(/^https?:\/\//i, '')}
       </a>

@@ -26,6 +26,7 @@
 }
 
 .stepBtn {
+  position: relative;
   width: 22px;
   height: 22px;
   padding: 0;
@@ -41,6 +42,31 @@
   line-height: 1;
   cursor: pointer;
   transition: background var(--transition-fast), border-color var(--transition-fast);
+}
+
+.stepBtn:hover::after,
+.stepBtn:focus-visible::after {
+  content: attr(aria-label);
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 4px);
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--slate-900);
+  color: var(--card-bg-solid);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.periodLabel {
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--brand-navy);
+  margin-top: 4px;
+  line-height: 1.25;
 }
 
 .stepBtn:hover:not(:disabled) {

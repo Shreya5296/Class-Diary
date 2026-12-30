@@ -49,6 +49,14 @@ export const StudentRow: React.FC<StudentRowProps> = ({
     <>
       <tr
         onClick={() => onToggleExpand(student.student_id)}
+        onKeyDown={(e) => {
+          if (e.target !== e.currentTarget) return;
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onToggleExpand(student.student_id);
+          }
+        }}
+        tabIndex={0}
         className={`${rowClass} ${pageStyles.headerRow}`}
         style={{ gridTemplateColumns: STUDENT_TABLE_GRID_TEMPLATE }}
         data-status={dataStatus}
@@ -105,12 +113,21 @@ export const StudentRow: React.FC<StudentRowProps> = ({
           </div>
         </td>
 
-        <td className={pageStyles.headerCell}>
-          {primaryLink ? (
-            <MeetingLinkButton url={primaryLink} compact />
-          ) : (
-            <span className={pageStyles.mutedItalic}>No link configured</span>
-          )}
+        <td className={`${pageStyles.headerCell} ${rowStyles.linkAndExpandCell}`}>
+          <div className={rowStyles.linkSlot}>
+            {primaryLink ? (
+              <MeetingLinkButton url={primaryLink} compact />
+            ) : (
+              <span className={pageStyles.mutedItalic}>No link configured</span>
+            )}
+          </div>
+          <span
+            className={`${rowStyles.expandAffordance} ${isExpanded ? rowStyles.expandAffordanceOpen : ''}`.trim()}
+            aria-hidden="true"
+            title={isExpanded ? 'Collapse details' : 'Expand details'}
+          >
+            ▾
+          </span>
         </td>
       </tr>
 

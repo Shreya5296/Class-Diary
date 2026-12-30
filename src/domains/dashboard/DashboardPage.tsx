@@ -96,6 +96,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
           <TodayClassesSection
             classes={selectedDateEvents}
             allClasses={classes}
+            schedules={schedules}
             lastAttendedNotes={lastAttendedNotes}
             students={students}
             packages={packages}
