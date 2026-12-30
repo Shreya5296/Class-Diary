@@ -69,16 +69,14 @@ describe('v94 Library Page & Navigation', () => {
     expect(twoCharHtml).not.toContain('Type at least 2 characters to search all tabs.');
   });
 
-  it('keeps pagination footer in normal flow directly beneath the scroll container with opaque background', () => {
+  it('keeps infinite scroll footer in normal flow beneath the table without sticky positioning', () => {
     const css = fs.readFileSync(path.resolve('src/domains/library/libraryPage.module.css'), 'utf8');
-    const paginationRule = css.match(/\.pagination\s*\{([^}]*)\}/)?.[1] || '';
+    const footerRule = css.match(/\.infiniteFooter\s*\{([^}]*)\}/)?.[1] || '';
     const tableSectionRule = css.match(/\.tableSection\s*\{([^}]*)\}/)?.[1] || '';
-    const tableScrollPagedRule = css.match(/\.tableScrollPaged\s*\{([^}]*)\}/)?.[1] || '';
 
-    expect(paginationRule).not.toContain('position: sticky');
-    expect(paginationRule).not.toContain('bottom: 0');
-    expect(paginationRule).toContain('background: var(--card-bg-solid)');
+    expect(footerRule).not.toContain('position: sticky');
+    expect(footerRule).not.toContain('bottom: 0');
+    expect(footerRule).toContain('background: var(--card-bg-solid)');
     expect(tableSectionRule).toContain('gap: 0');
-    expect(tableScrollPagedRule).toContain('border-bottom: none');
   });
 });

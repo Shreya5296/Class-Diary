@@ -211,9 +211,9 @@ describe('LibraryPage & LibraryTable rendering', () => {
     vi.restoreAllMocks();
   });
 
-  it('renders URL anchors with rel="noopener noreferrer", empty tab message, and 100-row pagination', () => {
+  it('renders URL anchors with rel="noopener noreferrer", empty tab message, and 50-row infinite scroll', () => {
     const emptyHtml = renderToStaticMarkup(
-      <LibraryTable headers={['Lesson']} rows={[]} totalCount={0} page={1} onPageChange={() => {}} showTabColumn={false} emptyMessage="This tab has no lessons yet." />
+      <LibraryTable headers={['Lesson']} rows={[]} totalCount={0} showTabColumn={false} emptyMessage="This tab has no lessons yet." />
     );
     expect(emptyHtml).toContain('This tab has no lessons yet.');
 
@@ -222,12 +222,19 @@ describe('LibraryPage & LibraryTable rendering', () => {
       cells: [`Lesson ${i + 1}`, i + 1, i === 0 ? 'https://www.canva.com/design/1' : ''],
     }));
     const html = renderToStaticMarkup(
-      <LibraryTable headers={['Lesson', '#', 'Deck Link']} rows={rows} totalCount={120} page={1} onPageChange={() => {}} showTabColumn={false} emptyMessage="Empty" />
+      <LibraryTable headers={['Lesson', '#', 'Deck Link']} rows={rows} totalCount={120} showTabColumn={false} emptyMessage="Empty" />
     );
     expect(html).toContain('rel="noopener noreferrer"');
     expect(html).toContain('target="_blank"');
     expect(html).toContain('>Canva</a>');
-    expect(html).toContain('Showing 1-100 of 120');
+    expect(html).toContain('Loading more lessons…');
+    expect(html).not.toContain('Lesson 51');
+    expect(html).not.toContain('Showing 1-100 of 120');
+
+    const smallHtml = renderToStaticMarkup(
+      <LibraryTable headers={['Lesson']} rows={rows.slice(0, 10)} totalCount={10} showTabColumn={false} emptyMessage="Empty" />
+    );
+    expect(smallHtml).toContain("That&#x27;s all 10 lessons");
   });
 
   it('loads catalog, caches tab rows on switch, filters grades, hides filter when absent, and searches across tabs', async () => {
@@ -449,9 +456,9 @@ describe('LibraryPage & LibraryTable rendering', () => {
     );
     expect(singleHtml).toContain('>Tab</th>');
     expect(singleHtml).toContain('stickyCol');
-    expect(singleHtml).toContain('Showing 1-100 of 120');
-    expect(singleHtml).toContain('Previous');
-    expect(singleHtml).toContain('Next');
+    expect(singleHtml).toContain('Loading more lessons…');
+    expect(singleHtml).not.toContain('Previous');
+    expect(singleHtml).not.toContain('Next');
   });
 
   it('applies stickyCol by header name (Level, then Subject / level, else first column) in both tab and grouped search tables', () => {
