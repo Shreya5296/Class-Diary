@@ -266,9 +266,19 @@ function LibrarySvc_search(payload) {
   var gradeFilter = payload && typeof payload.grade === 'string' ? payload.grade.trim() : '';
   var courseFilter = payload && typeof payload.course === 'string' ? payload.course.trim() : '';
   var hasDeckOnly = Boolean(payload && payload.has_deck === true);
+  var excludedTabs = {};
+  if (payload && Array.isArray(payload.exclude_tabs)) {
+    for (var ex = 0; ex < payload.exclude_tabs.length; ex++) {
+      if (typeof payload.exclude_tabs[ex] === 'string' && payload.exclude_tabs[ex]) {
+        excludedTabs[payload.exclude_tabs[ex]] = true;
+      }
+    }
+  }
 
   var open = _openLibrarySpreadsheetSafe();
   if (!open.ok) return open.error;
+  var libId = _getLibSpreadsheetIdSafe();
+  var scriptCache = libId ? _getLibScriptCache() : null;
   var readAll = typeof Library_readAllRowsUncapped === 'function'
     ? Library_readAllRowsUncapped
     : _libRepo.readAllRowsUncapped;
@@ -288,14 +298,44 @@ function LibrarySvc_search(payload) {
   var needle = query.toLowerCase();
   var sheets = typeof open.ss.getSheets === 'function' ? open.ss.getSheets() : [];
   var tabBuckets = [];
+  var tabCounts = {};
   var totalMatches = 0;
 
   for (var s = 0; s < sheets.length; s++) {
     var sheet = sheets[s];
     var tabName = typeof sheet.getName === 'function' ? String(sheet.getName()) : '';
-    var data = readAll(sheet);
-    var headers = data.headers;
-    var rows = data.rows;
+    if (Object.prototype.hasOwnProperty.call(excludedTabs, tabName)) continue;
+
+    var cachedTab = null;
+    if (scriptCache && libId && tabName) {
+      try {
+        var rawCached = scriptCache.get(LIBRARY_LIST_CACHE_PREFIX + libId + '_' + tabName);
+        if (rawCached) {
+          var parsedTab = JSON.parse(rawCached);
+          if (parsedTab && parsedTab.tab === tabName && !parsedTab.truncated && Array.isArray(parsedTab.rows)) {
+            cachedTab = parsedTab;
+          }
+        }
+      } catch (e) {}
+    }
+
+    var headers;
+    var rows;
+    var rowNumbers;
+    var cachedLinks = null;
+    var rawRowCount = 0;
+    if (cachedTab) {
+      headers = cachedTab.headers || [];
+      rows = cachedTab.rows;
+      rowNumbers = cachedTab.row_numbers || [];
+      cachedLinks = Array.isArray(cachedTab.links) ? cachedTab.links : null;
+    } else {
+      var data = readAll(sheet);
+      headers = data.headers;
+      rows = data.rows;
+      rowNumbers = data.row_numbers || [];
+      rawRowCount = data.raw_row_count;
+    }
     if (!rows.length) continue;
 
     var gradeCol = gradeFilter ? findGradeCol(headers) : null;
@@ -303,19 +343,20 @@ function LibrarySvc_search(payload) {
     var courseCol = courseFilter ? findCourseCol(headers) : null;
     if (courseFilter && !courseCol) continue;
 
-    var allLinks = hasDeckOnly ? readLinks(sheet, headers, 2, data.raw_row_count) : null;
-    var rowNumbers = data.row_numbers || [];
+    var allLinks = (hasDeckOnly && !cachedLinks) ? readLinks(sheet, headers, 2, rawRowCount) : null;
     var bucketRows = [];
+    var bucketRowNumbers = [];
+    var bucketLinks = [];
 
     for (var r = 0; r < rows.length; r++) {
       var row = rows[r];
       if (gradeFilter && splitMulti(row[gradeCol.index]).indexOf(gradeFilter) === -1) continue;
       if (courseFilter && splitMulti(row[courseCol.index]).indexOf(courseFilter) === -1) continue;
-      if (hasDeckOnly) {
-        var sheetRow = rowNumbers[r];
-        var rowLinks = (allLinks && sheetRow >= 2) ? allLinks[sheetRow - 2] : null;
-        if (!_rowHasAnyLink(rowLinks)) continue;
-      }
+      var sheetRow = rowNumbers[r];
+      var rowLinks = cachedLinks
+        ? (cachedLinks[r] || null)
+        : ((allLinks && sheetRow >= 2) ? allLinks[sheetRow - 2] : null);
+      if (hasDeckOnly && !_rowHasAnyLink(rowLinks)) continue;
 
       var hit = false;
       for (var c = 0; c < row.length; c++) {
@@ -326,11 +367,14 @@ function LibrarySvc_search(payload) {
       }
       if (hit) {
         bucketRows.push(row);
+        bucketRowNumbers.push(sheetRow);
+        bucketLinks.push(rowLinks);
         totalMatches++;
       }
     }
     if (bucketRows.length > 0) {
-      tabBuckets.push({ tab: tabName, rows: bucketRows });
+      tabCounts[tabName] = bucketRows.length;
+      tabBuckets.push({ tab: tabName, rows: bucketRows, rowNumbers: bucketRowNumbers, links: bucketLinks });
     }
   }
 
@@ -344,7 +388,14 @@ function LibrarySvc_search(payload) {
       if (rowCursor < bucket.rows.length) {
         anyAtCursor = true;
         if (seenCount >= offset && matches.length < matchCap) {
-          matches.push({ tab: bucket.tab, row: bucket.rows[rowCursor] });
+          var matchItem = { tab: bucket.tab, row: bucket.rows[rowCursor] };
+          if (typeof bucket.rowNumbers[rowCursor] === 'number' && bucket.rowNumbers[rowCursor] >= 2) {
+            matchItem.row_number = bucket.rowNumbers[rowCursor];
+          }
+          if (Array.isArray(bucket.links[rowCursor])) {
+            matchItem.links = bucket.links[rowCursor];
+          }
+          matches.push(matchItem);
         }
         seenCount++;
       }
@@ -359,7 +410,8 @@ function LibrarySvc_search(payload) {
       query: query,
       offset: offset,
       matches: matches,
-      total_matches: totalMatches
+      total_matches: totalMatches,
+      tab_counts: tabCounts
     }
   };
 }

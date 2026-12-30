@@ -3,7 +3,7 @@ import { ErrorState } from '../../components/feedback/ErrorState';
 import { SkeletonBone } from '../../components/feedback/Skeleton';
 import { LibraryGroupedSearchResults } from './LibraryGroupedSearchResults';
 import { LibrarySearchLoadMore } from './LibrarySearchLoadMore';
-import { LibraryTable } from './LibraryTable';
+import { LibraryDisplayRow, LibraryTable } from './LibraryTable';
 import { LibrarySearchResult, LibraryTab } from './libraryTypes';
 import styles from './libraryPage.module.css';
 
@@ -19,11 +19,12 @@ interface LibrarySearchBodyProps {
   loadingMore: boolean;
   onLoadMore: (fetchAll?: boolean) => void;
   scrollContainerRef: React.RefObject<HTMLDivElement>;
+  onEditRow?: (row: LibraryDisplayRow) => void;
 }
 
 export const LibrarySearchBody: React.FC<LibrarySearchBodyProps> = ({
   loading, error, onRetry, searchResult, activeSearchQuery,
-  tabs, page, onPageChange, loadingMore, onLoadMore, scrollContainerRef,
+  tabs, page, onPageChange, loadingMore, onLoadMore, scrollContainerRef, onEditRow,
 }) => {
   const tabHeadersMap = useMemo(() => {
     const map: Record<string, string[]> = {};
@@ -38,10 +39,12 @@ export const LibrarySearchBody: React.FC<LibrarySearchBodyProps> = ({
     if (matchedTabs.size > 1) return { mode: 'grouped' as const };
     const tabName = matches[0].tab;
     const headers = tabHeadersMap[tabName] || [];
-    const rows = matches.map((m, idx) => ({
-      key: `${tabName}-${idx}`,
+    const rows: LibraryDisplayRow[] = matches.map((m, idx) => ({
+      key: `${tabName}-${m.row_number ?? idx}`,
       tab: tabName,
+      rowNumber: m.row_number,
       cells: m.row.length >= headers.length ? m.row : [...m.row, ...Array(headers.length - m.row.length).fill('')],
+      links: m.links,
     }));
     return { mode: 'single' as const, headers, rows };
   }, [searchResult, tabHeadersMap]);
@@ -58,7 +61,13 @@ export const LibrarySearchBody: React.FC<LibrarySearchBodyProps> = ({
   if (error) return <ErrorState title="Search failed" message={error} onRetry={onRetry} />;
 
   const content = searchView.mode === 'grouped' && searchResult ? (
-    <LibraryGroupedSearchResults matches={searchResult.matches} totalMatches={searchResult.total_matches} catalogTabs={tabs} />
+    <LibraryGroupedSearchResults
+      matches={searchResult.matches}
+      totalMatches={searchResult.total_matches}
+      tabCounts={searchResult.tab_counts}
+      catalogTabs={tabs}
+      onEditRow={onEditRow}
+    />
   ) : (
     <LibraryTable
       headers={searchView.mode === 'single' ? searchView.headers : []}
@@ -67,6 +76,7 @@ export const LibrarySearchBody: React.FC<LibrarySearchBodyProps> = ({
       page={page} onPageChange={onPageChange} showTabColumn
       emptyMessage={`No lesson matches "${activeSearchQuery}" in any tab.`}
       scrollContainerRef={scrollContainerRef}
+      onEditRow={onEditRow}
     />
   );
 

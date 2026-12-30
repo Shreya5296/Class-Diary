@@ -51,8 +51,8 @@ export const LibraryLessonCard: React.FC<LibraryLessonCardProps> = ({
               target="_blank"
               rel="noopener noreferrer"
               className={styles.linkChip}
-              data-link-kind={chip.label.toLowerCase()}
-              title={chip.header ? `${chip.header}: Open ${chip.label}` : `Open ${chip.label}`}
+              data-link-kind={chip.linkKind}
+              title={chip.header ? `${chip.header}: Open ${chip.originalLabel}` : `Open ${chip.originalLabel}`}
               aria-label={`Open ${chip.label}`}
             >
               {chip.label}

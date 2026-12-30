@@ -5,6 +5,7 @@ import { LibraryFilterChips } from './LibraryFilterChips';
 import { EMPTY_LIBRARY_FILTERS, LibraryFilters } from './libraryFilters';
 import { LibraryGradeColumn } from './libraryTypes';
 import styles from './libraryPage.module.css';
+import filterStyles from './libraryFilters.module.css';
 
 interface LibraryToolbarProps {
   searchInput: string;
@@ -23,6 +24,7 @@ interface LibraryToolbarProps {
   filteredCount?: number;
   totalCount?: number;
   isLoadingCount?: boolean;
+  isSearchActive?: boolean;
 }
 
 const noop = () => {};
@@ -44,8 +46,17 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
   filteredCount = 0,
   totalCount = 0,
   isLoadingCount = false,
+  isSearchActive = false,
 }) => {
   const showMinLengthHint = searchInput.trim().length === 1;
+  const hasAnyFilter = Boolean(filters.grade || filters.course || filters.hasDeck);
+  const countText = isLoadingCount
+    ? 'Loading…'
+    : isSearchActive
+      ? `${totalCount.toLocaleString()} ${totalCount === 1 ? 'match' : 'matches'}`
+      : hasAnyFilter
+        ? `${filteredCount.toLocaleString()} of ${totalCount.toLocaleString()} lessons`
+        : `${totalCount.toLocaleString()} lessons`;
 
   return (
     <div className={styles.toolbarWrap}>
@@ -59,10 +70,27 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
             type="search"
             value={searchInput}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search all tabs (min 2 characters)"
+            placeholder="Search all tabs (min 2 chars)"
             className={`${formStyles.input} ${styles.searchInput}`}
           />
         </div>
+
+        <LibraryFilterBar
+          gradeColumn={gradeColumn}
+          gradeOptions={gradeOptions}
+          hasCourseColumn={hasCourseColumn}
+          courseOptions={courseOptions}
+          filters={filters}
+          onGradeChange={onGradeChange}
+          onCourseChange={onCourseChange}
+          onHasDeckChange={onHasDeckChange}
+          onAddCourse={onAddCourse}
+          onAddLesson={onAddLesson}
+        />
+
+        <span className={filterStyles.liveCount} role="status" aria-live="polite">
+          {countText}
+        </span>
       </div>
 
       {showMinLengthHint && (
@@ -73,25 +101,9 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
         </div>
       )}
 
-      <LibraryFilterBar
-        gradeColumn={gradeColumn}
-        gradeOptions={gradeOptions}
-        hasCourseColumn={hasCourseColumn}
-        courseOptions={courseOptions}
-        filters={filters}
-        onGradeChange={onGradeChange}
-        onCourseChange={onCourseChange}
-        onHasDeckChange={onHasDeckChange}
-        onAddCourse={onAddCourse}
-        onAddLesson={onAddLesson}
-      />
-
       <LibraryFilterChips
         filters={filters}
         gradeLabel={gradeColumn?.label ?? 'Grade'}
-        filteredCount={filteredCount}
-        totalCount={totalCount}
-        isLoading={isLoadingCount}
         onClearGrade={() => onGradeChange('')}
         onClearCourse={() => onCourseChange('')}
         onClearHasDeck={() => onHasDeckChange(false)}

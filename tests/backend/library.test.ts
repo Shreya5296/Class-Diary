@@ -582,9 +582,16 @@ describe('Library Master Backend', () => {
     expect(res.success).toBe(true);
     expect(res.data.total_matches).toBe(502);
     expect(res.data.matches.length).toBe(300);
+    expect(res.data.tab_counts).toEqual({ Phonics: 250, Reading: 250, Science: 2 });
+    expect(res.data.matches[0].row_number).toBeGreaterThanOrEqual(2);
     const tabsInMatches = new Set(res.data.matches.map((m: any) => m.tab));
     expect(tabsInMatches.has('Phonics')).toBe(true);
     expect(tabsInMatches.has('Reading')).toBe(true);
     expect(tabsInMatches.has('Science')).toBe(true);
+
+    const excludedRes = LibraryService.LibrarySvc_search({ query: 'worksheet', exclude_tabs: ['Phonics'] });
+    expect(excludedRes.success).toBe(true);
+    expect(excludedRes.data.total_matches).toBe(252);
+    expect(excludedRes.data.tab_counts).toEqual({ Reading: 250, Science: 2 });
   });
 });

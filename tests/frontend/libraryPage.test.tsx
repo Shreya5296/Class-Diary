@@ -8,6 +8,8 @@ import { AppRoutes } from '../../src/app/appRoutes';
 import { ROUTE_CONFIGS } from '../../src/app/routeAccess';
 import { isValidSection, parseSectionFromHash } from '../../src/auth/loginRoute';
 import { LibraryToolbar } from '../../src/domains/library/LibraryToolbar';
+import { LibraryGroupedSearchResults } from '../../src/domains/library/LibraryGroupedSearchResults';
+import { mapRowToLessonCard } from '../../src/domains/library/libraryCardMapper';
 
 vi.mock('../../src/auth/AuthProvider', () => ({
   useAuth: () => ({
@@ -78,5 +80,43 @@ describe('v94 Library Page & Navigation', () => {
     expect(footerRule).not.toContain('bottom: 0');
     expect(listSectionRule).toContain('gap: 0');
     expect(css).not.toContain('max-height: 62vh');
+    expect(css).toContain('.searchResultGroup');
+    expect(css.match(/\.searchGroup\s*\{/g)?.length ?? 0).toBe(2);
+    expect(css).toContain('overflow-wrap: anywhere');
+    expect(css).toContain('overflow-x: auto');
+  });
+
+  it('labels Deck/Homework chips while preserving linkKind, formats #order meta, and renders real search tabCounts & edit pencil', () => {
+    const mapped = mapRowToLessonCard(
+      ['Grade', '#', 'Lesson', 'Deck Link', 'Homework Link'],
+      ['Grade 1', 4, 'Fractions', 'https://www.canva.com/design/1', 'https://example.org/hw']
+    );
+    expect(mapped.metaLine).toBe('Grade 1 · #4');
+    expect(mapped.linkChips.map((c) => ({ label: c.label, linkKind: c.linkKind }))).toEqual([
+      { label: 'Deck', linkKind: 'canva' },
+      { label: 'Homework', linkKind: 'link' },
+    ]);
+
+    const noGradeMapped = mapRowToLessonCard(['#', 'Lesson'], [12, 'Counting']);
+    expect(noGradeMapped.metaLine).toBe('#12');
+
+    const groupedHtml = renderToStaticMarkup(
+      <LibraryGroupedSearchResults
+        matches={[
+          { tab: 'Phonics', row: ['Short A'], row_number: 2 },
+          { tab: 'Reading', row: ['Story 1'], row_number: 5 },
+        ]}
+        totalMatches={1009}
+        tabCounts={{ Phonics: 171, Reading: 838 }}
+        catalogTabs={[
+          { name: 'Phonics', row_count: 200, headers: ['Lesson'], grade_column: null, grade_values: [] },
+          { name: 'Reading', row_count: 900, headers: ['Lesson'], grade_column: null, grade_values: [] },
+        ]}
+        onEditRow={() => {}}
+      />
+    );
+    expect(groupedHtml).toContain('>171</span>');
+    expect(groupedHtml).toContain('>838</span>');
+    expect(groupedHtml).toContain('aria-label="Edit lesson"');
   });
 });

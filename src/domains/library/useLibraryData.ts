@@ -34,7 +34,7 @@ export function useLibraryData(token: string | null) {
   const [page, setPage] = useState(1);
 
   const resetPage = useCallback(() => setPage(1), []);
-  const search = useLibrarySearch(token, resetPage, filters);
+  const search = useLibrarySearch(token, resetPage, filters, tabs, tabCache, catalogReloadKey + rowsReloadKey);
 
   useEffect(() => {
     if (catalogReloadKey === 0 && getLibrarySessionCache(storeKey)) return;

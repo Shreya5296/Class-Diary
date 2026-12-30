@@ -1,17 +1,16 @@
-.filterBar { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
 .filterGroup { display: inline-flex; align-items: center; gap: var(--space-2); flex-shrink: 0; }
-.filterLabel { font-size: var(--font-size-xs); font-weight: 600; color: var(--brand-slate); white-space: nowrap; }
 .filterSelect {
-  width: auto; min-width: 135px; height: var(--control-height); padding: 0 var(--space-8) 0 var(--space-3);
-  font-size: var(--font-size-sm); border-radius: var(--radius-md); box-sizing: border-box; flex-shrink: 0;
+  width: auto; min-width: 115px; max-width: 165px; height: var(--control-height);
+  padding: 0 var(--space-8) 0 var(--space-3); font-size: var(--font-size-sm);
+  border-radius: var(--radius-md); box-sizing: border-box; flex-shrink: 0;
 }
 .checkboxLabel {
-  display: inline-flex; align-items: center; gap: var(--space-2); height: var(--control-height);
-  padding: 0 var(--space-2); font-size: var(--font-size-sm); font-weight: 500;
-  color: var(--color-text-main); cursor: pointer; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: var(--space-1); height: var(--control-height);
+  padding: 0 var(--space-1); font-size: var(--font-size-sm); font-weight: 500;
+  color: var(--color-text-main); cursor: pointer; white-space: nowrap; flex-shrink: 0;
 }
 .checkboxInput { width: var(--space-4); height: var(--space-4); accent-color: var(--brand-blue); cursor: pointer; }
-.filterActions { display: inline-flex; align-items: center; gap: var(--space-2); margin-left: auto; }
+.filterActions { display: inline-flex; align-items: center; gap: var(--space-2); flex-shrink: 0; white-space: nowrap; }
 .chipsRow { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }
 .chipsList { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
 .filterChip {
@@ -26,4 +25,8 @@
   font-size: var(--font-size-xs); font-weight: 500; cursor: pointer;
 }
 .clearAllBtn:hover { color: var(--brand-navy); text-decoration: underline; }
-.liveCount { font-size: var(--font-size-xs); color: var(--brand-slate); font-weight: 500; margin-left: auto; }
+.liveCount {
+  font-size: var(--font-size-xs); color: var(--brand-slate); font-weight: 500;
+  margin-left: auto; white-space: nowrap; flex-shrink: 0;
+}
+.visuallyHidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }

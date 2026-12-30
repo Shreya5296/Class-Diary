@@ -228,7 +228,7 @@ describe('LibraryPage & LibraryTable rendering', () => {
     );
     expect(html).toContain('rel="noopener noreferrer"');
     expect(html).toContain('target="_blank"');
-    expect(html).toContain('>Canva</a>');
+    expect(html).toContain('>Deck</a>');
     expect(html).toContain('Loading more lessons…');
     expect(html).not.toContain('Lesson 51');
     expect(html).not.toContain('Showing 1-100 of 120');
@@ -431,7 +431,7 @@ describe('LibraryPage & LibraryTable rendering', () => {
     expect(groupedHtml.indexOf('Math search results')).toBeLessThan(groupedHtml.indexOf('Coding search results'));
     expect(groupedHtml).toContain('Addition');
     expect(groupedHtml).toContain('Loop Game');
-    expect(groupedHtml).toContain('>Canva</a>');
+    expect(groupedHtml).toContain('>Deck</a>');
 
     const singleRows = Array.from({ length: 120 }, (_, i) => ({
       key: `Math-${i}`,

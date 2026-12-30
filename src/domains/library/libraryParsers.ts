@@ -103,7 +103,19 @@ function parseMatch(value: unknown): LibraryMatch {
   if (!isRecord(value) || typeof value.tab !== 'string' || !isValidRow(value.row)) {
     throw new Error('Library search returned an unexpected match.');
   }
-  return { tab: value.tab, row: value.row };
+  const match: LibraryMatch = { tab: value.tab, row: value.row };
+  if (isRowNumber(value.row_number)) match.row_number = value.row_number;
+  if (isLinksRow(value.links)) match.links = value.links;
+  return match;
+}
+
+function parseTabCounts(value: unknown): Record<string, number> | undefined {
+  if (!isRecord(value)) return undefined;
+  const counts: Record<string, number> = {};
+  for (const [k, v] of Object.entries(value)) {
+    if (isNonNegativeInt(v)) counts[k] = v;
+  }
+  return counts;
 }
 
 export function parseSearchResult(data: unknown): LibrarySearchResult {
@@ -122,6 +134,8 @@ export function parseSearchResult(data: unknown): LibrarySearchResult {
     total_matches: data.total_matches,
   };
   if (data.offset !== undefined) result.offset = data.offset;
+  const tabCounts = parseTabCounts(data.tab_counts);
+  if (tabCounts) result.tab_counts = tabCounts;
   return result;
 }
 

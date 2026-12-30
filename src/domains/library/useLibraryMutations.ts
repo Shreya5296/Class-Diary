@@ -44,10 +44,16 @@ export function useLibraryMutations({
     }
   }, [activeTab, token, activeRows, filters, setFilters, invalidateAndReload, handleWriteError]);
 
-  const saveUpdatedRow = useCallback(async (rowNumber: number, values: Record<string, string>, lessonLink?: string) => {
+  const saveUpdatedRow = useCallback(async (
+    rowNumber: number,
+    values: Record<string, string>,
+    lessonLink?: string,
+    targetTab?: string
+  ) => {
+    const tab = targetTab || activeTab;
     try {
-      await updateLibraryRow({ tab: activeTab, row_number: rowNumber, values, lesson_link: lessonLink }, token);
-      invalidateAndReload(activeTab);
+      await updateLibraryRow({ tab, row_number: rowNumber, values, lesson_link: lessonLink }, token);
+      invalidateAndReload(tab);
     } catch (err) {
       handleWriteError(err);
     }

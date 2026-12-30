@@ -26,6 +26,8 @@ export interface LibraryRows {
 export interface LibraryMatch {
   tab: string;
   row: LibraryCell[];
+  row_number?: number;
+  links?: (string | null)[];
 }
 
 export interface LibraryCatalog {
@@ -36,6 +38,7 @@ export interface LibrarySearchFilters {
   grade?: string;
   course?: string;
   has_deck?: boolean;
+  exclude_tabs?: string[];
 }
 
 export interface LibrarySearchResult {
@@ -43,6 +46,7 @@ export interface LibrarySearchResult {
   offset?: number;
   matches: LibraryMatch[];
   total_matches: number;
+  tab_counts?: Record<string, number>;
 }
 
 export interface LibraryAddRowPayload {

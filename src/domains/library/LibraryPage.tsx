@@ -20,10 +20,17 @@ import styles from './libraryPage.module.css';
 const LibrarySkeleton: React.FC = () => (
   <div className={styles.skeletonWrap} role="status" aria-label="Loading library">
     {Array.from({ length: 6 }, (_, i) => (
-      <SkeletonBone key={i} height="68px" width="100%" />
+      <SkeletonBone key={i} height="60px" width="100%" />
     ))}
   </div>
 );
+
+interface RowModalState {
+  mode: LibraryRowFormMode;
+  row?: LibraryDisplayRow;
+  tabName?: string;
+  headers?: string[];
+}
 
 export const LibraryPage: React.FC = () => {
   usePageTitle('Library');
@@ -34,7 +41,7 @@ export const LibraryPage: React.FC = () => {
   useLibraryScrollReset(lib.page, cardRef, tableScrollRef);
 
   const [subjectModalOpen, setSubjectModalOpen] = useState(false);
-  const [rowModalState, setRowModalState] = useState<{ mode: LibraryRowFormMode; row?: LibraryDisplayRow } | null>(null);
+  const [rowModalState, setRowModalState] = useState<RowModalState | null>(null);
 
   const tabRows = useMemo<LibraryDisplayRow[]>(() => {
     if (!lib.activeRows) return [];
@@ -50,6 +57,9 @@ export const LibraryPage: React.FC = () => {
   const liveFiltered = lib.isSearchActive ? (lib.searchResult?.matches.length ?? 0) : tabRows.length;
   const liveTotal = lib.isSearchActive ? (lib.searchResult?.total_matches ?? 0) : (lib.activeRows?.row_count ?? 0);
   const isLoadingCount = lib.isSearchActive ? lib.searchLoading : (lib.rowsLoading || !lib.activeRows);
+
+  const modalTabName = rowModalState?.tabName ?? lib.activeTab;
+  const modalHeaders = rowModalState?.headers ?? lib.activeRows?.headers ?? [];
 
   return (
     <div className={doodleStyles.pageHost}>
@@ -68,6 +78,7 @@ export const LibraryPage: React.FC = () => {
               onAddCourse={() => setRowModalState({ mode: 'add-course' })}
               onAddLesson={() => setRowModalState({ mode: 'add-lesson' })}
               filteredCount={liveFiltered} totalCount={liveTotal} isLoadingCount={isLoadingCount}
+              isSearchActive={lib.isSearchActive}
             />
           </div>
         )}
@@ -83,6 +94,10 @@ export const LibraryPage: React.FC = () => {
               tabs={lib.tabs} page={lib.page} onPageChange={lib.setPage}
               loadingMore={lib.searchLoadingMore} onLoadMore={lib.loadMoreSearch}
               scrollContainerRef={tableScrollRef}
+              onEditRow={(row) => setRowModalState({
+                mode: 'edit', row, tabName: row.tab,
+                headers: lib.tabs.find((t) => t.name === row.tab)?.headers,
+              })}
             />
           ) : lib.rowsError ? (
             <ErrorState title="Could not load tab" message={lib.rowsError} onRetry={lib.retryRows} />
@@ -99,16 +114,16 @@ export const LibraryPage: React.FC = () => {
         </section>
       </div>
       <LibraryAddSubjectModal isOpen={subjectModalOpen} onClose={() => setSubjectModalOpen(false)} onSubmit={lib.saveNewTab} />
-      {lib.activeRows && (
+      {modalHeaders.length > 0 && (
         <LibraryRowFormModal
           isOpen={Boolean(rowModalState)} mode={rowModalState?.mode ?? 'add-lesson'}
-          tabName={lib.activeTab} headers={lib.activeRows.headers} courseOptions={lib.courseOptions}
+          tabName={modalTabName} headers={modalHeaders} courseOptions={lib.courseOptions}
           prefillCourse={rowModalState?.mode === 'add-lesson' ? lib.filters.course : undefined}
           initialRow={rowModalState?.row?.cells} initialLinks={rowModalState?.row?.links}
           onClose={() => setRowModalState(null)}
           onSubmit={async (values, lessonLink) => {
             if (rowModalState?.mode === 'edit' && rowModalState.row?.rowNumber) {
-              await lib.saveUpdatedRow(rowModalState.row.rowNumber, values, lessonLink);
+              await lib.saveUpdatedRow(rowModalState.row.rowNumber, values, lessonLink, rowModalState.tabName);
             } else { await lib.saveNewRow(values, lessonLink); }
           }}
         />

@@ -8,6 +8,7 @@ import { getSubjectsForGrade } from '../../src/domains/library/librarySubjectNar
 import { buildLibraryRowFields } from '../../src/domains/library/libraryRowFormFields';
 import { LibraryCellContent } from '../../src/domains/library/LibraryCellContent';
 import { LibraryFilterChips } from '../../src/domains/library/LibraryFilterChips';
+import { LibraryToolbar } from '../../src/domains/library/LibraryToolbar';
 import { useLibraryData } from '../../src/domains/library/useLibraryData';
 import { clearLibrarySessionCache } from '../../src/domains/library/librarySessionCache';
 import { LibraryTab } from '../../src/domains/library/libraryTypes';
@@ -67,51 +68,67 @@ describe('Library Filters, Fields, Links & Writes', () => {
     expect(chipHtml).toContain('>Canva</a>');
   });
 
-  it('renders live lesson count and filter chips with Clear all', () => {
+  it('renders live lesson count in toolbar and filter chips with Clear all', () => {
     const idleHtml = renderToStaticMarkup(
-      <LibraryFilterChips
+      <LibraryToolbar
+        searchInput=""
+        onSearchChange={() => {}}
         filters={{ grade: '', course: '', hasDeck: false }}
-        gradeLabel="Grade"
+        gradeColumn={{ index: 0, label: 'Grade' }}
         filteredCount={10}
         totalCount={10}
-        onClearGrade={() => {}}
-        onClearCourse={() => {}}
-        onClearHasDeck={() => {}}
-        onClearAll={() => {}}
       />
     );
     expect(idleHtml).toContain('10 lessons');
     expect(idleHtml).not.toContain('Clear all');
 
+    const searchHtml = renderToStaticMarkup(
+      <LibraryToolbar
+        searchInput="worksheet"
+        onSearchChange={() => {}}
+        isSearchActive
+        filteredCount={300}
+        totalCount={3961}
+      />
+    );
+    expect(searchHtml).toContain('3,961 matches');
+
+    const activeToolbarHtml = renderToStaticMarkup(
+      <LibraryToolbar
+        searchInput=""
+        onSearchChange={() => {}}
+        filters={{ grade: 'Grade 1', course: 'Core', hasDeck: true }}
+        gradeColumn={{ index: 0, label: 'Grade' }}
+        filteredCount={3}
+        totalCount={10}
+      />
+    );
+    expect(activeToolbarHtml).toContain('3 of 10 lessons');
+
     const activeHtml = renderToStaticMarkup(
       <LibraryFilterChips
         filters={{ grade: 'Grade 1', course: 'Core', hasDeck: true }}
         gradeLabel="Grade"
-        filteredCount={3}
-        totalCount={10}
         onClearGrade={() => {}}
         onClearCourse={() => {}}
         onClearHasDeck={() => {}}
         onClearAll={() => {}}
       />
     );
-    expect(activeHtml).toContain('3 of 10 lessons');
     expect(activeHtml).toContain('Grade: Grade 1');
     expect(activeHtml).toContain('Course: Core');
     expect(activeHtml).toContain('Has deck');
     expect(activeHtml).toContain('Clear all');
 
     const loadingHtml = renderToStaticMarkup(
-      <LibraryFilterChips
+      <LibraryToolbar
+        searchInput=""
+        onSearchChange={() => {}}
         filters={{ grade: '', course: '', hasDeck: false }}
-        gradeLabel="Grade"
+        gradeColumn={{ index: 0, label: 'Grade' }}
         filteredCount={0}
         totalCount={0}
-        isLoading
-        onClearGrade={() => {}}
-        onClearCourse={() => {}}
-        onClearHasDeck={() => {}}
-        onClearAll={() => {}}
+        isLoadingCount
       />
     );
     expect(loadingHtml).toContain('Loading…');

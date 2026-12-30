@@ -39,9 +39,11 @@ export const LibraryTabs: React.FC<LibraryTabsProps> = ({
         })}
       </div>
       {onAddSubject && (
-        <Button variant="outline" onClick={onAddSubject}>
-          + Add subject
-        </Button>
+        <div className={styles.addSubjectWrap}>
+          <Button variant="outline" size="sm" onClick={onAddSubject}>
+            + Add subject
+          </Button>
+        </div>
       )}
     </div>
   );

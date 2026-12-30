@@ -1,16 +1,39 @@
-import { parseLibraryCellLink, LibraryLinkInfo } from './libraryLinkUtils';
+import { LibraryLinkLabel, parseLibraryCellLink } from './libraryLinkUtils';
 import { LibraryCell } from './libraryTypes';
+
+export interface MappedLinkChip {
+  href: string;
+  label: string;
+  linkKind: Lowercase<LibraryLinkLabel>;
+  originalLabel: LibraryLinkLabel;
+  header?: string;
+}
 
 export interface MappedLessonCard {
   title: string;
   titleLink: string | null;
   metaLine: string;
-  linkChips: Array<LibraryLinkInfo & { header?: string }>;
+  linkChips: MappedLinkChip[];
 }
 
 const HIDDEN_HEADERS = new Set(['lesson id', 'source']);
 const TITLE_CANDIDATES = ['lesson', 'project', 'topic', 'title'];
-const META_ORDER = ['course', 'grade', 'level', 'course order'];
+const ORDER_HEADERS = new Set(['#', 'order', 'course order', 'lesson order', 'lesson #', 'no', 'no.']);
+const META_ORDER = ['course', 'grade', 'level', 'course order', 'order', '#', 'lesson order', 'lesson #', 'no', 'no.'];
+
+function getChipDisplayLabel(header: string | undefined, fallback: LibraryLinkLabel): string {
+  const h = (header ?? '').trim().toLowerCase();
+  if (h.includes('deck')) return 'Deck';
+  if (h.includes('homework') || /\bhw\b/.test(h)) return 'Homework';
+  return fallback;
+}
+
+function formatMetaValue(headerLower: string, val: string): string {
+  if (ORDER_HEADERS.has(headerLower)) return `#${val.replace(/^#/, '')}`;
+  if (headerLower === 'grade' && /^\d+$/.test(val)) return `Grade ${val}`;
+  if (headerLower === 'level' && /^\d+$/.test(val)) return `Level ${val}`;
+  return val;
+}
 
 export function mapRowToLessonCard(
   headers: string[],
@@ -26,7 +49,7 @@ export function mapRowToLessonCard(
     }
   }
 
-  const linkChips: Array<LibraryLinkInfo & { header?: string }> = [];
+  const linkChips: MappedLinkChip[] = [];
   const usedAsChip = new Set<number>();
 
   for (let i = 0; i < headers.length; i++) {
@@ -34,7 +57,14 @@ export function mapRowToLessonCard(
     if (typeof raw === 'string') {
       const parsed = parseLibraryCellLink(raw);
       if (parsed) {
-        linkChips.push({ ...parsed, header: headers[i]?.trim() || undefined });
+        const header = headers[i]?.trim() || undefined;
+        linkChips.push({
+          href: parsed.href,
+          label: getChipDisplayLabel(header, parsed.label),
+          linkKind: parsed.label.toLowerCase() as Lowercase<LibraryLinkLabel>,
+          originalLabel: parsed.label,
+          header,
+        });
         usedAsChip.add(i);
       }
     }
@@ -65,7 +95,7 @@ export function mapRowToLessonCard(
       if (hLower === metaKey) {
         const val = String(row[i] ?? '').trim();
         if (val !== '') {
-          metaParts.push(metaKey === 'course order' ? `#${val}` : val);
+          metaParts.push(formatMetaValue(hLower, val));
           addedMeta.add(i);
         }
       }
@@ -77,7 +107,7 @@ export function mapRowToLessonCard(
     const hLower = headers[i].trim().toLowerCase();
     if (HIDDEN_HEADERS.has(hLower)) continue;
     const val = String(row[i] ?? '').trim();
-    if (val !== '') metaParts.push(val);
+    if (val !== '') metaParts.push(formatMetaValue(hLower, val));
   }
 
   return { title, titleLink, metaLine: metaParts.join(' · '), linkChips };

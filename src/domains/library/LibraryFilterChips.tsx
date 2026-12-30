@@ -5,9 +5,6 @@ import styles from './libraryFilters.module.css';
 interface LibraryFilterChipsProps {
   filters: LibraryFilters;
   gradeLabel: string;
-  filteredCount: number;
-  totalCount: number;
-  isLoading?: boolean;
   onClearGrade: () => void;
   onClearCourse: () => void;
   onClearHasDeck: () => void;
@@ -17,20 +14,13 @@ interface LibraryFilterChipsProps {
 export const LibraryFilterChips: React.FC<LibraryFilterChipsProps> = ({
   filters,
   gradeLabel,
-  filteredCount,
-  totalCount,
-  isLoading = false,
   onClearGrade,
   onClearCourse,
   onClearHasDeck,
   onClearAll,
 }) => {
   const hasAnyFilter = Boolean(filters.grade || filters.course || filters.hasDeck);
-  const countText = isLoading
-    ? 'Loading…'
-    : hasAnyFilter
-      ? `${filteredCount.toLocaleString()} of ${totalCount.toLocaleString()} lessons`
-      : `${totalCount.toLocaleString()} lessons`;
+  if (!hasAnyFilter) return null;
 
   return (
     <div className={styles.chipsRow}>
@@ -53,15 +43,10 @@ export const LibraryFilterChips: React.FC<LibraryFilterChipsProps> = ({
             <span aria-hidden="true">×</span>
           </button>
         )}
-        {hasAnyFilter && (
-          <button type="button" className={styles.clearAllBtn} onClick={onClearAll}>
-            Clear all
-          </button>
-        )}
+        <button type="button" className={styles.clearAllBtn} onClick={onClearAll}>
+          Clear all
+        </button>
       </div>
-      <span className={styles.liveCount} role="status" aria-live="polite">
-        {countText}
-      </span>
     </div>
   );
 };

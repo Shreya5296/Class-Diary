@@ -39,6 +39,7 @@ export async function searchLibrary(
   if (filters.grade) payload.grade = filters.grade;
   if (filters.course) payload.course = filters.course;
   if (filters.has_deck) payload.has_deck = true;
+  if (filters.exclude_tabs && filters.exclude_tabs.length > 0) payload.exclude_tabs = filters.exclude_tabs;
   if (limit !== undefined) payload.limit = limit;
   const res = await sendApiRequest<unknown>('library.search', payload, { token });
   return parseSearchResult(res.data);

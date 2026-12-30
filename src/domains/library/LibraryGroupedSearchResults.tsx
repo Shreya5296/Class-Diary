@@ -1,12 +1,13 @@
 import React, { useMemo } from 'react';
 import { LibraryLessonCard } from './LibraryLessonCard';
+import { LibraryDisplayRow } from './LibraryTable';
 import { LibraryCell, LibraryMatch, LibraryTab } from './libraryTypes';
 import styles from './libraryPage.module.css';
 
 export interface SearchResultGroup {
   tab: string;
   headers: string[];
-  rows: LibraryCell[][];
+  rows: LibraryDisplayRow[];
 }
 
 function padRow(row: LibraryCell[], targetLen: number): LibraryCell[] {
@@ -20,12 +21,12 @@ export function groupMatchesByCatalogOrder(
   matches: LibraryMatch[],
   catalogTabs: LibraryTab[]
 ): SearchResultGroup[] {
-  const byTab = new Map<string, LibraryCell[][]>();
+  const byTab = new Map<string, LibraryMatch[]>();
   for (let i = 0; i < matches.length; i++) {
     const m = matches[i];
     const bucket = byTab.get(m.tab);
-    if (bucket) bucket.push(m.row);
-    else byTab.set(m.tab, [m.row]);
+    if (bucket) bucket.push(m);
+    else byTab.set(m.tab, [m]);
   }
 
   const headersByTab = new Map<string, string[]>();
@@ -40,12 +41,18 @@ export function groupMatchesByCatalogOrder(
   }
 
   return orderedTabs.map((tabName) => {
-    const rawRows = byTab.get(tabName) || [];
+    const rawMatches = byTab.get(tabName) || [];
     const headers = headersByTab.get(tabName) || [];
     return {
       tab: tabName,
       headers,
-      rows: rawRows.map((row) => padRow(row, headers.length)),
+      rows: rawMatches.map((m, idx) => ({
+        key: `${tabName}-${m.row_number ?? idx}`,
+        tab: tabName,
+        rowNumber: m.row_number,
+        cells: padRow(m.row, headers.length),
+        links: m.links,
+      })),
     };
   });
 }
@@ -53,13 +60,17 @@ export function groupMatchesByCatalogOrder(
 interface LibraryGroupedSearchResultsProps {
   matches: LibraryMatch[];
   totalMatches: number;
+  tabCounts?: Record<string, number>;
   catalogTabs: LibraryTab[];
+  onEditRow?: (row: LibraryDisplayRow) => void;
 }
 
 export const LibraryGroupedSearchResults: React.FC<LibraryGroupedSearchResultsProps> = ({
   matches,
   totalMatches,
+  tabCounts,
   catalogTabs,
+  onEditRow,
 }) => {
   const groups = useMemo(
     () => groupMatchesByCatalogOrder(matches, catalogTabs),
@@ -73,23 +84,28 @@ export const LibraryGroupedSearchResults: React.FC<LibraryGroupedSearchResultsPr
       <p className={styles.searchSummary}>
         Showing {matches.length.toLocaleString()} of {displayTotal.toLocaleString()} matches across {groups.length} tabs
       </p>
-      {groups.map((group) => (
-        <section key={group.tab} className={styles.searchGroup} aria-label={`${group.tab} search results`}>
-          <div className={styles.searchGroupHeader}>
-            <h2 className={styles.searchGroupTitle}>{group.tab}</h2>
-            <span className={styles.tabCount}>{group.rows.length.toLocaleString()}</span>
-          </div>
-          <div className={styles.lessonList}>
-            {group.rows.map((cells, rowIdx) => (
-              <LibraryLessonCard
-                key={`${group.tab}-${rowIdx}`}
-                headers={group.headers}
-                row={cells}
-              />
-            ))}
-          </div>
-        </section>
-      ))}
+      {groups.map((group) => {
+        const badgeCount = tabCounts?.[group.tab] ?? group.rows.length;
+        return (
+          <section key={group.tab} className={styles.searchResultGroup} aria-label={`${group.tab} search results`}>
+            <div className={styles.searchGroupHeader}>
+              <h2 className={styles.searchGroupTitle}>{group.tab}</h2>
+              <span className={styles.tabCount}>{badgeCount.toLocaleString()}</span>
+            </div>
+            <div className={styles.lessonList}>
+              {group.rows.map((row) => (
+                <LibraryLessonCard
+                  key={row.key}
+                  headers={group.headers}
+                  row={row.cells}
+                  links={row.links}
+                  onEdit={onEditRow && row.rowNumber ? () => onEditRow(row) : undefined}
+                />
+              ))}
+            </div>
+          </section>
+        );
+      })}
     </div>
   );
 };

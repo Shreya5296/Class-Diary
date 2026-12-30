@@ -31,10 +31,10 @@ export const LibraryFilterBar: React.FC<LibraryFilterBarProps> = ({
   onAddLesson,
 }) => {
   return (
-    <div className={styles.filterBar}>
+    <>
       {gradeColumn && (
         <div className={styles.filterGroup}>
-          <label htmlFor="library-grade-filter" className={styles.filterLabel}>
+          <label htmlFor="library-grade-filter" className={styles.visuallyHidden}>
             {gradeColumn.label}
           </label>
           <select
@@ -43,7 +43,7 @@ export const LibraryFilterBar: React.FC<LibraryFilterBarProps> = ({
             onChange={(e) => onGradeChange(e.target.value)}
             className={`${formStyles.select} ${styles.filterSelect}`}
           >
-            <option value="">All grades</option>
+            <option value="">All {gradeColumn.label.toLowerCase()}s</option>
             {gradeOptions.map((opt) => (
               <option key={opt} value={opt}>
                 {opt}
@@ -55,7 +55,7 @@ export const LibraryFilterBar: React.FC<LibraryFilterBarProps> = ({
 
       {hasCourseColumn && (
         <div className={styles.filterGroup}>
-          <label htmlFor="library-course-filter" className={styles.filterLabel}>
+          <label htmlFor="library-course-filter" className={styles.visuallyHidden}>
             Course
           </label>
           <select
@@ -86,14 +86,14 @@ export const LibraryFilterBar: React.FC<LibraryFilterBarProps> = ({
 
       <div className={styles.filterActions}>
         {hasCourseColumn && (
-          <Button variant="outline" onClick={onAddCourse}>
+          <Button variant="outline" size="sm" onClick={onAddCourse}>
             + Add course
           </Button>
         )}
-        <Button variant="primary" onClick={onAddLesson}>
+        <Button variant="primary" size="sm" onClick={onAddLesson}>
           + Add lesson
         </Button>
       </div>
-    </div>
+    </>
   );
 };
