@@ -5,7 +5,7 @@
 
 var LIBRARY_SEARCH_MATCH_CAP = 300;
 var LIBRARY_MIN_QUERY_LEN = 2;
-var LIBRARY_TABS_CACHE_PREFIX = 'lib_tabs_strip_v1_';
+var LIBRARY_TABS_CACHE_PREFIX = 'lib_tabs_strip_v2_';
 var LIBRARY_TABS_CACHE_TTL_SECONDS = 300;
 
 var _libProvider = typeof getLibrarySpreadsheet === 'function'
@@ -27,14 +27,22 @@ var _libRepo = typeof Library_readTabs === 'function'
   ? {
       readTabs: Library_readTabs,
       readRows: Library_readRows,
-      readAllRowsUncapped: Library_readAllRowsUncapped
+      readAllRowsUncapped: Library_readAllRowsUncapped,
+      findGradeColumn: Library_findGradeColumn,
+      findCourseColumn: Library_findCourseColumn,
+      splitMultiValue: Library_splitMultiValue,
+      readRowLinks: Library_readRowLinks
     }
   : (typeof require !== 'undefined' ? (function() {
       var r = require('./LibraryRepository.gs');
       return {
         readTabs: r.Library_readTabs,
         readRows: r.Library_readRows,
-        readAllRowsUncapped: r.Library_readAllRowsUncapped
+        readAllRowsUncapped: r.Library_readAllRowsUncapped,
+        findGradeColumn: r.Library_findGradeColumn,
+        findCourseColumn: r.Library_findCourseColumn,
+        splitMultiValue: r.Library_splitMultiValue,
+        readRowLinks: r.Library_readRowLinks
       };
     })() : null);
 
@@ -176,10 +184,20 @@ function LibrarySvc_list(payload) {
       tab: tab,
       headers: result.headers,
       rows: result.rows,
+      row_numbers: result.row_numbers,
+      links: result.links,
       row_count: result.row_count,
       truncated: result.truncated
     }
   };
+}
+
+function _rowHasAnyLink(rowLinks) {
+  if (!Array.isArray(rowLinks)) return false;
+  for (var i = 0; i < rowLinks.length; i++) {
+    if (rowLinks[i] !== null && rowLinks[i] !== undefined && rowLinks[i] !== '') return true;
+  }
+  return false;
 }
 
 function LibrarySvc_search(payload) {
@@ -197,11 +215,28 @@ function LibrarySvc_search(payload) {
   var offset = (typeof rawOffset === 'number' && isFinite(rawOffset) && rawOffset >= 0)
     ? Math.floor(rawOffset)
     : 0;
+  var gradeFilter = payload && typeof payload.grade === 'string' ? payload.grade.trim() : '';
+  var courseFilter = payload && typeof payload.course === 'string' ? payload.course.trim() : '';
+  var hasDeckOnly = Boolean(payload && payload.has_deck === true);
+
   var open = _openLibrarySpreadsheetSafe();
   if (!open.ok) return open.error;
   var readAll = typeof Library_readAllRowsUncapped === 'function'
     ? Library_readAllRowsUncapped
     : _libRepo.readAllRowsUncapped;
+  var findGradeCol = typeof Library_findGradeColumn === 'function'
+    ? Library_findGradeColumn
+    : _libRepo.findGradeColumn;
+  var findCourseCol = typeof Library_findCourseColumn === 'function'
+    ? Library_findCourseColumn
+    : _libRepo.findCourseColumn;
+  var splitMulti = typeof Library_splitMultiValue === 'function'
+    ? Library_splitMultiValue
+    : _libRepo.splitMultiValue;
+  var readLinks = typeof Library_readRowLinks === 'function'
+    ? Library_readRowLinks
+    : _libRepo.readRowLinks;
+
   var needle = query.toLowerCase();
   var sheets = typeof open.ss.getSheets === 'function' ? open.ss.getSheets() : [];
   var matches = [];
@@ -211,9 +246,28 @@ function LibrarySvc_search(payload) {
     var sheet = sheets[s];
     var tabName = typeof sheet.getName === 'function' ? String(sheet.getName()) : '';
     var data = readAll(sheet);
+    var headers = data.headers;
     var rows = data.rows;
+    if (!rows.length) continue;
+
+    var gradeCol = gradeFilter ? findGradeCol(headers) : null;
+    if (gradeFilter && !gradeCol) continue;
+    var courseCol = courseFilter ? findCourseCol(headers) : null;
+    if (courseFilter && !courseCol) continue;
+
+    var allLinks = hasDeckOnly ? readLinks(sheet, headers, 2, data.raw_row_count) : null;
+    var rowNumbers = data.row_numbers || [];
+
     for (var r = 0; r < rows.length; r++) {
       var row = rows[r];
+      if (gradeFilter && splitMulti(row[gradeCol.index]).indexOf(gradeFilter) === -1) continue;
+      if (courseFilter && splitMulti(row[courseCol.index]).indexOf(courseFilter) === -1) continue;
+      if (hasDeckOnly) {
+        var sheetRow = rowNumbers[r];
+        var rowLinks = (allLinks && sheetRow >= 2) ? allLinks[sheetRow - 2] : null;
+        if (!_rowHasAnyLink(rowLinks)) continue;
+      }
+
       var hit = false;
       for (var c = 0; c < row.length; c++) {
         if (String(row[c]).toLowerCase().indexOf(needle) !== -1) {
@@ -241,6 +295,99 @@ function LibrarySvc_search(payload) {
   };
 }
 
+var _libWriter = typeof Library_appendRow === 'function'
+  ? {
+      appendRow: Library_appendRow,
+      updateRow: Library_updateRow,
+      addTab: Library_addTab
+    }
+  : (typeof require !== 'undefined' ? (function() {
+      var w = require('./LibraryWriter.gs');
+      return {
+        appendRow: w.Library_appendRow,
+        updateRow: w.Library_updateRow,
+        addTab: w.Library_addTab
+      };
+    })() : null);
+
+var _libLock = typeof withLock === 'function'
+  ? { withLock: withLock }
+  : (typeof require !== 'undefined' ? require('../sheets/LockManager.gs') : null);
+
+function _invalidateLibCatalogCache() {
+  var libId = _getLibSpreadsheetIdSafe();
+  var cache = libId ? _getLibScriptCache() : null;
+  if (cache && libId) {
+    try {
+      cache.remove(LIBRARY_TABS_CACHE_PREFIX + libId);
+    } catch (e) {}
+  }
+}
+
+function _runLibraryWrite(fn) {
+  var lockFn = typeof withLock === 'function'
+    ? withLock
+    : (_libLock && _libLock.withLock);
+  if (!lockFn) {
+    return { success: false, code: 'LOCK_UNAVAILABLE', message: 'LockManager is unavailable.', retryable: false };
+  }
+  var lockRes = lockFn(15000, function() {
+    var open = _openLibrarySpreadsheetSafe();
+    if (!open.ok) return open.error;
+    try {
+      var result = fn(open.ss);
+      _invalidateLibCatalogCache();
+      return { success: true, data: result };
+    } catch (err) {
+      return {
+        success: false,
+        code: (err && err.code) ? err.code : 'INTERNAL_ERROR',
+        message: (err && err.message) ? String(err.message) : 'Library write failed.',
+        retryable: false
+      };
+    }
+  });
+  if (!lockRes || lockRes.success === false) {
+    return {
+      success: false,
+      code: (lockRes && lockRes.code) || 'CONFLICT',
+      message: (lockRes && lockRes.message) || 'Could not acquire lock for library write.',
+      retryable: (lockRes && lockRes.code) === 'CONFLICT'
+    };
+  }
+  return lockRes.result;
+}
+
+function LibrarySvc_addRow(payload) {
+  var tab = payload && payload.tab;
+  var values = payload && payload.values;
+  var lessonLink = payload && payload.lesson_link;
+  return _runLibraryWrite(function(ss) {
+    var fn = typeof Library_appendRow === 'function' ? Library_appendRow : _libWriter.appendRow;
+    return fn(ss, tab, values, lessonLink);
+  });
+}
+
+function LibrarySvc_updateRow(payload) {
+  var tab = payload && payload.tab;
+  var rowNumber = payload && payload.row_number;
+  var values = payload && payload.values;
+  var lessonLink = payload && payload.lesson_link;
+  return _runLibraryWrite(function(ss) {
+    var fn = typeof Library_updateRow === 'function' ? Library_updateRow : _libWriter.updateRow;
+    return fn(ss, tab, rowNumber, values, lessonLink);
+  });
+}
+
+function LibrarySvc_addTab(payload) {
+  var name = payload && payload.name;
+  var headers = payload && payload.headers;
+  return _runLibraryWrite(function(ss) {
+    var fn = typeof Library_addTab === 'function' ? Library_addTab : _libWriter.addTab;
+    return fn(ss, name, headers);
+  });
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     LIBRARY_SEARCH_MATCH_CAP: LIBRARY_SEARCH_MATCH_CAP,
@@ -249,6 +396,9 @@ if (typeof module !== 'undefined' && module.exports) {
     LIBRARY_TABS_CACHE_TTL_SECONDS: LIBRARY_TABS_CACHE_TTL_SECONDS,
     LibrarySvc_get: LibrarySvc_get,
     LibrarySvc_list: LibrarySvc_list,
-    LibrarySvc_search: LibrarySvc_search
+    LibrarySvc_search: LibrarySvc_search,
+    LibrarySvc_addRow: LibrarySvc_addRow,
+    LibrarySvc_updateRow: LibrarySvc_updateRow,
+    LibrarySvc_addTab: LibrarySvc_addTab
   };
 }

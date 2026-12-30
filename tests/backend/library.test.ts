@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createRequire } from 'node:module';
-import { MockSpreadsheet } from '../mocks/MockSpreadsheet';
+import { MockSpreadsheet, MockRichTextValue } from '../mocks/MockSpreadsheet';
 
 const require = createRequire(import.meta.url);
 const LibraryProvider = require('../../02-backend/apps-script/library/LibrarySpreadsheetProvider.gs');
@@ -65,14 +65,36 @@ describe('Library Master Backend', () => {
   let prevSpreadsheetApp: unknown;
   let prevPropertiesService: unknown;
   let prevCacheService: unknown;
+  let prevLockService: unknown;
   let libSs: MockSpreadsheet;
   let canonicalSs: MockSpreadsheet;
+
+  function makeRichTextBuilder() {
+    let txt = '';
+    let url: string | null = null;
+    const builder: any = {
+      setText(t: string) { txt = t; return builder; },
+      setLinkUrl(u: string) { url = u; return builder; },
+      build() { return new MockRichTextValue(txt, url); },
+    };
+    return builder;
+  }
 
   beforeEach(() => {
     prevSpreadsheetApp = (globalThis as any).SpreadsheetApp;
     prevPropertiesService = (globalThis as any).PropertiesService;
     prevCacheService = (globalThis as any).CacheService;
+    prevLockService = (globalThis as any).LockService;
     (globalThis as any).CacheService = undefined;
+    (globalThis as any).LockService = {
+      getScriptLock: () => ({
+        tryLock: () => true,
+        releaseLock: () => {},
+      }),
+    };
+    (globalThis as any).SpreadsheetApp = {
+      newRichTextValue: makeRichTextBuilder,
+    };
     libSs = makeLibraryMock();
     canonicalSs = new MockSpreadsheet();
     canonicalSs.insertSheet('Students').rows = [['student_id', 'name'], ['s1', 'Alice']];
@@ -86,14 +108,18 @@ describe('Library Master Backend', () => {
     (globalThis as any).SpreadsheetApp = prevSpreadsheetApp;
     (globalThis as any).PropertiesService = prevPropertiesService;
     (globalThis as any).CacheService = prevCacheService;
+    (globalThis as any).LockService = prevLockService;
     vi.restoreAllMocks();
   });
 
-  it('registers read-only library operations on OperationRouter and removes LIBRARY_SPREADSHEET_ID_DEFAULT', () => {
+  it('registers library operations on OperationRouter and removes LIBRARY_SPREADSHEET_ID_DEFAULT', () => {
     const ops = OperationRouter.getRegisteredOperations();
     expect(ops).toContain('library.get');
     expect(ops).toContain('library.list');
     expect(ops).toContain('library.search');
+    expect(ops).toContain('library.addRow');
+    expect(ops).toContain('library.updateRow');
+    expect(ops).toContain('library.addTab');
     expect('LIBRARY_SPREADSHEET_ID_DEFAULT' in LibraryProvider).toBe(false);
   });
 
@@ -114,21 +140,29 @@ describe('Library Master Backend', () => {
           name: 'Math',
           row_count: 2, // interior blank row excluded
           headers: ['Grade', '', 'Lesson', 'Order', 'Link', 'Date'],
+          grade_column: { index: 0, label: 'Grade' },
+          grade_values: ['KG', 'Grade 1'],
         },
         {
           name: 'Phonics',
           row_count: 0,
           headers: ['Level', 'Lesson'],
+          grade_column: { index: 0, label: 'Level' },
+          grade_values: [],
         },
         {
           name: 'BlankTab',
           row_count: 0,
           headers: [],
+          grade_column: null,
+          grade_values: [],
         },
         {
           name: 'Coding',
           row_count: 2,
           headers: ['Level', 'Project', 'URL'],
+          grade_column: { index: 0, label: 'Level' },
+          grade_values: ['Level 0', 'Level 1'],
         },
       ]);
 
@@ -196,11 +230,11 @@ describe('Library Master Backend', () => {
     const strip = LibraryService.LibrarySvc_get();
     expect(strip.success).toBe(true);
     expect(strip.data.tabs).toEqual([
-      { name: 'Worksheets', row_count: 4, headers: ['Course', 'Level', 'Topic'] },
-      { name: 'Culture & Values', row_count: 3, headers: ['Course', 'Level', 'Lesson'] },
-      { name: 'Trailing', row_count: 160, headers: ['Grade', 'Lesson'] },
-      { name: 'Whitespace', row_count: 0, headers: ['Title', 'Note'] },
-      { name: 'ExtraCol', row_count: 1, headers: ['Course', 'Level'] },
+      { name: 'Worksheets', row_count: 4, headers: ['Course', 'Level', 'Topic'], grade_column: { index: 1, label: 'Level' }, grade_values: ['Level 1', '0'] },
+      { name: 'Culture & Values', row_count: 3, headers: ['Course', 'Level', 'Lesson'], grade_column: { index: 1, label: 'Level' }, grade_values: ['Grade 1', 'Grade 2', 'Grade 3'] },
+      { name: 'Trailing', row_count: 160, headers: ['Grade', 'Lesson'], grade_column: { index: 0, label: 'Grade' }, grade_values: [] },
+      { name: 'Whitespace', row_count: 0, headers: ['Title', 'Note'], grade_column: null, grade_values: [] },
+      { name: 'ExtraCol', row_count: 1, headers: ['Course', 'Level'], grade_column: { index: 1, label: 'Level' }, grade_values: ['Level 0'] },
     ]);
 
     for (const tab of strip.data.tabs) {
@@ -229,21 +263,22 @@ describe('Library Master Backend', () => {
     (globalThis as any).SpreadsheetApp = { openById: openSpy };
     LibraryProvider.setMockLibrarySpreadsheet(null);
 
+    const expectedTab = [{ name: 'Huge', row_count: 8000, headers: ['Grade', 'Lesson'], grade_column: { index: 0, label: 'Grade' }, grade_values: ['Grade 1'] }];
     const first = LibraryService.LibrarySvc_get();
     expect(first.success).toBe(true);
-    expect(first.data.tabs).toEqual([{ name: 'Huge', row_count: 8000, headers: ['Grade', 'Lesson'] }]);
+    expect(first.data.tabs).toEqual(expectedTab);
     expect(dataSpy).toHaveBeenCalledTimes(1);
     expect(rSpy).not.toHaveBeenCalled();
     expect(putSpy).toHaveBeenCalledWith(
       `${LibraryService.LIBRARY_TABS_CACHE_PREFIX}lib-test-id`,
-      JSON.stringify([{ name: 'Huge', row_count: 8000, headers: ['Grade', 'Lesson'] }]),
+      JSON.stringify(expectedTab),
       300
     );
     expect(openSpy).toHaveBeenCalledTimes(1);
 
     const second = LibraryService.LibrarySvc_get();
     expect(second.success).toBe(true);
-    expect(second.data.tabs).toEqual([{ name: 'Huge', row_count: 8000, headers: ['Grade', 'Lesson'] }]);
+    expect(second.data.tabs).toEqual(expectedTab);
     expect(openSpy).toHaveBeenCalledTimes(1); // warm call did not reopen spreadsheet
   });
 
@@ -379,5 +414,151 @@ describe('Library Master Backend', () => {
     for (const tabName of LIBRARY_MASTER_TABS) {
       expect(reserved.has(tabName)).toBe(false);
     }
+  });
+
+  it('appends rows into link-column and two-column rich-text tabs, deduplicates repeated submits, updates in place, validates inputs, adds tabs, and clears caches', () => {
+    const store: Record<string, string> = {};
+    const removeSpy = vi.fn((k: string) => { delete store[k]; });
+    const putSpy = vi.fn((k: string, v: string) => { store[k] = v; });
+    const getSpy = vi.fn((k: string) => store[k] || null);
+    (globalThis as any).CacheService = { getScriptCache: () => ({ get: getSpy, put: putSpy, remove: removeSpy }) };
+    (globalThis as any).PropertiesService = {
+      getScriptProperties: () => ({ getProperty: (k: string) => (k === 'LIBRARY_SPREADSHEET_ID' ? 'lib-write-id' : null) }),
+    };
+
+    // Warm catalog cache
+    LibraryService.LibrarySvc_get();
+    expect(putSpy).toHaveBeenCalled();
+
+    // 1. Append into tab with a Link column
+    const addLinkRow = OperationRouter.routeOperation({
+      operation: 'library.addRow',
+      payload: {
+        tab: 'Math',
+        values: { Grade: 'Grade 2', Lesson: 'Subtraction', Link: 'https://www.canva.com/design/2' },
+      },
+    });
+    expect(addLinkRow.success).toBe(true);
+    expect(addLinkRow.data.row_number).toBe(5);
+    expect(addLinkRow.data.row).toEqual(['Grade 2', '', 'Subtraction', '', 'https://www.canva.com/design/2', '']);
+    expect(addLinkRow.data.links).toEqual([null, null, null, null, 'https://www.canva.com/design/2', null]);
+    expect(removeSpy).toHaveBeenCalledWith(`${LibraryService.LIBRARY_TABS_CACHE_PREFIX}${LibraryProvider.getLibrarySpreadsheetId()}`);
+
+    // 2. Repeated submit of the same row returns existing row without appending
+    const repeatRes = OperationRouter.routeOperation({
+      operation: 'library.addRow',
+      payload: {
+        tab: 'Math',
+        values: { Grade: 'Grade 2', Lesson: 'Subtraction', Link: 'https://www.canva.com/design/2' },
+      },
+    });
+    expect(repeatRes.success).toBe(true);
+    expect(repeatRes.data.row_number).toBe(5);
+    expect(LibraryService.LibrarySvc_list({ tab: 'Math' }).data.row_count).toBe(3);
+
+    // 3. Append into two-column tab (Phonics) with a lesson link; text unchanged and rich-text link stored
+    const addRichRow = OperationRouter.routeOperation({
+      operation: 'library.addRow',
+      payload: {
+        tab: 'Phonics',
+        values: { Level: 'Level 0', Lesson: 'Short A' },
+        lesson_link: 'https://drive.google.com/file/d/short-a',
+      },
+    });
+    expect(addRichRow.success).toBe(true);
+    expect(addRichRow.data.row_number).toBe(2);
+    expect(addRichRow.data.row).toEqual(['Level 0', 'Short A']);
+    expect(addRichRow.data.links).toEqual([null, 'https://drive.google.com/file/d/short-a']);
+
+    // Verify list reads back row_numbers and rich-text links
+    const phonicsList = LibraryService.LibrarySvc_list({ tab: 'Phonics' });
+    expect(phonicsList.data.row_numbers).toEqual([2]);
+    expect(phonicsList.data.links).toEqual([[null, 'https://drive.google.com/file/d/short-a']]);
+
+    // 4. Update a lesson name and link in place
+    const updRich = OperationRouter.routeOperation({
+      operation: 'library.updateRow',
+      payload: {
+        tab: 'Phonics',
+        row_number: 2,
+        values: { Lesson: 'Short A Revised' },
+        lesson_link: 'https://www.canva.com/design/short-a-v2',
+      },
+    });
+    expect(updRich.success).toBe(true);
+    expect(updRich.data.row_number).toBe(2);
+    expect(updRich.data.row).toEqual(['Level 0', 'Short A Revised']);
+    expect(updRich.data.links).toEqual([null, 'https://www.canva.com/design/short-a-v2']);
+
+    // 5. Reject unknown header and out-of-range row_number
+    const badHeader = OperationRouter.routeOperation({
+      operation: 'library.addRow',
+      payload: { tab: 'Math', values: { UnknownCol: 'x' } },
+    });
+    expect(badHeader.success).toBe(false);
+    expect(badHeader.code).toBe('VALIDATION_ERROR');
+
+    const badRowNum = OperationRouter.routeOperation({
+      operation: 'library.updateRow',
+      payload: { tab: 'Math', row_number: 99, values: { Lesson: 'Nope' } },
+    });
+    expect(badRowNum.success).toBe(false);
+    expect(badRowNum.code).toBe('VALIDATION_ERROR');
+    expect(badRowNum.message).toContain('row_number');
+
+    // 6. addTab creates header row and rejects duplicate or reserved names
+    const addTabRes = OperationRouter.routeOperation({
+      operation: 'library.addTab',
+      payload: { name: 'Art', headers: ['Grade', 'Course', 'Lesson', 'Link'] },
+    });
+    expect(addTabRes.success).toBe(true);
+    expect(addTabRes.data.name).toBe('Art');
+    expect(addTabRes.data.headers).toEqual(['Grade', 'Course', 'Lesson', 'Link']);
+    expect(LibraryService.LibrarySvc_list({ tab: 'Art' }).data.headers).toEqual(['Grade', 'Course', 'Lesson', 'Link']);
+
+    const dupTab = OperationRouter.routeOperation({
+      operation: 'library.addTab',
+      payload: { name: 'math', headers: ['Lesson'] },
+    });
+    expect(dupTab.success).toBe(false);
+    expect(dupTab.code).toBe('VALIDATION_ERROR');
+
+    const reservedTab = OperationRouter.routeOperation({
+      operation: 'library.addTab',
+      payload: { name: 'Students', headers: ['Lesson'] },
+    });
+    expect(reservedTab.success).toBe(false);
+    expect(reservedTab.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('filters library.search by grade, course, and has_deck with accurate total_matches', () => {
+    const filterSs = new MockSpreadsheet();
+    const math = filterSs.insertSheet('Math');
+    math.rows = [
+      ['Grade', 'Course', 'Lesson', 'Link'],
+      ['KG / Grade 1', 'Foundations / Core', 'Pattern Blocks', 'https://www.canva.com/design/p1'],
+      ['Grade 1', 'Core', 'Pattern Matching', ''],
+      ['Grade 2', 'Advanced', 'Pattern Algebra', 'https://www.canva.com/design/p2'],
+    ];
+    const noCourse = filterSs.insertSheet('Reading');
+    noCourse.rows = [
+      ['Grade', 'Lesson'],
+      ['Grade 1', 'Pattern Story'],
+    ];
+    LibraryProvider.setMockLibrarySpreadsheet(filterSs);
+
+    const byGrade = LibraryService.LibrarySvc_search({ query: 'pattern', grade: 'Grade 1' });
+    expect(byGrade.success).toBe(true);
+    expect(byGrade.data.total_matches).toBe(3);
+
+    const byCourse = LibraryService.LibrarySvc_search({ query: 'pattern', course: 'Core' });
+    expect(byCourse.success).toBe(true);
+    expect(byCourse.data.total_matches).toBe(2);
+    expect(byCourse.data.matches.every((m: any) => m.tab === 'Math')).toBe(true);
+
+    const byDeck = LibraryService.LibrarySvc_search({ query: 'pattern', grade: 'Grade 1', has_deck: true });
+    expect(byDeck.success).toBe(true);
+    expect(byDeck.data.total_matches).toBe(1);
+    expect(byDeck.data.matches[0].row[2]).toBe('Pattern Blocks');
   });
 });
