@@ -198,7 +198,8 @@ function syncStudentStatusFromPackages(spreadsheet, studentId, preloaded) {
       var updFn = (_sssStuRepo && (_sssStuRepo.Students_repoUpdate || _sssStuRepo.Students_update)) ||
         (typeof Students_repoUpdate === 'function' ? Students_repoUpdate : null);
       if (updFn) {
-        updFn(spreadsheet, sid, { status: derived, updated_at: new Date().toISOString() });
+        updFn(spreadsheet, sid, { status: derived, updated_at: new Date().toISOString() }, student);
+        student.status = derived;
         var colorFn = typeof recolorStudentsRow === 'function' ? recolorStudentsRow : (_sssColorSvc && _sssColorSvc.recolorStudentsRow);
         if (colorFn && student._rowIndex && spreadsheet.getSheetByName) {
           var stuSheet = spreadsheet.getSheetByName(_sssReg.SHEET_NAMES.STUDENTS || 'Students');

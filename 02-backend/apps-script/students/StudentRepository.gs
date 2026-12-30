@@ -38,14 +38,14 @@ function Students_insert(spreadsheet, studentRecord) {
   return _stuRowWriter.appendRecord(sheet, _stuMapper, headers, studentRecord);
 }
 
-function Students_repoUpdate(spreadsheet, studentId, updates) {
+function Students_repoUpdate(spreadsheet, studentId, updates, preloadedStudent) {
   var sheet = spreadsheet.getSheetByName(_stuRegistry.SHEET_NAMES.STUDENTS);
   var headers = _stuRegistry.getExpectedHeaders(_stuRegistry.SHEET_NAMES.STUDENTS);
-  return _stuRowWriter.updateRecordById(sheet, _stuMapper, headers, 'student_id', studentId, updates);
+  return _stuRowWriter.updateRecordById(sheet, _stuMapper, headers, 'student_id', studentId, updates, preloadedStudent);
 }
 
-function Students_update(spreadsheet, studentId, updates) {
-  return Students_repoUpdate(spreadsheet, studentId, updates);
+function Students_update(spreadsheet, studentId, updates, preloadedStudent) {
+  return Students_repoUpdate(spreadsheet, studentId, updates, preloadedStudent);
 }
 
 if (typeof module !== 'undefined' && module.exports) {

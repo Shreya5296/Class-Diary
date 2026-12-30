@@ -321,8 +321,40 @@ function appendRecords(sheet, headerMapper, headerList, records) {
   return records;
 }
 
-function updateRecordById(sheet, headerMapper, headerList, idField, idValue, updates) {
+function _writeUpdatedRow(sheet, headerMapper, map, targetHeaders, rowIdx, currentRecord, updates) {
+  for (var key in updates) {
+    if (updates.hasOwnProperty(key)) {
+      currentRecord[key] = updates[key];
+    }
+  }
+  var isPkg = _isPackagesSheet(sheet);
+  var isPay = _isPaymentsSheet(sheet);
+  var updatedRow = formatClassSessionRow(map, headerMapper.recordToRow(map, targetHeaders, currentRecord));
+  if (isPkg) updatedRow = formatPackageDateRow(map, updatedRow);
+  if (isPay) updatedRow = formatPaymentDateRow(map, updatedRow);
+  ensurePlainTextColumns(sheet, map, rowIdx + 1, 1);
+  if (isPkg) ensurePackageDateColumns(sheet, map, rowIdx + 1, 1);
+  if (isPay) ensurePaymentDateColumns(sheet, map, rowIdx + 1, 1);
+  if (typeof sheet.setRow === 'function') {
+    sheet.setRow(rowIdx, updatedRow); // Mock support
+  } else if (typeof sheet.getRange === 'function') {
+    // 1-based row index in Google Sheets: row rowIdx + 1, col 1 to updatedRow.length
+    sheet.getRange(rowIdx + 1, 1, 1, updatedRow.length).setValues([updatedRow]);
+  }
+  _safeClearCache(sheet);
+  return currentRecord;
+}
+
+function updateRecordById(sheet, headerMapper, headerList, idField, idValue, updates, preloadedRecord) {
   if (!sheet) throw new Error('Sheet is required for updateRecordById');
+  var cachedHeader = sheet._cachedHeaderRow || headerList;
+  if (preloadedRecord && preloadedRecord._rowIndex >= 2 && cachedHeader && cachedHeader.length &&
+      String(preloadedRecord[idField] || '').trim() === String(idValue || '').trim()) {
+    var fastMap = headerMapper.createHeaderMap(cachedHeader);
+    var fastCopy = Object.assign({}, preloadedRecord);
+    return _writeUpdatedRow(sheet, headerMapper, fastMap, cachedHeader, preloadedRecord._rowIndex - 1, fastCopy, updates);
+  }
+
   var rawData = _readRowsHelper(sheet);
   if (rawData.length <= 1) return null;
 
@@ -336,28 +368,8 @@ function updateRecordById(sheet, headerMapper, headerList, idField, idValue, upd
   for (var i = 1; i < rawData.length; i++) {
     if (String(rawData[i][idColIdx] || '').trim() === String(idValue || '').trim()) {
       var currentRecord = headerMapper.rowToRecord(map, rawData[i]);
-      for (var key in updates) {
-        if (updates.hasOwnProperty(key)) {
-          currentRecord[key] = updates[key];
-        }
-      }
-      var isPkg = _isPackagesSheet(sheet);
-      var isPay = _isPaymentsSheet(sheet);
       var targetHeaders = (headerRow && headerRow.length) ? headerRow : headerList;
-      var updatedRow = formatClassSessionRow(map, headerMapper.recordToRow(map, targetHeaders, currentRecord));
-      if (isPkg) updatedRow = formatPackageDateRow(map, updatedRow);
-      if (isPay) updatedRow = formatPaymentDateRow(map, updatedRow);
-      ensurePlainTextColumns(sheet, map, i + 1, 1);
-      if (isPkg) ensurePackageDateColumns(sheet, map, i + 1, 1);
-      if (isPay) ensurePaymentDateColumns(sheet, map, i + 1, 1);
-      if (typeof sheet.setRow === 'function') {
-        sheet.setRow(i, updatedRow); // Mock support
-      } else if (typeof sheet.getRange === 'function') {
-        // 1-based row index in Google Sheets: row i + 1, col 1 to updatedRow.length
-        sheet.getRange(i + 1, 1, 1, updatedRow.length).setValues([updatedRow]);
-      }
-      _safeClearCache(sheet);
-      return currentRecord;
+      return _writeUpdatedRow(sheet, headerMapper, map, targetHeaders, i, currentRecord, updates);
     }
   }
 
