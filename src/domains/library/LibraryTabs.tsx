@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '../../components/buttons/Button';
+import { measureTabStripFade, TabStripFade } from './librarySubjectNarrowing';
 import { LibraryTab } from './libraryTypes';
 import styles from './libraryPage.module.css';
 
@@ -24,74 +25,51 @@ export const LibraryTabs: React.FC<LibraryTabsProps> = ({
   onAddSubject,
 }) => {
   const listRef = useRef<HTMLDivElement | null>(null);
-  const [fade, setFade] = useState({ left: false, right: false, leftPx: 56, rightPx: 56 });
+  const rafRef = useRef<number | null>(null);
+  const [fade, setFade] = useState<TabStripFade>({ left: false, right: false, leftPx: 56, rightPx: 56 });
 
-  const updateFade = useCallback(() => {
+  const measureFade = useCallback(() => {
     const el = listRef.current;
     if (!el || typeof el.scrollWidth !== 'number') return;
-    const left = el.scrollLeft > 2;
-    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
-    let leftPx = left ? 56 : 0;
-    let rightPx = right ? 56 : 0;
-
-    if (typeof el.getBoundingClientRect === 'function') {
-      const box = el.getBoundingClientRect();
-      if (box.width > 0) {
-        const children = el.children;
-        if (left) {
-          for (let i = 0; i < children.length; i++) {
-            const cr = (children[i] as HTMLElement).getBoundingClientRect?.();
-            if (!cr) continue;
-            if (cr.left < box.left + leftPx - 0.5 && cr.right > box.left + leftPx + 0.5) {
-              leftPx = Math.max(leftPx, Math.ceil(cr.right - box.left) + 2);
-            }
-          }
-        }
-        if (right) {
-          for (let i = children.length - 1; i >= 0; i--) {
-            const cr = (children[i] as HTMLElement).getBoundingClientRect?.();
-            if (!cr) continue;
-            if (cr.right > box.right - rightPx + 0.5 && cr.left < box.right - rightPx - 0.5) {
-              rightPx = Math.max(rightPx, Math.ceil(box.right - cr.left) + 2);
-            }
-          }
-        }
-      }
-    }
-
+    const next = measureTabStripFade(el);
     setFade((prev) =>
-      prev.left === left && prev.right === right && prev.leftPx === leftPx && prev.rightPx === rightPx
+      prev.left === next.left && prev.right === next.right && prev.leftPx === next.leftPx && prev.rightPx === next.rightPx
         ? prev
-        : { left, right, leftPx, rightPx }
+        : next
     );
   }, []);
 
+  const scheduleFadeUpdate = useCallback(() => {
+    if (typeof requestAnimationFrame !== 'function') { measureFade(); return; }
+    if (rafRef.current !== null) return;
+    rafRef.current = requestAnimationFrame(() => { rafRef.current = null; measureFade(); });
+  }, [measureFade]);
+
   useEffect(() => {
-    updateFade();
+    measureFade();
     const el = listRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(updateFade);
+    const observer = new ResizeObserver(scheduleFadeUpdate);
     observer.observe(el);
-    return () => observer.disconnect();
-  }, [tabs, updateFade]);
+    for (let i = 0; i < el.children.length; i++) observer.observe(el.children[i]);
+    return () => {
+      observer.disconnect();
+      if (rafRef.current !== null && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+    };
+  }, [tabs, tabStates, measureFade, scheduleFadeUpdate]);
 
   const fadeClass = fade.left && fade.right
     ? styles.tabListFadeBoth
-    : fade.left
-      ? styles.tabListFadeLeft
-      : fade.right
-        ? styles.tabListFadeRight
-        : '';
+    : fade.left ? styles.tabListFadeLeft : fade.right ? styles.tabListFadeRight : '';
 
   const maskImage = fade.left || fade.right
     ? `linear-gradient(to right, transparent 0, transparent ${fade.left ? fade.leftPx : 0}px, black ${fade.left ? fade.leftPx : 0}px, black calc(100% - ${fade.right ? fade.rightPx : 0}px), transparent calc(100% - ${fade.right ? fade.rightPx : 0}px), transparent 100%)`
     : undefined;
   const maskStyle: React.CSSProperties | undefined = maskImage
-    ? {
-        WebkitMaskImage: maskImage,
-        maskImage,
-        scrollPaddingLeft: fade.left ? `${fade.leftPx}px` : undefined,
-      }
+    ? { WebkitMaskImage: maskImage, maskImage, scrollPaddingLeft: fade.left ? `${fade.leftPx}px` : undefined }
     : undefined;
 
   return (
@@ -102,7 +80,7 @@ export const LibraryTabs: React.FC<LibraryTabsProps> = ({
         aria-label="Library tabs"
         className={`${styles.tabList} ${fadeClass}`.trim()}
         style={maskStyle}
-        onScroll={updateFade}
+        onScroll={scheduleFadeUpdate}
       >
         {tabs.map((tab) => {
           const isActive = tab.name === activeTab;
@@ -130,9 +108,7 @@ export const LibraryTabs: React.FC<LibraryTabsProps> = ({
       </div>
       {onAddSubject && (
         <div className={styles.addSubjectWrap}>
-          <Button variant="outline" size="sm" onClick={onAddSubject}>
-            + Add subject
-          </Button>
+          <Button variant="outline" size="sm" onClick={onAddSubject}>+ Add subject</Button>
         </div>
       )}
     </div>
