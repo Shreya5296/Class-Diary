@@ -13,9 +13,20 @@
   scroll-snap-type: x mandatory;
 }
 .tabList::-webkit-scrollbar { display: none; }
-.tabListFadeLeft { -webkit-mask-image: linear-gradient(to right, transparent 0, black 64px, black 100%); mask-image: linear-gradient(to right, transparent 0, black 64px, black 100%); }
-.tabListFadeRight { -webkit-mask-image: linear-gradient(to right, black 0, black calc(100% - 64px), transparent 100%); mask-image: linear-gradient(to right, black 0, black calc(100% - 64px), transparent 100%); }
-.tabListFadeBoth { -webkit-mask-image: linear-gradient(to right, transparent 0, black 64px, black calc(100% - 64px), transparent 100%); mask-image: linear-gradient(to right, transparent 0, black 64px, black calc(100% - 64px), transparent 100%); }
+.tabListFadeLeft {
+  scroll-padding-left: 56px;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, transparent 56px, black 56px, black 100%);
+  mask-image: linear-gradient(to right, transparent 0, transparent 56px, black 56px, black 100%);
+}
+.tabListFadeRight {
+  -webkit-mask-image: linear-gradient(to right, black 0, black calc(100% - 56px), transparent calc(100% - 56px), transparent 100%);
+  mask-image: linear-gradient(to right, black 0, black calc(100% - 56px), transparent calc(100% - 56px), transparent 100%);
+}
+.tabListFadeBoth {
+  scroll-padding-left: 56px;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, transparent 56px, black 56px, black calc(100% - 56px), transparent calc(100% - 56px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, transparent 56px, black 56px, black calc(100% - 56px), transparent calc(100% - 56px), transparent 100%);
+}
 .addSubjectWrap { flex-shrink: 0; white-space: nowrap; }
 .tabBtn {
   height: var(--control-height); padding: 0 var(--space-3); background: none; border: none;

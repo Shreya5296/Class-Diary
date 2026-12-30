@@ -89,7 +89,7 @@ describe('v94 Library Page & Navigation', () => {
     expect(css).toContain('overflow-x: auto');
     expect(css).toContain('min-width: max-content');
     expect(css).toContain('.tabListFadeBoth');
-    expect(css).toContain('64px');
+    expect(css).toContain('transparent 56px, black 56px');
     expect(css).toContain('scroll-snap-type: x mandatory');
   });
 
