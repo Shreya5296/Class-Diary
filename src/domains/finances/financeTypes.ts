@@ -33,6 +33,7 @@ export interface StudentFinancialRecord {
   lastPaymentDate?: string;
   recordedInrEquivalent?: number;
   perClassRate?: StudentPerClassRateResult;
+  hasOverdueDueDate?: boolean;
 }
 
 export type FinanceTab = 'history' | 'balances';

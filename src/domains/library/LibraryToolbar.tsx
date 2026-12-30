@@ -53,33 +53,34 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
   const showMinLengthHint = searchInput.trim().length === 1;
   const activeSearchTerm = isSearchActive ? searchInput.trim() : '';
   const hasAnyFilter = Boolean(filters.grade || filters.course || filters.hasDeck);
-  const isNarrowed = hasAnyFilter && filteredCount < totalCount;
+  const isNarrowed = (isSearchActive || hasAnyFilter) && filteredCount < totalCount;
   const countText = isLoadingCount
     ? 'Loading…'
-    : isSearchActive
-      ? `${totalCount.toLocaleString()} ${totalCount === 1 ? 'match' : 'matches'}`
-      : isNarrowed
-        ? `${filteredCount.toLocaleString()} of ${totalCount.toLocaleString()} lessons`
-        : `${totalCount.toLocaleString()} lessons`;
+    : isNarrowed
+      ? `${filteredCount.toLocaleString()} of ${totalCount.toLocaleString()} lessons`
+      : `${(isSearchActive ? filteredCount : totalCount).toLocaleString()} lessons`;
+
+  const searchNode = (
+    <div className={styles.searchGroup}>
+      <label htmlFor="library-search-input" className={styles.visuallyHidden}>
+        Search library
+      </label>
+      <input
+        id="library-search-input"
+        type="search"
+        value={searchInput}
+        onChange={(e) => onSearchChange(e.target.value)}
+        placeholder="Search all tabs"
+        className={`${formStyles.input} ${styles.searchInput}`}
+      />
+    </div>
+  );
 
   return (
     <div className={styles.toolbarWrap}>
       <div className={styles.toolbar}>
-        <div className={styles.searchGroup}>
-          <label htmlFor="library-search-input" className={styles.visuallyHidden}>
-            Search library
-          </label>
-          <input
-            id="library-search-input"
-            type="search"
-            value={searchInput}
-            onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search all tabs"
-            className={`${formStyles.input} ${styles.searchInput}`}
-          />
-        </div>
-
         <LibraryFilterBar
+          searchNode={searchNode}
           gradeColumn={gradeColumn}
           gradeOptions={gradeOptions}
           hasCourseColumn={hasCourseColumn}

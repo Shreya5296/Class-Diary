@@ -15,7 +15,7 @@
 }
 .monthGrid {
   display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
-  grid-auto-rows: minmax(112px, auto);
+  grid-auto-rows: 126px;
 }
 .dayCell { border-right: 1px solid var(--color-border-subtle); border-bottom: 1px solid var(--color-border-subtle); padding: 6px 8px; min-width: 0; background: var(--card-bg); cursor: pointer; display: flex; flex-direction: column; gap: 4px; transition: background var(--transition-fast); }
 .dayCell:hover { background: var(--brand-ice); }
@@ -34,10 +34,15 @@
 }
 .dayCount { font-size: 10px; font-weight: 700; color: var(--brand-blue); }
 .dayPills { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.monthPill {
-  font-size: 10px; padding: 2px 5px; border-radius: var(--radius-sm);
-  white-space: normal; overflow-wrap: anywhere; line-height: 1.25; font-weight: 600;
+.monthPill { position: relative; font-size: 10px; padding: 2px 5px; border-radius: var(--radius-sm); line-height: 1.25; font-weight: 600; min-width: 0; }
+.pillLabel { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.monthPill:hover::after, .monthPill:focus-visible::after {
+  content: attr(title); position: absolute; left: 0; bottom: calc(100% + 4px);
+  padding: 4px 8px; border-radius: var(--radius-sm); background: var(--slate-900); color: var(--card-bg-solid);
+  font-size: 11px; font-weight: 500; white-space: normal; max-width: 240px; width: max-content; pointer-events: none; z-index: 30; box-shadow: var(--shadow-md);
 }
+.moreEventsBtn { background: none; border: none; padding: 1px 4px; text-align: left; font-size: 10px; font-weight: 700; color: var(--brand-blue); cursor: pointer; line-height: 1.2; width: fit-content; }
+.moreEventsBtn:hover { text-decoration: underline; color: var(--brand-blue-hover); }
 .pillPast { opacity: 0.88; }
 .pillUpcoming { background: var(--brand-ice); border: 1px solid var(--color-info-border); border-left: 3px solid var(--brand-blue); color: var(--brand-navy); }
 .pillCompleted { background: var(--color-success-bg); border: 1px solid var(--color-success-border); border-left: 3px solid var(--color-success); color: var(--color-success-text); }

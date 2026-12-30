@@ -1,6 +1,6 @@
 import { Payment } from '../payments/paymentTypes';
 import { toInputDateFormat } from '../../lib/dateFormat';
-import { FinanceRangeType, getIndianFinancialYearRange, isPaymentInDateRange } from './financeDateRanges';
+import { FinanceRangeType, getIndianFinancialYearRange, getLast3MonthsRange, isPaymentInDateRange } from './financeDateRanges';
 
 /**
  * Checks if a payment record is valid and completed/recorded (excludes VOID, CANCELLED, REVERSED).
@@ -67,6 +67,9 @@ interface FinanceEarningsSummary {
   firstEarningDate: string | null;
   financialYearStart: string;
   financialYearEnd: string;
+  selectedMonth: string;
+  last3MonthsStart: string;
+  last3MonthsEnd: string;
 }
 
 /**
@@ -113,6 +116,7 @@ export function calculateFinanceEarnings(
     }
   }
 
+  const l3m = getLast3MonthsRange(referenceDate, timeZone);
   return {
     lifetimeEarnings: Math.round(lifetimeEarnings * 100) / 100,
     yearlyEarnings: Math.round(yearlyEarnings * 100) / 100,
@@ -120,6 +124,9 @@ export function calculateFinanceEarnings(
     firstEarningDate,
     financialYearStart: fy.startDate,
     financialYearEnd: fy.endDate,
+    selectedMonth: targetMonthStr,
+    last3MonthsStart: l3m.startDate,
+    last3MonthsEnd: l3m.endDate,
   };
 }
 

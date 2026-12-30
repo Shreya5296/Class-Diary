@@ -6,20 +6,35 @@ import { loadPersistedAppData } from './appDataPersist';
 
 export const FULL_CLASSES_SCOPES = new Set<PageScope>(['classes', 'students']);
 
-const sessionKeyOf = (c: Partial<ClassSession>): string =>
+export const sessionKeyOf = (c: Partial<ClassSession>): string =>
   c.session_id || c.class_session_id || `${c.student_id || ''}__${c.schedule_date || c.class_date || ''}__${c.schedule_time || c.start_time || ''}`;
 const sessionDateOf = (c: Partial<ClassSession>): string =>
   String(c.schedule_date || c.class_date || (c.scheduled_start ? c.scheduled_start.slice(0, 10) : '')).trim().slice(0, 10);
+
+export function deduplicateSessions(sessions: ClassSession[]): ClassSession[] {
+  if (!Array.isArray(sessions) || sessions.length <= 1) return Array.isArray(sessions) ? sessions : [];
+  const map = new Map<string, ClassSession>();
+  for (const c of sessions) {
+    const k = sessionKeyOf(c);
+    const prev = map.get(k);
+    map.set(k, prev ? { ...prev, ...c } : c);
+  }
+  return Array.from(map.values());
+}
 
 function mergeClassArrays(
   base: ClassSession[] | undefined,
   incoming: ClassSession[] | undefined,
   incomingIsFull: boolean
 ): ClassSession[] {
-  if (!Array.isArray(incoming)) return Array.isArray(base) ? base : [];
-  if (incomingIsFull || !Array.isArray(base) || base.length === 0) return incoming;
+  if (!Array.isArray(incoming)) return Array.isArray(base) ? deduplicateSessions(base) : [];
+  if (incomingIsFull || !Array.isArray(base) || base.length === 0) return deduplicateSessions(incoming);
   const map = new Map<string, ClassSession>();
-  for (const c of base) map.set(sessionKeyOf(c), c);
+  for (const c of base) {
+    const k = sessionKeyOf(c);
+    const prev = map.get(k);
+    map.set(k, prev ? { ...prev, ...c } : c);
+  }
   for (const c of incoming) {
     const k = sessionKeyOf(c);
     const prev = map.get(k);
@@ -62,7 +77,7 @@ export function mergeSliceByScope(
   }
   const nextClasses = Array.isArray(slice.classes)
     ? mergeClassArrays(baseClasses, slice.classes, incomingIsFull)
-    : (prev?.classes || []);
+    : deduplicateSessions(prev?.classes || []);
   const merged = { ...(prev || ({} as DashboardCombinedData)), ...slice, classes: nextClasses } as DashboardCombinedData;
   return { merged, hasFullClasses: prevHasFullClasses || incomingIsFull };
 }
@@ -95,5 +110,8 @@ export function loadMergedPersistedSnapshot(
     merged = mergeSliceByScope(merged, { classes: savedApp.data.classes }, 'dashboard', false).merged;
   }
   if (!merged) merged = (savedScope?.data || fullEntry?.data) as DashboardCombinedData;
+  if (merged && Array.isArray(merged.classes)) {
+    merged = { ...merged, classes: deduplicateSessions(merged.classes) };
+  }
   return { data: merged, hasFullClasses: hasFull };
 }

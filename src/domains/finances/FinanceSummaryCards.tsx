@@ -10,6 +10,15 @@ import { getSavedTimezone } from '../../lib/userPreferences';
 import { ActualEarningsCard } from './ActualEarningsCard';
 import styles from './financeSummaryCards.module.css';
 
+function formatMonthYearLabel(monthStr: string): string {
+  const [yStr, mStr] = monthStr.split('-');
+  const y = Number(yStr);
+  const m = Number(mStr);
+  if (!Number.isFinite(y) || !Number.isFinite(m) || m < 1 || m > 12) return monthStr;
+  return new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+    .format(new Date(Date.UTC(y, m - 1, 1)));
+}
+
 interface FinanceSummaryCardsProps {
   payments?: Payment[];
   packages?: Package[];
@@ -42,6 +51,9 @@ export const FinanceSummaryCards: React.FC<FinanceSummaryCardsProps> = ({
     firstEarningDate,
     financialYearStart,
     financialYearEnd,
+    selectedMonth: effectiveMonth,
+    last3MonthsStart,
+    last3MonthsEnd,
   } = useMemo(() => {
     return calculateFinanceEarnings(payments, activeTz, selectedMonth, new Date(), effectiveRangeType);
   }, [payments, activeTz, selectedMonth, effectiveRangeType]);
@@ -54,6 +66,9 @@ export const FinanceSummaryCards: React.FC<FinanceSummaryCardsProps> = ({
     ? `${formatDate(firstEarningDate)} to today`
     : 'No earnings yet';
   const yearlyDateLine = `${formatDate(financialYearStart)} to ${formatDate(financialYearEnd)}`;
+  const monthlyDateLine = effectiveRangeType === 'last_3_months'
+    ? `${formatDate(last3MonthsStart)} to ${formatDate(last3MonthsEnd)}`
+    : formatMonthYearLabel(effectiveMonth);
 
   return (
     <div
@@ -82,7 +97,7 @@ export const FinanceSummaryCards: React.FC<FinanceSummaryCardsProps> = ({
           <div className={styles.amount}>
             {formatCurrency(monthlyEarnings, true, 'INR')}
           </div>
-          <span className={styles.dateRange} aria-hidden="true">{'\u00A0'}</span>
+          <span className={styles.dateRange}>{monthlyDateLine}</span>
         </div>
       )}
 

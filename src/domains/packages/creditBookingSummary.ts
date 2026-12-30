@@ -4,6 +4,7 @@ import { getSessionDate, getSessionStartTime } from '../classes/sessionTimeNorma
 import { formatTimeTo12Hour } from '../../lib/time12Format';
 import { formatClassCount } from '../../lib/textFormat';
 import { isNotAttendedSession } from '../classes/attendanceStatus';
+import { deduplicateSessions } from '../../context/appDataMerge';
 
 export interface CreditBookingSummary {
   remainingCredits: number;
@@ -43,8 +44,8 @@ export function getCreditBookingSummary(
   let noShowCount = 0;
   const upcomingMakeups: Array<{ session: ClassSession; ts: number }> = [];
 
-  for (const s of sessions) {
-    if (s.student_id !== studentId) continue;
+  const studentSessions = deduplicateSessions(sessions.filter((s) => s.student_id === studentId));
+  for (const s of studentSessions) {
     const sSt = String(s.session_status || s.status || '').trim().toUpperCase();
     const aSt = String(s.attendance_status || '').trim().toUpperCase();
     const isDeducted =

@@ -8,6 +8,13 @@
   font-size: var(--font-size-xs);
 }
 
+.headerTitleGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
 .headerLabel {
   font-size: var(--font-size-xs);
   color: var(--brand-slate);
@@ -16,6 +23,13 @@
   letter-spacing: 0.05em;
   line-height: 1.35;
   white-space: nowrap;
+}
+
+.headerCaption {
+  font-size: 11px;
+  color: var(--brand-slate);
+  font-weight: 500;
+  line-height: 1.25;
 }
 
 .stepper {

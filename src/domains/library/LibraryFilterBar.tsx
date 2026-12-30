@@ -21,6 +21,7 @@ interface LibraryFilterBarProps {
   onAddCourse: () => void;
   onAddLesson: () => void;
   liveCountNode?: React.ReactNode;
+  searchNode?: React.ReactNode;
 }
 
 export const LibraryFilterBar: React.FC<LibraryFilterBarProps> = ({
@@ -36,13 +37,16 @@ export const LibraryFilterBar: React.FC<LibraryFilterBarProps> = ({
   onAddCourse,
   onAddLesson,
   liveCountNode,
+  searchNode,
 }) => {
   const gradeLabel = gradeColumn?.label ?? 'Grade';
   const defaultGradeOption = gradeLabel.toLowerCase() === 'level' ? 'All levels' : 'All grades';
 
   return (
     <>
-      <div className={styles.filterGroup}>
+      <div className={styles.discoveryRow}>
+        {searchNode}
+        <div className={styles.filterGroup}>
         <label htmlFor="library-grade-filter" className={styles.visuallyHidden}>
           {gradeLabel}
         </label>
@@ -89,7 +93,6 @@ export const LibraryFilterBar: React.FC<LibraryFilterBarProps> = ({
         )}
       </div>
 
-      <div className={styles.toolbarTail}>
         <label className={styles.checkboxLabel}>
           <input
             type="checkbox"
@@ -99,24 +102,24 @@ export const LibraryFilterBar: React.FC<LibraryFilterBarProps> = ({
           />
           <span>Has deck</span>
         </label>
+      </div>
 
-        <div className={styles.toolbarActionsGroup}>
-          <div className={styles.filterActions}>
-            {onAddSubject && (
-              <Button variant="outline" onClick={onAddSubject}>
-                + Add subject
-              </Button>
-            )}
-            <Button variant="outline" disabled={!hasCourseColumn} onClick={onAddCourse}>
-              + Add course
+      <div className={styles.managementRow}>
+        <div className={styles.filterActions}>
+          {onAddSubject && (
+            <Button variant="outline" onClick={onAddSubject}>
+              + Add subject
             </Button>
-            <Button variant="primary" onClick={onAddLesson}>
-              + Add lesson
-            </Button>
-          </div>
-
-          {liveCountNode}
+          )}
+          <Button variant="outline" disabled={!hasCourseColumn} onClick={onAddCourse}>
+            + Add course
+          </Button>
+          <Button variant="primary" onClick={onAddLesson}>
+            + Add lesson
+          </Button>
         </div>
+
+        {liveCountNode}
       </div>
     </>
   );

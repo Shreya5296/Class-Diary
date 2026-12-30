@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ExternalCalendar } from '../externalCalendar/externalCalendarTypes';
 import { getExternalSyncStatus } from '../externalCalendar/externalCalendarPalette';
 import { useNowTick } from '../../hooks/useNowTick';
@@ -33,6 +33,9 @@ export const ExternalCalendarPanel: React.FC<ExternalCalendarPanelProps> = ({
 }) => {
   const isBusy = syncing || !hasLoaded;
   const nowMs = useNowTick(Boolean(lastSyncedAt), 60000);
+  const [manualFeedback, setManualFeedback] = useState<'success' | 'error' | null>(null);
+  const manualPendingRef = useRef(false);
+  const wasSyncingRef = useRef(false);
   const status = getExternalSyncStatus({
     stale,
     error: syncError,
@@ -40,29 +43,66 @@ export const ExternalCalendarPanel: React.FC<ExternalCalendarPanelProps> = ({
     nowMs,
     errorLabel: 'Sync failed - showing last synced data',
   });
+
+  useEffect(() => {
+    if (syncing) {
+      wasSyncingRef.current = true;
+    } else if (wasSyncingRef.current) {
+      wasSyncingRef.current = false;
+      if (manualPendingRef.current) {
+        manualPendingRef.current = false;
+        setManualFeedback(status.kind === 'error' || stale ? 'error' : 'success');
+      }
+    }
+  }, [syncing, status.kind, stale]);
+
   if (calendars.length === 0 && !isBusy && !stale && status.kind !== 'error') return null;
 
-  const syncText = isBusy ? 'Syncing...' : status.message;
+  const isErrorState = !isBusy && status.kind === 'error';
+  const syncText = isBusy
+    ? 'Syncing...'
+    : isErrorState
+      ? `⚠ ${status.message}`
+      : manualFeedback === 'success'
+        ? `✓ Synced — ${status.message}`
+        : status.message;
   const lineTone = isBusy
     ? ''
-    : status.kind === 'error'
+    : isErrorState
       ? styles.syncLineError
-      : status.kind === 'stale'
-        ? styles.syncLineStale
-        : '';
+      : manualFeedback === 'success'
+        ? styles.syncLineSuccess
+        : status.kind === 'stale'
+          ? styles.syncLineStale
+          : '';
 
   const syncStatusNode = (
     <span
       className={`${styles.syncLine} ${lineTone}`.trim()}
-      role={!isBusy && status.kind === 'error' ? 'alert' : 'status'}
+      role={isErrorState ? 'alert' : 'status'}
       data-sync-state={isBusy ? 'syncing' : status.kind}
     >
       {syncText}
     </span>
   );
 
+  const handleSyncClick = () => {
+    if (!onSyncNow) return;
+    setManualFeedback(null);
+    manualPendingRef.current = true;
+    void onSyncNow().then(() => {
+      if (!syncing && manualPendingRef.current) {
+        manualPendingRef.current = false;
+        setManualFeedback(status.kind === 'error' || stale ? 'error' : 'success');
+      }
+    }).catch(() => {
+      manualPendingRef.current = false;
+      setManualFeedback('error');
+    });
+  };
+
   return (
-    <div className={styles.panel} data-testid="external-calendar-panel">
+    <div className={`${styles.panel} ${isErrorState ? styles.panelError : ''}`.trim()} data-testid="external-calendar-panel">
       {calendars.length > 0 ? (
         <div className={styles.rowsWrap}>
           {calendars.map((cal, idx) => (
@@ -85,11 +125,11 @@ export const ExternalCalendarPanel: React.FC<ExternalCalendarPanelProps> = ({
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => void onSyncNow()}
+            onClick={handleSyncClick}
             disabled={isBusy}
             aria-busy={isBusy}
           >
-            Sync now
+            {isBusy ? 'Syncing…' : 'Sync now'}
           </Button>
         </div>
       )}

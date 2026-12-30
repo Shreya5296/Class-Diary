@@ -39,8 +39,10 @@
   backdrop-filter: var(--card-blur); -webkit-backdrop-filter: var(--card-blur);
   box-shadow: var(--shadow-xs);
 }
+.panelError { border-color: var(--color-danger-border); background: var(--color-danger-bg); }
 .syncLine { font-size: var(--font-size-xs); font-weight: 500; color: var(--brand-slate); white-space: nowrap; }
-.syncLineStale { color: var(--brand-slate); font-weight: 500; }
+.syncLineStale { color: var(--color-warning-text); font-weight: 600; }
+.syncLineSuccess { color: var(--color-success-text); font-weight: 600; }
 .syncLineError { color: var(--color-danger-text); font-weight: 600; }
 .rowsWrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 1; min-width: 0; }
 .syncAction { display: inline-flex; align-items: center; flex-shrink: 0; }
@@ -52,7 +54,9 @@
 }
 .colourDot { width: 10px; height: 10px; border-radius: var(--radius-pill); background: var(--extcal-border); flex-shrink: 0; }
 .calName { font-weight: 600; color: var(--brand-navy); }
-.toggleLabel { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; color: var(--brand-slate); font-weight: 500; }
+.toggleLabel { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; font-weight: 600; padding: 1px 6px; border-radius: var(--radius-pill); }
+.toggleOn { background: var(--color-success-bg); color: var(--color-success-text); border: 1px solid var(--color-success-border); }
+.toggleOff { background: var(--glass-bg-subtle); color: var(--brand-slate); border: 1px solid var(--color-border); }
 .toggleInput { margin: 0; cursor: pointer; }
 .editBtn {
   display: inline-flex; align-items: center; justify-content: center;

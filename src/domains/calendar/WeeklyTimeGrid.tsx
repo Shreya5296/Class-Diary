@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import styles from './weeklyTimeGrid.module.css';
 import extStyles from './externalCalendar.module.css';
 import { DayColumnData, CalendarEventItem } from './calendarTypes';
@@ -8,6 +8,8 @@ import { UntimedClassesStrip } from './UntimedClassesStrip';
 import { getAttendanceDisplayTone } from '../classes/attendanceStatus';
 import { WeekEventJoinButton, getWeekEventJoinState } from './WeekEventJoinButton';
 import { CalendarStatusLegend } from './CalendarStatusLegend';
+import { layoutOverlappingWeekEvents, computeEffectiveStartHour, getCalendarHours, DEFAULT_START_HOUR } from './weekOverlapLayout';
+export { computeEffectiveStartHour, getCalendarHours, DEFAULT_START_HOUR };
 
 interface WeeklyTimeGridProps {
   dayColumns: DayColumnData[];
@@ -16,32 +18,7 @@ interface WeeklyTimeGridProps {
   onSelectEvent?: (evt: CalendarEventItem) => void;
 }
 
-export const DEFAULT_START_HOUR = 9;
-const END_HOUR = 22;
 export const HOUR_ROW_HEIGHT = 56;
-
-export function computeEffectiveStartHour(
-  columns: Array<{ events: Array<{ startHour?: number; missingTime?: boolean }> }>,
-  defaultStart = DEFAULT_START_HOUR
-): number {
-  let earliest: number | null = null;
-  for (const col of columns) {
-    for (const evt of col.events) {
-      if (!evt.missingTime && typeof evt.startHour === 'number' && evt.startHour >= 0 && evt.startHour < defaultStart) {
-        if (earliest === null || evt.startHour < earliest) earliest = evt.startHour;
-      }
-    }
-  }
-  return earliest !== null ? Math.max(0, earliest - 1) : defaultStart;
-}
-
-export function getCalendarHours(startHour = DEFAULT_START_HOUR): string[] {
-  const hours: string[] = [];
-  for (let h = startHour; h <= END_HOUR; h++) {
-    hours.push(`${String(h).padStart(2, '0')}:00`);
-  }
-  return hours;
-}
 
 function getEventCardClass(evt: CalendarEventItem): string {
   if (evt.isExternal) return `${extStyles.weekCardExt} ${extStyles[`tone_${normalizeExternalColourKey(evt.colourKey)}`]}`.trim();
@@ -55,6 +32,7 @@ function getEventCardClass(evt: CalendarEventItem): string {
 }
 
 const WeeklyTimeGridComponent: React.FC<WeeklyTimeGridProps> = ({ dayColumns, startHour: propStartHour, todayKey, onSelectEvent }) => {
+  const [hoveredTip, setHoveredTip] = useState<{ text: string; left: number; top: number } | null>(null);
   const computedStart = computeEffectiveStartHour(dayColumns, DEFAULT_START_HOUR);
   const effectiveStartHour = propStartHour !== undefined ? propStartHour : computedStart;
   const hours = getCalendarHours(effectiveStartHour);
@@ -84,7 +62,7 @@ const WeeklyTimeGridComponent: React.FC<WeeklyTimeGridProps> = ({ dayColumns, st
                 </div>
 
                 <div className={`${styles.dayBody} ${col.isToday ? styles.dayBodyToday : ''}`}>
-                  {col.events.filter((e) => !e.missingTime && e.startHour >= 0).map((evt) => {
+                  {layoutOverlappingWeekEvents(col.events).map(({ event: evt, colIndex, totalCols }) => {
                     const cardClass = getEventCardClass(evt);
                     const evtMin = evt.startHour * 60 + evt.startMinute;
                     const diffMin = Math.max(0, evtMin - baseMin);
@@ -95,6 +73,13 @@ const WeeklyTimeGridComponent: React.FC<WeeklyTimeGridProps> = ({ dayColumns, st
                     const heightPx = Math.max(isCompact ? 24 : 52, slotHeight - 2);
                     const hasJoin = !evt.isExternal && isCompact && getWeekEventJoinState(evt, col.dateKey, todayKey).mode !== 'hidden';
                     const useStackedCompact = hasJoin || Boolean(evt.isExternal);
+                    const fullTitle = `${evt.studentName} — ${evt.subject} (${evt.timeRange12})`;
+                    const leftStyle = totalCols > 1 ? `calc(${(colIndex / totalCols) * 100}% + 2px)` : '2px';
+                    const widthStyle = totalCols > 1 ? `calc(${100 / totalCols}% - 4px)` : 'calc(100% - 4px)';
+                    const showTip = (el: HTMLElement) => {
+                      const rect = el.getBoundingClientRect();
+                      setHoveredTip({ text: fullTitle, left: rect.left + rect.width / 2, top: rect.top - 6 });
+                    };
 
                     return (
                       <div
@@ -103,13 +88,21 @@ const WeeklyTimeGridComponent: React.FC<WeeklyTimeGridProps> = ({ dayColumns, st
                         style={{
                           top: `${topPx}px`,
                           height: `${heightPx}px`,
-                          zIndex: evt.isRecurring ? 5 : 6,
+                          left: leftStyle,
+                          width: widthStyle,
+                          zIndex: (evt.isRecurring ? 5 : 6) + colIndex,
                           cursor: onSelectEvent ? 'pointer' : undefined,
                         }}
-                        title={`${evt.studentName} — ${evt.subject} (${evt.timeRange12})`}
+                        title={fullTitle}
+                        data-full-title={fullTitle}
+                        aria-label={fullTitle}
+                        onMouseEnter={(e) => showTip(e.currentTarget)}
+                        onMouseLeave={() => setHoveredTip(null)}
+                        onFocus={(e) => showTip(e.currentTarget)}
+                        onBlur={() => setHoveredTip(null)}
                         onClick={onSelectEvent ? () => onSelectEvent(evt) : undefined}
                         role={onSelectEvent ? 'button' : undefined}
-                        tabIndex={onSelectEvent ? 0 : undefined}
+                        tabIndex={0}
                         onKeyDown={onSelectEvent ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelectEvent(evt); } } : undefined}
                       >
                         {isCompact ? (
@@ -140,6 +133,11 @@ const WeeklyTimeGridComponent: React.FC<WeeklyTimeGridProps> = ({ dayColumns, st
         </div>
       </div>
       <CalendarStatusLegend />
+      {hoveredTip && (
+        <div className={styles.eventTooltip} role="tooltip" style={{ left: `${hoveredTip.left}px`, top: `${hoveredTip.top}px` }}>
+          {hoveredTip.text}
+        </div>
+      )}
     </div>
   );
 };

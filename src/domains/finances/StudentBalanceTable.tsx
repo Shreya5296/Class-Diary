@@ -2,33 +2,15 @@ import React from 'react';
 import { StudentFinancialRecord } from './financeTypes';
 import { formatDisplayStudentId } from '../students/studentDisplayId';
 import { DataTable, Column } from '../../components/tables/DataTable';
-import { formatCurrency, formatRateAmount } from '../../lib/currencyFormat';
+import { formatCurrency } from '../../lib/currencyFormat';
 import { formatDate } from '../../lib/dateFormat';
 import { EmptyState } from '../../components/feedback/EmptyState';
+import { formatImpliedFxTooltip, formatRateWithCode, formatWithCode } from './studentBalanceCalculator';
 import styles from './financesPage.module.css';
 
 interface StudentBalanceTableProps {
   records: StudentFinancialRecord[];
 }
-
-const stripPerClassSuffix = (val: string): string => val.replace(/\s*\/\s*class$/i, '');
-const formatWithCode = (amt: number, cur: string): string => {
-  const code = cur.trim().toUpperCase();
-  return `${code} ${formatCurrency(amt, false, code)}`;
-};
-const formatRateWithCode = (
-  rateAmt: number | undefined,
-  display: string | null | undefined,
-  code: string
-): string => {
-  const upper = code.trim().toUpperCase();
-  if (typeof rateAmt === 'number' && !Number.isNaN(rateAmt) && rateAmt > 0) {
-    return `${upper} ${formatRateAmount(rateAmt, false, upper)}`;
-  }
-  if (!display || display === '—') return 'Not set';
-  const numericOnly = stripPerClassSuffix(display).replace(/^[^\d-]+/, '').trim();
-  return numericOnly ? `${upper} ${numericOnly}` : 'Not set';
-};
 
 export const StudentBalanceTable: React.FC<StudentBalanceTableProps> = ({ records }) => {
   if (records.length === 0) {
@@ -57,17 +39,20 @@ export const StudentBalanceTable: React.FC<StudentBalanceTableProps> = ({ record
         if (!rate || !rate.hasRate) return <span className={styles.cellMuted}>Not set</span>;
         const localCur = rate.localCurrency && rate.localCurrency !== 'INR' ? rate.localCurrency : '';
         const hasInr = Boolean((typeof rate.inrRate === 'number' && rate.inrRate > 0) || (rate.inrDisplay && rate.inrDisplay !== '—'));
-        if (!hasInr && localCur && rate.localDisplay) {
-          return <span className={styles.cellNum}>{formatRateWithCode(rate.localRate, rate.localDisplay, localCur)}</span>;
+        if (localCur && rate.localDisplay) {
+          const tip = formatImpliedFxTooltip(localCur, rate.localRate, rate.inrRate);
+          return (
+            <div className={styles.cellStack}>
+              <span className={styles.cellNum}>{formatRateWithCode(rate.localRate, rate.localDisplay, localCur)}</span>
+              {hasInr && (
+                <span className={`${styles.cellSub} ${styles.rateTooltip}`} tabIndex={0} title={tip} data-tooltip={tip} aria-label={tip}>
+                  {formatRateWithCode(rate.inrRate, rate.inrDisplay, 'INR')}
+                </span>
+              )}
+            </div>
+          );
         }
-        return (
-          <div className={styles.cellStack}>
-            <span className={styles.cellNum}>{formatRateWithCode(rate.inrRate, rate.inrDisplay, 'INR')}</span>
-            {localCur && rate.localDisplay && (
-              <span className={styles.cellSub}>{formatRateWithCode(rate.localRate, rate.localDisplay, localCur)}</span>
-            )}
-          </div>
-        );
+        return <span className={styles.cellNum}>{formatRateWithCode(rate.inrRate, rate.inrDisplay, 'INR')}</span>;
       },
     },
     {
@@ -91,9 +76,20 @@ export const StudentBalanceTable: React.FC<StudentBalanceTableProps> = ({ record
         if (entries.length === 0) return <span className={styles.cellMuted}>Not set</span>;
         return (
           <div className={styles.cellStack}>
-            {entries.map(([cur, amt]) => (
-              <span key={cur} className={styles.cellSuccess}>{formatWithCode(amt, cur)}</span>
-            ))}
+            {entries.map(([cur, amt]) => {
+              const showInrSub = cur !== 'INR' && amt > 0 && r.recordedInrEquivalent && r.recordedInrEquivalent > 0 && entries.length === 1;
+              const tip = showInrSub ? formatImpliedFxTooltip(cur, amt, r.recordedInrEquivalent) : '';
+              return (
+                <React.Fragment key={cur}>
+                  <span className={styles.cellSuccess}>{formatWithCode(amt, cur)}</span>
+                  {showInrSub && (
+                    <span className={`${styles.cellSub} ${styles.rateTooltip}`} tabIndex={0} title={tip} data-tooltip={tip} aria-label={tip}>
+                      ≈ {formatCurrency(r.recordedInrEquivalent!, true, 'INR')}
+                    </span>
+                  )}
+                </React.Fragment>
+              );
+            })}
           </div>
         );
       },
@@ -107,7 +103,7 @@ export const StudentBalanceTable: React.FC<StudentBalanceTableProps> = ({ record
           <div className={styles.cellStack}>
             {allCurrencies.map((cur) => {
               const diff = (r.packageTotalsByCurrency[cur] || 0) - (r.paymentTotalsByCurrency[cur] || 0);
-              if (diff > 0) return <span key={cur} className={styles.cellDanger}>{formatWithCode(diff, cur)}</span>;
+              if (diff > 0) return <span key={cur} className={r.hasOverdueDueDate ? styles.cellDanger : styles.cellWarning}>{formatWithCode(diff, cur)}</span>;
               if (diff === 0) return <span key={cur} className={styles.cellSettled}>NIL</span>;
               return <span key={cur} className={styles.cellCredit}>{formatWithCode(Math.abs(diff), cur)} credit</span>;
             })}
@@ -127,7 +123,7 @@ export const StudentBalanceTable: React.FC<StudentBalanceTableProps> = ({ record
       ),
     },
     {
-      key: 'recordedInrEquivalent', header: 'Total INR', width: '13%',
+      key: 'recordedInrEquivalent', header: 'Package Value (INR)', width: '13%',
       render: (r) => (
         r.recordedInrEquivalent
           ? <span className={styles.cellNum}>{formatCurrency(r.recordedInrEquivalent, true, 'INR')}</span>

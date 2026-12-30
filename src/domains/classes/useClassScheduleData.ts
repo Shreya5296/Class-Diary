@@ -12,6 +12,7 @@ import { splitAndSortSessions } from './classSorting';
 import { getStudentClassBalance } from '../packages/studentClassBalance';
 import { getCreditBookingSummary, CreditBookingSummary } from '../packages/creditBookingSummary';
 import { useOptionalAppData } from '../../context/AppDataContext';
+import { deduplicateSessions } from '../../context/appDataMerge';
 import { useNowTick } from '../../hooks/useNowTick';
 import { applyAttendancePatchToDashboard, applyCancelPatchToDashboard, applyCancelPatchToLists, applySessionsPatchToDashboard, CancelClassResponse } from './classCachePatch';
 
@@ -69,7 +70,7 @@ export function useClassScheduleData(studentId?: string, token?: string | null, 
 
   const fallback = local ?? lastSharedRef.current;
   const { classes, packages, students } = useMemo(() => {
-    const rCls = shared.needsFetch ? (fallback?.classes ?? []) : shared.classes;
+    const rCls = deduplicateSessions(shared.needsFetch ? (fallback?.classes ?? []) : shared.classes);
     const rPkg = shared.needsFetch ? (fallback?.packages ?? []) : shared.packages;
     const rStu = shared.needsFetch ? (fallback?.students ?? []) : shared.students;
     const fCls = studentId ? rCls.filter((c) => c.student_id === studentId) : rCls;
@@ -132,8 +133,8 @@ export function useClassScheduleData(studentId?: string, token?: string | null, 
     if (loadingMore || hasFullHistory) return; setLoadingMore(true);
     try {
       const full = await fetchPageData('classes', token, { all: true });
-      if (ctx?.dashboardData && Array.isArray(full.classes)) ctx.updateDashboardCache((prev) => prev ? { ...prev, ...full, classes: full.classes!, range_from: null, range_to: null } : prev);
-      else if (Array.isArray(full.classes)) setLocal({ classes: full.classes, packages: full.packages || packages, students: full.students || students });
+      if (ctx?.dashboardData && Array.isArray(full.classes)) ctx.updateDashboardCache((prev) => prev ? { ...prev, ...full, classes: deduplicateSessions(full.classes!), range_from: null, range_to: null } : prev);
+      else if (Array.isArray(full.classes)) setLocal({ classes: deduplicateSessions(full.classes), packages: full.packages || packages, students: full.students || students });
       setAllLoaded(true);
     } finally { setLoadingMore(false); }
   }, [loadingMore, hasFullHistory, token, ctx, packages, students]);

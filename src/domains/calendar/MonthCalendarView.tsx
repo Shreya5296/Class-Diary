@@ -26,6 +26,7 @@ interface MonthCalendarViewProps {
 }
 
 const WEEKDAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const MAX_MONTH_EVENTS = 3;
 
 const MonthCalendarViewComponent: React.FC<MonthCalendarViewProps> = ({
   yearMonthStr, sessions, students, onSelectDate, activeTz = 'Asia/Kolkata',
@@ -80,17 +81,18 @@ const MonthCalendarViewComponent: React.FC<MonthCalendarViewProps> = ({
                   </div>
 
                   <div className={styles.dayPills}>
-                    {chips.map((entry, idx) => {
+                    {chips.slice(0, MAX_MONTH_EVENTS).map((entry, idx) => {
                       if (entry.kind === 'external' && entry.external) {
                         const ev = entry.external;
                         const time12 = ev.all_day ? 'All day' : formatTimeTo12Hour(ev.start_time);
                         const label = `${time12} ${ev.summary}`;
+                        const fullTitle = `${label} (${ev.calendar_name})`;
                         const toneCls = extStyles[`tone_${normalizeExternalColourKey(ev.colour_key)}`];
                         const isExtPast = isEventPast(dateStr, ev.all_day ? null : (ev.end_utc || ev.end_time), activeTz);
                         return (
                           <div
                             key={`ext_${ev.calendar_id}_${ev.uid}`}
-                            title={`${label} (${ev.calendar_name})`}
+                            title={fullTitle}
                             className={`${styles.monthPill} ${extStyles.monthPillExt} ${toneCls} ${isExtPast ? styles.pillPast : ''}`.trim()}
                             data-external-chip="true"
                             onClick={(e) => { e.stopPropagation(); onSelectExternalEvent?.(ev); }}
@@ -98,7 +100,7 @@ const MonthCalendarViewComponent: React.FC<MonthCalendarViewProps> = ({
                             role="button"
                             tabIndex={0}
                           >
-                            {label}
+                            <span className={styles.pillLabel}>{label}</span>
                           </div>
                         );
                       }
@@ -117,11 +119,16 @@ const MonthCalendarViewComponent: React.FC<MonthCalendarViewProps> = ({
                       const baseText = `${time12 ? `${time12} ` : ''}${studentName}`;
                       const titleText = dispLabel ? `${baseText}, ${dispLabel}` : baseText;
                       return (
-                        <div key={sess.session_id || idx} title={titleText} className={`${styles.monthPill} ${toneCls} ${isPast && !isNotAttended ? styles.pillPast : ''}`.trim()}>
-                          {baseText}
+                        <div key={sess.session_id || idx} title={titleText} tabIndex={0} className={`${styles.monthPill} ${toneCls} ${isPast && !isNotAttended ? styles.pillPast : ''}`.trim()}>
+                          <span className={styles.pillLabel}>{baseText}</span>
                         </div>
                       );
                     })}
+                    {totalCount > MAX_MONTH_EVENTS && (
+                      <button type="button" className={styles.moreEventsBtn} onClick={(e) => { e.stopPropagation(); onSelectDate(dateStr); }}>
+                        +{totalCount - MAX_MONTH_EVENTS} more
+                      </button>
+                    )}
                   </div>
                 </div>
               );

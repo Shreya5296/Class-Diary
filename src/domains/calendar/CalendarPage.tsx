@@ -4,7 +4,7 @@ import { usePageTitle } from '../../hooks/usePageTitle';
 import { useOptionalAppData } from '../../context/AppDataContext';
 import { getSavedTimezone } from '../../lib/userPreferences';
 import { toInputDateFormat } from '../../lib/dateFormat';
-import { getMondayForDateStr, shiftMondayStr, getWeekDates, generateCalendarEvents } from '../dashboard/calendarEventGenerator';
+import { getMondayForDateStr, getWeekDates, generateCalendarEvents } from '../dashboard/calendarEventGenerator';
 import { CalendarViewMode } from './calendarTypes';
 import { shiftDateStr, shiftMonthStr, formatMonthTitle, formatDayTitle, formatWeekHeading, getMonthGridDates } from './calendarDateUtils';
 import { buildDayColumns } from './calendarGridBuilder';
@@ -60,20 +60,35 @@ export const CalendarPage: React.FC = () => {
     [viewMode, classes, schedules, students, monthGridDates, activeTz, packages]
   );
 
+  const syncFromDate = (dateStr: string) => {
+    setSelectedDateStr(dateStr);
+    setMondayStr(getMondayForDateStr(dateStr));
+    setYearMonthStr(dateStr.slice(0, 7));
+  };
+  const handleChangeViewMode = (nextMode: CalendarViewMode) => {
+    if (nextMode === 'week') setMondayStr(getMondayForDateStr(selectedDateStr));
+    else if (nextMode === 'month') setYearMonthStr(selectedDateStr.slice(0, 7));
+    setViewMode(nextMode);
+  };
+  const shiftSelectedMonth = (ym: string, delta: number) => {
+    const nextYm = shiftMonthStr(ym, delta);
+    const [ny, nm] = nextYm.split('-').map(Number);
+    const maxDay = new Date(Date.UTC(ny, nm, 0)).getUTCDate();
+    const curDay = parseInt(selectedDateStr.slice(8, 10), 10) || 1;
+    const nextDate = `${nextYm}-${String(Math.min(curDay, maxDay)).padStart(2, '0')}`;
+    syncFromDate(nextDate);
+  };
   const handlePrev = () => {
-    if (viewMode === 'day') setSelectedDateStr((d) => shiftDateStr(d, -1));
-    else if (viewMode === 'week') setMondayStr((m) => shiftMondayStr(m, -7));
-    else setYearMonthStr((ym) => shiftMonthStr(ym, -1));
+    if (viewMode === 'day') syncFromDate(shiftDateStr(selectedDateStr, -1));
+    else if (viewMode === 'week') syncFromDate(shiftDateStr(selectedDateStr, -7));
+    else shiftSelectedMonth(yearMonthStr, -1);
   };
   const handleNext = () => {
-    if (viewMode === 'day') setSelectedDateStr((d) => shiftDateStr(d, 1));
-    else if (viewMode === 'week') setMondayStr((m) => shiftMondayStr(m, 7));
-    else setYearMonthStr((ym) => shiftMonthStr(ym, 1));
+    if (viewMode === 'day') syncFromDate(shiftDateStr(selectedDateStr, 1));
+    else if (viewMode === 'week') syncFromDate(shiftDateStr(selectedDateStr, 7));
+    else shiftSelectedMonth(yearMonthStr, 1);
   };
-  const handleToday = () => {
-    const today = toInputDateFormat(new Date(), activeTz);
-    setSelectedDateStr(today); setMondayStr(getMondayForDateStr(today)); setYearMonthStr(today.slice(0, 7));
-  };
+  const handleToday = () => { syncFromDate(toInputDateFormat(new Date(), activeTz)); };
 
   const titleText = viewMode === 'day' ? formatDayTitle(selectedDateStr, activeTz) : viewMode === 'month' ? formatMonthTitle(yearMonthStr) : formatWeekHeading(mondayStr, sundayStr);
   usePageTitle(titleText);
@@ -86,7 +101,7 @@ export const CalendarPage: React.FC = () => {
           <PageHeader title={titleText} />
         </div>
         <CalendarControlsBar
-          viewMode={viewMode} onChangeViewMode={setViewMode} showTitle={false}
+          viewMode={viewMode} onChangeViewMode={handleChangeViewMode} showTitle={false}
           onPrev={handlePrev} onNext={handleNext} onToday={handleToday}
           onScheduleExtraClass={() => setIsExtraModalOpen(true)}
           onLinkExternalCalendar={ext.openAdd}
@@ -104,7 +119,7 @@ export const CalendarPage: React.FC = () => {
             monthSessions={monthSessions} students={students} activeTz={activeTz}
             dayEvents={ext.mergedDayEvents} weekColumns={ext.mergedWeekColumns}
             externalEvents={ext.events} onSelectExternalEvent={ext.selectEvent}
-            onSelectDate={(d) => { setSelectedDateStr(d); setViewMode('day'); }}
+            onSelectDate={(d) => { syncFromDate(d); setViewMode('day'); }}
           />
         )}
         <ScheduleExtraClassModal

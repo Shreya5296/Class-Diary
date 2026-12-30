@@ -4,6 +4,41 @@ import { ClassSession } from '../classes/classTypes';
 import { StudentFinancialRecord } from './financeTypes';
 import { calculateStudentPerClassRate } from './packageRateCalculator';
 import { calculateStudentOutstanding } from './studentOutstanding';
+import { toInputDateFormat } from '../../lib/dateFormat';
+import { formatCurrency, formatRateAmount } from '../../lib/currencyFormat';
+
+export function formatWithCode(amt: number, cur: string): string {
+  const code = cur.trim().toUpperCase();
+  return `${code} ${formatCurrency(amt, false, code)}`;
+}
+
+export function formatRateWithCode(rateAmt: number | undefined, display: string | null | undefined, code: string): string {
+  const upper = code.trim().toUpperCase();
+  if (typeof rateAmt === 'number' && !Number.isNaN(rateAmt) && rateAmt > 0) return `${upper} ${formatRateAmount(rateAmt, false, upper)}`;
+  if (!display || display === '—') return 'Not set';
+  const numericOnly = display.replace(/\s*\/\s*class$/i, '').replace(/^[^\d-]+/, '').trim();
+  return numericOnly ? `${upper} ${numericOnly}` : 'Not set';
+}
+
+export function hasStudentOverdueDueDate(packages: Package[], studentId: string, timeZone = 'Asia/Kolkata'): boolean {
+  const todayIso = toInputDateFormat(new Date(), timeZone);
+  for (const pkg of packages) {
+    if (pkg.student_id !== studentId) continue;
+    const status = String(pkg.status || (pkg as any).package_status || '').trim().toUpperCase();
+    if (status === 'VOID' || status === 'CANCELLED') continue;
+    const due = String(pkg.next_due_date || (pkg as any).due_date || '').trim().slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(due) && due < todayIso) return true;
+  }
+  return false;
+}
+
+export function formatImpliedFxTooltip(currency: string, foreignAmount?: number, inrAmount?: number): string {
+  const cur = currency.trim().toUpperCase();
+  if (typeof foreignAmount === 'number' && foreignAmount > 0 && typeof inrAmount === 'number' && inrAmount > 0) {
+    return `1 ${cur} ≈ ₹${(inrAmount / foreignAmount).toFixed(2)} (implied by this student's payment)`;
+  }
+  return `INR equivalent recorded on this student's payment`;
+}
 
 export function buildStudentFinancialRecords(
   packages: Package[],
@@ -64,6 +99,7 @@ export function buildStudentFinancialRecords(
       record.paymentTotalsByCurrency[b.currency] = b.totalPaid;
     }
     record.perClassRate = calculateStudentPerClassRate(sid, packages, payments, sessions);
+    record.hasOverdueDueDate = hasStudentOverdueDueDate(packages, sid);
   }
 
   const q = (search || '').trim().toLowerCase();

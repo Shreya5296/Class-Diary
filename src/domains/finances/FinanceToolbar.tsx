@@ -31,8 +31,12 @@ export const FinanceToolbar: React.FC<FinanceToolbarProps> = ({
         />
 
         <div className={styles.rangeGroup}>
+          <label htmlFor="finance-period-filter" className={styles.rangeLabel}>
+            Payment period
+          </label>
           <select
-            aria-label="Filter range type"
+            id="finance-period-filter"
+            aria-label="Payment period"
             value={filter.rangeType ?? 'all_time'}
             onChange={(e) => onFilterChange({ ...filter, rangeType: e.target.value as any })}
             className={`${formStyles.select} ${styles.monthInput}`}

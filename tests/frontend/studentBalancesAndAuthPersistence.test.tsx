@@ -43,7 +43,7 @@ describe('Student Balances Table formatting', () => {
     expect(text).not.toContain('✓');
   });
 
-  it('renders positive balance in red with no trailing due word and preserves non-INR symbol', () => {
+  it('renders positive balance in amber by default and red when due date has passed, preserving non-INR symbol', () => {
     const records: StudentFinancialRecord[] = [
       {
         student_id: 'STU_EUR',
@@ -56,9 +56,14 @@ describe('Student Balances Table formatting', () => {
 
     const html = renderToStaticMarkup(<StudentBalanceTable records={records} />);
     const text = html.replace(/<[^>]+>/g, ' ');
-    expect(html).toContain(`<span class="${styles.cellDanger}">EUR 171</span>`);
+    expect(html).toContain(`<span class="${styles.cellWarning}">EUR 171</span>`);
     expect(text).not.toContain('due');
     expect(text).not.toContain('Settled');
+
+    const overdueHtml = renderToStaticMarkup(
+      <StudentBalanceTable records={[{ ...records[0], hasOverdueDueDate: true }]} />
+    );
+    expect(overdueHtml).toContain(`<span class="${styles.cellDanger}">EUR 171</span>`);
   });
 
   it('strips " / class" suffix from both per-class rate lines', () => {

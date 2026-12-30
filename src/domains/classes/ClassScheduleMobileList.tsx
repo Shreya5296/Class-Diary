@@ -48,7 +48,7 @@ export const ClassScheduleMobileList: React.FC<ClassScheduleMobileListProps> = (
       const reasonText = formatSystemNoteDates(String(c.cancellation_reason || '').trim());
       const displayText = notesText || reasonText || 'No notes';
       const cardBg = statusStyle.rowBg !== 'transparent' ? { backgroundColor: statusStyle.rowBg } : undefined;
-      const key = getSessionSelectionKey(c) || `${c.student_id}_${c.schedule_date}_${idx}`;
+      const key = `${getSessionSelectionKey(c) || `${c.student_id}_${c.schedule_date}`}_${idx}`;
 
       const isFutureDay = Boolean(activeTab === 'upcoming' && todayKey && String(c.schedule_date || c.class_date || c.scheduled_start || '').slice(0, 10) > todayKey);
       const attendanceControl = (

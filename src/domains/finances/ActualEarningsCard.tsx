@@ -52,7 +52,10 @@ export const ActualEarningsCard: React.FC<ActualEarningsCardProps> = ({
       data-doodle-avoid="true"
     >
       <div className={styles.headerRow}>
-        <span className={styles.headerLabel}>Actual Earnings</span>
+        <div className={styles.headerTitleGroup}>
+          <span className={styles.headerLabel}>Actual Earnings</span>
+          <span className={styles.headerCaption}>From classes attended</span>
+        </div>
         <div className={styles.stepper}>
           <button
             type="button"

@@ -49,7 +49,7 @@ export const LinkedCalendarRow: React.FC<LinkedCalendarRowProps> = ({
         <span className={styles.colourDot} aria-hidden="true" />
         <span className={styles.calName}>{calendar.name}</span>
         {syncStatus}
-        <label className={styles.toggleLabel}>
+        <label className={`${styles.toggleLabel} ${calendar.enabled ? styles.toggleOn : styles.toggleOff}`.trim()}>
           <input
             type="checkbox"
             className={styles.toggleInput}
@@ -58,7 +58,7 @@ export const LinkedCalendarRow: React.FC<LinkedCalendarRowProps> = ({
             onChange={handleToggle}
             aria-label={`Show ${calendar.name}`}
           />
-          {calendar.enabled ? 'On' : 'Off'}
+          <span>{calendar.enabled ? 'On' : 'Off'}</span>
         </label>
         {onEdit && (
           <button

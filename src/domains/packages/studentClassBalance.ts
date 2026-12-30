@@ -2,6 +2,7 @@ import { Package, PackageBalanceData } from './packageTypes';
 import { ClassSession } from '../classes/classTypes';
 import { getPackageTotalClasses } from './packagePlanCalculations';
 import { isAttendedSession, isNotAttendedSession, isUnmarkedSession } from '../classes/attendanceStatus';
+import { deduplicateSessions } from '../../context/appDataMerge';
 
 interface StudentClassBalance {
   totalPurchased: number;
@@ -58,9 +59,10 @@ export function getStudentClassBalance(
     };
   }
   let sessionConsumed = 0;
-  if (sessions.length > 0) {
-    for (const s of sessions) {
-      if (s.student_id === studentId && sessionConsumesCredit(s)) sessionConsumed++;
+  const dedupedSessions = deduplicateSessions(sessions.filter((s) => s.student_id === studentId));
+  if (dedupedSessions.length > 0) {
+    for (const s of dedupedSessions) {
+      if (sessionConsumesCredit(s)) sessionConsumed++;
     }
   }
   const rawConsumed = sessions.length > 0 ? sessionConsumed : pkgConsumed;

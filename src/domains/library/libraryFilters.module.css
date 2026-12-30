@@ -57,17 +57,28 @@
 .comboboxOption:hover, .comboboxOptionActive { background: var(--brand-ice); color: var(--brand-navy); font-weight: 600; }
 .comboboxEmpty { padding: var(--space-2); font-size: var(--font-size-xs); color: var(--brand-slate); }
 
-.toolbarTail { display: contents; }
-.toolbarActionsGroup {
-  display: inline-flex;
+.discoveryRow {
+  display: flex;
   align-items: center;
   gap: var(--space-2);
+  flex-wrap: wrap;
+  flex: 0 1 auto;
+  min-width: 0;
+  padding-right: var(--space-2);
+}
+.managementRow {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  flex-wrap: wrap;
   margin-left: auto;
   flex-shrink: 0;
+  max-width: 100%;
 }
 .checkboxLabel {
   display: inline-flex; align-items: center; gap: var(--space-1); height: var(--control-height);
-  padding: 0 var(--space-1); font-size: var(--font-size-sm); font-weight: 500;
+  padding: 0 var(--space-2) 0 var(--space-1); font-size: var(--font-size-sm); font-weight: 500;
   color: var(--color-text-main); cursor: pointer; white-space: nowrap; flex-shrink: 0;
 }
 .checkboxInput { width: var(--space-4); height: var(--space-4); accent-color: var(--brand-blue); cursor: pointer; }
@@ -98,16 +109,19 @@
   .filterGroup { width: 100%; flex: 1 1 auto; min-width: 0; }
   .filterSelect { width: 100%; min-width: 0; max-width: 100%; }
   .comboboxWrap { width: 100%; min-width: 0; max-width: 100%; }
-  .toolbarTail {
-    grid-column: 1 / -1;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
+  .discoveryRow {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     gap: var(--space-2);
+    width: 100%;
+    padding-right: 0;
   }
-  .toolbarActionsGroup { display: contents; }
+  .managementRow {
+    width: 100%;
+    justify-content: space-between;
+    margin-left: 0;
+  }
   .filterActions { flex-wrap: wrap; }
-  .checkboxLabel { flex-basis: auto; }
+  .checkboxLabel { grid-column: 1 / -1; justify-self: start; }
   .liveCount { min-width: 0; margin-left: auto; }
 }

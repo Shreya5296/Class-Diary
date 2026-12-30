@@ -9,6 +9,7 @@ import { WeeklyScheduleEntry } from '../classes/scheduleApi';
 import { parseCanonicalScheduleString } from './scheduleFormatter';
 import { getLatestCompletedClassDate } from './studentStatusClassifier';
 import { calculateStudentFinancialBalances, CurrencyFinancialBalance } from '../finances/studentFinancialAccounting';
+import { hasStudentOverdueDueDate } from '../finances/studentBalanceCalculator';
 import { getStudentClassBalance } from '../packages/studentClassBalance';
 import { getCreditBookingSummary, CreditBookingSummary } from '../packages/creditBookingSummary';
 import { useOptionalAppData } from '../../context/AppDataContext';
@@ -20,6 +21,7 @@ export interface StudentFinancialInfo {
   availableCredit?: number;
   currency: string;
   inInr?: number;
+  hasOverdueDueDate?: boolean;
   currencyBalances?: CurrencyFinancialBalance[];
 }
 
@@ -133,6 +135,7 @@ export function useStudentAggregates(studentIds: string[], token?: string | null
     return {
       totalInvoiced: primary.totalPayable, totalPaid: primary.totalPaid, outstanding: primary.outstanding,
       availableCredit: primary.availableCredit, currency: primary.currency, inInr: totalInInr > 0 ? totalInInr : undefined,
+      hasOverdueDueDate: hasStudentOverdueDueDate(packages, sid),
       currencyBalances,
     };
   }, [packages, payments]);

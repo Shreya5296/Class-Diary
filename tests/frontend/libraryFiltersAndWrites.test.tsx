@@ -91,7 +91,7 @@ describe('Library Filters, Fields, Links & Writes', () => {
         totalCount={3961}
       />
     );
-    expect(searchHtml).toContain('3,961 matches');
+    expect(searchHtml).toContain('300 of 3,961 lessons');
 
     const hasDeckOnlyToolbarHtml = renderToStaticMarkup(
       <LibraryToolbar

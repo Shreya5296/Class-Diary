@@ -54,8 +54,9 @@ export const LibraryPage: React.FC = () => {
   }, [lib.activeRows, lib.filteredIndexes, lib.activeTab]);
 
   const hasFilter = Boolean(lib.filters.grade || lib.filters.course || lib.filters.hasDeck);
-  const liveFiltered = lib.isSearchActive ? (lib.searchResult?.matches.length ?? 0) : tabRows.length;
-  const liveTotal = lib.isSearchActive ? (lib.searchResult?.total_matches ?? 0) : (lib.activeRows?.row_count ?? 0);
+  const catalogTotal = useMemo(() => lib.tabs.reduce((sum, t) => sum + (t.row_count || 0), 0), [lib.tabs]);
+  const liveFiltered = lib.isSearchActive ? (lib.searchResult?.total_matches ?? 0) : tabRows.length;
+  const liveTotal = lib.isSearchActive ? Math.max(catalogTotal, lib.searchResult?.total_matches ?? 0) : (lib.activeRows?.row_count ?? 0);
   const isLoadingCount = lib.isSearchActive ? lib.searchLoading : (lib.rowsLoading || !lib.activeRows);
 
   const modalTabName = rowModalState?.tabName ?? lib.activeTab;
