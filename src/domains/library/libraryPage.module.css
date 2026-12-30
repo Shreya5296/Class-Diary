@@ -42,6 +42,7 @@
   border-radius: var(--radius-sm) var(--radius-sm) 0 0; white-space: nowrap; flex-shrink: 0; min-width: max-content;
   scroll-snap-align: start; transition: color var(--transition-fast), border-color var(--transition-fast);
 }
+.tabBtn:last-child { scroll-snap-align: end; }
 .tabBtnActive { border-bottom-color: var(--brand-gold); color: var(--brand-navy); font-weight: 700; }
 .tabBtnDisabled { opacity: 0.42; cursor: not-allowed; pointer-events: none; }
 .tabCount {
@@ -123,6 +124,9 @@
 
 @media (max-width: 640px) {
   .card { padding: var(--space-4); }
+  .tabStripRow { gap: var(--space-1); }
+  .tabScrollBtn { width: 24px; height: 24px; font-size: var(--font-size-sm); }
+  .tabBtn { padding: 0 6px; font-size: var(--font-size-xs); gap: var(--space-1); }
   .toolbar { flex-direction: column; align-items: stretch; }
   .searchGroup { flex: 0 0 auto; width: 100%; max-width: 100%; min-width: 0; }
   .lessonCard { flex-direction: column; align-items: flex-start; }

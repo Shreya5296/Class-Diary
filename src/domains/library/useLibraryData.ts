@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fetchLibraryCatalog, fetchLibraryRows } from './libraryApi';
+import { getInFlightLibraryPrefetch } from './libraryPrefetch';
 import { getLibraryCourseOptions } from './libraryCourseOptions';
 import { applyFilters, DEFAULT_LIBRARY_FILTERS, EMPTY_LIBRARY_FILTERS, findCourseColumnIndex, LibraryFilters } from './libraryFilters';
 import { extractGradeOptions, findGradeColumn } from './libraryGradeFilter';
-import {
-  deleteLibrarySessionCache, getLibrarySessionCache,
-  getLibrarySessionKey, setLibrarySessionCache,
-} from './librarySessionCache';
+import { deleteLibrarySessionCache, getLibrarySessionCache, getLibrarySessionKey, setLibrarySessionCache } from './librarySessionCache';
 import { computeLibraryTabStates } from './librarySubjectNarrowing';
 import { LibraryRows, LibraryTab } from './libraryTypes';
 import { useLibraryMutations } from './useLibraryMutations';
@@ -38,7 +36,9 @@ export function useLibraryData(token: string | null) {
     let cancelled = false;
     setCatalogLoading(true);
     setCatalogError(null);
-    fetchLibraryCatalog(token, true)
+    const pending = catalogReloadKey === 0 ? getInFlightLibraryPrefetch(token) : undefined;
+    const req = pending ? pending.then((c) => c ?? fetchLibraryCatalog(token, true)) : fetchLibraryCatalog(token, true);
+    req
       .then((catalog) => {
         if (cancelled) return;
         if (catalog.initial_rows) {
