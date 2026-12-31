@@ -815,7 +815,8 @@ function Students_register(spreadsheet, data, actor) {
             student_name: activeStudent.student_name,
             _preloadedStudent: activeStudent,
             _preloadedAllPackages: isBrandNew ? [] : undefined,
-            _preloadedSessions: isBrandNew ? [] : undefined
+            _preloadedSessions: isBrandNew ? [] : undefined,
+            _skipPaymentRecolor: Boolean(payInput)
           });
           var pkgRes = pkgSvc.Packages_create(spreadsheet, pkgPayload, actor);
           if (!pkgRes || !pkgRes.success) {

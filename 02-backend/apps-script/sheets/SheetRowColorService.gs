@@ -91,6 +91,11 @@ function _getRowsForRecolor(sheet, bypassCache) {
 }
 
 function _buildStudentPkgPriceMap(spreadsheet, filterStudentId, bypassCache) {
+  var filterKey = filterStudentId ? String(filterStudentId).trim() : '__ALL__';
+  var cache = (!bypassCache && typeof globalThis !== 'undefined') ? globalThis.__pkgPriceMapCache : null;
+  if (!bypassCache && cache && cache.spreadsheet === spreadsheet && cache.byFilter[filterKey]) {
+    return cache.byFilter[filterKey];
+  }
   var studentPkgPriceMap = {};
   var pkgSheet = spreadsheet.getSheetByName('Packages');
   if (!pkgSheet) return studentPkgPriceMap;
@@ -109,6 +114,13 @@ function _buildStudentPkgPriceMap(spreadsheet, filterStudentId, bypassCache) {
     var cur = pCurIdx !== -1 ? _normalizePaymentCurrency(rows[p][pCurIdx]) : 'INR';
     if (!studentPkgPriceMap[sid]) studentPkgPriceMap[sid] = {};
     studentPkgPriceMap[sid][cur] = (studentPkgPriceMap[sid][cur] || 0) + price;
+  }
+  if (!bypassCache && typeof globalThis !== 'undefined') {
+    if (!cache || cache.spreadsheet !== spreadsheet) {
+      cache = { spreadsheet: spreadsheet, byFilter: {} };
+      globalThis.__pkgPriceMapCache = cache;
+    }
+    cache.byFilter[filterKey] = studentPkgPriceMap;
   }
   return studentPkgPriceMap;
 }
@@ -270,6 +282,7 @@ function recolorPaymentsForStudent(spreadsheet, studentId, preloadedPayRows) {
   if (!sheet) return 0;
 
   var hasPreloaded = Array.isArray(preloadedPayRows) && preloadedPayRows.length > 0;
+  var hadCachedRows = Boolean(sheet._cachedRows);
   // Read through cache instead of bypassing it, and invalidate after writing.
   var allPayRows = hasPreloaded ? preloadedPayRows : _getRowsForRecolor(sheet, false);
   if (!allPayRows || allPayRows.length <= 1) return 0;
@@ -302,23 +315,27 @@ function recolorPaymentsForStudent(spreadsheet, studentId, preloadedPayRows) {
   var pkgMap = _buildStudentPkgPriceMap(spreadsheet, targetSid, false);
   var studentPkgByCur = pkgMap[targetSid] || {};
 
-  // Batch into ONE setBackgrounds call across the student's min..max row block.
+  // Batch into ONE setBackgrounds call across the student's min..max row block, skipping when unchanged.
   var minRow = targetRows[0].rowNumber;
   var maxRow = targetRows[targetRows.length - 1].rowNumber;
   var span = maxRow - minRow + 1;
   var blockRange = sheet.getRange(minRow, 1, span, lastCol);
+  var existing = (blockRange && typeof blockRange.getBackgrounds === 'function')
+    ? blockRange.getBackgrounds()
+    : null;
+  var allMatch = Boolean(existing && existing.length === span);
   var blockColors = [];
   if (span === targetRows.length) {
     for (var i = 0; i < targetRows.length; i++) {
       var c1 = _getPaymentRowColor(totalPaidByCurrency[targetRows[i].currency] || 0, studentPkgByCur[targetRows[i].currency] || 0);
       var rowArr = [];
-      for (var k = 0; k < lastCol; k++) rowArr.push(c1);
+      for (var k = 0; k < lastCol; k++) {
+        rowArr.push(c1);
+        if (allMatch && String(existing[i][k] || '').toLowerCase() !== String(c1).toLowerCase()) allMatch = false;
+      }
       blockColors.push(rowArr);
     }
   } else {
-    var existing = (blockRange && typeof blockRange.getBackgrounds === 'function')
-      ? blockRange.getBackgrounds()
-      : null;
     for (var s = 0; s < span; s++) {
       blockColors.push(existing && existing[s] ? existing[s].slice(0, lastCol) : (function() {
         var defRow = [];
@@ -330,9 +347,16 @@ function recolorPaymentsForStudent(spreadsheet, studentId, preloadedPayRows) {
       var tr = targetRows[j];
       var colVal = _getPaymentRowColor(totalPaidByCurrency[tr.currency] || 0, studentPkgByCur[tr.currency] || 0);
       var targetArr = [];
-      for (var m = 0; m < lastCol; m++) targetArr.push(colVal);
+      for (var m = 0; m < lastCol; m++) {
+        targetArr.push(colVal);
+        if (allMatch && String(existing[tr.rowNumber - minRow][m] || '').toLowerCase() !== String(colVal).toLowerCase()) allMatch = false;
+      }
       blockColors[tr.rowNumber - minRow] = targetArr;
     }
+  }
+  if (allMatch) {
+    if (!hadCachedRows) _clearSheetCacheAfterColor(sheet);
+    return targetRows.length;
   }
   blockRange.setBackgrounds(blockColors);
   _clearSheetCacheAfterColor(sheet);
@@ -559,6 +583,7 @@ function onEdit(e) {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
+    _getClassSessionRowColor: _getClassSessionRowColor,
     recolorStudentsRow: recolorStudentsRow,
     recolorStudentsSheet: recolorStudentsSheet,
     recolorClassSessionsRow: recolorClassSessionsRow,

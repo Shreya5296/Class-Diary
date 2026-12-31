@@ -23,6 +23,8 @@ function _getExecScope() {
 function SheetCache_resetScope() {
   if (typeof globalThis !== 'undefined') {
     globalThis.__sheetExecScope = { rows: {}, meta: {}, cleared: {}, pkgIdColVerified: {}, skipPut: {} };
+    globalThis.__enrichedClassCache = null;
+    globalThis.__pkgPriceMapCache = null;
   }
 }
 
@@ -126,6 +128,66 @@ function _recordExecMeta(scope, sName, rows) {
     }
   }
   scope.meta[sName] = { headerRow: hdr, lastRow: rows.length, hasPackageIdCol: hasPkg };
+}
+
+function _writeRowsToScriptCache(sc, chunks, sName, rows, scope) {
+  if (!sc || !Array.isArray(rows) || rows.length === 0) return;
+  var _tPut = typeof ServerTimings_markCachePut === 'function' ? ServerTimings_markCachePut : null;
+  var putStart = new Date().getTime();
+  var putErr = null;
+  try {
+    var jsonStr = JSON.stringify(_cacheEncodeRows(rows));
+    var putTtl = chunks && typeof chunks.ttl === 'number' ? chunks.ttl : 300;
+    if (chunks) {
+      if (chunks.isBig(jsonStr.length)) chunks.put(sc, sName, jsonStr);
+      else {
+        chunks.clear(sc, sName);
+        sc.put('sheet_data_' + sName, jsonStr, putTtl);
+        sc.put('sheet_data_' + sName + '__t', String(Date.now()), putTtl);
+      }
+    } else if (jsonStr.length < 95000) {
+      sc.put('sheet_data_' + sName, jsonStr, putTtl);
+      sc.put('sheet_data_' + sName + '__t', String(Date.now()), putTtl);
+    }
+    if (scope) delete scope.cleared[sName];
+  } catch (e) { putErr = e && e.message ? e.message : String(e); }
+  if (_tPut) _tPut(new Date().getTime() - putStart, putErr, sName);
+}
+
+function SheetCache_setExecRows(sheetOrName, rows) {
+  var sName = null;
+  if (sheetOrName && typeof sheetOrName === 'object') {
+    sheetOrName._cachedRows = rows;
+    if (Array.isArray(rows)) sheetOrName._cachedLastRow = rows.length;
+    sName = typeof sheetOrName.getName === 'function' ? sheetOrName.getName() : (sheetOrName.name || null);
+  } else if (typeof sheetOrName === 'string') {
+    sName = sheetOrName;
+  }
+  if (!sName || !Array.isArray(rows)) return;
+  var scope = _getExecScope();
+  if (scope) {
+    scope.rows[sName] = rows;
+    _recordExecMeta(scope, sName, rows);
+  }
+}
+
+function SheetCache_flushExecScope(names) {
+  if (!Array.isArray(names) || names.length === 0) return;
+  var scope = _getExecScope();
+  var sc = SheetCache_getScriptCache();
+  if (!scope || !sc) return;
+  var chunks = _chunkHelpers();
+  for (var i = 0; i < names.length; i++) {
+    var sName = names[i];
+    if (sName && Array.isArray(scope.rows[sName]) && scope.rows[sName].length > 0) {
+      _writeRowsToScriptCache(sc, chunks, sName, scope.rows[sName], scope);
+    }
+  }
+}
+
+function SheetCache_shouldFlush(sName) {
+  var scope = _getExecScope();
+  return Boolean(scope && sName && scope.skipPut && scope.skipPut[sName]);
 }
 
 function SheetCache_getRows(sheet) {
@@ -237,25 +299,7 @@ function SheetCache_getRows(sheet) {
     }
     var skipPut = scope && scope.skipPut && scope.skipPut[sName];
     if (sc && rows.length > 0 && !skipPut) {
-      var putStart = new Date().getTime();
-      var putErr = null;
-      try {
-        var jsonStr = JSON.stringify(_cacheEncodeRows(rows));
-        var putTtl = chunks && typeof chunks.ttl === 'number' ? chunks.ttl : 300;
-        if (chunks) {
-          if (chunks.isBig(jsonStr.length)) chunks.put(sc, sName, jsonStr);
-          else {
-            chunks.clear(sc, sName);
-            sc.put('sheet_data_' + sName, jsonStr, putTtl);
-            sc.put('sheet_data_' + sName + '__t', String(Date.now()), putTtl);
-          }
-        } else if (jsonStr.length < 95000) {
-          sc.put('sheet_data_' + sName, jsonStr, putTtl);
-          sc.put('sheet_data_' + sName + '__t', String(Date.now()), putTtl);
-        }
-        if (scope) delete scope.cleared[sName];
-      } catch (e) { putErr = e && e.message ? e.message : String(e); }
-      if (_tPut) _tPut(new Date().getTime() - putStart, putErr, sName);
+      _writeRowsToScriptCache(sc, chunks, sName, rows, scope);
     }
   }
   return rows || [];
@@ -273,6 +317,12 @@ function SheetCache_clear(sheetOrName) {
   }
   if (!sName) return;
   var isGasRuntime = typeof SpreadsheetApp !== 'undefined';
+  if (sName === 'ClassSessions' && typeof globalThis !== 'undefined') {
+    globalThis.__enrichedClassCache = null;
+  }
+  if (sName === 'Packages' && typeof globalThis !== 'undefined') {
+    globalThis.__pkgPriceMapCache = null;
+  }
   var scope = _getExecScope();
   if (scope) delete scope.rows[sName];
   if (isGasRuntime && !isMockSheet && scope && scope.cleared[sName]) return;
@@ -297,6 +347,9 @@ if (typeof module !== 'undefined' && module.exports) {
     SheetCache_markPkgIdColVerified: SheetCache_markPkgIdColVerified,
     SheetCache_getRows: SheetCache_getRows,
     SheetCache_clear: SheetCache_clear,
+    SheetCache_setExecRows: SheetCache_setExecRows,
+    SheetCache_flushExecScope: SheetCache_flushExecScope,
+    SheetCache_shouldFlush: SheetCache_shouldFlush,
     _cacheEncodeRows: _cacheEncodeRows,
     _cacheDecodeRows: _cacheDecodeRows,
   };
