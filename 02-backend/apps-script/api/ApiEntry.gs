@@ -41,16 +41,6 @@ function doPost(e) {
     }
     requestId = req.requestId;
     opName = req.operation;
-    var shouldFlushClassSessions = (
-      opName === 'classes.complete' || opName === 'classes.recordAttendance' ||
-      opName === 'classes.schedule' || opName === 'classes.create' ||
-      opName === 'classes.cancel' || opName === 'classes.batchSchedule' ||
-      opName === 'students.register'
-    );
-    if (shouldFlushClassSessions) {
-      var scSkip = typeof SheetCache_setSkipPut === 'function' ? SheetCache_setSkipPut : (typeof require !== 'undefined' ? require('../sheets/SheetCache.gs').SheetCache_setSkipPut : null);
-      if (scSkip) scSkip({ ClassSessions: true });
-    }
 
     // 2. Unauthenticated auth endpoint: Administrator login & Bootstrap
     if (req.operation === 'auth.login' || req.operation === 'auth.loginWithDashboard') {
@@ -140,10 +130,6 @@ function doPost(e) {
     };
 
     var result = _routeOp(context);
-    if (shouldFlushClassSessions) {
-      var scFlush = typeof SheetCache_flushExecScope === 'function' ? SheetCache_flushExecScope : (typeof require !== 'undefined' ? require('../sheets/SheetCache.gs').SheetCache_flushExecScope : null);
-      if (scFlush) { try { scFlush(['ClassSessions']); } catch (flushErr) {} }
-    }
     var timings = _finishTimings(opName, opStartMs);
     var durationMs = timings ? timings.totalMs : (new Date().getTime() - opStartMs);
     if (!result.success) {
@@ -156,10 +142,6 @@ function doPost(e) {
     }
     return _succRes(requestId, result.data, resMeta);
   } catch (err) {
-    if (typeof shouldFlushClassSessions !== 'undefined' && shouldFlushClassSessions) {
-      var scFlushErr = typeof SheetCache_flushExecScope === 'function' ? SheetCache_flushExecScope : (typeof require !== 'undefined' ? require('../sheets/SheetCache.gs').SheetCache_flushExecScope : null);
-      if (scFlushErr) { try { scFlushErr(['ClassSessions']); } catch (flushErr2) {} }
-    }
     var errTimings = _finishTimings(opName, opStartMs);
     if (typeof Logger !== 'undefined' && Logger.log) {
       Logger.log('[Apps Script Timing Error] ' + opName + ' ' + err);
