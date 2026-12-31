@@ -418,7 +418,9 @@ function Packages_create(spreadsheet, data, actor) {
         return (matchingPkg._rowIndex && Number(p._rowIndex) === Number(matchingPkg._rowIndex)) ? updatedRecord : p;
       });
       _pkgSyncStudentStatus(spreadsheet, data.student_id, updatedAllPkgs, enrichSessions, data._preloadedStudent);
+      if (!data._skipPaymentRecolor) {
       _pkgRecolorPaymentsAfterWrite(spreadsheet, data.student_id);
+    }
       return { success: true, data: Packages_enrichWithBalance(spreadsheet, updatedRecord, { sessions: enrichSessions, allPackages: updatedAllPkgs }) };
     }
 
@@ -428,7 +430,9 @@ function Packages_create(spreadsheet, data, actor) {
     var insertedAllPkgs = allPkgsBefore.concat([createdRecord]);
 
     _pkgSyncStudentStatus(spreadsheet, data.student_id, insertedAllPkgs, enrichSessions, data._preloadedStudent);
-    _pkgRecolorPaymentsAfterWrite(spreadsheet, data.student_id);
+    if (!data._skipPaymentRecolor) {
+      _pkgRecolorPaymentsAfterWrite(spreadsheet, data.student_id);
+    }
     return { success: true, data: Packages_enrichWithBalance(spreadsheet, createdRecord, { sessions: enrichSessions, allPackages: insertedAllPkgs }) };
   });
 
