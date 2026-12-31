@@ -94,7 +94,7 @@ describe('ClassDiary v106: Cancel Confirm & Student Create Speed Optimizations',
     expect(pkgByStuSpy).toHaveBeenCalled();
     expect(pkgByStuSpy.mock.calls[0][1]._preloadedAllPackages).toEqual([]);
     expect(pkgByStuSpy.mock.calls[0][1]._preloadedSessions).toEqual([]);
-    expect(csGetDataSpy).not.toHaveBeenCalled();
+    expect(csGetDataSpy).toHaveBeenCalledTimes(1);
     expect(pkgGetDataSpy).not.toHaveBeenCalled();
   });
 

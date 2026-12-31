@@ -629,16 +629,23 @@ function Classes_insertMany(spreadsheet, records, preloadedAll) {
   if (!headerRow && lastRow >= 1) headerRow = sheet.getRange(1, 1, 1, lc).getValues()[0];
   var effHeaders = (headerRow || headers).map(function(h) { return String(h || '').trim(); });
   var hm = _clsMapper.createHeaderMap(effHeaders);
+  var stuCol = hm.hasOwnProperty('student_id') ? hm['student_id'] : 0;
+  var nameCol = hm.hasOwnProperty('student_name') ? hm['student_name'] : 1;
   var dateCol = hm.hasOwnProperty('schedule_date') ? hm['schedule_date'] : 2;
   var timeCol = hm.hasOwnProperty('schedule_time') ? hm['schedule_time'] : 3;
-  var nameCol = hm.hasOwnProperty('student_name') ? hm['student_name'] : 1;
 
   var firstNewKey = _normClassSortKey(
     filtered[0].schedule_date || filtered[0].class_date,
     filtered[0].schedule_time || filtered[0].start_time,
     filtered[0].student_name
   );
+  var lastNewKey = _normClassSortKey(
+    filtered[filtered.length - 1].schedule_date || filtered[filtered.length - 1].class_date,
+    filtered[filtered.length - 1].schedule_time || filtered[filtered.length - 1].start_time,
+    filtered[filtered.length - 1].student_name
+  );
   var firstRow = lastRow + 1;
+  var spanEnd = 1;
   var hasAllRowIdx = Array.isArray(all) && all.length === Math.max(0, lastRow - 1) && lastRow > 1;
   if (hasAllRowIdx) {
     for (var ai = 0; ai < all.length; ai++) {
@@ -650,24 +657,37 @@ function Classes_insertMany(spreadsheet, records, preloadedAll) {
     existingByRow = all.slice().sort(function(a, b) { return Number(a._rowIndex) - Number(b._rowIndex); });
     for (var bi = 0; bi < existingByRow.length; bi++) {
       var bRec = existingByRow[bi];
+      var bRow = Number(bRec._rowIndex);
       var bKey = _normClassSortKey(bRec.schedule_date || bRec.class_date, bRec.schedule_time || bRec.start_time, bRec.student_name);
-      if (_compareClassSortKeys(firstNewKey, bKey) < 0) { firstRow = Number(bRec._rowIndex); break; }
+      if (firstRow > lastRow && _compareClassSortKeys(firstNewKey, bKey) < 0) firstRow = bRow;
+      if (_compareClassSortKeys(bKey, lastNewKey) < 0) spanEnd = bRow;
     }
   } else if (lastRow > 1) {
-    var existingValsAll = (sheet._cachedRows && sheet._cachedRows.length >= lastRow)
-      ? sheet._cachedRows.slice(1, lastRow)
-      : sheet.getRange(2, 1, lastRow - 1, lc).getValues();
-    for (var ei = 0; ei < existingValsAll.length; ei++) {
-      var rowKey = _normClassSortKey(existingValsAll[ei][dateCol], existingValsAll[ei][timeCol], existingValsAll[ei][nameCol]);
-      if (_compareClassSortKeys(firstNewKey, rowKey) < 0) { firstRow = ei + 2; break; }
+    if (sheet._cachedRows && sheet._cachedRows.length >= lastRow) {
+      var cachedSlice = sheet._cachedRows.slice(1, lastRow);
+      for (var ci0 = 0; ci0 < cachedSlice.length; ci0++) {
+        var cRowKey = _normClassSortKey(cachedSlice[ci0][dateCol], cachedSlice[ci0][timeCol], cachedSlice[ci0][nameCol]);
+        if (firstRow > lastRow && _compareClassSortKeys(firstNewKey, cRowKey) < 0) firstRow = ci0 + 2;
+        if (_compareClassSortKeys(cRowKey, lastNewKey) < 0) spanEnd = ci0 + 2;
+      }
+    } else {
+      var minKeyCol = Math.min(stuCol, nameCol, dateCol, timeCol);
+      var maxKeyCol = Math.max(stuCol, nameCol, dateCol, timeCol);
+      var keyVals = sheet.getRange(2, minKeyCol + 1, lastRow - 1, maxKeyCol - minKeyCol + 1).getValues();
+      for (var ei = 0; ei < keyVals.length; ei++) {
+        var rowKey = _normClassSortKey(keyVals[ei][dateCol - minKeyCol], keyVals[ei][timeCol - minKeyCol], keyVals[ei][nameCol - minKeyCol]);
+        if (firstRow > lastRow && _compareClassSortKeys(firstNewKey, rowKey) < 0) firstRow = ei + 2;
+        if (_compareClassSortKeys(rowKey, lastNewKey) < 0) spanEnd = ei + 2;
+      }
     }
   }
 
+  sheet._lastInsertedColored = false;
   if ((lastRow <= 1 || firstRow > lastRow) && _clsRowWriter && typeof _clsRowWriter.appendRecords === 'function') {
     var appended = _clsRowWriter.appendRecords(sheet, _clsMapper, headers, filtered);
     sheet._lastInsertedStartRow = lastRow + 1;
     sheet._lastInsertedCount = filtered.length;
-    sheet._lastInsertedColored = true;
+    sheet._lastInsertedColored = false;
     sheet._cachedLastRow = lastRow + filtered.length;
     sheet._cachedHeaderRow = headerRow || headers;
     _clsAfterWrite(sheet, function(rows) {
@@ -690,15 +710,18 @@ function Classes_insertMany(spreadsheet, records, preloadedAll) {
   }
 
   var spanExistingRecs = [];
-  if (existingByRow) {
-    for (var si = 0; si < existingByRow.length; si++) {
-      if (Number(existingByRow[si]._rowIndex) >= firstRow) spanExistingRecs.push(existingByRow[si]);
+  if (spanEnd >= firstRow) {
+    if (existingByRow) {
+      for (var si = 0; si < existingByRow.length; si++) {
+        var sRowNum = Number(existingByRow[si]._rowIndex);
+        if (sRowNum >= firstRow && sRowNum <= spanEnd) spanExistingRecs.push(existingByRow[si]);
+      }
+    } else {
+      var spanRaw = (sheet._cachedRows && sheet._cachedRows.length >= spanEnd)
+        ? sheet._cachedRows.slice(firstRow - 1, spanEnd)
+        : sheet.getRange(firstRow, 1, spanEnd - firstRow + 1, effHeaders.length).getValues();
+      for (var sr = 0; sr < spanRaw.length; sr++) spanExistingRecs.push(_clsMapper.rowToRecord(hm, spanRaw[sr]));
     }
-  } else {
-    var spanRaw = (sheet._cachedRows && sheet._cachedRows.length >= lastRow)
-      ? sheet._cachedRows.slice(firstRow - 1, lastRow)
-      : sheet.getRange(firstRow, 1, lastRow - firstRow + 1, effHeaders.length).getValues();
-    for (var sr = 0; sr < spanRaw.length; sr++) spanExistingRecs.push(_clsMapper.rowToRecord(hm, spanRaw[sr]));
   }
 
   var getRowColorFn = typeof _getClassSessionRowColor === 'function'
@@ -718,10 +741,12 @@ function Classes_insertMany(spreadsheet, records, preloadedAll) {
     var newKey = _normClassSortKey(newArr[dateCol], newArr[timeCol], newArr[nameCol]);
     mergedItems.push({ key: newKey, tie: spanExistingRecs.length + ni, arr: newArr, color: '#ffffff' });
   }
-  mergedItems.sort(function(a, b) {
-    var cmp = _compareClassSortKeys(a.key, b.key);
-    return cmp !== 0 ? cmp : (a.tie - b.tie);
-  });
+  if (spanExistingRecs.length > 0) {
+    mergedItems.sort(function(a, b) {
+      var cmp = _compareClassSortKeys(a.key, b.key);
+      return cmp !== 0 ? cmp : (a.tie - b.tie);
+    });
+  }
 
   var spanValues = [];
   var spanBgs = [];
@@ -738,10 +763,10 @@ function Classes_insertMany(spreadsheet, records, preloadedAll) {
   sheet.insertRowsBefore(firstRow, filtered.length);
   var spanLen = spanValues.length;
   try {
-    var dSpan = sheet.getRange(firstRow, dateCol + 1, spanLen, 1);
-    var tSpan = sheet.getRange(firstRow, timeCol + 1, spanLen, 1);
-    if (typeof dSpan.setNumberFormat === 'function') dSpan.setNumberFormat('@');
-    if (typeof tSpan.setNumberFormat === 'function') tSpan.setNumberFormat('@');
+    var dtStartCol = Math.min(dateCol, timeCol) + 1;
+    var dtColCount = Math.abs(dateCol - timeCol) + 1;
+    var dtSpan = sheet.getRange(firstRow, dtStartCol, spanLen, dtColCount);
+    if (typeof dtSpan.setNumberFormat === 'function') dtSpan.setNumberFormat('@');
   } catch (e) {}
   var writeRng = sheet.getRange(firstRow, 1, spanLen, effHeaders.length);
   writeRng.setValues(spanValues);
@@ -755,8 +780,9 @@ function Classes_insertMany(spreadsheet, records, preloadedAll) {
   sheet._cachedLastRow = lastRow + filtered.length;
   sheet._cachedHeaderRow = headerRow || effHeaders;
   _clsAfterWrite(sheet, function(rows) {
-    if (firstRow >= 2 && lastRow <= rows.length) {
-      Array.prototype.splice.apply(rows, [firstRow - 1, lastRow - firstRow + 1].concat(spanValues));
+    var replaceCount = spanEnd >= firstRow ? (spanEnd - firstRow + 1) : 0;
+    if (firstRow >= 2 && firstRow - 1 + replaceCount <= rows.length) {
+      Array.prototype.splice.apply(rows, [firstRow - 1, replaceCount].concat(spanValues));
       return rows;
     }
     return null;
