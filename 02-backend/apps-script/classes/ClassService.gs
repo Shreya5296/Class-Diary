@@ -1210,8 +1210,8 @@ function _batchScheduleExecute(spreadsheet, data, studentId, studentName, target
       insertedCount = recordsToInsert.length;
       startInsertRow = Math.max(2, curLast - insertedCount + 1);
     }
-    if (insertedCount > 0 && startInsertRow) {
-      _clsRecolorAfterWrite(spreadsheet, startInsertRow, insertedCount, '#ffffff', csBatchSheet ? csBatchSheet._lastHeaderLength : null);
+    if (insertedCount > 0 && startInsertRow && !(csBatchSheet && csBatchSheet._lastInsertedColored)) {
+      _clsRecolorAfterWrite(spreadsheet, startInsertRow, insertedCount, '#ffffff', csBatchSheet ? csBatchSheet._lastHeaderLength : null, csBatchSheet);
     }
     if (!skipPackageEndSync) {
       batchSyncInfo = _syncStudentPackageEndDateDetail(spreadsheet, studentId, allSessions.concat(created), targetPkgId);

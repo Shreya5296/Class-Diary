@@ -901,7 +901,7 @@ function Students_register(spreadsheet, data, actor) {
             sessions: sessionsInput,
             _preloadedStudent: activeStudent,
             _preloadedPackages: createdPkg ? [createdPkg] : undefined,
-            _preloadedSessions: isBrandNew ? [] : undefined,
+            _preloadedSessions: undefined,
             _skipEndSync: skipEndSync
           }, actor);
           if (!batchRes || !batchRes.success) {

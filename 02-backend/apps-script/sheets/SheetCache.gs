@@ -15,14 +15,14 @@ function SheetCache_getScriptCache() {
 function _getExecScope() {
   if (typeof globalThis === 'undefined') return null;
   if (!globalThis.__sheetExecScope) {
-    globalThis.__sheetExecScope = { rows: {}, meta: {}, cleared: {}, pkgIdColVerified: {}, skipPut: {} };
+    globalThis.__sheetExecScope = { rows: {}, meta: {}, cleared: {}, pkgIdColVerified: {}, skipPut: {}, dirty: {} };
   }
   return globalThis.__sheetExecScope;
 }
 
 function SheetCache_resetScope() {
   if (typeof globalThis !== 'undefined') {
-    globalThis.__sheetExecScope = { rows: {}, meta: {}, cleared: {}, pkgIdColVerified: {}, skipPut: {} };
+    globalThis.__sheetExecScope = { rows: {}, meta: {}, cleared: {}, pkgIdColVerified: {}, skipPut: {}, dirty: {} };
     globalThis.__enrichedClassCache = null;
     globalThis.__pkgPriceMapCache = null;
   }
@@ -167,6 +167,8 @@ function SheetCache_setExecRows(sheetOrName, rows) {
   var scope = _getExecScope();
   if (scope) {
     scope.rows[sName] = rows;
+    if (!scope.dirty) scope.dirty = {};
+    scope.dirty[sName] = true;
     _recordExecMeta(scope, sName, rows);
   }
 }
@@ -179,8 +181,10 @@ function SheetCache_flushExecScope(names) {
   var chunks = _chunkHelpers();
   for (var i = 0; i < names.length; i++) {
     var sName = names[i];
-    if (sName && Array.isArray(scope.rows[sName]) && scope.rows[sName].length > 0) {
+    if (!sName || !scope.dirty || scope.dirty[sName] !== true) continue;
+    if (Array.isArray(scope.rows[sName]) && scope.rows[sName].length > 0) {
       _writeRowsToScriptCache(sc, chunks, sName, scope.rows[sName], scope);
+      delete scope.dirty[sName];
     }
   }
 }
@@ -324,7 +328,10 @@ function SheetCache_clear(sheetOrName) {
     globalThis.__pkgPriceMapCache = null;
   }
   var scope = _getExecScope();
-  if (scope) delete scope.rows[sName];
+  if (scope) {
+    delete scope.rows[sName];
+    if (scope.dirty) delete scope.dirty[sName];
+  }
   if (isGasRuntime && !isMockSheet && scope && scope.cleared[sName]) return;
   var sc = SheetCache_getScriptCache();
   var chunks = _chunkHelpers();
