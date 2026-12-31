@@ -74,18 +74,42 @@ export const ActualEarningsCard: React.FC<ActualEarningsCardProps> = ({
     >
       <div className={styles.headerRow}>
         <span className={styles.headerLabel}>Actual Earnings</span>
-        {showHideToggle && (
-          <button
-            type="button"
-            className={styles.eyeToggleBtn}
-            onClick={togglePersistedHidden}
-            aria-pressed={isHidden}
-            aria-label={isHidden ? 'Show actual earnings' : 'Hide actual earnings'}
-            title={isHidden ? 'Show actual earnings' : 'Hide actual earnings'}
-          >
-            {isHidden ? <EyeOffIcon size={16} /> : <EyeIcon size={16} />}
-          </button>
-        )}
+        <div className={styles.headerControls}>
+          <div className={styles.stepper}>
+            <button
+              type="button"
+              className={styles.stepBtn}
+              onClick={() => stepMonth(-1)}
+              disabled={!canStepPrev}
+              aria-label="Previous month"
+              title="Previous month"
+            >
+              ‹
+            </button>
+            <button
+              type="button"
+              className={styles.stepBtn}
+              onClick={() => stepMonth(1)}
+              disabled={!canStepNext}
+              aria-label="Next month"
+              title="Next month"
+            >
+              ›
+            </button>
+          </div>
+          {showHideToggle && (
+            <button
+              type="button"
+              className={styles.eyeToggleBtn}
+              onClick={togglePersistedHidden}
+              aria-pressed={isHidden}
+              aria-label={isHidden ? 'Show actual earnings' : 'Hide actual earnings'}
+              title={isHidden ? 'Show actual earnings' : 'Hide actual earnings'}
+            >
+              {isHidden ? <EyeOffIcon size={16} /> : <EyeIcon size={16} />}
+            </button>
+          )}
+        </div>
       </div>
       <div className={styles.bottomRow}>
         <div className={styles.amountGroup}>
@@ -98,28 +122,6 @@ export const ActualEarningsCard: React.FC<ActualEarningsCardProps> = ({
             ) : formattedAmount}
           </div>
           <span className={styles.periodLabel}>{periodLabel}</span>
-        </div>
-        <div className={styles.stepper}>
-          <button
-            type="button"
-            className={styles.stepBtn}
-            onClick={() => stepMonth(-1)}
-            disabled={!canStepPrev}
-            aria-label="Previous month"
-            title="Previous month"
-          >
-            ‹
-          </button>
-          <button
-            type="button"
-            className={styles.stepBtn}
-            onClick={() => stepMonth(1)}
-            disabled={!canStepNext}
-            aria-label="Next month"
-            title="Next month"
-          >
-            ›
-          </button>
         </div>
       </div>
     </div>
