@@ -1,6 +1,7 @@
 .earningsCard {
   justify-content: space-between;
   height: 100%;
+  padding-bottom: var(--space-3);
 }
 
 .headerRow {
@@ -25,7 +26,7 @@
 
 .bottomRow {
   display: flex;
-  align-items: baseline;
+  align-items: flex-end;
   justify-content: space-between;
   gap: var(--space-2);
   min-width: 0;
@@ -36,13 +37,20 @@
   display: flex;
   align-items: baseline;
   gap: var(--space-2);
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   min-width: 0;
+  flex: 1 1 auto;
+}
+
+.earningsAmount {
+  font-size: clamp(1.375rem, 2vw, 2.25rem);
+  line-height: 1;
+  flex-shrink: 0;
 }
 
 .stepper {
   display: inline-flex;
-  align-items: center;
+  align-items: flex-end;
   gap: var(--space-1);
   flex-shrink: 0;
 }
@@ -103,6 +111,9 @@
   font-weight: var(--font-weight-regular);
   color: var(--brand-navy);
   margin-top: 0;
-  line-height: 1.25;
+  line-height: 1;
   white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

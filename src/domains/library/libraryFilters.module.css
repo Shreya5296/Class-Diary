@@ -1,15 +1,15 @@
 .filterGroup {
-  --lib-select-min: 92px;
-  --lib-select-max: 132px;
-  --lib-combo-min: 100px;
-  --lib-combo-width: 132px;
+  --lib-select-min: 84px;
+  --lib-select-max: 118px;
+  --lib-combo-min: 92px;
+  --lib-combo-width: 118px;
   --lib-combo-menu-min: 220px;
   --lib-combo-menu-max: 320px;
   --lib-combo-menu-max-h: 280px;
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  flex: 0 0 auto;
+  flex: 0 1 118px;
   min-width: var(--lib-select-min);
 }
 
@@ -66,7 +66,7 @@
 
 .topRow {
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
-  flex-wrap: wrap; width: 100%; min-width: 0;
+  flex-wrap: nowrap; width: 100%; min-width: 0;
 }
 .deckRow { display: flex; align-items: center; justify-content: flex-start; width: 100%; }
 .discoveryRow {
@@ -74,7 +74,7 @@
   align-items: center;
   gap: var(--space-2);
   flex-wrap: nowrap;
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-width: 0;
 }
 .managementRow {
@@ -88,7 +88,8 @@
   max-width: 100%;
 }
 @media (max-width: 1024px) {
-  .discoveryRow { flex-wrap: wrap; }
+  .topRow { flex-wrap: wrap; }
+  .discoveryRow { flex-wrap: wrap; flex: 1 1 auto; }
 }
 .checkboxLabel {
   display: inline-flex; align-items: center; gap: var(--space-1); height: var(--space-6);

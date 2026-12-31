@@ -31,8 +31,16 @@ export function patchDashboardExternalCalendar(
   const keepPrevTs = !Number.isNaN(prevMs) && !Number.isNaN(nextMs) && prevMs > nextMs;
   const todayKey = opts.todayKey || toInputDateFormat(new Date(), 'Asia/Kolkata');
   const coversToday = Boolean(opts.from && opts.to && opts.from <= todayKey && opts.to >= todayKey);
-  const events = !opts.preserveEvents && coversToday && !keepPrevTs
-    ? (next.events || []).filter((e) => String(e.date_key || '').slice(0, 10) === todayKey)
+  const events = !opts.preserveEvents && !keepPrevTs
+    ? (coversToday && opts.from === todayKey && opts.to === todayKey
+      ? (next.events || []).filter((e) => String(e.date_key || '').slice(0, 10) === todayKey)
+      : [
+          ...(prevExt?.events || []).filter((e) => {
+            const d = String(e.date_key || '').slice(0, 10);
+            return !d || d < opts.from || d > opts.to;
+          }),
+          ...(next.events || []),
+        ])
     : (prevExt?.events || []);
 
   return {

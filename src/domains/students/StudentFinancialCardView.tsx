@@ -7,12 +7,14 @@ import styles from './studentsPage.module.css';
 
 interface StudentFinancialCardViewProps {
   balances: CurrencyFinancialBalance[];
+  inInrByCurrency?: Record<string, number>;
   rateResult?: StudentPerClassRateResult | null;
   loading?: boolean;
 }
 
 export const StudentFinancialCardView: React.FC<StudentFinancialCardViewProps> = ({
   balances,
+  inInrByCurrency,
   rateResult,
   loading = false,
 }) => {
@@ -75,6 +77,12 @@ export const StudentFinancialCardView: React.FC<StudentFinancialCardViewProps> =
                 <strong className={`${styles.finMetricVal} ${styles.finMetricPaid}`}>
                   {formatCurrency(b.totalPaid, true, b.currency)}
                 </strong>
+                {b.currency !== 'INR' && (inInrByCurrency?.[b.currency] || 0) > 0 && (
+                  <>
+                    {' '}
+                    <span className={styles.finInrEquiv}>≈ {formatCurrency(inInrByCurrency![b.currency], true, 'INR')}</span>
+                  </>
+                )}
               </div>
 
               <div>

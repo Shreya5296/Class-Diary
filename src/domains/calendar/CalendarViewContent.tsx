@@ -49,6 +49,7 @@ export const CalendarViewContent: React.FC<CalendarViewContentProps> = ({
         dayColumns={weekColumns}
         onSelectEvent={(evt) => {
           if (evt.isExternal && evt.externalEvent) onSelectExternalEvent(evt.externalEvent);
+          else if (evt.dateKey) onSelectDate(evt.dateKey);
         }}
       />
     );

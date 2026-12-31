@@ -4,20 +4,11 @@ import type { AddExternalCalendarInput, UpdateExternalCalendarInput } from './ex
 import { useOptionalAppData } from '../../context/AppDataContext';
 import { patchDashboardExternalCalendar, patchExternalCalendarRemoved, patchExternalCalendarUpdated } from './externalCalendarCachePatch';
 import { useExternalCalendarFallback } from './useExternalCalendarFallback';
+import { useExternalSyncPolling } from './useExternalSyncPolling';
 import { rangeCovers } from '../../api/appCombinedApi';
 
-interface UseExternalCalendarOptions {
-  from: string;
-  to: string;
-  token?: string | null;
-  includeCalendars?: boolean;
-}
+interface UseExternalCalendarOptions { from: string; to: string; token?: string | null; includeCalendars?: boolean; }
 
-/**
- * Reads external calendars & events from the shared app data store.
- * Navigating inside the padded range costs zero backend calls; stepping
- * outside widens the range with ONE `app.combined` call.
- */
 export function useExternalCalendar({ from, to, token, includeCalendars = true }: UseExternalCalendarOptions) {
   const appData = useOptionalAppData();
   const hasSharedStore = Boolean(appData);
@@ -27,7 +18,7 @@ export function useExternalCalendar({ from, to, token, includeCalendars = true }
   const fallback = useExternalCalendarFallback(from, to, token, includeCalendars);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loading, setLoading] = useState(() => !hasSharedStore && Boolean(from && to));
-  const [hasLoaded, setHasLoaded] = useState(() => Boolean(appData?.dashboardData));
+  const [hasLoaded, setHasLoaded] = useState(() => (hasSharedStore ? Boolean(appData?.dashboardData && appData?.dashboardFresh !== false) : false));
   const [syncing, setSyncing] = useState(false);
   const mountedRef = useRef(true);
 
@@ -35,7 +26,10 @@ export function useExternalCalendar({ from, to, token, includeCalendars = true }
 
   useEffect(() => {
     if (!hasSharedStore || !from || !to || !appData?.dashboardData) return;
-    if (rangeCovers(appData.externalRange, from, to)) { setHasLoaded(true); return; }
+    if (rangeCovers(appData.externalRange, from, to)) {
+      if (appData.dashboardFresh !== false) setHasLoaded(true);
+      return;
+    }
     if (!ensureRange) return;
     let cancelled = false;
     setLoading(true);
@@ -116,15 +110,26 @@ export function useExternalCalendar({ from, to, token, includeCalendars = true }
 
   const removeCalendar = useCallback(async (calendarId: string) => {
     const res = await removeExternalCalendar(calendarId, token);
-    if (hasSharedStore && updateDashCache) {
-      updateDashCache((prev) => patchExternalCalendarRemoved(prev, calendarId));
-      return res;
-    }
-    await reload();
-    return res;
+    if (hasSharedStore && updateDashCache) { updateDashCache((prev) => patchExternalCalendarRemoved(prev, calendarId)); return res; }
+    await reload(); return res;
   }, [hasSharedStore, updateDashCache, reload]);
 
   const sharedExt = appData?.dashboardData?.externalCalendar;
+  const calendarsList = hasSharedStore ? (appData?.dashboardData?.externalCalendars || []) : fallback.calendars;
+  const resolvedHasLoaded = hasSharedStore
+    ? Boolean(appData?.dashboardError || (appData?.dashboardData && appData?.dashboardFresh !== false) || hasLoaded)
+    : hasLoaded;
+
+  useExternalSyncPolling({
+    enabled: resolvedHasLoaded && Boolean(from && to) && (calendarsList.length > 0 || Boolean(sharedExt?.stale ?? fallback.stale) || Boolean(sharedExt?.last_synced_at ?? fallback.lastSyncedAt)),
+    from, to, token,
+    onResult: (res, range) => {
+      if (!mountedRef.current) return;
+      if (hasSharedStore) updateDashCache?.((prev) => patchDashboardExternalCalendar(prev, res, range));
+      else { fallback.setEvents(res.events); fallback.setStale(res.stale); fallback.setLastSyncedAt(res.last_synced_at); fallback.setSyncError(res.sync_error); }
+    },
+  });
+
   const slicedEvents = useMemo(() => {
     const raw = hasSharedStore ? (sharedExt?.events || []) : fallback.events;
     if (!hasSharedStore || !from || !to) return raw;
@@ -132,14 +137,11 @@ export function useExternalCalendar({ from, to, token, includeCalendars = true }
   }, [hasSharedStore, sharedExt?.events, fallback.events, from, to]);
 
   return {
-    calendars: hasSharedStore ? (appData?.dashboardData?.externalCalendars || []) : fallback.calendars,
-    events: slicedEvents,
+    calendars: calendarsList, events: slicedEvents,
     stale: hasSharedStore ? Boolean(sharedExt?.stale) : fallback.stale,
     lastSyncedAt: hasSharedStore ? (sharedExt?.last_synced_at ?? null) : fallback.lastSyncedAt,
     syncError: hasSharedStore ? (sharedExt?.sync_error ?? null) : fallback.syncError,
-    loadError,
-    loading: hasSharedStore ? ((!appData?.dashboardData && !appData?.dashboardError) || loading) : loading,
-    hasLoaded: hasSharedStore ? Boolean(appData?.dashboardData || hasLoaded) : hasLoaded,
-    syncing, reload, syncNow, addCalendar, updateCalendar, removeCalendar,
+    loadError, loading: hasSharedStore ? ((!appData?.dashboardData && !appData?.dashboardError) || loading) : loading,
+    hasLoaded: resolvedHasLoaded, syncing, reload, syncNow, addCalendar, updateCalendar, removeCalendar,
   };
 }

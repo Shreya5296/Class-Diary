@@ -104,6 +104,7 @@
 .finMetricLabel { color: var(--brand-slate); font-size: 11px; display: block; text-transform: uppercase; font-weight: 600; }
 .finMetricVal { font-size: var(--font-size-md); color: var(--brand-navy); }
 .finMetricPaid { color: var(--color-success-text); }
+.finInrEquiv { font-size: var(--font-size-md); color: var(--brand-slate); font-weight: var(--font-weight-regular); vertical-align: baseline; }
 .finMetricDue { color: var(--color-danger-text); }
 .finStateSettled { display: block; font-size: var(--font-size-xs); font-weight: 600; color: var(--color-success-text); margin-top: 2px; }
 .finStateDue { display: block; font-size: var(--font-size-xs); font-weight: 600; color: var(--color-danger-text); margin-top: 2px; }

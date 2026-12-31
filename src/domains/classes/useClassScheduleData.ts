@@ -83,10 +83,7 @@ export function useClassScheduleData(studentId?: string, token?: string | null, 
   const loading = sharedData?.loading !== undefined ? sharedData.loading : (shared.needsFetch && !fallback);
 
   const nowMs = useNowTick(true, 10000);
-  const { upcoming, past } = useMemo(
-    () => splitAndSortSessions(classes, nowMs, 'Asia/Kolkata'),
-    [classes, nowMs]
-  );
+  const { upcoming, past } = useMemo(() => splitAndSortSessions(classes, nowMs, 'Asia/Kolkata'), [classes, nowMs]);
   const sessions = useMemo(() => [...upcoming, ...past], [upcoming, past]);
 
   const patchSessionNotes = useCallback((sid: string, text: string) => {
@@ -100,7 +97,10 @@ export function useClassScheduleData(studentId?: string, token?: string | null, 
     if (!shared.needsFetch && ctx?.dashboardData) { ctx.updateDashboardCache((prev) => applyCancelPatchToDashboard(prev, id, res, rsn)); return true; }
     if (local) { setLocal((prev) => (prev ? applyCancelPatchToLists(prev, id, res, rsn) : prev)); return true; } return false;
   }, [shared.needsFetch, ctx?.dashboardData, ctx?.updateDashboardCache, local]);
-  const applyAttendanceUpdate = useCallback((id: string, upd: Partial<ClassSession>, res?: CancelClassResponse | null): boolean => (!shared.needsFetch && ctx?.dashboardData ? (ctx.updateDashboardCache((p) => applyAttendancePatchToDashboard(p, id, upd, res)), true) : Boolean(local)), [shared.needsFetch, ctx?.dashboardData, ctx?.updateDashboardCache, local]);
+  const applyAttendanceUpdate = useCallback((id: string, upd: Partial<ClassSession>, res?: CancelClassResponse | null): boolean => {
+    if (!shared.needsFetch && ctx?.dashboardData) { ctx.updateDashboardCache((p) => applyAttendancePatchToDashboard(p, id, upd, res)); return true; }
+    if (local) { setLocal((p) => (p ? (applyAttendancePatchToDashboard(p as any, id, upd, res) as unknown as LocalScheduleData) : p)); return true; } return false;
+  }, [shared.needsFetch, ctx?.dashboardData, ctx?.updateDashboardCache, local]);
   const applyBatchSessionsUpdate = useCallback((ids: string[], upd: Partial<ClassSession>): boolean => (!shared.needsFetch && ctx?.dashboardData ? (ctx.updateDashboardCache((p) => applySessionsPatchToDashboard(p, ids, upd)), true) : Boolean(local)), [shared.needsFetch, ctx?.dashboardData, ctx?.updateDashboardCache, local]);
   const refetch = useCallback(async () => { await (sharedData?.onRefresh ? sharedData.onRefresh() : loadBaseData()); }, [sharedData?.onRefresh, loadBaseData]);
 
@@ -139,10 +139,5 @@ export function useClassScheduleData(studentId?: string, token?: string | null, 
     } finally { setLoadingMore(false); }
   }, [loadingMore, hasFullHistory, token, ctx, packages, students]);
 
-  return {
-    sessions, upcomingSessions: upcoming, pastSessions: past, serverTotalUpcoming, serverTotalPast, hasFullHistory, loadingMore, loadAllClasses,
-    pastLoaded: classes.length > 0, pastLoading: loadingMore, pastCount: serverTotalPast ?? past.length,
-    packages, students, loading,
-    refetch, patchSessionNotes, patchSessionsById, applyCancelUpdate, applyAttendanceUpdate, applyBatchSessionsUpdate, getStudentConsumedClasses, getStudentBookingSummary, getStudentSchedule, getStudentMeetingLink,
-  };
+  return { sessions, upcomingSessions: upcoming, pastSessions: past, serverTotalUpcoming, serverTotalPast, hasFullHistory, loadingMore, loadAllClasses, pastLoaded: classes.length > 0, pastLoading: loadingMore, pastCount: serverTotalPast ?? past.length, packages, students, loading, refetch, patchSessionNotes, patchSessionsById, applyCancelUpdate, applyAttendanceUpdate, applyBatchSessionsUpdate, getStudentConsumedClasses, getStudentBookingSummary, getStudentSchedule, getStudentMeetingLink };
 }

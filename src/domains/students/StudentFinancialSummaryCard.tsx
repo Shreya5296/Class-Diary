@@ -26,6 +26,7 @@ export const StudentFinancialSummaryCard: React.FC<StudentFinancialSummaryCardPr
 }) => {
   const [loading, setLoading] = useState(true);
   const [balances, setBalances] = useState<CurrencyFinancialBalance[]>([]);
+  const [inInrByCurrency, setInInrByCurrency] = useState<Record<string, number>>({});
   const [rateResult, setRateResult] = useState<StudentPerClassRateResult | null>(null);
 
   useEffect(() => {
@@ -39,6 +40,7 @@ export const StudentFinancialSummaryCard: React.FC<StudentFinancialSummaryCardPr
     ]).then(([pkgs, pays, cls]) => {
       if (!active) return;
       setBalances(calculateStudentFinancialBalances(pkgs, pays, studentId));
+      setInInrByCurrency(sumInInrByCurrency(pays, studentId));
       setRateResult(calculateStudentPerClassRate(studentId, pkgs, pays, cls));
       setLoading(false);
     });
@@ -54,8 +56,26 @@ export const StudentFinancialSummaryCard: React.FC<StudentFinancialSummaryCardPr
     [sharedData?.packages, sharedData?.payments, sharedData?.classes, studentId]
   );
 
+  const sharedInInr = useMemo(
+    () => (sharedData ? sumInInrByCurrency(sharedData.payments, studentId) : {}),
+    [sharedData?.payments, studentId]
+  );
+
   if (sharedData) {
-    return <StudentFinancialCardView balances={sharedBalances || []} rateResult={sharedRate} loading={sharedData.loading} />;
+    return <StudentFinancialCardView balances={sharedBalances || []} inInrByCurrency={sharedInInr} rateResult={sharedRate} loading={sharedData.loading} />;
   }
-  return <StudentFinancialCardView balances={balances} rateResult={rateResult} loading={loading} />;
+  return <StudentFinancialCardView balances={balances} inInrByCurrency={inInrByCurrency} rateResult={rateResult} loading={loading} />;
 };
+
+function sumInInrByCurrency(payments: Payment[], studentId: string): Record<string, number> {
+  const map: Record<string, number> = {};
+  for (const p of payments) {
+    if (p.student_id !== studentId) continue;
+    const st = String(p.status || p.payment_status || '').toUpperCase();
+    if (st === 'VOID' || st === 'VOIDED' || st === 'CANCELLED') continue;
+    const cur = String(p.currency || 'INR').trim().toUpperCase();
+    const inr = Number(p.in_inr) || 0;
+    if (cur !== 'INR' && inr > 0) map[cur] = (map[cur] || 0) + inr;
+  }
+  return map;
+}

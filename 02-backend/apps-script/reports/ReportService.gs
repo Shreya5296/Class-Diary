@@ -688,9 +688,17 @@ function Reports_getPageDashboard(spreadsheet, payload) {
   var todayIst = _repTodayIst();
   var p = payload || {};
   var defMinD = _shiftIsoDate(todayIst, -7), defMaxD = _shiftIsoDate(todayIst, 7);
+  var monthStartIst = todayIst.slice(0, 7) + '-01';
+  if (monthStartIst < defMinD) defMinD = monthStartIst;
   var minD = _isIsoDateKey(p.from) ? String(p.from).trim() : defMinD;
   var maxD = _isIsoDateKey(p.to) ? String(p.to).trim() : defMaxD;
   if (minD > maxD) { minD = defMinD; maxD = defMaxD; }
+
+  var yearlySidsD = {};
+  for (var yi = 0; yi < packages.length; yi++) {
+    var ypt = String(packages[yi].plan_type || packages[yi].package_name || '').toLowerCase();
+    if (ypt.indexOf('yearly') !== -1 || ypt.indexOf('annual') !== -1) yearlySidsD[packages[yi].student_id] = true;
+  }
 
   var lastAttendedNotes = {}, latestKey = {};
   var classes = [];
@@ -711,7 +719,7 @@ function Reports_getPageDashboard(spreadsheet, payload) {
     }
     var inWindow = sDate && sDate >= minD && sDate <= maxD;
     var pastUnmarked = sDate && sDate <= todayIst && st === 'SCHEDULED' && (!att || att === 'NOT_MARKED');
-    if (inWindow || pastUnmarked) classes.push(_slimClassRecord(rc, false));
+    if (inWindow || pastUnmarked || yearlySidsD[rc.student_id]) classes.push(_slimClassRecord(rc, false));
   }
 
   var overviewRes = Reports_getDashboardOverview(spreadsheet, { students: students, sessions: rawClasses, pkgs: packages, payments: payments });

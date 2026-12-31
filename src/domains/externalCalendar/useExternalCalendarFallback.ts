@@ -26,5 +26,5 @@ export function useExternalCalendarFallback(from: string, to: string, token?: st
     setSyncError(evRes.sync_error);
   }, [from, to, token, includeCalendars]);
 
-  return { calendars, events, stale, lastSyncedAt, syncError, setStale, setLastSyncedAt, setSyncError, read };
+  return { calendars, events, stale, lastSyncedAt, syncError, setEvents, setStale, setLastSyncedAt, setSyncError, read };
 }

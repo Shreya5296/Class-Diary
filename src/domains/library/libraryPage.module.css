@@ -64,7 +64,7 @@
 .toolbar { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-2); min-width: 0; }
 .searchHintSlot { min-height: 1.25em; display: flex; align-items: center; }
 .searchHint { margin: 0; font-size: var(--font-size-xs); line-height: 1.25; color: var(--brand-slate); }
-.searchGroup { flex: 1 1 120px; min-width: 100px; max-width: 185px; }
+.searchGroup { flex: 1 1 100px; min-width: 90px; max-width: 170px; }
 .searchInput { width: 100%; height: var(--control-height); padding: 0 var(--space-3); font-size: var(--font-size-sm); border-radius: var(--radius-control); box-sizing: border-box; }
 
 .listSection { display: flex; flex-direction: column; gap: 0; min-width: 0; }
@@ -126,6 +126,9 @@
   .searchGroup { grid-column: 1 / -1; width: 100%; max-width: 100%; min-width: 0; }
   .listHeaderActions { display: none; }
   .lessonCard { grid-template-columns: 1fr; gap: var(--space-2); }
-  .lessonActions { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: var(--space-2); }
+  .lessonActions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); width: 100%; }
+  .deckSlot, .otherChipsSlot { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+  .editSlot { margin-left: auto; }
+  .linkChip { min-height: 28px; white-space: nowrap; }
   .deckSlot:empty, .otherChipsSlot:empty, .editSlot:empty { display: none; }
 }
