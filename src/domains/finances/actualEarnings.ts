@@ -61,7 +61,7 @@ export function getAvailableEarningsMonthRange(
   }
   return {
     minMonth: activeCurrentMonth < minMonth ? activeCurrentMonth : minMonth,
-    maxMonth: activeCurrentMonth > maxMonth ? activeCurrentMonth : maxMonth,
+    maxMonth: activeCurrentMonth,
   };
 }
 

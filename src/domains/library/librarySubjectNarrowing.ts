@@ -23,7 +23,7 @@ export function computeLibraryTabStates(
   const states: Record<string, { count: number; disabled: boolean }> = {};
   for (const tab of tabs) {
     const cachedRows = tabCache[tab.name];
-    if (cachedRows && !cachedRows.truncated) {
+    if (cachedRows && !cachedRows.truncated && !cachedRows.has_more) {
       const count = applyFilters(cachedRows.rows, cachedRows.links, cachedRows.headers, {
         ...filters,
         course: tab.name === activeTab ? filters.course : '',

@@ -64,7 +64,8 @@ export function deriveLevelAndGradeMeta(
   headers: string[] | undefined,
   rows: LibraryCell[][] | undefined,
   tabGradeCol: GradeColumnInfo | null | undefined,
-  tabGradeValues: string[] | undefined
+  tabGradeValues: string[] | undefined,
+  tabLevelValues?: string[]
 ): {
   levelColumn: GradeColumnInfo | null;
   levelOptions: string[];
@@ -75,8 +76,12 @@ export function deriveLevelAndGradeMeta(
 } {
   const levelColumn = headers ? findLevelColumn(headers) : (tabGradeCol?.label.toLowerCase() === 'level' ? tabGradeCol : null);
   const strictGradeColumn = headers ? findStrictGradeColumn(headers) : (tabGradeCol?.label.toLowerCase() === 'grade' ? tabGradeCol : null);
-  const levelOptions = rows && levelColumn ? extractGradeOptions(rows, levelColumn.index) : (levelColumn && tabGradeCol?.label.toLowerCase() === 'level' ? (tabGradeValues ?? []) : []);
-  const rawGrades = rows && strictGradeColumn ? extractGradeOptions(rows, strictGradeColumn.index) : (strictGradeColumn && tabGradeCol?.label.toLowerCase() === 'grade' ? (tabGradeValues ?? []) : []);
+  const levelOptions = rows && levelColumn
+    ? extractGradeOptions(rows, levelColumn.index)
+    : (levelColumn ? (tabLevelValues?.length ? tabLevelValues : (tabGradeCol?.label.toLowerCase() === 'level' ? (tabGradeValues ?? []) : [])) : []);
+  const rawGrades = rows && strictGradeColumn
+    ? extractGradeOptions(rows, strictGradeColumn.index)
+    : (strictGradeColumn && tabGradeCol?.label.toLowerCase() === 'grade' ? (tabGradeValues ?? []) : []);
   const strictGradeOptions = rawGrades.filter(isRealGradeValue);
   const hasUnassignedLevel = Boolean(rows && levelColumn && rows.some((r) => splitGradeCell(r[levelColumn.index]).length === 0));
   const hasUnassignedGrade = Boolean(rows && strictGradeColumn && rows.some((r) => splitGradeCell(r[strictGradeColumn.index]).length === 0));

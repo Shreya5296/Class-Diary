@@ -41,3 +41,14 @@ export function getLibraryCourseOptions(
 
   return Array.from(unique).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
 }
+
+export function resolveLibraryCourseOptions(
+  activeRows: { rows: LibraryCell[][]; headers: string[]; has_more?: boolean } | null,
+  tabCourseValues: string[] | undefined,
+  selectedGrade: string,
+  selectedLevel = ''
+): string[] {
+  if (activeRows && !activeRows.has_more) return getLibraryCourseOptions(activeRows.rows, activeRows.headers, selectedGrade, selectedLevel);
+  if (tabCourseValues && !selectedGrade && !selectedLevel) return tabCourseValues;
+  return activeRows ? getLibraryCourseOptions(activeRows.rows, activeRows.headers, selectedGrade, selectedLevel) : [];
+}

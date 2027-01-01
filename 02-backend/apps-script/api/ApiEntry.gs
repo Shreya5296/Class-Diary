@@ -108,12 +108,14 @@ function doPost(e) {
       return _errRes(requestId, 'FORBIDDEN', 'Identity is not authorized to access this dashboard', null, false);
     }
 
-    // 5. Resolve spreadsheet
+    // 5. Resolve canonical spreadsheet (skip for library.* which uses LibrarySpreadsheetProvider)
     var spreadsheet = null;
-    try {
-      if (_getSpreadsheet) spreadsheet = _getSpreadsheet();
-    } catch (sheetErr) {
-      // Non-persistence operations can proceed without spreadsheet
+    if (opName.indexOf('library.') !== 0) {
+      try {
+        if (_getSpreadsheet) spreadsheet = _getSpreadsheet();
+      } catch (sheetErr) {
+        // Non-persistence operations can proceed without spreadsheet
+      }
     }
 
     // 6. Build context and route operation

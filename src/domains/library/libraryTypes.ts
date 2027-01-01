@@ -11,6 +11,8 @@ export interface LibraryTab {
   headers: string[];
   grade_column: LibraryGradeColumn | null;
   grade_values: string[];
+  level_values?: string[];
+  course_values?: string[];
 }
 
 export interface LibraryRows {
@@ -21,6 +23,7 @@ export interface LibraryRows {
   links: (string | null)[][];
   row_count: number;
   truncated: boolean;
+  has_more?: boolean;
 }
 
 export interface LibraryMatch {

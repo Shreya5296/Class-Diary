@@ -5,11 +5,12 @@
 
 var LIBRARY_SEARCH_MATCH_CAP = 300;
 var LIBRARY_MIN_QUERY_LEN = 2;
-var LIBRARY_TABS_CACHE_PREFIX = 'lib_tabs_strip_v3_';
-var LIBRARY_LIST_CACHE_PREFIX = 'lib_list_v1_';
+var LIBRARY_TABS_CACHE_PREFIX = 'lib_tabs_strip_v4_';
+var LIBRARY_LIST_CACHE_PREFIX = 'lib_list_v2_';
+var LIBRARY_LIST_VER_PREFIX = 'lib_list_ver_';
 var LIBRARY_SEARCH_CACHE_PREFIX = 'lib_search_v1_';
 var LIBRARY_SEARCH_VER_PREFIX = 'lib_search_ver_';
-var LIBRARY_TABS_CACHE_TTL_SECONDS = 300;
+var LIBRARY_TABS_CACHE_TTL_SECONDS = 1800;
 
 var _libProvider = typeof getLibrarySpreadsheet === 'function'
   ? {
@@ -184,7 +185,11 @@ function LibrarySvc_get(payload) {
     var targetTab = requestedTab && tabs.some(function(t) { return t.name === requestedTab; })
       ? requestedTab
       : tabs[0].name;
-    var listRes = LibrarySvc_list({ tab: targetTab }, openedSs);
+    var listPayload = { tab: targetTab, offset: 0 };
+    if (payload && typeof payload.limit === 'number' && isFinite(payload.limit) && payload.limit > 0) {
+      listPayload.limit = Math.floor(payload.limit);
+    }
+    var listRes = LibrarySvc_list(listPayload, openedSs);
     if (listRes && listRes.success && listRes.data) {
       data.initial_rows = listRes.data;
     }
@@ -202,16 +207,31 @@ function LibrarySvc_list(payload, existingSs) {
       retryable: false
     };
   }
+  var rawOffset = payload && payload.offset;
+  var offset = (typeof rawOffset === 'number' && isFinite(rawOffset) && rawOffset >= 0)
+    ? Math.floor(rawOffset)
+    : 0;
+  var rawLimit = payload && payload.limit;
+  var limit = (typeof rawLimit === 'number' && isFinite(rawLimit) && rawLimit > 0)
+    ? Math.floor(rawLimit)
+    : 0;
+
   var libId = _getLibSpreadsheetIdSafe();
   var cache = libId ? _getLibScriptCache() : null;
-  var listCacheKey = libId ? (LIBRARY_LIST_CACHE_PREFIX + libId + '_' + tab) : '';
-  if (cache && listCacheKey) {
+  var listVer = '1';
+  var listCacheKey = '';
+  if (cache && libId) {
     try {
-      var cachedList = cache.get(listCacheKey);
-      if (cachedList) {
-        var parsedList = JSON.parse(cachedList);
-        if (parsedList && parsedList.tab === tab && Array.isArray(parsedList.rows)) {
-          return { success: true, data: parsedList };
+      listVer = cache.get(LIBRARY_LIST_VER_PREFIX + libId + '_' + tab) || '1';
+      var candidateKey = LIBRARY_LIST_CACHE_PREFIX + libId + '_' + listVer + '_' + tab + '_' + offset + '_' + (limit || 'all');
+      if (candidateKey.length <= 240) {
+        listCacheKey = candidateKey;
+        var cachedList = cache.get(listCacheKey);
+        if (cachedList) {
+          var parsedList = JSON.parse(cachedList);
+          if (parsedList && parsedList.tab === tab && Array.isArray(parsedList.rows)) {
+            return { success: true, data: parsedList };
+          }
         }
       }
     } catch (e) {}
@@ -219,7 +239,7 @@ function LibrarySvc_list(payload, existingSs) {
   var open = existingSs ? { ok: true, ss: existingSs } : _openLibrarySpreadsheetSafe();
   if (!open.ok) return open.error;
   var readRows = typeof Library_readRows === 'function' ? Library_readRows : _libRepo.readRows;
-  var result = readRows(open.ss, tab);
+  var result = readRows(open.ss, tab, offset, limit > 0 ? limit : undefined);
   if (!result) {
     return {
       success: false,
@@ -235,7 +255,8 @@ function LibrarySvc_list(payload, existingSs) {
     row_numbers: result.row_numbers,
     links: result.links,
     row_count: result.row_count,
-    truncated: result.truncated
+    truncated: result.truncated,
+    has_more: Boolean(result.has_more)
   };
   if (cache && listCacheKey) {
     try {
@@ -348,7 +369,8 @@ function LibrarySvc_search(payload) {
     var cachedTab = null;
     if (scriptCache && libId && tabName) {
       try {
-        var rawCached = scriptCache.get(LIBRARY_LIST_CACHE_PREFIX + libId + '_' + tabName);
+        var sListVer = scriptCache.get(LIBRARY_LIST_VER_PREFIX + libId + '_' + tabName) || '1';
+        var rawCached = scriptCache.get(LIBRARY_LIST_CACHE_PREFIX + libId + '_' + sListVer + '_' + tabName + '_0_all');
         if (rawCached) {
           var parsedTab = JSON.parse(rawCached);
           if (parsedTab && parsedTab.tab === tabName && !parsedTab.truncated && Array.isArray(parsedTab.rows)) {
@@ -490,7 +512,7 @@ function _invalidateLibCatalogCache(tabName) {
     try {
       cache.remove(LIBRARY_TABS_CACHE_PREFIX + libId);
       if (tabName) {
-        cache.remove(LIBRARY_LIST_CACHE_PREFIX + libId + '_' + tabName);
+        cache.put(LIBRARY_LIST_VER_PREFIX + libId + '_' + tabName, String(Date.now()), LIBRARY_TABS_CACHE_TTL_SECONDS);
       }
       cache.put(LIBRARY_SEARCH_VER_PREFIX + libId, String(Date.now()), LIBRARY_TABS_CACHE_TTL_SECONDS);
     } catch (e) {}

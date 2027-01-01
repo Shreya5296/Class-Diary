@@ -56,7 +56,7 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
   useEffect(() => {
     if (!currentUserId || !currentToken || !auth?.user?.isAdmin) return;
     if (!state.dashboardData || state.dashboardLoading) return;
-    const timer = setTimeout(() => { void prefetchLibraryBootstrap(currentToken); }, 2000);
+    const timer = setTimeout(() => { void prefetchLibraryBootstrap(currentToken); }, 300);
     return () => clearTimeout(timer);
   }, [currentUserId, currentToken, auth?.user?.isAdmin, state.dashboardData, state.dashboardLoading]);
 
