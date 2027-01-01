@@ -142,6 +142,8 @@ describe('Library Master Backend', () => {
           headers: ['Grade', '', 'Lesson', 'Order', 'Link', 'Date'],
           grade_column: { index: 0, label: 'Grade' },
           grade_values: ['KG', 'Grade 1'],
+          level_values: [],
+          course_values: [],
         },
         {
           name: 'Phonics',
@@ -149,6 +151,8 @@ describe('Library Master Backend', () => {
           headers: ['Level', 'Lesson'],
           grade_column: { index: 0, label: 'Level' },
           grade_values: [],
+          level_values: [],
+          course_values: [],
         },
         {
           name: 'BlankTab',
@@ -163,6 +167,8 @@ describe('Library Master Backend', () => {
           headers: ['Level', 'Project', 'URL'],
           grade_column: { index: 0, label: 'Level' },
           grade_values: ['Level 0', 'Level 1'],
+          level_values: ['Level 0', 'Level 1'],
+          course_values: [],
         },
       ]);
 
@@ -232,11 +238,11 @@ describe('Library Master Backend', () => {
     const strip = LibraryService.LibrarySvc_get();
     expect(strip.success).toBe(true);
     expect(strip.data.tabs).toEqual([
-      { name: 'Worksheets', row_count: 4, headers: ['Course', 'Level', 'Topic'], grade_column: { index: 1, label: 'Level' }, grade_values: ['Level 1', '0'] },
-      { name: 'Culture & Values', row_count: 3, headers: ['Course', 'Level', 'Lesson'], grade_column: { index: 1, label: 'Level' }, grade_values: ['Grade 1', 'Grade 2', 'Grade 3'] },
-      { name: 'Trailing', row_count: 160, headers: ['Grade', 'Lesson'], grade_column: { index: 0, label: 'Grade' }, grade_values: [] },
-      { name: 'Whitespace', row_count: 0, headers: ['Title', 'Note'], grade_column: null, grade_values: [] },
-      { name: 'ExtraCol', row_count: 1, headers: ['Course', 'Level'], grade_column: { index: 1, label: 'Level' }, grade_values: ['Level 0'] },
+      { name: 'Worksheets', row_count: 4, headers: ['Course', 'Level', 'Topic'], grade_column: { index: 1, label: 'Level' }, grade_values: ['Level 1', '0'], level_values: ['Level 1', '0'], course_values: [] },
+      { name: 'Culture & Values', row_count: 3, headers: ['Course', 'Level', 'Lesson'], grade_column: { index: 1, label: 'Level' }, grade_values: ['Grade 1', 'Grade 2', 'Grade 3'], level_values: ['Grade 1', 'Grade 2', 'Grade 3'], course_values: ['Moral Science'] },
+      { name: 'Trailing', row_count: 160, headers: ['Grade', 'Lesson'], grade_column: { index: 0, label: 'Grade' }, grade_values: [], level_values: [], course_values: [] },
+      { name: 'Whitespace', row_count: 0, headers: ['Title', 'Note'], grade_column: null, grade_values: [], level_values: [], course_values: [] },
+      { name: 'ExtraCol', row_count: 1, headers: ['Course', 'Level'], grade_column: { index: 1, label: 'Level' }, grade_values: ['Level 0'], level_values: ['Level 0'], course_values: [] },
     ]);
 
     for (const tab of strip.data.tabs) {
@@ -265,7 +271,7 @@ describe('Library Master Backend', () => {
     (globalThis as any).SpreadsheetApp = { openById: openSpy };
     LibraryProvider.setMockLibrarySpreadsheet(null);
 
-    const expectedTab = [{ name: 'Huge', row_count: 8000, headers: ['Grade', 'Lesson'], grade_column: { index: 0, label: 'Grade' }, grade_values: ['Grade 1'] }];
+    const expectedTab = [{ name: 'Huge', row_count: 8000, headers: ['Grade', 'Lesson'], grade_column: { index: 0, label: 'Grade' }, grade_values: ['Grade 1'], level_values: [], course_values: [] }];
     const first = LibraryService.LibrarySvc_get();
     expect(first.success).toBe(true);
     expect(first.data.tabs).toEqual(expectedTab);
@@ -274,7 +280,7 @@ describe('Library Master Backend', () => {
     expect(putSpy).toHaveBeenCalledWith(
       `${LibraryService.LIBRARY_TABS_CACHE_PREFIX}lib-test-id`,
       JSON.stringify(expectedTab),
-      300
+      LibraryService.LIBRARY_TABS_CACHE_TTL_SECONDS
     );
     expect(openSpy).toHaveBeenCalledTimes(1);
 
@@ -600,5 +606,22 @@ describe('Library Master Backend', () => {
     expect(boot.success).toBe(true);
     expect(boot.data.initial_rows.tab).toBe('Phonics');
     expect(boot.data.initial_rows.row_count).toBe(250);
+
+    const batchedBoot = LibraryService.LibrarySvc_get({ include_rows: true, limit: 50 });
+    expect(batchedBoot.success).toBe(true);
+    expect(batchedBoot.data.initial_rows.rows.length).toBe(50);
+    expect(batchedBoot.data.initial_rows.row_count).toBe(250);
+    expect(batchedBoot.data.initial_rows.has_more).toBe(true);
+
+    const page2 = LibraryService.LibrarySvc_list({ tab: 'Phonics', offset: 50, limit: 100 });
+    expect(page2.success).toBe(true);
+    expect(page2.data.rows.length).toBe(100);
+    expect(page2.data.row_numbers[0]).toBe(52);
+    expect(page2.data.has_more).toBe(true);
+
+    const page3 = LibraryService.LibrarySvc_list({ tab: 'Phonics', offset: 150, limit: 150 });
+    expect(page3.success).toBe(true);
+    expect(page3.data.rows.length).toBe(100);
+    expect(page3.data.has_more).toBe(false);
   });
 });

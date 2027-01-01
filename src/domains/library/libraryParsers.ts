@@ -56,13 +56,16 @@ export function parseTab(value: unknown): LibraryTab {
   ) {
     throw new Error('Library catalog returned unexpected tab fields.');
   }
-  return {
+  const tab: LibraryTab = {
     name: value.name,
     row_count: value.row_count,
     headers: value.headers,
     grade_column: parseGradeColumn(value.grade_column),
     grade_values: value.grade_values,
   };
+  if (isStringArray(value.level_values)) tab.level_values = value.level_values;
+  if (isStringArray(value.course_values)) tab.course_values = value.course_values;
+  return tab;
 }
 
 export function parseCatalog(data: unknown): LibraryCatalog {
@@ -82,10 +85,12 @@ export function parseRows(data: unknown): LibraryRows {
   ) {
     throw new Error('The selected Library tab returned unexpected data.');
   }
-  return {
+  const rows: LibraryRows = {
     tab: data.tab, headers: data.headers, rows: data.rows, row_numbers: data.row_numbers,
     links: data.links, row_count: data.row_count, truncated: data.truncated,
   };
+  if (typeof data.has_more === 'boolean') rows.has_more = data.has_more;
+  return rows;
 }
 
 function parseMatch(value: unknown): LibraryMatch {

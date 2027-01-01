@@ -245,8 +245,14 @@ function Library_readTabs(ss) {
     var headers = Library_normalizeHeaders(rawRows[0]);
     var titleIdx = Library_findTitleColumn(headers);
     var gradeCol = Library_findGradeColumn(headers);
+    var levelIdx = Library_findHeaderIndex(headers, 'Level');
+    var courseCol = Library_findCourseColumn(headers);
     var gradeSeen = {};
     var gradeList = [];
+    var levelSeen = {};
+    var levelList = [];
+    var courseSeen = {};
+    var courseList = [];
     var rowCount = 0;
     if (headers.length > 0) {
       for (var r = 1; r < rawRows.length; r++) {
@@ -261,57 +267,97 @@ function Library_readTabs(ss) {
               }
             }
           }
+          if (levelIdx !== -1 && Array.isArray(rawRows[r])) {
+            var lParts = Library_splitMultiValue(Library_formatCell(rawRows[r][levelIdx]));
+            for (var lp = 0; lp < lParts.length; lp++) {
+              if (!Object.prototype.hasOwnProperty.call(levelSeen, lParts[lp])) {
+                levelSeen[lParts[lp]] = true;
+                levelList.push(lParts[lp]);
+              }
+            }
+          }
+          if (courseCol && Array.isArray(rawRows[r])) {
+            var cParts = Library_splitMultiValue(Library_formatCell(rawRows[r][courseCol.index]));
+            for (var cp = 0; cp < cParts.length; cp++) {
+              if (!Object.prototype.hasOwnProperty.call(courseSeen, cParts[cp])) {
+                courseSeen[cParts[cp]] = true;
+                courseList.push(cParts[cp]);
+              }
+            }
+          }
         }
       }
     }
+    courseList.sort(function(a, b) {
+      var la = a.toLowerCase();
+      var lb = b.toLowerCase();
+      if (la < lb) return -1;
+      if (la > lb) return 1;
+      return a < b ? -1 : (a > b ? 1 : 0);
+    });
     result.push({
       name: name,
       row_count: rowCount,
       headers: headers,
       grade_column: gradeCol,
-      grade_values: _librarySortGradeValues(gradeList)
+      grade_values: _librarySortGradeValues(gradeList),
+      level_values: _librarySortGradeValues(levelList),
+      course_values: courseList
     });
   }
   return result;
 }
 
-function Library_readRows(ss, tabName) {
+function Library_readRows(ss, tabName, offset, limit) {
   if (!ss || typeof ss.getSheetByName !== 'function') return null;
   var sheet = ss.getSheetByName(tabName);
   if (!sheet) return null;
   var rawRows = _libGetRows(sheet);
   if (!Array.isArray(rawRows) || rawRows.length === 0) {
-    return { headers: [], rows: [], row_numbers: [], links: [], row_count: 0, truncated: false };
+    return { headers: [], rows: [], row_numbers: [], links: [], row_count: 0, truncated: false, has_more: false };
   }
   var headers = Library_normalizeHeaders(rawRows[0]);
   var titleIdx = Library_findTitleColumn(headers);
+  var startOffset = (typeof offset === 'number' && isFinite(offset) && offset >= 0) ? Math.floor(offset) : 0;
+  var maxRows = (typeof limit === 'number' && isFinite(limit) && limit > 0)
+    ? Math.min(Math.floor(limit), LIBRARY_ROW_CAP)
+    : LIBRARY_ROW_CAP;
   var rows = [];
   var rowNumbers = [];
-  var links = [];
   var totalNonEmpty = 0;
   var truncated = false;
   if (headers.length > 0 && rawRows.length > 1) {
-    var allLinks = Library_readRowLinks(sheet, headers, 2, rawRows.length - 1);
     for (var r = 1; r < rawRows.length; r++) {
       var formatted = Library_alignAndFormatRow(rawRows[r], headers.length, titleIdx);
       if (formatted === null) continue;
+      var nonEmptyIdx = totalNonEmpty;
       totalNonEmpty++;
-      if (rows.length < LIBRARY_ROW_CAP) {
+      if (nonEmptyIdx >= LIBRARY_ROW_CAP) {
+        truncated = true;
+      } else if (nonEmptyIdx >= startOffset && rows.length < maxRows) {
         rows.push(formatted);
         rowNumbers.push(r + 1);
-        links.push(allLinks[r - 1] || _libraryEmptyLinksRow(headers.length));
-      } else {
-        truncated = true;
       }
     }
   }
+  var links = [];
+  if (rows.length > 0) {
+    var minRowNum = rowNumbers[0];
+    var maxRowNum = rowNumbers[rowNumbers.length - 1];
+    var spanLinks = Library_readRowLinks(sheet, headers, minRowNum, maxRowNum - minRowNum + 1);
+    for (var i = 0; i < rowNumbers.length; i++) {
+      links.push(spanLinks[rowNumbers[i] - minRowNum] || _libraryEmptyLinksRow(headers.length));
+    }
+  }
+  var hasMore = (startOffset + rows.length) < Math.min(totalNonEmpty, LIBRARY_ROW_CAP);
   return {
     headers: headers,
     rows: rows,
     row_numbers: rowNumbers,
     links: links,
     row_count: totalNonEmpty,
-    truncated: truncated
+    truncated: truncated,
+    has_more: hasMore
   };
 }
 

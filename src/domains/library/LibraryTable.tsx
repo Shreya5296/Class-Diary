@@ -23,6 +23,9 @@ interface LibraryTableProps {
   onPageChange?: (nextPage: number) => void;
   showTabColumn: boolean;
   truncated?: boolean;
+  hasMoreOnServer?: boolean;
+  loadingMoreFromServer?: boolean;
+  onLoadMoreFromServer?: () => void;
   emptyMessage: string;
   onClearFilters?: () => void;
   clearLabel?: string;
@@ -32,6 +35,7 @@ interface LibraryTableProps {
 
 export const LibraryTable: React.FC<LibraryTableProps> = ({
   headers, rows, totalCount, showTabColumn, truncated = false,
+  hasMoreOnServer = false, loadingMoreFromServer = false, onLoadMoreFromServer,
   emptyMessage, onClearFilters, clearLabel, onEditRow,
 }) => {
   const sentinelRef = useRef<HTMLDivElement | null>(null);
@@ -42,16 +46,21 @@ export const LibraryTable: React.FC<LibraryTableProps> = ({
   useEffect(() => {
     setVisibleCount(LIBRARY_BATCH_SIZE);
     setLoadingMore(false);
-  }, [rows.length, firstRowKey, showTabColumn]);
+  }, [firstRowKey, showTabColumn]);
 
-  const hasMore = visibleCount < rows.length;
+  const hasMore = visibleCount < rows.length || hasMoreOnServer;
 
   const loadNextBatch = useCallback(() => {
-    if (!hasMore || loadingMore) return;
-    setLoadingMore(true);
-    setVisibleCount((prev) => Math.min(prev + LIBRARY_BATCH_SIZE, rows.length));
-    setLoadingMore(false);
-  }, [hasMore, loadingMore, rows.length]);
+    if (!hasMore || loadingMore || loadingMoreFromServer) return;
+    if (visibleCount < rows.length) {
+      setLoadingMore(true);
+      setVisibleCount((prev) => Math.min(prev + LIBRARY_BATCH_SIZE, rows.length));
+      setLoadingMore(false);
+    } else if (hasMoreOnServer && onLoadMoreFromServer) {
+      setVisibleCount((prev) => prev + LIBRARY_BATCH_SIZE * 2);
+      onLoadMoreFromServer();
+    }
+  }, [hasMore, loadingMore, loadingMoreFromServer, visibleCount, rows.length, hasMoreOnServer, onLoadMoreFromServer]);
 
   useEffect(() => {
     const sentinel = sentinelRef.current;
@@ -114,7 +123,7 @@ export const LibraryTable: React.FC<LibraryTableProps> = ({
         ))}
       </div>
       <div ref={sentinelRef} className={styles.infiniteFooter} role="status" aria-live="polite">
-        {loadingMore || hasMore ? (
+        {loadingMore || loadingMoreFromServer || hasMore ? (
           <span className={styles.loadingMoreText}>Loading more lessons…</span>
         ) : (
           <span className={styles.endOfListText}>

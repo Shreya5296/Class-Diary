@@ -116,6 +116,8 @@ export const LibraryPage: React.FC = () => {
               totalCount={hasFilter ? tabRows.length : lib.activeRows.row_count}
               page={lib.page} onPageChange={lib.setPage} showTabColumn={false}
               truncated={lib.activeRows.truncated} scrollContainerRef={tableScrollRef}
+              hasMoreOnServer={lib.hasMoreRows} loadingMoreFromServer={lib.loadingMoreRows}
+              onLoadMoreFromServer={lib.loadMoreRows}
               emptyMessage={lib.activeRows.rows.length === 0 ? 'This tab has no lessons yet.' : 'No lessons match the selected filter.'}
               onClearFilters={hasFilter ? lib.clearAllFilters : undefined}
               onEditRow={(row) => setRowModalState({ mode: 'edit', row })}

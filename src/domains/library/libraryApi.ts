@@ -21,17 +21,30 @@ import {
 export async function fetchLibraryCatalog(
   token: string | null,
   includeRows = false,
-  tab?: string
+  tab?: string,
+  limit?: number
 ): Promise<LibraryCatalog> {
   const payload: Record<string, unknown> = includeRows
-    ? { include_rows: true, ...(tab ? { tab } : {}) }
+    ? {
+        include_rows: true,
+        ...(tab ? { tab } : {}),
+        ...(typeof limit === 'number' && limit > 0 ? { limit } : {}),
+      }
     : {};
   const res = await sendApiRequest<unknown>('library.get', payload, { token });
   return parseCatalog(res.data);
 }
 
-export async function fetchLibraryRows(tab: string, token: string | null): Promise<LibraryRows> {
-  const res = await sendApiRequest<unknown>('library.list', { tab }, { token });
+export async function fetchLibraryRows(
+  tab: string,
+  token: string | null,
+  offset?: number,
+  limit?: number
+): Promise<LibraryRows> {
+  const payload: Record<string, unknown> = { tab };
+  if (typeof offset === 'number' && offset >= 0) payload.offset = offset;
+  if (typeof limit === 'number' && limit > 0) payload.limit = limit;
+  const res = await sendApiRequest<unknown>('library.list', payload, { token });
   return parseRows(res.data);
 }
 

@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { FinanceSummaryCards } from '../../src/domains/finances/FinanceSummaryCards';
 import { ActualEarningsCard } from '../../src/domains/finances/ActualEarningsCard';
-import { calculateActualMonthlyEarnings, getMonthBounds, stepMonthString } from '../../src/domains/finances/actualEarnings';
+import { calculateActualMonthlyEarnings, getAvailableEarningsMonthRange, getMonthBounds, stepMonthString } from '../../src/domains/finances/actualEarnings';
 import { calculateStudentPerClassRate } from '../../src/domains/finances/packageRateCalculator';
 import { Payment } from '../../src/domains/payments/paymentTypes';
 import { Package } from '../../src/domains/packages/packageTypes';
@@ -105,5 +105,39 @@ describe('Finances FY Earnings & Actual Earnings Card', () => {
     expect(html).toContain('Actual Earnings');
     expect(html).toContain('aria-label="Previous month"');
     expect(html).toContain('aria-label="Next month"');
+  });
+
+  it('opens on current month with Rs 0 when current month has no attended classes, blocks stepping forward, and reaches earlier months', () => {
+    const classes: ClassSession[] = [
+      {
+        session_id: 'c_prev', student_id: 's1', schedule_date: '2026-12-15',
+        start_time: '10:00', duration_minutes: 60, status: 'Attended',
+        session_status: 'COMPLETED', attendance_status: 'Attended',
+      },
+      {
+        session_id: 'c_future', student_id: 's1', schedule_date: '2027-02-05',
+        start_time: '10:00', duration_minutes: 60, status: 'Attended',
+        session_status: 'COMPLETED', attendance_status: 'Attended',
+      },
+    ];
+    const packages: Package[] = [
+      { package_id: 'p1', student_id: 's1', package_name: '8', total_classes: 8, price: 4000, currency: 'INR', start_date: '2026-12-01', status: 'ACTIVE' },
+    ];
+    const nowMonth = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit' }).format(new Date());
+    const range = getAvailableEarningsMonthRange(classes, '2027-01');
+    expect(range).toEqual({ minMonth: '2026-12', maxMonth: '2027-01' });
+
+    const currentRes = calculateActualMonthlyEarnings(classes, packages, [], '2027-01');
+    expect(currentRes.amountInr).toBe(0);
+    const prevRes = calculateActualMonthlyEarnings(classes, packages, [], '2026-12');
+    expect(prevRes.amountInr).toBe(500);
+
+    const html = renderToStaticMarkup(<ActualEarningsCard classes={classes} packages={packages} payments={[]} timeZone="Asia/Kolkata" />);
+    const monthLabel = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+      .format(new Date(`${nowMonth}-01T00:00:00Z`));
+    expect(html).toContain(monthLabel);
+    expect(html).toContain('₹0');
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*aria-label="Next month"/);
+    expect(html).not.toMatch(/<button[^>]*disabled=""[^>]*aria-label="Previous month"/);
   });
 });
