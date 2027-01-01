@@ -24,6 +24,13 @@ export interface LibraryRows {
   row_count: number;
   truncated: boolean;
   has_more?: boolean;
+  filtered_count?: number;
+}
+
+export interface LibraryCountResult {
+  tab: string;
+  total_count: number;
+  filtered_count: number;
 }
 
 export interface LibraryMatch {
@@ -40,6 +47,7 @@ export interface LibraryCatalog {
 
 export interface LibrarySearchFilters {
   grade?: string;
+  level?: string;
   course?: string;
   has_deck?: boolean;
   exclude_tabs?: string[];

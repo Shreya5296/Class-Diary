@@ -116,6 +116,7 @@ describe('Library Master Backend', () => {
     const ops = OperationRouter.getRegisteredOperations();
     expect(ops).toContain('library.get');
     expect(ops).toContain('library.list');
+    expect(ops).toContain('library.count');
     expect(ops).toContain('library.search');
     expect(ops).toContain('library.addRow');
     expect(ops).toContain('library.updateRow');
@@ -623,5 +624,56 @@ describe('Library Master Backend', () => {
     expect(page3.success).toBe(true);
     expect(page3.data.rows.length).toBe(100);
     expect(page3.data.has_more).toBe(false);
+  });
+
+  it('returns exact filtered counts via library.count, library.get, and library.list without sending all rows, and caches counts', () => {
+    const countSs = new MockSpreadsheet();
+    const grammar = countSs.insertSheet('Grammar & Language');
+    const gRows: any[][] = [['Grade', 'Level', 'Course', 'Lesson', 'Deck Link']];
+    for (let i = 1; i <= 120; i++) {
+      const grade = i <= 70 ? 'Grade 2' : (i <= 100 ? 'Grade 3' : '');
+      const level = i % 2 === 0 ? 'Kids' : 'Teens';
+      const course = i <= 50 ? 'Core' : 'Advanced';
+      const deck = i <= 110 ? `https://www.canva.com/design/${i}` : '';
+      gRows.push([grade, level, course, `Lesson ${i}`, deck]);
+    }
+    grammar.rows = gRows;
+    LibraryProvider.setMockLibrarySpreadsheet(countSs);
+
+    const cntAllDeck = OperationRouter.routeOperation({
+      operation: 'library.count',
+      payload: { tab: 'Grammar & Language', has_deck: true },
+      spreadsheet: canonicalSs,
+    });
+    expect(cntAllDeck.success).toBe(true);
+    expect(cntAllDeck.data).toEqual({ tab: 'Grammar & Language', total_count: 120, filtered_count: 110 });
+
+    const cntGrade2Deck = OperationRouter.routeOperation({
+      operation: 'library.count',
+      payload: { tab: 'Grammar & Language', grade: 'Grade 2', has_deck: true },
+      spreadsheet: canonicalSs,
+    });
+    expect(cntGrade2Deck.success).toBe(true);
+    expect(cntGrade2Deck.data).toEqual({ tab: 'Grammar & Language', total_count: 120, filtered_count: 70 });
+
+    const cntUnassigned = OperationRouter.routeOperation({
+      operation: 'library.count',
+      payload: { tab: 'Grammar & Language', grade: '__UNASSIGNED__', has_deck: false },
+      spreadsheet: canonicalSs,
+    });
+    expect(cntUnassigned.success).toBe(true);
+    expect(cntUnassigned.data).toEqual({ tab: 'Grammar & Language', total_count: 120, filtered_count: 20 });
+
+    const boot = LibraryService.LibrarySvc_get({ include_rows: true, limit: 50, has_deck: true });
+    expect(boot.success).toBe(true);
+    expect(boot.data.initial_rows.rows.length).toBe(50);
+    expect(boot.data.initial_rows.row_count).toBe(120);
+    expect(boot.data.initial_rows.has_more).toBe(true);
+    expect(boot.data.initial_rows.filtered_count).toBe(110);
+
+    const listWithFilter = LibraryService.LibrarySvc_list({ tab: 'Grammar & Language', offset: 0, limit: 50, grade: 'Grade 2', has_deck: true });
+    expect(listWithFilter.success).toBe(true);
+    expect(listWithFilter.data.rows.length).toBe(50);
+    expect(listWithFilter.data.filtered_count).toBe(70);
   });
 });

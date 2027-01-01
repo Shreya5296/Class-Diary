@@ -111,6 +111,22 @@ function Library_findGradeColumn(headers) {
   return null;
 }
 
+function Library_findStrictGradeColumn(headers) {
+  var gradeIdx = Library_findHeaderIndex(headers, 'Grade');
+  if (gradeIdx !== -1) {
+    return { index: gradeIdx, label: String(headers[gradeIdx]).trim() };
+  }
+  return null;
+}
+
+function Library_findLevelColumn(headers) {
+  var levelIdx = Library_findHeaderIndex(headers, 'Level');
+  if (levelIdx !== -1) {
+    return { index: levelIdx, label: String(headers[levelIdx]).trim() };
+  }
+  return null;
+}
+
 function Library_findCourseColumn(headers) {
   var idx = Library_findHeaderIndex(headers, 'Course');
   if (idx !== -1) {
@@ -129,6 +145,18 @@ function Library_linkColumnIndexes(headers) {
   for (var i = 0; i < headers.length; i++) {
     var h = headers[i] === null || headers[i] === undefined ? '' : String(headers[i]).trim().toLowerCase();
     if (h.indexOf('link') !== -1) {
+      indexes.push(i);
+    }
+  }
+  return indexes;
+}
+
+function Library_findDeckColumnIndices(headers) {
+  if (!Array.isArray(headers)) return [];
+  var indexes = [];
+  for (var i = 0; i < headers.length; i++) {
+    var h = headers[i] === null || headers[i] === undefined ? '' : String(headers[i]).trim().toLowerCase();
+    if (h.indexOf('deck') !== -1) {
       indexes.push(i);
     }
   }
@@ -387,6 +415,73 @@ function Library_readAllRowsUncapped(sheet) {
   };
 }
 
+function _libraryMatchesFilterValue(cell, filterValue) {
+  var parts = Library_splitMultiValue(Library_formatCell(cell));
+  if (filterValue === '__UNASSIGNED__') {
+    return parts.length === 0;
+  }
+  return parts.indexOf(filterValue) !== -1;
+}
+
+function Library_countRows(ss, tabName, filters) {
+  if (!ss || typeof ss.getSheetByName !== 'function') return null;
+  var sheet = ss.getSheetByName(tabName);
+  if (!sheet) return null;
+  var rawRows = _libGetRows(sheet);
+  if (!Array.isArray(rawRows) || rawRows.length === 0) {
+    return { total_count: 0, filtered_count: 0 };
+  }
+  var headers = Library_normalizeHeaders(rawRows[0]);
+  if (headers.length === 0 || rawRows.length <= 1) {
+    return { total_count: 0, filtered_count: 0 };
+  }
+  var titleIdx = Library_findTitleColumn(headers);
+  var gradeFilter = filters && typeof filters.grade === 'string' ? filters.grade.trim() : '';
+  var levelFilter = filters && typeof filters.level === 'string' ? filters.level.trim() : '';
+  var courseFilter = filters && typeof filters.course === 'string' ? filters.course.trim() : '';
+  var hasDeckOnly = Boolean(filters && filters.has_deck === true);
+
+  var gradeCol = gradeFilter ? (Library_findStrictGradeColumn(headers) || Library_findGradeColumn(headers)) : null;
+  var levelCol = levelFilter ? Library_findLevelColumn(headers) : null;
+  var courseCol = courseFilter ? Library_findCourseColumn(headers) : null;
+  var deckCols = hasDeckOnly ? Library_findDeckColumnIndices(headers) : [];
+  var linkCols = (hasDeckOnly && deckCols.length > 0) ? Library_linkColumnIndexes(headers) : [];
+  var checkDeck = hasDeckOnly && deckCols.length > 0;
+  var deckLinkCols = [];
+  if (checkDeck && linkCols.length > 0) {
+    for (var d = 0; d < deckCols.length; d++) {
+      if (linkCols.indexOf(deckCols[d]) !== -1) deckLinkCols.push(deckCols[d]);
+    }
+  }
+
+  var totalCount = 0;
+  var filteredCount = 0;
+  for (var r = 1; r < rawRows.length; r++) {
+    var rawRow = rawRows[r];
+    if (!Library_rowHasContent(rawRow, headers.length, titleIdx)) continue;
+    totalCount++;
+
+    var src = Array.isArray(rawRow) ? rawRow : [];
+    if (gradeFilter && gradeCol && !_libraryMatchesFilterValue(src[gradeCol.index], gradeFilter)) continue;
+    if (levelFilter && levelCol && !_libraryMatchesFilterValue(src[levelCol.index], levelFilter)) continue;
+    if (courseFilter && courseCol && !_libraryMatchesFilterValue(src[courseCol.index], courseFilter)) continue;
+
+    if (checkDeck) {
+      var hasDeck = false;
+      for (var k = 0; k < deckLinkCols.length; k++) {
+        if (_libraryExtractHttpUrl(Library_formatCell(src[deckLinkCols[k]]))) {
+          hasDeck = true;
+          break;
+        }
+      }
+      if (!hasDeck) continue;
+    }
+
+    filteredCount++;
+  }
+  return { total_count: totalCount, filtered_count: filteredCount };
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     LIBRARY_ROW_CAP: LIBRARY_ROW_CAP,
@@ -396,13 +491,17 @@ if (typeof module !== 'undefined' && module.exports) {
     Library_rowHasContent: Library_rowHasContent,
     Library_findHeaderIndex: Library_findHeaderIndex,
     Library_findGradeColumn: Library_findGradeColumn,
+    Library_findStrictGradeColumn: Library_findStrictGradeColumn,
+    Library_findLevelColumn: Library_findLevelColumn,
     Library_findCourseColumn: Library_findCourseColumn,
     Library_lessonColumnIndex: Library_lessonColumnIndex,
     Library_linkColumnIndexes: Library_linkColumnIndexes,
+    Library_findDeckColumnIndices: Library_findDeckColumnIndices,
     Library_splitMultiValue: Library_splitMultiValue,
     Library_readRowLinks: Library_readRowLinks,
     Library_readTabs: Library_readTabs,
     Library_readRows: Library_readRows,
+    Library_countRows: Library_countRows,
     Library_readAllRowsUncapped: Library_readAllRowsUncapped
   };
 }

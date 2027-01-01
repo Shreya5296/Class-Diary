@@ -1,6 +1,7 @@
 import {
   LibraryCatalog,
   LibraryCell,
+  LibraryCountResult,
   LibraryGradeColumn,
   LibraryMatch,
   LibraryRows,
@@ -90,7 +91,12 @@ export function parseRows(data: unknown): LibraryRows {
     links: data.links, row_count: data.row_count, truncated: data.truncated,
   };
   if (typeof data.has_more === 'boolean') rows.has_more = data.has_more;
+  if (isNonNegativeInt(data.filtered_count)) rows.filtered_count = data.filtered_count;
   return rows;
+}
+export function parseCountResult(data: unknown): LibraryCountResult {
+  if (!isRecord(data) || typeof data.tab !== 'string' || !isNonNegativeInt(data.total_count) || !isNonNegativeInt(data.filtered_count)) throw new Error('Library count returned unexpected data.');
+  return { tab: data.tab, total_count: data.total_count, filtered_count: data.filtered_count };
 }
 
 function parseMatch(value: unknown): LibraryMatch {

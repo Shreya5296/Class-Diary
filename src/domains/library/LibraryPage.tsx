@@ -58,9 +58,9 @@ export const LibraryPage: React.FC = () => {
 
   const hasFilter = Boolean(lib.filters.grade || lib.filters.level || lib.filters.course || (lib.hasDeckColumn && lib.filters.hasDeck));
   const catalogTotal = useMemo(() => lib.tabs.reduce((sum, t) => sum + (t.row_count || 0), 0), [lib.tabs]);
-  const liveFiltered = lib.isSearchActive ? (lib.searchResult?.total_matches ?? 0) : tabRows.length;
+  const liveFiltered = lib.isSearchActive ? (lib.searchResult?.total_matches ?? 0) : (lib.exactFilteredCount ?? tabRows.length);
   const liveTotal = lib.isSearchActive ? Math.max(catalogTotal, lib.searchResult?.total_matches ?? 0) : (lib.activeRows?.row_count ?? 0);
-  const isLoadingCount = lib.isSearchActive ? lib.searchLoading : (lib.rowsLoading || !lib.activeRows);
+  const isLoadingCount = lib.isSearchActive ? lib.searchLoading : (lib.rowsLoading || !lib.activeRows || lib.countLoading);
 
   const modalTabName = rowModalState?.tabName ?? lib.activeTab;
   const modalHeaders = rowModalState?.headers ?? lib.activeRows?.headers ?? [];
@@ -113,10 +113,11 @@ export const LibraryPage: React.FC = () => {
           ) : lib.rowsLoading || !lib.activeRows ? <LibrarySkeleton /> : (
             <LibraryTable
               headers={lib.activeRows.headers} rows={tabRows}
-              totalCount={hasFilter ? tabRows.length : lib.activeRows.row_count}
+              totalCount={hasFilter ? liveFiltered : lib.activeRows.row_count}
               page={lib.page} onPageChange={lib.setPage} showTabColumn={false}
               truncated={lib.activeRows.truncated} scrollContainerRef={tableScrollRef}
-              hasMoreOnServer={lib.hasMoreRows} loadingMoreFromServer={lib.loadingMoreRows}
+              hasMoreOnServer={lib.hasMoreRows && (lib.exactFilteredCount === null || tabRows.length < lib.exactFilteredCount)}
+              loadingMoreFromServer={lib.loadingMoreRows}
               onLoadMoreFromServer={lib.loadMoreRows}
               emptyMessage={lib.activeRows.rows.length === 0 ? 'This tab has no lessons yet.' : 'No lessons match the selected filter.'}
               onClearFilters={hasFilter ? lib.clearAllFilters : undefined}

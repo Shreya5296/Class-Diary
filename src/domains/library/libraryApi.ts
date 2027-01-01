@@ -1,6 +1,7 @@
 import { clearApiCache, sendApiRequest } from '../../api/apiClient';
 import {
   parseCatalog,
+  parseCountResult,
   parseRows,
   parseRowWriteResult,
   parseSearchResult,
@@ -10,6 +11,7 @@ import {
   LibraryAddRowPayload,
   LibraryAddTabPayload,
   LibraryCatalog,
+  LibraryCountResult,
   LibraryRows,
   LibraryRowWriteResult,
   LibrarySearchFilters,
@@ -18,11 +20,20 @@ import {
   LibraryUpdateRowPayload,
 } from './libraryTypes';
 
+function applyFilterFields(payload: Record<string, unknown>, filters?: LibrarySearchFilters) {
+  if (!filters) return;
+  if (filters.grade) payload.grade = filters.grade;
+  if (filters.level) payload.level = filters.level;
+  if (filters.course) payload.course = filters.course;
+  if (filters.has_deck) payload.has_deck = true;
+}
+
 export async function fetchLibraryCatalog(
   token: string | null,
   includeRows = false,
   tab?: string,
-  limit?: number
+  limit?: number,
+  filters?: LibrarySearchFilters
 ): Promise<LibraryCatalog> {
   const payload: Record<string, unknown> = includeRows
     ? {
@@ -31,6 +42,7 @@ export async function fetchLibraryCatalog(
         ...(typeof limit === 'number' && limit > 0 ? { limit } : {}),
       }
     : {};
+  if (includeRows) applyFilterFields(payload, filters);
   const res = await sendApiRequest<unknown>('library.get', payload, { token });
   return parseCatalog(res.data);
 }
@@ -39,13 +51,26 @@ export async function fetchLibraryRows(
   tab: string,
   token: string | null,
   offset?: number,
-  limit?: number
+  limit?: number,
+  filters?: LibrarySearchFilters
 ): Promise<LibraryRows> {
   const payload: Record<string, unknown> = { tab };
   if (typeof offset === 'number' && offset >= 0) payload.offset = offset;
   if (typeof limit === 'number' && limit > 0) payload.limit = limit;
+  applyFilterFields(payload, filters);
   const res = await sendApiRequest<unknown>('library.list', payload, { token });
   return parseRows(res.data);
+}
+
+export async function fetchLibraryCount(
+  tab: string,
+  filters: LibrarySearchFilters,
+  token: string | null
+): Promise<LibraryCountResult> {
+  const payload: Record<string, unknown> = { tab };
+  applyFilterFields(payload, filters);
+  const res = await sendApiRequest<unknown>('library.count', payload, { token });
+  return parseCountResult(res.data);
 }
 
 export async function searchLibrary(
