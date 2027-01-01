@@ -1,9 +1,6 @@
 .earningsCard {
   justify-content: space-between;
   height: 100%;
-  padding-left: var(--space-4);
-  padding-right: var(--space-4);
-  padding-bottom: var(--space-3);
 }
 
 .headerRow {
@@ -24,30 +21,6 @@
   letter-spacing: 0.05em;
   line-height: 1.35;
   white-space: nowrap;
-}
-
-.bottomRow {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-2);
-  min-width: 0;
-  margin-top: auto;
-}
-
-.amountGroup {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
-  flex-wrap: nowrap;
-  min-width: 0;
-  flex: 1 1 auto;
-}
-
-.earningsAmount {
-  font-size: clamp(1.375rem, 2vw, 2.25rem);
-  line-height: 1;
-  flex-shrink: 0;
 }
 
 .stepper {
@@ -114,12 +87,3 @@
 }
 .eyeToggleBtn:hover { background: var(--blue-a16); color: var(--brand-blue-hover); }
 .eyeToggleBtn:focus-visible { outline: var(--focus-ring-outline); outline-offset: 2px; }
-
-.periodLabel {
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-regular);
-  color: var(--brand-navy);
-  margin-top: 0;
-  line-height: 1;
-  white-space: nowrap;
-}
