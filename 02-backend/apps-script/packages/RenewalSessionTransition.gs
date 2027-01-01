@@ -190,7 +190,7 @@ function _generateNewRenewalSessionsDetailed(spreadsheet, studentId, studentName
       var sTime = (fmtG && fmtG.normalizeTime ? fmtG.normalizeTime(sTimeRaw) : '') || sTimeRaw;
       var compKey = studentId + '__' + sDate + '__' + sTime;
       if (existingMap[compKey]) { existing++; createdSessions.push(existingMap[compKey]); } else {
-        var renRec = { student_id: studentId, student_name: studentName, schedule_date: sDate, schedule_time: sTime, attendance_status: 'NOT_MARKED', session_status: 'SCHEDULED', cancellation_reason: '', deduct_class: false, duration_minutes: renDur };
+        var renRec = { student_id: studentId, student_name: studentName, schedule_date: sDate, schedule_time: sTime, attendance_status: 'Not Marked', session_status: 'SCHEDULED', cancellation_reason: '', deduct_class: false, duration_minutes: renDur };
         if (packageId) renRec.package_id = packageId;
         var inserted = _rstClsRepo.Classes_insert(spreadsheet, renRec);
         var stored = (inserted && typeof inserted === 'object') ? inserted : Object.assign({ session_id: compKey, class_session_id: compKey }, renRec);
@@ -204,7 +204,7 @@ function _generateNewRenewalSessionsDetailed(spreadsheet, studentId, studentName
   for (var j = 0; j < planned.length; j++) {
     var p = planned[j];
     var pKey = studentId + '__' + p.schedule_date + '__' + p.schedule_time;
-    var renPlanRec = { student_id: studentId, student_name: studentName, schedule_date: p.schedule_date, schedule_time: p.schedule_time, attendance_status: 'NOT_MARKED', session_status: 'SCHEDULED', cancellation_reason: '', deduct_class: false, duration_minutes: renDur };
+    var renPlanRec = { student_id: studentId, student_name: studentName, schedule_date: p.schedule_date, schedule_time: p.schedule_time, attendance_status: 'Not Marked', session_status: 'SCHEDULED', cancellation_reason: '', deduct_class: false, duration_minutes: renDur };
     if (packageId) renPlanRec.package_id = packageId;
     var insPlan = _rstClsRepo.Classes_insert(spreadsheet, renPlanRec);
     createdSessions.push((insPlan && typeof insPlan === 'object') ? insPlan : Object.assign({ session_id: pKey, class_session_id: pKey }, renPlanRec));

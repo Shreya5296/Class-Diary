@@ -100,7 +100,7 @@ describe('Prompt B: Package Classes Generation for Scheduled Students (Rehaan, V
     for (const sess of rehaanSessions) {
       expect(sess.start_time).toBe('18:30');
       expect(sess.session_status || sess.status).toBe('SCHEDULED');
-      expect(sess.attendance_status).toBe('NOT_MARKED');
+      expect(sess.attendance_status).toBe('Not Marked');
       expect(sess.deduct_class).toBe(false);
 
       const d = new Date(sess.schedule_date + 'T12:00:00Z');

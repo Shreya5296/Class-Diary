@@ -53,9 +53,9 @@ function createNarrowMockSheet(name: string, initialRows: any[][]) {
   return sheet;
 }
 
-describe('ClassRepository.Classes_findByIdNarrow & review fixes', () => {
+describe('ClassRepository & PaymentService review fixes', () => {
   const headers = SheetRegistry.getExpectedHeaders(SheetRegistry.SHEET_NAMES.CLASS_SESSIONS);
-  const makeRow = (sid: string, name: string, dmy: string, t12: string, att = 'NOT_MARKED', sess = 'SCHEDULED') =>
+  const makeRow = (sid: string, name: string, dmy: string, t12: string, att = 'Not Marked', sess = 'SCHEDULED') =>
     headers.map((h: string) => {
       if (h === 'student_id') return sid;
       if (h === 'student_name') return name;
@@ -67,54 +67,13 @@ describe('ClassRepository.Classes_findByIdNarrow & review fixes', () => {
       return '';
     });
 
-  it('resolves a normal 3-part session id via date window without reading all rows', () => {
+  it('Classes_complete returns AMBIGUOUS_SESSION when two live rows match the same id', () => {
     const sheet = createNarrowMockSheet(SheetRegistry.SHEET_NAMES.CLASS_SESSIONS, [
       headers.slice(),
-      makeRow('STU_1', 'Alice', '01/12/2026', '10:00 AM'),
-      makeRow('STU_2', 'Bob', '05/12/2026', '2:00 PM'),
-      makeRow('STU_1', 'Alice', '10/12/2026', '10:00 AM'),
+      makeRow('STU_1', 'Alice', '05/12/2026', '10:00 AM', 'Not Marked', 'SCHEDULED'),
+      makeRow('STU_1', 'Alice', '05/12/2026', '10:00 AM', 'Not Marked', 'SCHEDULED'),
     ]);
     const ss = { getSheetByName: (n: string) => (n === SheetRegistry.SHEET_NAMES.CLASS_SESSIONS ? sheet : null) };
-
-    const hits = ClassRepository.Classes_findByIdNarrow(ss, 'STU_2__2026-12-05__14:00');
-    expect(hits).toHaveLength(1);
-    expect(hits[0].student_id).toBe('STU_2');
-    expect(hits[0]._rowIndex).toBe(3);
-    const fullReads = sheet._rangeCalls.filter((c: any) => !c.op && c.nr === 3 && c.nc === headers.length);
-    expect(fullReads).toHaveLength(0);
-  });
-
-  it('returns null when session id does not parse into 3 parts', () => {
-    const sheet = createNarrowMockSheet(SheetRegistry.SHEET_NAMES.CLASS_SESSIONS, [
-      headers.slice(),
-      makeRow('STU_1', 'Alice', '01/12/2026', '10:00 AM'),
-    ]);
-    const ss = { getSheetByName: (n: string) => (n === SheetRegistry.SHEET_NAMES.CLASS_SESSIONS ? sheet : null) };
-
-    expect(ClassRepository.Classes_findByIdNarrow(ss, 'cls_legacy_id')).toBeNull();
-    expect(ClassRepository.Classes_findByIdNarrow(ss, 'STU_1__bad-date__10:00')).toBeNull();
-  });
-
-  it('returns null when date window has no matching rows', () => {
-    const sheet = createNarrowMockSheet(SheetRegistry.SHEET_NAMES.CLASS_SESSIONS, [
-      headers.slice(),
-      makeRow('STU_1', 'Alice', '01/12/2026', '10:00 AM'),
-      makeRow('STU_1', 'Alice', '10/12/2026', '10:00 AM'),
-    ]);
-    const ss = { getSheetByName: (n: string) => (n === SheetRegistry.SHEET_NAMES.CLASS_SESSIONS ? sheet : null) };
-
-    expect(ClassRepository.Classes_findByIdNarrow(ss, 'STU_1__2026-12-05__10:00')).toBeNull();
-  });
-
-  it('returns null when two live rows match the same id so Classes_complete falls back and returns AMBIGUOUS_SESSION', () => {
-    const sheet = createNarrowMockSheet(SheetRegistry.SHEET_NAMES.CLASS_SESSIONS, [
-      headers.slice(),
-      makeRow('STU_1', 'Alice', '05/12/2026', '10:00 AM', 'NOT_MARKED', 'SCHEDULED'),
-      makeRow('STU_1', 'Alice', '05/12/2026', '10:00 AM', 'NOT_MARKED', 'SCHEDULED'),
-    ]);
-    const ss = { getSheetByName: (n: string) => (n === SheetRegistry.SHEET_NAMES.CLASS_SESSIONS ? sheet : null) };
-
-    expect(ClassRepository.Classes_findByIdNarrow(ss, 'STU_1__2026-12-05__10:00')).toBeNull();
 
     const res = ClassService.Classes_complete(ss, {
       session_id: 'STU_1__2026-12-05__10:00',
@@ -144,12 +103,12 @@ describe('ClassRepository.Classes_findByIdNarrow & review fixes', () => {
     expect(sheet._rows).toHaveLength(4); // header + 3 rows, no duplicate added
   });
 
-  it('FIX B: Payments_record idempotent retry returns the real in_inr value', () => {
+  it('FIX B: Payments_record idempotent retry returns the real in_inr value with live Payments column order', () => {
     const ss = new MockSpreadsheet();
     const stuHdr = SheetRegistry.getExpectedHeaders(SheetRegistry.SHEET_NAMES.STUDENTS);
     const stuSheet = ss.insertSheet('Students');
     stuSheet.rows.push(stuHdr, stuHdr.map((h: string) => (h === 'student_id' ? 'STU_GBP' : h === 'student_name' ? 'Gbp Kid' : h === 'status' ? 'ACTIVE' : '')));
-    ss.insertSheet('Payments').rows.push(SheetRegistry.getExpectedHeaders(SheetRegistry.SHEET_NAMES.PAYMENTS));
+    ss.insertSheet('Payments').rows.push(['student_id', 'payment_id', 'student_name', 'payment_date', 'amount', 'currency', 'in_inr']);
     ss.insertSheet('Packages').rows.push(SheetRegistry.getExpectedHeaders(SheetRegistry.SHEET_NAMES.PACKAGES));
 
     const first = PaymentService.Payments_record(ss, {

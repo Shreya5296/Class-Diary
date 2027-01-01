@@ -367,7 +367,7 @@ describe('v88 Item 2: Yearly past start date, end date validation, and backend A
 
     const allCls = callOp('classes.list', { student_id: sid });
     expect(allCls.data).toHaveLength(188);
-    expect(allCls.data.every((c: any) => c.attendance_status === 'NOT_MARKED' && c.deduct_class === false)).toBe(true);
+    expect(allCls.data.every((c: any) => c.attendance_status === 'Not Marked' && c.deduct_class === false)).toBe(true);
 
     // Confirm end_date was NOT overwritten by _syncStudentPackageEndDateDetail (2027-02-28 is Sunday, last class is 2027-02-26)
     const refreshedPkg = PackageRepository.Packages_getByStudentId(spreadsheet, sid)[0];
