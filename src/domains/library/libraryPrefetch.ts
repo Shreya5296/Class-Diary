@@ -19,7 +19,7 @@ export function prefetchLibraryBootstrap(token: string | null): Promise<LibraryC
   const existing = inFlight.get(storeKey);
   if (existing) return existing;
 
-  const p = fetchLibraryCatalog(token, true, undefined, 50)
+  const p = fetchLibraryCatalog(token, true, undefined, 50, { has_deck: true })
     .then((catalog) => {
       const tabCache: Record<string, LibraryRows> = {};
       if (catalog.initial_rows) {

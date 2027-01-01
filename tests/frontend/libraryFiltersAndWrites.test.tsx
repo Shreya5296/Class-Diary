@@ -231,13 +231,14 @@ describe('Library Filters, Fields, Links & Writes', () => {
       await act(async () => { await Promise.resolve(); await Promise.resolve(); });
       expect(hook.activeTab).toBe('Math');
 
-      // Removing Grade chip keeps Course filter intact, Clear all resets everything
+      // Removing Grade chip keeps Course filter intact, Clear all resets to default (Has deck ticked)
       await act(async () => { hook.setCourse('Core'); });
       await act(async () => { hook.setGrade(''); });
       expect(hook.filters.grade).toBe('');
       expect(hook.filters.course).toBe('Core');
       await act(async () => { hook.clearAllFilters(); });
       expect(hook.filters.course).toBe('');
+      expect(hook.filters.hasDeck).toBe(true);
 
       // Adding a Grade 2 row while Grade 1 is active clears Grade/Course filters
       await act(async () => { hook.setGrade('Grade 1'); });
@@ -261,6 +262,117 @@ describe('Library Filters, Fields, Links & Writes', () => {
       expect(addCalls.length).toBe(2);
       expect(addCalls[1][2]?.retryOnTimeout).toBe(false);
       expect(sendSpy.mock.calls.filter(([op]) => op === 'library.list').length).toBeGreaterThan(listCallsBefore);
+
+      await act(async () => { root.unmount(); });
+    } finally {
+      g.document = prevDoc;
+      g.window = prevWin;
+      g.IS_REACT_ACT_ENVIRONMENT = prevAct;
+      g.HTMLElement = prevHtml;
+      g.HTMLIFrameElement = prevIframe;
+    }
+  });
+
+  it('uses backend exact filtered_count on batched open and filter changes without drifting on scroll', async () => {
+    const g = globalThis as any;
+    const prevDoc = g.document;
+    const prevWin = g.window;
+    const prevAct = g.IS_REACT_ACT_ENVIRONMENT;
+    const prevHtml = g.HTMLElement;
+    const prevIframe = g.HTMLIFrameElement;
+    const makeEl = (): any => ({
+      nodeType: 1, tagName: 'DIV', ownerDocument: null as any, childNodes: [],
+      addEventListener: () => {}, removeEventListener: () => {},
+      appendChild(c: any) { this.childNodes.push(c); return c; }, removeChild() {},
+    });
+    g.document = {
+      nodeType: 9,
+      createElement: () => { const el = makeEl(); el.ownerDocument = g.document; return el; },
+      createTextNode: () => ({ nodeType: 3 }), createComment: () => ({ nodeType: 8 }),
+      addEventListener: () => {}, removeEventListener: () => {},
+    };
+    g.HTMLElement = class {};
+    g.HTMLIFrameElement = class {};
+    g.window = g;
+    g.IS_REACT_ACT_ENVIRONMENT = true;
+
+    try {
+      const batch1Rows = Array.from({ length: 50 }, (_, i) => ['Grade 2', `Lesson ${i + 1}`, `https://canva.com/${i + 1}`]);
+      const batch1Links = Array.from({ length: 50 }, (_, i) => [null, null, `https://canva.com/${i + 1}`]);
+      const batch2Rows = Array.from({ length: 100 }, (_, i) => ['Grade 2', `Lesson ${i + 51}`, `https://canva.com/${i + 51}`]);
+      const batch2Links = Array.from({ length: 100 }, (_, i) => [null, null, `https://canva.com/${i + 51}`]);
+
+      vi.spyOn(apiClient, 'sendApiRequest').mockImplementation(async (op, payload) => {
+        if (op === 'library.get') {
+          return {
+            ok: true,
+            data: {
+              tabs: [
+                { name: 'Grammar & Language', row_count: 2538, headers: ['Grade', 'Lesson', 'Deck Link'], grade_column: { index: 0, label: 'Grade' }, grade_values: ['Grade 2'] },
+              ],
+              initial_rows: {
+                tab: 'Grammar & Language',
+                headers: ['Grade', 'Lesson', 'Deck Link'],
+                rows: batch1Rows,
+                row_numbers: Array.from({ length: 50 }, (_, i) => i + 2),
+                links: batch1Links,
+                row_count: 2538,
+                truncated: false,
+                has_more: true,
+                filtered_count: 2538,
+              },
+            },
+          } as any;
+        }
+        if (op === 'library.count') {
+          return {
+            ok: true,
+            data: {
+              tab: payload?.tab,
+              total_count: 2538,
+              filtered_count: payload?.grade === 'Grade 2' ? 260 : 2538,
+            },
+          } as any;
+        }
+        if (op === 'library.list') {
+          return {
+            ok: true,
+            data: {
+              tab: 'Grammar & Language',
+              headers: ['Grade', 'Lesson', 'Deck Link'],
+              rows: batch2Rows,
+              row_numbers: Array.from({ length: 100 }, (_, i) => i + 52),
+              links: batch2Links,
+              row_count: 2538,
+              truncated: false,
+              has_more: true,
+            },
+          } as any;
+        }
+        throw new Error(`Unexpected op ${op}`);
+      });
+
+      let hook!: ReturnType<typeof useLibraryData>;
+      const Harness: React.FC = () => { hook = useLibraryData('tok_exact'); return null; };
+      const container = g.document.createElement('div');
+      const root = createRoot(container);
+      await act(async () => { root.render(<Harness />); });
+      await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+
+      // Fresh open with Has deck ticked uses exact filtered_count (2538), not 50
+      expect(hook.filters.hasDeck).toBe(true);
+      expect(hook.exactFilteredCount).toBe(2538);
+
+      // Selecting Grade 2 fetches exact count (260) immediately
+      await act(async () => { hook.setGrade('Grade 2'); });
+      await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+      expect(hook.exactFilteredCount).toBe(260);
+
+      // Scrolling loads batch 2 (50 -> 150 rows), exactFilteredCount stays 260
+      await act(async () => { hook.loadMoreRows(); });
+      await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+      expect(hook.activeRows?.rows.length).toBe(150);
+      expect(hook.exactFilteredCount).toBe(260);
 
       await act(async () => { root.unmount(); });
     } finally {

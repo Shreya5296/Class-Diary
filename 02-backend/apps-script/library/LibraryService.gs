@@ -8,6 +8,7 @@ var LIBRARY_MIN_QUERY_LEN = 2;
 var LIBRARY_TABS_CACHE_PREFIX = 'lib_tabs_strip_v4_';
 var LIBRARY_LIST_CACHE_PREFIX = 'lib_list_v2_';
 var LIBRARY_LIST_VER_PREFIX = 'lib_list_ver_';
+var LIBRARY_COUNT_CACHE_PREFIX = 'lib_count_v1_';
 var LIBRARY_SEARCH_CACHE_PREFIX = 'lib_search_v1_';
 var LIBRARY_SEARCH_VER_PREFIX = 'lib_search_ver_';
 var LIBRARY_TABS_CACHE_TTL_SECONDS = 1800;
@@ -31,6 +32,7 @@ var _libRepo = typeof Library_readTabs === 'function'
   ? {
       readTabs: Library_readTabs,
       readRows: Library_readRows,
+      countRows: Library_countRows,
       readAllRowsUncapped: Library_readAllRowsUncapped,
       findGradeColumn: Library_findGradeColumn,
       findCourseColumn: Library_findCourseColumn,
@@ -42,6 +44,7 @@ var _libRepo = typeof Library_readTabs === 'function'
       return {
         readTabs: r.Library_readTabs,
         readRows: r.Library_readRows,
+        countRows: r.Library_countRows,
         readAllRowsUncapped: r.Library_readAllRowsUncapped,
         findGradeColumn: r.Library_findGradeColumn,
         findCourseColumn: r.Library_findCourseColumn,
@@ -189,12 +192,109 @@ function LibrarySvc_get(payload) {
     if (payload && typeof payload.limit === 'number' && isFinite(payload.limit) && payload.limit > 0) {
       listPayload.limit = Math.floor(payload.limit);
     }
+    if (payload && typeof payload.grade === 'string' && payload.grade) listPayload.grade = payload.grade;
+    if (payload && typeof payload.level === 'string' && payload.level) listPayload.level = payload.level;
+    if (payload && typeof payload.course === 'string' && payload.course) listPayload.course = payload.course;
+    if (payload && payload.has_deck === true) listPayload.has_deck = true;
     var listRes = LibrarySvc_list(listPayload, openedSs);
     if (listRes && listRes.success && listRes.data) {
       data.initial_rows = listRes.data;
     }
   }
   return { success: true, data: data };
+}
+
+function _hasLibCountFilter(payload) {
+  return Boolean(
+    payload && (
+      payload.include_count === true ||
+      payload.has_deck === true ||
+      (typeof payload.grade === 'string' && payload.grade.trim() !== '') ||
+      (typeof payload.level === 'string' && payload.level.trim() !== '') ||
+      (typeof payload.course === 'string' && payload.course.trim() !== '')
+    )
+  );
+}
+
+function _attachFilteredCount(listData, payload, existingSs) {
+  if (!_hasLibCountFilter(payload)) return listData;
+  var countRes = LibrarySvc_count({
+    tab: listData.tab,
+    grade: payload.grade,
+    level: payload.level,
+    course: payload.course,
+    has_deck: payload.has_deck
+  }, existingSs);
+  if (countRes && countRes.success && countRes.data) {
+    return Object.assign({}, listData, { filtered_count: countRes.data.filtered_count });
+  }
+  return listData;
+}
+
+function _normalizeLibCountFilters(payload) {
+  return {
+    grade: payload && typeof payload.grade === 'string' ? payload.grade.trim() : '',
+    level: payload && typeof payload.level === 'string' ? payload.level.trim() : '',
+    course: payload && typeof payload.course === 'string' ? payload.course.trim() : '',
+    has_deck: Boolean(payload && payload.has_deck === true)
+  };
+}
+
+function LibrarySvc_count(payload, existingSs) {
+  var tab = payload && typeof payload.tab === 'string' ? payload.tab : '';
+  if (!tab) {
+    return {
+      success: false,
+      code: 'LIBRARY_TAB_NOT_FOUND',
+      message: 'Library tab name is required.',
+      retryable: false
+    };
+  }
+  var filters = _normalizeLibCountFilters(payload);
+  var libId = _getLibSpreadsheetIdSafe();
+  var cache = libId ? _getLibScriptCache() : null;
+  var countCacheKey = '';
+  if (cache && libId) {
+    try {
+      var listVer = cache.get(LIBRARY_LIST_VER_PREFIX + libId + '_' + tab) || '1';
+      var candidateKey = LIBRARY_COUNT_CACHE_PREFIX + libId + '_' + listVer + '_' + tab + '_' +
+        [filters.grade, filters.level, filters.course, filters.has_deck ? '1' : '0'].join('|');
+      if (candidateKey.length <= 240) {
+        countCacheKey = candidateKey;
+        var cachedCount = cache.get(countCacheKey);
+        if (cachedCount) {
+          var parsedCount = JSON.parse(cachedCount);
+          if (parsedCount && parsedCount.tab === tab && typeof parsedCount.filtered_count === 'number') {
+            return { success: true, data: parsedCount };
+          }
+        }
+      }
+    } catch (e) {}
+  }
+
+  var open = existingSs ? { ok: true, ss: existingSs } : _openLibrarySpreadsheetSafe();
+  if (!open.ok) return open.error;
+  var countRowsFn = typeof Library_countRows === 'function' ? Library_countRows : _libRepo.countRows;
+  var counts = countRowsFn(open.ss, tab, filters);
+  if (!counts) {
+    return {
+      success: false,
+      code: 'LIBRARY_TAB_NOT_FOUND',
+      message: 'Library tab "' + tab + '" was not found.',
+      retryable: false
+    };
+  }
+  var countData = {
+    tab: tab,
+    total_count: counts.total_count,
+    filtered_count: counts.filtered_count
+  };
+  if (cache && countCacheKey) {
+    try {
+      cache.put(countCacheKey, JSON.stringify(countData), LIBRARY_TABS_CACHE_TTL_SECONDS);
+    } catch (e) {}
+  }
+  return { success: true, data: countData };
 }
 
 function LibrarySvc_list(payload, existingSs) {
@@ -230,7 +330,7 @@ function LibrarySvc_list(payload, existingSs) {
         if (cachedList) {
           var parsedList = JSON.parse(cachedList);
           if (parsedList && parsedList.tab === tab && Array.isArray(parsedList.rows)) {
-            return { success: true, data: parsedList };
+            return { success: true, data: _attachFilteredCount(parsedList, payload, existingSs) };
           }
         }
       }
@@ -268,7 +368,7 @@ function LibrarySvc_list(payload, existingSs) {
   }
   return {
     success: true,
-    data: listData
+    data: _attachFilteredCount(listData, payload, open.ss)
   };
 }
 
@@ -591,6 +691,7 @@ if (typeof module !== 'undefined' && module.exports) {
     LIBRARY_TABS_CACHE_TTL_SECONDS: LIBRARY_TABS_CACHE_TTL_SECONDS,
     LibrarySvc_get: LibrarySvc_get,
     LibrarySvc_list: LibrarySvc_list,
+    LibrarySvc_count: LibrarySvc_count,
     LibrarySvc_search: LibrarySvc_search,
     LibrarySvc_addRow: LibrarySvc_addRow,
     LibrarySvc_updateRow: LibrarySvc_updateRow,

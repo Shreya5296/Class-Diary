@@ -7,6 +7,7 @@ var _libSvc = typeof LibrarySvc_get === 'function'
   ? {
       get: LibrarySvc_get,
       list: LibrarySvc_list,
+      count: LibrarySvc_count,
       search: LibrarySvc_search,
       addRow: LibrarySvc_addRow,
       updateRow: LibrarySvc_updateRow,
@@ -17,6 +18,7 @@ var _libSvc = typeof LibrarySvc_get === 'function'
       return {
         get: s.LibrarySvc_get,
         list: s.LibrarySvc_list,
+        count: s.LibrarySvc_count,
         search: s.LibrarySvc_search,
         addRow: s.LibrarySvc_addRow,
         updateRow: s.LibrarySvc_updateRow,
@@ -37,6 +39,11 @@ function registerLibraryOperations(router) {
 
   reg('library.list', function(ctx) {
     var fn = typeof LibrarySvc_list === 'function' ? LibrarySvc_list : (_libSvc && _libSvc.list);
+    return fn(ctx && ctx.payload);
+  });
+
+  reg('library.count', function(ctx) {
+    var fn = typeof LibrarySvc_count === 'function' ? LibrarySvc_count : (_libSvc && _libSvc.count);
     return fn(ctx && ctx.payload);
   });
 
