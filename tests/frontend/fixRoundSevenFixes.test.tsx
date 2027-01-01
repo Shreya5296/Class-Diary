@@ -28,7 +28,7 @@ describe('Seven-fix round verification', () => {
     expect(html).toContain('externalSyncMsg');
   });
 
-  it('Fix 3: MonthCalendarView +N more button has accessible name with count and date and focus-visible style', () => {
+  it('Fix 3: MonthCalendarView renders all events without +N more truncation and allows cells to grow', () => {
     const sessions = [1, 2, 3, 4, 5].map((i) => ({
       session_id: `s_${i}`,
       student_id: `stu_${i}`,
@@ -44,10 +44,10 @@ describe('Seven-fix round verification', () => {
         onSelectDate={() => {}}
       />
     );
-    expect(html).toContain('+2 more');
-    expect(html).toContain('aria-label="View 2 more events on 10/12/2026"');
+    expect(html).not.toContain('+2 more');
+    for (let i = 1; i <= 5; i++) expect(html).toContain(`stu_${i}`);
     const calCss = fs.readFileSync(path.resolve('src/domains/calendar/calendarViews.module.css'), 'utf8');
-    expect(calCss).toContain('.moreEventsBtn:focus-visible');
+    expect(calCss).toContain('minmax(126px, auto)');
   });
 
   it('Fix 4: ActualEarningsCard removes caption & date range, has eye toggle defaulting to hidden and 32px steppers', () => {
