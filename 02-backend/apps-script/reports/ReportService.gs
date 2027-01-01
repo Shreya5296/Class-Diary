@@ -600,7 +600,7 @@ function _normalizeRepDuration(raw) {
   return (n === 30 || n === 40 || n === 60) ? n : 60;
 }
 
-function _slimClassRecord(c, includeNotes) {
+function _slimClassRecord(c) {
   var repFmtS = _getRepFmt();
   var sDate = (repFmtS && repFmtS.normalizeDate ? repFmtS.normalizeDate(c.schedule_date || c.class_date) : '') || c.schedule_date || '';
   var sTime = (repFmtS && repFmtS.normalizeTime ? repFmtS.normalizeTime(c.schedule_time || c.start_time) : '') || c.schedule_time || '';
@@ -632,7 +632,7 @@ function _slimClassRecord(c, includeNotes) {
   if (c.package_id) out.package_id = c.package_id;
   if (c.cancellation_reason) out.cancellation_reason = c.cancellation_reason;
   if (c.is_makeup === true || String(c.is_makeup || '').trim().toUpperCase() === 'TRUE') out.is_makeup = true;
-  if (includeNotes && c.session_notes) out.session_notes = c.session_notes;
+  out.session_notes = c.session_notes || '';
   return out;
 }
 
@@ -723,7 +723,7 @@ function Reports_getPageDashboard(spreadsheet, payload) {
     }
     var inWindow = sDate && sDate >= minD && sDate <= maxD;
     var pastUnmarked = sDate && sDate <= todayIst && st === 'SCHEDULED' && _repAtt.attendanceIsUnmarked(rc.attendance_status, rc.session_status);
-    if (inWindow || pastUnmarked || yearlySidsD[rc.student_id]) classes.push(_slimClassRecord(rc, true));
+    if (inWindow || pastUnmarked || yearlySidsD[rc.student_id]) classes.push(_slimClassRecord(rc));
   }
 
   var overviewRes = Reports_getDashboardOverview(spreadsheet, { students: students, sessions: rawClasses, pkgs: packages, payments: payments });
@@ -780,7 +780,7 @@ function Reports_getPageStudents(spreadsheet) {
       payments: payments,
       outstandingByStudent: allOutFnS ? allOutFnS(packages, payments) : {},
       schedules: _readSchedulesList(spreadsheet),
-      classes: rawClasses.map(function(c) { return _slimClassRecord(c, false); })
+      classes: rawClasses.map(function(c) { return _slimClassRecord(c); })
     }
   };
 }
@@ -803,7 +803,7 @@ function Reports_getPageFinances(spreadsheet, payload) {
     var clsSheet = spreadsheet.getSheetByName(_repReg.SHEET_NAMES.CLASS_SESSIONS);
     var rawClasses = clsSheet ? _repRowReader.readAllRecords(clsSheet, _repMap) : [];
     for (var j = 0; j < rawClasses.length; j++) {
-      if (yearlySids[rawClasses[j].student_id]) classes.push(_slimClassRecord(rawClasses[j], false));
+      if (yearlySids[rawClasses[j].student_id]) classes.push(_slimClassRecord(rawClasses[j]));
     }
   }
   var allOutFnF = typeof computeAllStudentsOutstanding === 'function' ? computeAllStudentsOutstanding : (_repFeeSvc && _repFeeSvc.computeAllStudentsOutstanding);
@@ -851,7 +851,7 @@ function Reports_getPageCalendar(spreadsheet, payload) {
   for (var i = 0; i < rawClasses.length; i++) {
     var rc = rawClasses[i];
     var sDate = String((repFmtCal && repFmtCal.normalizeDate ? repFmtCal.normalizeDate(rc.schedule_date || rc.class_date) : '') || rc.schedule_date || '').slice(0, 10);
-    if (sDate && sDate >= from && sDate <= to) classes.push(_slimClassRecord(rc, true));
+    if (sDate && sDate >= from && sDate <= to) classes.push(_slimClassRecord(rc));
   }
   var extSnap = { calendars: [], events: [], stale: false, last_synced_at: null, sync_error: null };
   try {
@@ -920,7 +920,7 @@ function Reports_getPageClasses(spreadsheet, payload) {
     if (!includeAll && !isUpcoming) {
       if (!sDate || sDate < from || sDate > to) continue;
     }
-    classes.push(_slimClassRecord(rc, true));
+    classes.push(_slimClassRecord(rc));
   }
   return {
     success: true,
