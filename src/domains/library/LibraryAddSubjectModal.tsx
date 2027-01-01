@@ -10,7 +10,7 @@ interface LibraryAddSubjectModalProps {
   onSubmit: (name: string, headers: string[]) => Promise<void>;
 }
 
-const AVAILABLE_SUBJECT_FIELDS = ['Grade', 'Level', 'Course', 'Lesson', 'Deck Link', 'Extra link'] as const;
+const AVAILABLE_SUBJECT_FIELDS = ['Grade', 'Level', 'Course', 'Lesson', 'Deck Link', 'Extra link', 'Homework'] as const;
 const DEFAULT_SUBJECT_FIELDS = ['Grade', 'Course', 'Lesson', 'Deck Link'];
 
 export const LibraryAddSubjectModal: React.FC<LibraryAddSubjectModalProps> = ({
