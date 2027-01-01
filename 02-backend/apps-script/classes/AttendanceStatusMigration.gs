@@ -28,7 +28,7 @@ function _mapLegacyStatusValue(raw) {
  */
 function migrateClassSessionsAttendanceStatus(dryRun, spreadsheetArg) {
   var isDryRun = dryRun === true;
-  var ss = spreadsheetArg || getAppSpreadsheet();
+  var ss = spreadsheetArg || getSpreadsheet();
   var sheet = ss.getSheetByName('ClassSessions');
   if (!sheet) throw new Error('ClassSessions sheet not found');
 
@@ -65,6 +65,7 @@ function migrateClassSessionsAttendanceStatus(dryRun, spreadsheetArg) {
 
     if (typeof Logger !== 'undefined' && Logger && typeof Logger.log === 'function') {
       Logger.log('[AttendanceStatusMigration] dryRun=' + isDryRun + ' beforeCounts=' + JSON.stringify(beforeCounts) + ' wouldChange=' + wouldChange);
+      Logger.log('[AttendanceStatusMigration] rowsToChange=' + wouldChange + ' totalRows=' + numData);
     }
 
     if (isDryRun || wouldChange === 0) {
