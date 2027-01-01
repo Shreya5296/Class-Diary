@@ -373,8 +373,8 @@ function _readCoreCombinedData(spreadsheet) {
     copy.status = _repAtt.sessionStatusNormalize(c.session_status || 'SCHEDULED');
     copy.session_status = copy.status;
     copy.attendance_status = _repAtt.attendanceIsAttended(c.attendance_status, c.session_status)
-      ? 'Attended'
-      : (_repAtt.attendanceIsUnmarked(c.attendance_status, c.session_status) ? 'NOT_MARKED' : 'Not Attended');
+      ? _repAtt.ATTENDANCE_ATTENDED
+      : (_repAtt.attendanceIsUnmarked(c.attendance_status, c.session_status) ? _repAtt.ATTENDANCE_NOT_MARKED : _repAtt.ATTENDANCE_NOT_ATTENDED);
     copy.duration_minutes = _normalizeRepDuration(c.duration_minutes);
     copy.session_notes = c.session_notes || '';
     copy.is_makeup = (c.is_makeup === true || String(c.is_makeup || '').trim().toUpperCase() === 'TRUE');
@@ -605,8 +605,8 @@ function _slimClassRecord(c, includeNotes) {
   var rawSt = c.session_status || c.status || 'SCHEDULED';
   var st = _repAtt.sessionStatusNormalize(rawSt);
   var att = _repAtt.attendanceIsAttended(c.attendance_status, rawSt)
-    ? 'Attended'
-    : (_repAtt.attendanceIsUnmarked(c.attendance_status, rawSt) ? 'NOT_MARKED' : 'Not Attended');
+    ? _repAtt.ATTENDANCE_ATTENDED
+    : (_repAtt.attendanceIsUnmarked(c.attendance_status, rawSt) ? _repAtt.ATTENDANCE_NOT_MARKED : _repAtt.ATTENDANCE_NOT_ATTENDED);
   var isDed = (c.deduct_class === true || c.deduct_class === 'true' || c.deduct_class === 'TRUE');
   var sUp = String(st).toUpperCase();
   var credit = isDed ? 'CONSUME' : (c.class_credit_effect === 'CREDIT_BACK' ? 'CREDIT_BACK' : ((sUp === 'SCHEDULED' || sUp === '' || sUp === 'NOT_MARKED') ? (c.class_credit_effect || 'PENDING') : (c.class_credit_effect || 'NO_CONSUME')));
@@ -718,7 +718,7 @@ function Reports_getPageDashboard(spreadsheet, payload) {
       }
     }
     var inWindow = sDate && sDate >= minD && sDate <= maxD;
-    var pastUnmarked = sDate && sDate <= todayIst && st === 'SCHEDULED' && (!att || att === 'NOT_MARKED');
+    var pastUnmarked = sDate && sDate <= todayIst && st === 'SCHEDULED' && _repAtt.attendanceIsUnmarked(rc.attendance_status, rc.session_status);
     if (inWindow || pastUnmarked || yearlySidsD[rc.student_id]) classes.push(_slimClassRecord(rc, false));
   }
 

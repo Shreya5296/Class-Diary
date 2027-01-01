@@ -45,7 +45,7 @@ describe('Extra Class Lifecycle Protection & Partial Failure Handling', () => {
 
     const fresh = ClassRepository.Classes_getById(env.spreadsheet, sid);
     expect(fresh.session_status).toBe('SCHEDULED');
-    expect(fresh.attendance_status).toBe('NOT_MARKED');
+    expect(fresh.attendance_status).toBe('Not Marked');
     expect(fresh.deduct_class).toBe(false);
   });
 
@@ -72,7 +72,7 @@ describe('Extra Class Lifecycle Protection & Partial Failure Handling', () => {
     expect(bRes.code).toBe('LIFECYCLE_OPERATION_REQUIRED');
 
     expect(ClassRepository.Classes_getById(env.spreadsheet, s1.data.class_session_id).session_notes).toBe('');
-    expect(ClassRepository.Classes_getById(env.spreadsheet, s2.data.class_session_id).attendance_status).toBe('NOT_MARKED');
+    expect(ClassRepository.Classes_getById(env.spreadsheet, s2.data.class_session_id).attendance_status).toBe('Not Marked');
   });
 
   it('reports explicit PARTIAL_BATCH_FAILURE when a repository write fails after earlier writes succeeded', () => {

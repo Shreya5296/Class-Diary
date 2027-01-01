@@ -34,7 +34,7 @@ describe('Backend Extra-Class Entitlement — Reservation & Concurrency (Tests 1
 
     expect(schedRes.success).toBe(true);
     expect(schedRes.data.session_status).toBe('SCHEDULED');
-    expect(schedRes.data.attendance_status).toBe('NOT_MARKED');
+    expect(schedRes.data.attendance_status).toBe('Not Marked');
     expect(schedRes.data.deduct_class).toBe(false);
 
     const postBal = env.getBackendAvailableBalance(env.studentAId);

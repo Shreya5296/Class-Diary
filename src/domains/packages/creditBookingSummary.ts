@@ -3,7 +3,7 @@ import { getSessionScheduledTimestamp } from '../classes/classSorting';
 import { getSessionDate, getSessionStartTime } from '../classes/sessionTimeNormalizer';
 import { formatTimeTo12Hour } from '../../lib/time12Format';
 import { formatClassCount } from '../../lib/textFormat';
-import { isNotAttendedSession } from '../classes/attendanceStatus';
+import { isNotAttendedSession, normalizeAttendanceStatus } from '../classes/attendanceStatus';
 import { deduplicateSessions } from '../../context/appDataMerge';
 
 export interface CreditBookingSummary {
@@ -47,7 +47,7 @@ export function getCreditBookingSummary(
   const studentSessions = deduplicateSessions(sessions.filter((s) => s.student_id === studentId));
   for (const s of studentSessions) {
     const sSt = String(s.session_status || s.status || '').trim().toUpperCase();
-    const aSt = String(s.attendance_status || '').trim().toUpperCase();
+    const aSt = normalizeAttendanceStatus(s.attendance_status);
     const isDeducted =
       s.deduct_class === true ||
       String(s.deduct_class).toUpperCase() === 'TRUE' ||

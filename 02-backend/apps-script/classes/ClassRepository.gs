@@ -259,8 +259,8 @@ function _enrichClassRecord(r) {
   copy.status = _clsAtt.sessionStatusNormalize(rawSessStat);
   copy.session_status = copy.status;
   copy.attendance_status = _clsAtt.attendanceIsAttended(copy.attendance_status, rawSessStat)
-    ? 'Attended'
-    : (_clsAtt.attendanceIsUnmarked(copy.attendance_status, rawSessStat) ? 'NOT_MARKED' : 'Not Attended');
+    ? _clsAtt.ATTENDANCE_ATTENDED
+    : (_clsAtt.attendanceIsUnmarked(copy.attendance_status, rawSessStat) ? _clsAtt.ATTENDANCE_NOT_MARKED : _clsAtt.ATTENDANCE_NOT_ATTENDED);
   copy.duration_minutes = _normalizeClsDuration(r.duration_minutes, 60);
 
   if (!hasExplicitTime || !timeStr) {
@@ -305,54 +305,6 @@ function Classes_getAll(spreadsheet) {
     if (rowKey) cache.byRow[rowKey] = enriched;
     return Object.assign({}, enriched);
   });
-}
-
-function Classes_findByIdNarrow(spreadsheet, id) {
-  if (!spreadsheet || !id) return null;
-  var idStr = String(id).trim();
-  var parts = idStr.split('__');
-  if (parts.length !== 3) return null;
-  var fmt = _getClsFmt();
-  var sId = String(parts[0] || '').trim();
-  var pDate = (fmt && fmt.normalizeDate ? fmt.normalizeDate(parts[1]) : '') || '';
-  var pTime = (fmt && fmt.normalizeTime ? fmt.normalizeTime(parts[2]) : '') || '';
-  if (!sId || !pDate || !pTime) return null;
-
-  var sheet = spreadsheet.getSheetByName(_clsRegistry.SHEET_NAMES.CLASS_SESSIONS);
-  if (!sheet) return null;
-
-  var scRowsFn = typeof SheetCache_getExecRows === 'function'
-    ? SheetCache_getExecRows
-    : (typeof require !== 'undefined' ? require('../sheets/SheetCache.gs').SheetCache_getExecRows : null);
-  var sName = typeof sheet.getName === 'function' ? sheet.getName() : (sheet.name || '');
-  var memRows = (sheet._cachedRows && sheet._cachedRows.length > 0) ? sheet._cachedRows : (scRowsFn && sName ? scRowsFn(sName) : null);
-  if (Array.isArray(memRows) && memRows.length > 0) return null;
-
-  var readWin = _clsRowReader && _clsRowReader.readRecordsByDateWindow;
-  if (typeof readWin !== 'function') return null;
-
-  var winRes = readWin(sheet, _clsMapper, 'schedule_date', pDate, pDate);
-  var recs = (winRes && Array.isArray(winRes.records)) ? winRes.records : [];
-  if (recs.length === 0) return null;
-
-  var matches = [];
-  var liveCount = 0;
-  for (var i = 0; i < recs.length; i++) {
-    var r = recs[i];
-    if (!r) continue;
-    var rStu = String(r.student_id || '').trim();
-    var rDate = (fmt && fmt.normalizeDate ? fmt.normalizeDate(r.schedule_date || r.class_date || r.scheduled_start) : '') || '';
-    var rTime = (fmt && fmt.normalizeTime ? fmt.normalizeTime(r.schedule_time || r.start_time || r.scheduled_start) : '') || '';
-    if (rStu === sId && rDate === pDate && rTime === pTime) {
-      var enriched = _enrichClassRecord(r);
-      matches.push(enriched);
-      if (!_clsAtt.attendanceIsNotAttended(enriched.attendance_status, enriched.session_status || enriched.status)) {
-        liveCount++;
-      }
-    }
-  }
-  if (matches.length === 0 || liveCount > 1) return null;
-  return matches;
 }
 
 function Classes_getAllById(spreadsheet, id) {
@@ -1186,7 +1138,6 @@ if (typeof module !== 'undefined' && module.exports) {
     Classes_getAll: Classes_getAll,
     Classes_getById: Classes_getById,
     Classes_getAllById: Classes_getAllById,
-    Classes_findByIdNarrow: Classes_findByIdNarrow,
     Classes_insert: Classes_insert,
     Classes_insertMany: Classes_insertMany,
     Classes_update: Classes_repoUpdate,

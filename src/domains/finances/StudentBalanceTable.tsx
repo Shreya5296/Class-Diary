@@ -70,6 +70,14 @@ export const StudentBalanceTable: React.FC<StudentBalanceTableProps> = ({ record
       },
     },
     {
+      key: 'recordedInrEquivalent', header: 'Package Value (INR)', width: '13%',
+      render: (r) => (
+        r.recordedInrEquivalent
+          ? <span className={styles.cellNum}>{formatCurrency(r.recordedInrEquivalent, true, 'INR')}</span>
+          : <span className={styles.cellSettled}>NIL</span>
+      ),
+    },
+    {
       key: 'paymentTotalsByCurrency', header: 'Payments Received', width: '14%',
       render: (r) => {
         const entries = Object.entries(r.paymentTotalsByCurrency);
@@ -120,14 +128,6 @@ export const StudentBalanceTable: React.FC<StudentBalanceTableProps> = ({ record
             {r.lastPaymentDate ? `Last: ${formatDate(r.lastPaymentDate)}` : (r.paymentCount === 0 ? 'No payments yet' : 'Date missing')}
           </span>
         </div>
-      ),
-    },
-    {
-      key: 'recordedInrEquivalent', header: 'Package Value (INR)', width: '13%',
-      render: (r) => (
-        r.recordedInrEquivalent
-          ? <span className={styles.cellNum}>{formatCurrency(r.recordedInrEquivalent, true, 'INR')}</span>
-          : <span className={styles.cellSettled}>NIL</span>
       ),
     },
   ];

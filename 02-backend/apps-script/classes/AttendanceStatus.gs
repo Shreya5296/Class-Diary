@@ -1,14 +1,14 @@
 /**
  * AttendanceStatus: Single source of truth for the two-state class attendance model.
  * Canonical stored values:
- *   attendance_status: 'Attended' | 'Not Attended' | 'NOT_MARKED'
+ *   attendance_status: 'Attended' | 'Not Attended' | 'Not Marked'
  *   session_status:    'SCHEDULED' | 'COMPLETED'
  * Legacy sheet values are mapped on read without mutating stored rows.
  */
 
 var ATTENDANCE_ATTENDED = 'Attended';
 var ATTENDANCE_NOT_ATTENDED = 'Not Attended';
-var ATTENDANCE_NOT_MARKED = 'NOT_MARKED';
+var ATTENDANCE_NOT_MARKED = 'Not Marked';
 var SESSION_SCHEDULED = 'SCHEDULED';
 var SESSION_COMPLETED = 'COMPLETED';
 
