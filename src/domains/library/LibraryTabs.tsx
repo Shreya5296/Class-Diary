@@ -15,21 +15,11 @@ interface LibraryTabsProps {
   onSelectTab: (name: string) => void;
 }
 
-export const LibraryTabs: React.FC<LibraryTabsProps> = ({
-  tabs,
-  activeTab,
-  tabStates,
-  onSelectTab,
-}) => {
+export const LibraryTabs: React.FC<LibraryTabsProps> = ({ tabs, activeTab, tabStates, onSelectTab }) => {
   const listRef = useRef<HTMLDivElement | null>(null);
   const rafRef = useRef<number | null>(null);
   const [fade, setFade] = useState<TabStripFade>({
-    left: false,
-    right: false,
-    leftPx: 56,
-    rightPx: 56,
-    leftTransparentPx: 0,
-    rightTransparentPx: 0,
+    left: false, right: false, leftPx: 56, rightPx: 56, leftTransparentPx: 0, rightTransparentPx: 0,
   });
 
   const measureFade = useCallback(() => {
@@ -73,6 +63,12 @@ export const LibraryTabs: React.FC<LibraryTabsProps> = ({
   const centerActiveTab = useCallback(() => {
     const el = listRef.current;
     if (!el || typeof el.querySelector !== 'function') return;
+    if (tabs.length > 0 && activeTab === tabs[0].name) {
+      if (typeof el.scrollTo === 'function') el.scrollTo({ left: 0, behavior: 'auto' });
+      else el.scrollLeft = 0;
+      scheduleFadeUpdate();
+      return;
+    }
     const activeBtn = el.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
     if (!activeBtn) { scheduleFadeUpdate(); return; }
     if (el.clientWidth > 0 && activeBtn.offsetWidth > 0) {
@@ -80,11 +76,9 @@ export const LibraryTabs: React.FC<LibraryTabsProps> = ({
       const clamped = Math.max(0, Math.min(targetLeft, Math.max(0, el.scrollWidth - el.clientWidth)));
       if (typeof el.scrollTo === 'function') el.scrollTo({ left: clamped, behavior: 'auto' });
       else el.scrollLeft = clamped;
-    } else if (typeof activeBtn.scrollIntoView === 'function') {
-      activeBtn.scrollIntoView({ inline: 'center', block: 'nearest' });
     }
     scheduleFadeUpdate();
-  }, [scheduleFadeUpdate]);
+  }, [tabs, activeTab, scheduleFadeUpdate]);
 
   useEffect(() => {
     centerActiveTab();

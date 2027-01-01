@@ -45,8 +45,8 @@ export const LibraryLessonCard: React.FC<LibraryLessonCardProps> = ({
   return (
     <article className={styles.lessonCard}>
       <div className={styles.lessonMain}>
+        {tabBadge && <span className={styles.tabBadge}>{tabBadge}</span>}
         <div className={styles.lessonTitleRow}>
-          {tabBadge && <span className={styles.tabBadge}>{tabBadge}</span>}
           {mapped.titleLink ? (
             <a
               href={mapped.titleLink}

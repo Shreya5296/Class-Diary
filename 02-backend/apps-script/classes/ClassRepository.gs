@@ -259,8 +259,10 @@ function _enrichClassRecord(r) {
   copy.status = _clsAtt.sessionStatusNormalize(rawSessStat);
   copy.session_status = copy.status;
   copy.attendance_status = _clsAtt.attendanceIsAttended(copy.attendance_status, rawSessStat)
-    ? _clsAtt.ATTENDANCE_ATTENDED
-    : (_clsAtt.attendanceIsUnmarked(copy.attendance_status, rawSessStat) ? _clsAtt.ATTENDANCE_NOT_MARKED : _clsAtt.ATTENDANCE_NOT_ATTENDED);
+    ? (typeof ATTENDANCE_ATTENDED !== 'undefined' ? ATTENDANCE_ATTENDED : _clsAtt.ATTENDANCE_ATTENDED)
+    : (_clsAtt.attendanceIsUnmarked(copy.attendance_status, rawSessStat)
+      ? (typeof ATTENDANCE_NOT_MARKED !== 'undefined' ? ATTENDANCE_NOT_MARKED : _clsAtt.ATTENDANCE_NOT_MARKED)
+      : (typeof ATTENDANCE_NOT_ATTENDED !== 'undefined' ? ATTENDANCE_NOT_ATTENDED : _clsAtt.ATTENDANCE_NOT_ATTENDED));
   copy.duration_minutes = _normalizeClsDuration(r.duration_minutes, 60);
 
   if (!hasExplicitTime || !timeStr) {

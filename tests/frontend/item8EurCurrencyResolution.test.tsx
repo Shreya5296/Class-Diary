@@ -25,12 +25,13 @@ describe('Item 8: EUR package resolves rate and Total INR cleanly', () => {
     expect(rate.inrRate).toBeCloseTo(641.25, 2);
   });
 
-  it('shows EUR local rate, No payments yet, and NIL Total INR instead of Not set when no EUR payment exists', () => {
+  it('shows EUR local rate and No payments yet instead of Not set when no EUR payment exists', () => {
     const records = buildStudentFinancialRecords([eurPkg], []);
     const html = renderToStaticMarkup(<StudentBalanceTable records={records} />);
     expect(html).toContain('EUR 7.125');
+    expect(html).toContain('EUR 171');
     expect(html).toContain('No payments yet');
-    expect(html).toContain('NIL');
+    expect(html).not.toContain('Package Value (INR)');
     expect(html).not.toContain('Not set');
   });
 });

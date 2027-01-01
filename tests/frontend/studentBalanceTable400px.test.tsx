@@ -28,8 +28,10 @@ describe('Student Balances table word integrity and 400px horizontal scrolling',
     expect(html).toContain('min-width:840px');
     expect(html).toContain('balanceTableWrap');
 
-    // Preserves all 7 columns in exact order
-    const headers = ['Student', 'Per Class Rate', 'Package Value', 'Package Value (INR)', 'Payments Received', 'Outstanding Balance', 'Payment Activity'];
+    // Preserves all 6 columns in exact order and removes Package Value (INR)
+    expect(html).not.toContain('Package Value (INR)');
+    expect(html).toContain('₹31,500');
+    const headers = ['Student', 'Per Class Rate', 'Package Value', 'Payments Received', 'Outstanding Balance', 'Payment Activity'];
     let lastIdx = -1;
     for (const h of headers) {
       const idx = html.indexOf(h);
