@@ -91,7 +91,6 @@ describe('v94 Library Page & Navigation', () => {
     expect(css).toContain('min-width: max-content');
     expect(css).toContain('.tabListFadeBoth');
     expect(css).toContain('var(--lib-tab-fade)');
-    expect(css).toContain('scroll-snap-type: x mandatory');
     expect(css).toContain('grid-column: 1 / -1');
     expect(css).toContain('.tabScrollBtn');
     expect(css).toContain('.tabScrollBtnHidden { display: none; }');

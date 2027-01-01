@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAppData } from '../../context/AppDataContext';
+import { useNowTick } from '../../hooks/useNowTick';
 import { toInputDateFormat } from '../../lib/dateFormat';
 import { getSavedTimezone } from '../../lib/userPreferences';
 import { ClassSession } from '../classes/classTypes';
@@ -30,9 +31,11 @@ export function useActualEarnings({
   }
 
   const activeTz = timeZone || getSavedTimezone() || 'Asia/Kolkata';
-  const [selectedMonth, setSelectedMonth] = useState<string>(() =>
-    toInputDateFormat(new Date(), activeTz).slice(0, 7)
-  );
+  const nowMs = useNowTick(true, 60000);
+  const currentMonth = useMemo(() => toInputDateFormat(new Date(nowMs), activeTz).slice(0, 7), [nowMs, activeTz]);
+  const [selectedMonth, setSelectedMonth] = useState<string>(() => currentMonth);
+  const hasSteppedRef = useRef(false);
+  const prevCurrentMonthRef = useRef(currentMonth);
   const [loadingMonth, setLoadingMonth] = useState(false);
 
   const { startDate, endDate } = useMemo(() => getMonthBounds(selectedMonth), [selectedMonth]);
@@ -52,11 +55,23 @@ export function useActualEarnings({
     };
   }, [ensureExternalRange, startDate, endDate, token]);
 
+  useEffect(() => {
+    if (prevCurrentMonthRef.current !== currentMonth) {
+      prevCurrentMonthRef.current = currentMonth;
+      if (!hasSteppedRef.current) {
+        setSelectedMonth(currentMonth);
+      }
+    }
+  }, [currentMonth]);
+
   const classes = ctx?.dashboardData?.classes ?? propClasses ?? [];
   const packages = propPackages ?? ctx?.financesData?.packages ?? ctx?.dashboardData?.packages ?? [];
   const payments = propPayments ?? ctx?.financesData?.payments ?? ctx?.dashboardData?.payments ?? [];
 
-  const monthRange = useMemo(() => getAvailableEarningsMonthRange(classes), [classes]);
+  const monthRange = useMemo(
+    () => getAvailableEarningsMonthRange(classes, currentMonth),
+    [classes, currentMonth]
+  );
 
   useEffect(() => {
     if (!monthRange) return;
@@ -77,6 +92,7 @@ export function useActualEarnings({
 
   const stepMonth = useCallback((delta: number) => {
     if (!monthRange) return;
+    hasSteppedRef.current = true;
     setSelectedMonth((prev) => {
       const next = stepMonthString(prev, delta);
       if (next < monthRange.minMonth || next > monthRange.maxMonth) return prev;

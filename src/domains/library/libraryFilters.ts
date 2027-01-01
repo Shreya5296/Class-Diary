@@ -50,7 +50,25 @@ export function hasLinkColumn(headers: string[]): boolean {
   return headers.some((h) => h.trim().toLowerCase().includes('link'));
 }
 
-export function rowHasDeck(rowLinks: (string | null)[] | undefined): boolean {
+export function findDeckColumnIndices(headers: string[]): number[] {
+  const indices: number[] = [];
+  for (let i = 0; i < headers.length; i++) {
+    if (headers[i].trim().toLowerCase().includes('deck')) indices.push(i);
+  }
+  return indices;
+}
+
+export function hasDeckColumn(headers: string[]): boolean {
+  return findDeckColumnIndices(headers).length > 0;
+}
+
+export function rowHasDeck(rowLinks: (string | null)[] | undefined, headers?: string[]): boolean {
+  if (headers) {
+    const deckIndices = findDeckColumnIndices(headers);
+    if (deckIndices.length === 0) return true;
+    if (!Array.isArray(rowLinks)) return false;
+    return deckIndices.some((idx) => rowLinks[idx] !== null && rowLinks[idx] !== '');
+  }
   if (!Array.isArray(rowLinks)) return false;
   return rowLinks.some((link) => link !== null && link !== '');
 }
@@ -85,7 +103,7 @@ export function applyFilters(
     if (filters.course && courseIdx !== -1 && !splitLibraryMultiValue(row[courseIdx]).includes(filters.course)) {
       continue;
     }
-    if (filters.hasDeck && !rowHasDeck(links[i])) {
+    if (filters.hasDeck && !rowHasDeck(links[i], headers)) {
       continue;
     }
     matchedIndexes.push(i);

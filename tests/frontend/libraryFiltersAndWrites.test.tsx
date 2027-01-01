@@ -21,7 +21,7 @@ describe('Library Filters, Fields, Links & Writes', () => {
   });
 
   it('applies grade, course, and hasDeck filters and derives dependent course options & subject narrowing', () => {
-    const headers = ['Grade', 'Course', 'Lesson', 'Link'];
+    const headers = ['Grade', 'Course', 'Lesson', 'Deck Link'];
     const rows = [
       ['KG / Grade 1', 'Foundations / Core', 'Shapes', 'https://www.canva.com/design/1'],
       ['Grade 1', 'Core', 'Addition', ''],
@@ -34,6 +34,7 @@ describe('Library Filters, Fields, Links & Writes', () => {
     ];
 
     expect(applyFilters(rows, links, headers, { grade: 'Grade 1', course: 'Core', hasDeck: true })).toEqual([0]);
+    expect(applyFilters(rows, links, ['Grade', 'Course', 'Lesson', 'Link'], { grade: 'Grade 1', course: 'Core', hasDeck: true })).toEqual([0, 1]);
     expect(applyFilters(rows, links, ['Grade', 'Lesson'], { grade: '', course: 'Core', hasDeck: false })).toEqual([0, 1, 2]);
     expect(getLibraryCourseOptions(rows, headers, 'Grade 1')).toEqual(['Core', 'Foundations']);
     expect(getLibraryCourseOptions(rows, ['Grade', 'Lesson'], 'Grade 1')).toEqual([]);

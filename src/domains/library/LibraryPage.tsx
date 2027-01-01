@@ -14,7 +14,7 @@ import { LibraryDisplayRow, LibraryTable } from './LibraryTable';
 import { LibraryTabs } from './LibraryTabs';
 import { LibraryToolbar } from './LibraryToolbar';
 import { useLibraryData } from './useLibraryData';
-import { useLibraryScrollReset } from './useLibraryScrollReset';
+import { useLibraryScrollReset, useLibraryStickyTop } from './useLibraryScrollReset';
 import styles from './libraryPage.module.css';
 
 const LibrarySkeleton: React.FC = () => (
@@ -36,9 +36,12 @@ export const LibraryPage: React.FC = () => {
   usePageTitle('Library');
   const { token } = useAuth();
   const lib = useLibraryData(token);
+  const pageRef = useRef<HTMLDivElement | null>(null);
+  const controlsRef = useRef<HTMLDivElement | null>(null);
   const cardRef = useRef<HTMLElement | null>(null);
   const tableScrollRef = useRef<HTMLDivElement | null>(null);
   useLibraryScrollReset(lib.page, cardRef, tableScrollRef);
+  useLibraryStickyTop(pageRef, controlsRef);
 
   const [subjectModalOpen, setSubjectModalOpen] = useState(false);
   const [rowModalState, setRowModalState] = useState<RowModalState | null>(null);
@@ -53,7 +56,7 @@ export const LibraryPage: React.FC = () => {
     }));
   }, [lib.activeRows, lib.filteredIndexes, lib.activeTab]);
 
-  const hasFilter = Boolean(lib.filters.grade || lib.filters.course || lib.filters.hasDeck);
+  const hasFilter = Boolean(lib.filters.grade || lib.filters.level || lib.filters.course || (lib.hasDeckColumn && lib.filters.hasDeck));
   const catalogTotal = useMemo(() => lib.tabs.reduce((sum, t) => sum + (t.row_count || 0), 0), [lib.tabs]);
   const liveFiltered = lib.isSearchActive ? (lib.searchResult?.total_matches ?? 0) : tabRows.length;
   const liveTotal = lib.isSearchActive ? Math.max(catalogTotal, lib.searchResult?.total_matches ?? 0) : (lib.activeRows?.row_count ?? 0);
@@ -65,10 +68,10 @@ export const LibraryPage: React.FC = () => {
   return (
     <div className={doodleStyles.pageHost}>
       <PageDoodles />
-      <div className={`${styles.page} ${doodleStyles.foreground}`}>
+      <div ref={pageRef} className={`${styles.page} ${doodleStyles.foreground}`}>
         <PageHeader title="Library" />
         {!lib.catalogError && (
-          <div className={styles.controlsBar}>
+          <div ref={controlsRef} className={styles.controlsBar}>
             {lib.tabs.length > 0 && (
               <LibraryTabs tabs={lib.visibleTabs} activeTab={lib.activeTab} tabStates={lib.tabStates} onSelectTab={lib.selectTab} />
             )}
@@ -76,7 +79,7 @@ export const LibraryPage: React.FC = () => {
               searchInput={lib.searchInput} onSearchChange={lib.setSearchInput}
               gradeColumn={lib.strictGradeColumn} gradeOptions={lib.strictGradeOptions} hasUnassignedGrade={lib.hasUnassignedGrade}
               levelColumn={lib.levelColumn} levelOptions={lib.levelOptions} hasUnassignedLevel={lib.hasUnassignedLevel}
-              hasCourseColumn={lib.hasCourseColumn} courseOptions={lib.courseOptions}
+              hasCourseColumn={lib.hasCourseColumn} hasDeckColumn={lib.hasDeckColumn} courseOptions={lib.courseOptions}
               filters={lib.filters} onGradeChange={lib.setGrade} onLevelChange={lib.setLevel} onCourseChange={lib.setCourse}
               onHasDeckChange={lib.setHasDeck} onClearAllFilters={lib.clearAllFilters}
               onAddSubject={() => setSubjectModalOpen(true)}
