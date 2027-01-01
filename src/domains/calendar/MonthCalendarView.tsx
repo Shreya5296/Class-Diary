@@ -4,7 +4,7 @@ import { Student } from '../students/studentTypes';
 import { parseYearMonth, getMonthGridDates } from './calendarDateUtils';
 import { formatIsoTo12Hour, formatTimeTo12Hour } from '../../lib/time12Format';
 import { cleanTime } from '../classes/scheduleApi';
-import { toInputDateFormat, formatDate } from '../../lib/dateFormat';
+import { toInputDateFormat } from '../../lib/dateFormat';
 import { isEventPast } from './calendarClassification';
 import { getAttendanceDisplayState, getAttendanceDisplayLabel } from '../classes/attendanceStatus';
 import { ExternalCalendarEvent } from '../externalCalendar/externalCalendarTypes';
@@ -26,7 +26,6 @@ interface MonthCalendarViewProps {
 }
 
 const WEEKDAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const MAX_MONTH_EVENTS = 3;
 
 const MonthCalendarViewComponent: React.FC<MonthCalendarViewProps> = ({
   yearMonthStr, sessions, students, onSelectDate, activeTz = 'Asia/Kolkata',
@@ -81,7 +80,7 @@ const MonthCalendarViewComponent: React.FC<MonthCalendarViewProps> = ({
                   </div>
 
                   <div className={styles.dayPills}>
-                    {chips.slice(0, MAX_MONTH_EVENTS).map((entry, idx) => {
+                    {chips.map((entry, idx) => {
                       if (entry.kind === 'external' && entry.external) {
                         const ev = entry.external;
                         const time12 = ev.all_day ? 'All day' : formatTimeTo12Hour(ev.start_time);
@@ -124,11 +123,6 @@ const MonthCalendarViewComponent: React.FC<MonthCalendarViewProps> = ({
                         </div>
                       );
                     })}
-                    {totalCount > MAX_MONTH_EVENTS && (
-                      <button type="button" className={styles.moreEventsBtn} aria-label={`View ${totalCount - MAX_MONTH_EVENTS} more ${totalCount - MAX_MONTH_EVENTS === 1 ? 'event' : 'events'} on ${formatDate(dateStr)}`} onClick={(e) => { e.stopPropagation(); onSelectDate(dateStr); }}>
-                        +{totalCount - MAX_MONTH_EVENTS} more
-                      </button>
-                    )}
                   </div>
                 </div>
               );

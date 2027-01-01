@@ -9,7 +9,7 @@ import { toInputDateFormat } from '../../lib/dateFormat';
 import { classifyCalendarEvent, isEventPast } from './calendarClassification';
 import { getJoinClassState } from '../classes/joinClassState';
 import { isSessionOnDate, getSessionStartTime, getSessionDuration, resolveStudentPackage } from '../classes/sessionTimeNormalizer';
-import { formatSessionNotesDisplay } from '../classes/sessionNotesFormat';
+import { formatSessionNotesDisplay, formatSystemNoteDates } from '../classes/sessionNotesFormat';
 
 export function buildDayColumns(params: {
   datedSessions: ClassSession[];
@@ -88,7 +88,9 @@ export function buildDayColumns(params: {
         isPast,
       });
       const rawNote = String(c.session_notes || c.notes || '').trim();
-      const sessionNotes = formatSessionNotesDisplay(rawNote, c);
+      const notesText = formatSessionNotesDisplay(rawNote, c);
+      const reasonText = formatSystemNoteDates(String(c.cancellation_reason || '').trim());
+      const sessionNotes = notesText || reasonText;
 
       return {
         id: c.session_id || `evt_${idx}_${dayKey}`,

@@ -723,7 +723,7 @@ function Reports_getPageDashboard(spreadsheet, payload) {
     }
     var inWindow = sDate && sDate >= minD && sDate <= maxD;
     var pastUnmarked = sDate && sDate <= todayIst && st === 'SCHEDULED' && _repAtt.attendanceIsUnmarked(rc.attendance_status, rc.session_status);
-    if (inWindow || pastUnmarked || yearlySidsD[rc.student_id]) classes.push(_slimClassRecord(rc, false));
+    if (inWindow || pastUnmarked || yearlySidsD[rc.student_id]) classes.push(_slimClassRecord(rc, true));
   }
 
   var overviewRes = Reports_getDashboardOverview(spreadsheet, { students: students, sessions: rawClasses, pkgs: packages, payments: payments });

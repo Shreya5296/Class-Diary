@@ -35,7 +35,7 @@ const makeEvent = (id: string, hour: number, min: number, dur = 60): CalendarEve
 });
 
 describe('Calendar refinements', () => {
-  it('caps Month view cells at 3 events and renders +N more button', () => {
+  it('renders all Month view events without +N more truncation', () => {
     const sessions: ClassSession[] = Array.from({ length: 7 }, (_, i) => ({
       session_id: `S_${i}`,
       student_id: `STU_${i}`,
@@ -57,7 +57,8 @@ describe('Calendar refinements', () => {
         activeTz="Asia/Kolkata"
       />
     );
-    expect(html).toContain('+4 more');
+    expect(html).not.toContain('+4 more');
+    for (let i = 0; i < 7; i++) expect(html).toContain(`Student STU_${i} Long Display Name`);
     expect(html).toContain('title="');
     expect(html).toContain('tabindex="0"');
   });
