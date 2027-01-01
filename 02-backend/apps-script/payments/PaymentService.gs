@@ -383,6 +383,38 @@ function Payments_record(spreadsheet, data, actor) {
   return lockRes.result;
 }
 
+function _payReadDedupeColumns(sheet) {
+  if (!sheet) return [];
+  if (typeof sheet.getRange !== 'function' || typeof sheet.getLastRow !== 'function' || typeof sheet.getLastColumn !== 'function') {
+    return _payGetSheetRows(sheet, true);
+  }
+  var lastRow = (sheet._cachedLastRow && sheet._cachedLastRow > 0) ? sheet._cachedLastRow : sheet.getLastRow();
+  var hdr = (sheet._cachedRows && sheet._cachedRows.length > 0)
+    ? sheet._cachedRows[0]
+    : (sheet._cachedHeaderRow || null);
+  var lastCol = hdr ? hdr.length : sheet.getLastColumn();
+  if (lastRow < 1 || lastCol < 1) return [];
+  if (!hdr) {
+    hdr = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+    sheet._cachedHeaderRow = hdr;
+  }
+  var wanted = ['payment_id', 'student_id', 'amount', 'currency', 'payment_date'];
+  var minCol = lastCol;
+  var maxCol = -1;
+  for (var i = 0; i < hdr.length; i++) {
+    var key = String(hdr[i] || '').trim().toLowerCase();
+    if (wanted.indexOf(key) !== -1) {
+      if (i < minCol) minCol = i;
+      if (i > maxCol) maxCol = i;
+    }
+  }
+  if (maxCol < minCol) return [hdr];
+  var narrowHdr = hdr.slice(minCol, maxCol + 1);
+  if (lastRow <= 1) return [narrowHdr];
+  var dataVals = sheet.getRange(2, minCol + 1, lastRow - 1, maxCol - minCol + 1).getValues();
+  return [narrowHdr].concat(dataVals);
+}
+
 function _executePaymentRecordCore(spreadsheet, data, actor) {
   var now = new Date().toISOString();
   var payAmount = Math.round(Number(data.amount) * 100) / 100;
@@ -391,11 +423,11 @@ function _executePaymentRecordCore(spreadsheet, data, actor) {
   var currency = data.currency ? String(data.currency).trim().toUpperCase() : 'INR';
   var paymentId = _derivePaymentId(data);
 
-  // Read live Payments rows fresh inside the script lock (single source of truth for dedupe)
+  // Read live Payments dedupe columns fresh inside the script lock (narrow getRange)
   var paySheetForCount = (spreadsheet && typeof spreadsheet.getSheetByName === 'function')
     ? spreadsheet.getSheetByName(_payReg.SHEET_NAMES.PAYMENTS)
     : null;
-  var payRowsBefore = paySheetForCount ? _payGetSheetRows(paySheetForCount, true) : [];
+  var payRowsBefore = paySheetForCount ? _payReadDedupeColumns(paySheetForCount) : [];
 
   // 1. Primary idempotency check: look for payment_id directly in the Payments tab
   if (data.idempotency_key || data.payment_id) {
