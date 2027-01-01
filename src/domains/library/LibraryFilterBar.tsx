@@ -1,12 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Button } from '../../components/buttons/Button';
-import formStyles from '../../components/forms/forms.module.css';
-import { LibraryCourseCombobox } from './LibraryCourseCombobox';
-import { LibraryFilters, UNASSIGNED_GRADE_VALUE } from './libraryFilters';
+import { LibraryFilterSelects } from './LibraryFilterSelects';
+import { LibraryFilters } from './libraryFilters';
 import { LibraryGradeColumn } from './libraryTypes';
 import styles from './libraryFilters.module.css';
-
-const COMBOBOX_THRESHOLD = 50;
 
 interface LibraryFilterBarProps {
   gradeColumn: LibraryGradeColumn | null;
@@ -16,6 +13,7 @@ interface LibraryFilterBarProps {
   levelOptions?: string[];
   hasUnassignedLevel?: boolean;
   hasCourseColumn: boolean;
+  hasDeckColumn?: boolean;
   courseOptions: string[];
   filters: LibraryFilters;
   onGradeChange: (grade: string) => void;
@@ -37,6 +35,7 @@ export const LibraryFilterBar: React.FC<LibraryFilterBarProps> = ({
   levelOptions = [],
   hasUnassignedLevel = false,
   hasCourseColumn,
+  hasDeckColumn = true,
   courseOptions,
   filters,
   onGradeChange,
@@ -49,81 +48,74 @@ export const LibraryFilterBar: React.FC<LibraryFilterBarProps> = ({
   liveCountNode,
   searchNode,
 }) => {
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const gradeLabel = gradeColumn?.label ?? 'Grade';
+  const showLevel = Boolean(levelColumn && (levelOptions.length > 0 || hasUnassignedLevel));
+  const showGrade = Boolean(gradeColumn && (gradeOptions.length > 0 || hasUnassignedGrade));
+  const showCourse = Boolean(hasCourseColumn && courseOptions.length > 0);
+  const hasAnyFilterControl = showLevel || showGrade || showCourse || hasDeckColumn;
+  const activeFilterCount =
+    (showLevel && filters.level ? 1 : 0) +
+    (showGrade && filters.grade ? 1 : 0) +
+    (showCourse && filters.course ? 1 : 0) +
+    (hasDeckColumn && filters.hasDeck ? 1 : 0);
 
   return (
     <>
       <div className={styles.topRow}>
         <div className={styles.discoveryRow}>
           {searchNode}
-          <div className={styles.filterGroup}>
-            <label htmlFor="library-level-filter" className={styles.visuallyHidden}>Level</label>
-            <select
-              id="library-level-filter"
-              value={levelColumn ? (filters.level || '') : ''}
-              disabled={!levelColumn}
-              onChange={(e) => onLevelChange(e.target.value)}
-              className={`${formStyles.select} ${styles.filterSelect}`}
-            >
-              <option value="">All levels</option>
-              {levelColumn && levelOptions.map((opt) => <option key={opt} value={opt}>{opt}</option>)}
-              {levelColumn && hasUnassignedLevel && <option value={UNASSIGNED_GRADE_VALUE}>Unassigned</option>}
-            </select>
-          </div>
-          <div className={styles.filterGroup}>
-            <label htmlFor="library-grade-filter" className={styles.visuallyHidden}>{gradeLabel}</label>
-            <select
-              id="library-grade-filter"
-              value={gradeColumn ? filters.grade : ''}
-              disabled={!gradeColumn}
-              onChange={(e) => onGradeChange(e.target.value)}
-              className={`${formStyles.select} ${styles.filterSelect}`}
-            >
-              <option value="">All grades</option>
-              {gradeColumn && gradeOptions.map((opt) => <option key={opt} value={opt}>{opt}</option>)}
-              {gradeColumn && hasUnassignedGrade && <option value={UNASSIGNED_GRADE_VALUE}>Unassigned</option>}
-            </select>
-          </div>
-          <div className={styles.filterGroup}>
-            {hasCourseColumn && courseOptions.length > COMBOBOX_THRESHOLD ? (
-              <LibraryCourseCombobox options={courseOptions} value={filters.course} onChange={onCourseChange} />
-            ) : (
-              <>
-                <label htmlFor="library-course-filter" className={styles.visuallyHidden}>Course</label>
-                <select
-                  id="library-course-filter"
-                  value={hasCourseColumn ? filters.course : ''}
-                  disabled={!hasCourseColumn}
-                  onChange={(e) => onCourseChange(e.target.value)}
-                  className={`${formStyles.select} ${styles.filterSelect}`}
-                >
-                  <option value="">All courses</option>
-                  {hasCourseColumn && courseOptions.map((opt) => <option key={opt} value={opt}>{opt}</option>)}
-                </select>
-              </>
-            )}
-          </div>
+          <LibraryFilterSelects
+            showLevel={showLevel}
+            levelOptions={levelOptions}
+            hasUnassignedLevel={hasUnassignedLevel}
+            levelValue={filters.level || ''}
+            onLevelChange={onLevelChange}
+            showGrade={showGrade}
+            gradeLabel={gradeLabel}
+            gradeOptions={gradeOptions}
+            hasUnassignedGrade={hasUnassignedGrade}
+            gradeValue={filters.grade}
+            onGradeChange={onGradeChange}
+            showCourse={showCourse}
+            courseOptions={courseOptions}
+            courseValue={filters.course}
+            onCourseChange={onCourseChange}
+            mobileOpen={mobileFiltersOpen}
+          />
         </div>
         <div className={styles.managementRow}>
+          {hasAnyFilterControl && (
+            <button
+              type="button"
+              className={styles.mobileFilterToggle}
+              aria-expanded={mobileFiltersOpen}
+              onClick={() => setMobileFiltersOpen((prev) => !prev)}
+            >
+              {activeFilterCount > 0 ? `Filters (${activeFilterCount})` : 'Filters'}
+            </button>
+          )}
           <div className={styles.filterActions}>
             {onAddSubject && <Button variant="outline" onClick={onAddSubject}>+ Add subject</Button>}
-            <Button variant="outline" disabled={!hasCourseColumn} onClick={onAddCourse}>+ Add course</Button>
+            {hasCourseColumn && <Button variant="outline" onClick={onAddCourse}>+ Add course</Button>}
             <Button variant="primary" onClick={onAddLesson}>+ Add lesson</Button>
           </div>
           {liveCountNode}
         </div>
       </div>
-      <div className={styles.deckRow}>
-        <label className={styles.checkboxLabel}>
-          <input
-            type="checkbox"
-            checked={filters.hasDeck}
-            onChange={(e) => onHasDeckChange(e.target.checked)}
-            className={styles.checkboxInput}
-          />
-          <span>Has deck</span>
-        </label>
-      </div>
+      {hasDeckColumn && (
+        <div className={`${styles.deckRow} ${mobileFiltersOpen ? styles.mobileFiltersVisible : ''}`.trim()}>
+          <label className={styles.checkboxLabel}>
+            <input
+              type="checkbox"
+              checked={filters.hasDeck}
+              onChange={(e) => onHasDeckChange(e.target.checked)}
+              className={styles.checkboxInput}
+            />
+            <span>Has deck</span>
+          </label>
+        </div>
+      )}
     </>
   );
 };

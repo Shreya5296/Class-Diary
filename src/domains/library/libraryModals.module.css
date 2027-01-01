@@ -114,3 +114,33 @@
   border-top: 1px solid var(--color-border-subtle);
   flex-shrink: 0;
 }
+
+.moreOptionsBtn {
+  align-self: flex-start;
+  background: none;
+  border: none;
+  padding: var(--space-1) 0;
+  color: var(--brand-blue);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.moreOptionsBtn:hover {
+  text-decoration: underline;
+}
+
+.fieldChecklist {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.fieldCheckItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--brand-navy);
+  cursor: pointer;
+}

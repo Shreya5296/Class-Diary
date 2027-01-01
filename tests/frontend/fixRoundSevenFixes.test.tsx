@@ -119,8 +119,9 @@ describe('Seven-fix round verification', () => {
       { session_id: '1', student_id: 's1', schedule_date: '2026-08-10', session_status: 'COMPLETED', attendance_status: 'Attended' },
       { session_id: '2', student_id: 's1', schedule_date: '2026-12-05', session_status: 'COMPLETED', attendance_status: 'Attended' },
       { session_id: '3', student_id: 's1', schedule_date: '2027-02-01', session_status: 'SCHEDULED', attendance_status: 'NOT_MARKED' },
-    ] as any);
-    expect(range).toEqual({ minMonth: '2026-08', maxMonth: '2026-12' });
+    ] as any, '2027-01');
+    expect(range).toEqual({ minMonth: '2026-08', maxMonth: '2027-01' });
+    expect(getAvailableEarningsMonthRange([], '2027-01')).toEqual({ minMonth: '2027-01', maxMonth: '2027-01' });
 
     expect(isScheduleReady({ data: { classes: [] }, dashboardFresh: false })).toBe(false);
     expect(isScheduleReady({ data: { classes: [] }, dashboardFresh: true })).toBe(true);

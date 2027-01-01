@@ -20,3 +20,22 @@ export function useLibraryScrollReset(
     }
   }, [page]);
 }
+
+export function useLibraryStickyTop(
+  pageRef: RefObject<HTMLDivElement | null>,
+  controlsRef: RefObject<HTMLDivElement | null>
+): void {
+  useEffect(() => {
+    const pageEl = pageRef.current;
+    const ctrlEl = controlsRef.current;
+    if (!pageEl || !ctrlEl) return;
+    const update = () => {
+      pageEl.style.setProperty('--lib-sticky-top', `${ctrlEl.offsetHeight}px`);
+    };
+    update();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(update);
+    observer.observe(ctrlEl);
+    return () => observer.disconnect();
+  }, [pageRef, controlsRef]);
+}

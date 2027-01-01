@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fetchLibraryCatalog, fetchLibraryRows } from './libraryApi';
 import { getInFlightLibraryPrefetch } from './libraryPrefetch';
 import { getLibraryCourseOptions } from './libraryCourseOptions';
-import { applyFilters, DEFAULT_LIBRARY_FILTERS, EMPTY_LIBRARY_FILTERS, findCourseColumnIndex, LibraryFilters } from './libraryFilters';
+import { applyFilters, DEFAULT_LIBRARY_FILTERS, EMPTY_LIBRARY_FILTERS, findCourseColumnIndex, hasDeckColumn, LibraryFilters } from './libraryFilters';
 import { deriveLevelAndGradeMeta } from './libraryGradeFilter';
 import { deleteLibrarySessionCache, getLibrarySessionCache, getLibrarySessionKey, setLibrarySessionCache } from './librarySessionCache';
 import { computeLibraryTabStates } from './librarySubjectNarrowing';
@@ -107,6 +107,7 @@ export function useLibraryData(token: string | null) {
   const { levelColumn, levelOptions, hasUnassignedLevel, strictGradeColumn, strictGradeOptions, hasUnassignedGrade } = useMemo(
     () => deriveLevelAndGradeMeta(activeRows?.headers, activeRows?.rows, activeTabMeta?.grade_column, activeTabMeta?.grade_values), [activeRows, activeTabMeta]);
   const hasCourseColumn = useMemo(() => Boolean(activeRows && findCourseColumnIndex(activeRows.headers) !== -1), [activeRows]);
+  const hasDeckCol = useMemo(() => Boolean(activeRows && hasDeckColumn(activeRows.headers)), [activeRows]);
   const courseOptions = useMemo(() => (activeRows ? getLibraryCourseOptions(activeRows.rows, activeRows.headers, filters.grade) : []), [activeRows, filters.grade]);
   const filteredIndexes = useMemo(() => (activeRows ? applyFilters(activeRows.rows, activeRows.links, activeRows.headers, filters) : []), [activeRows, filters]);
 
@@ -129,7 +130,7 @@ export function useLibraryData(token: string | null) {
       const cur = getLibrarySessionCache(storeKey); if (cur) setLibrarySessionCache(storeKey, { ...cur, activeTab: tabName });
     }, [storeKey]),
     activeRows, rowsLoading, rowsError, gradeColumn: strictGradeColumn ?? levelColumn, gradeOptions: strictGradeColumn ? strictGradeOptions : levelOptions,
-    levelColumn, levelOptions, hasUnassignedLevel, strictGradeColumn, strictGradeOptions, hasUnassignedGrade, hasCourseColumn, courseOptions, filters,
+    levelColumn, levelOptions, hasUnassignedLevel, strictGradeColumn, strictGradeOptions, hasUnassignedGrade, hasCourseColumn, hasDeckColumn: hasDeckCol, courseOptions, filters,
     setLevel: useCallback((level: string) => { setFilters((prev) => ({ ...prev, level })); setPage(1); }, []),
     setGrade: useCallback((grade: string) => { setFilters((prev) => ({ ...prev, grade })); setPage(1); }, []),
     setCourse: useCallback((course: string) => { setFilters((prev) => ({ ...prev, course })); setPage(1); }, []),

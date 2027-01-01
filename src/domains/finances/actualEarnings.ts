@@ -1,5 +1,7 @@
 import { ClassSession } from '../classes/classTypes';
 import { isAttendedSession } from '../classes/attendanceStatus';
+import { toInputDateFormat } from '../../lib/dateFormat';
+import { getSavedTimezone } from '../../lib/userPreferences';
 import { Package } from '../packages/packageTypes';
 import { Payment } from '../payments/paymentTypes';
 import { calculateStudentPerClassRate } from './packageRateCalculator';
@@ -37,8 +39,13 @@ export function stepMonthString(monthStr: string, delta: number): string {
 }
 
 export function getAvailableEarningsMonthRange(
-  classes: ClassSession[]
-): { minMonth: string; maxMonth: string } | null {
+  classes: ClassSession[],
+  currentMonth?: string
+): { minMonth: string; maxMonth: string } {
+  const activeCurrentMonth =
+    currentMonth && /^\d{4}-\d{2}$/.test(currentMonth)
+      ? currentMonth
+      : toInputDateFormat(new Date(), getSavedTimezone() || 'Asia/Kolkata').slice(0, 7);
   let minMonth = '';
   let maxMonth = '';
   for (const session of classes) {
@@ -49,7 +56,13 @@ export function getAvailableEarningsMonthRange(
     if (!minMonth || monthStr < minMonth) minMonth = monthStr;
     if (!maxMonth || monthStr > maxMonth) maxMonth = monthStr;
   }
-  return minMonth && maxMonth ? { minMonth, maxMonth } : null;
+  if (!minMonth || !maxMonth) {
+    return { minMonth: activeCurrentMonth, maxMonth: activeCurrentMonth };
+  }
+  return {
+    minMonth: activeCurrentMonth < minMonth ? activeCurrentMonth : minMonth,
+    maxMonth: activeCurrentMonth > maxMonth ? activeCurrentMonth : maxMonth,
+  };
 }
 
 export function calculateActualMonthlyEarnings(

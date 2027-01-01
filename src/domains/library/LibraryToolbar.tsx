@@ -17,6 +17,7 @@ interface LibraryToolbarProps {
   levelOptions?: string[];
   hasUnassignedLevel?: boolean;
   hasCourseColumn?: boolean;
+  hasDeckColumn?: boolean;
   courseOptions?: string[];
   filters?: LibraryFilters;
   onGradeChange?: (value: string) => void;
@@ -45,6 +46,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
   levelOptions = [],
   hasUnassignedLevel = false,
   hasCourseColumn = false,
+  hasDeckColumn = true,
   courseOptions = [],
   filters = EMPTY_LIBRARY_FILTERS,
   onGradeChange = noop,
@@ -62,7 +64,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
 }) => {
   const showMinLengthHint = searchInput.trim().length === 1;
   const activeSearchTerm = isSearchActive ? searchInput.trim() : '';
-  const hasAnyFilter = Boolean((gradeColumn && filters.grade) || (levelColumn && filters.level) || (hasCourseColumn && filters.course) || filters.hasDeck);
+  const hasAnyFilter = Boolean((gradeColumn && filters.grade) || (levelColumn && filters.level) || (hasCourseColumn && filters.course) || (hasDeckColumn && filters.hasDeck));
   const isNarrowed = (isSearchActive || hasAnyFilter) && filteredCount < totalCount;
   const countText = isLoadingCount
     ? 'Loading…'
@@ -98,6 +100,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
           levelOptions={levelOptions}
           hasUnassignedLevel={hasUnassignedLevel}
           hasCourseColumn={hasCourseColumn}
+          hasDeckColumn={hasDeckColumn}
           courseOptions={courseOptions}
           filters={filters}
           onGradeChange={onGradeChange}

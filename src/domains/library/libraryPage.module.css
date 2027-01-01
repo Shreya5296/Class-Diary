@@ -1,17 +1,18 @@
 .page {
   --lib-chevron-size: 28px; --lib-tab-fade: 28px; --lib-search-min: 140px; --lib-search-basis: 170px;
-  --lib-search-max: 260px; --lib-skeleton-min-h: 440px; --lib-tab-count-pad: 1px 6px;
+  --lib-search-max: 260px; --lib-skeleton-min-h: 440px; --lib-tab-count-pad: 1px 6px; --lib-sticky-top: 0px;
   --lib-meta-line-height: 1.35; --lib-deck-slot-w: 88px; --lib-homework-slot-w: 96px; --lib-edit-slot-w: 24px;
   display: flex; flex-direction: column; gap: var(--space-3);
 }
 .controlsBar {
+  position: sticky; top: 0; z-index: 25; background: var(--app-bg-base);
   display: flex; flex-direction: column; gap: var(--space-2);
   padding: 0; margin-top: 0;
 }
 .card {
   background: var(--card-bg); -webkit-backdrop-filter: var(--card-blur); backdrop-filter: var(--card-blur);
   border: var(--card-border); border-radius: var(--card-radius); box-shadow: var(--card-shadow);
-  padding: 0; display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; overflow: hidden;
+  padding: 0; display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; overflow: visible;
 }
 
 .tabStripRow { position: relative; display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: nowrap; min-width: 0; border-bottom: 1px solid var(--color-border); }
@@ -22,26 +23,24 @@
   cursor: pointer; flex-shrink: 0; line-height: 1; transition: background var(--transition-fast), border-color var(--transition-fast);
 }
 .tabScrollBtn:hover { background: var(--brand-ice); border-color: var(--color-border-strong); }
-.tabScrollBtnLeft { position: absolute; left: 0; top: 50%; transform: translateY(-50%); z-index: 2; }
+.tabScrollBtnLeft { flex-shrink: 0; }
 .tabScrollBtnHidden { display: none; }
 .tabList {
   display: flex; gap: var(--space-1); align-items: center; flex-wrap: nowrap; overflow-x: auto;
-  flex: 1 1 auto; min-width: 0; scrollbar-width: none; scroll-snap-type: x mandatory;
+  flex: 1 1 auto; min-width: 0; scrollbar-width: none;
 }
 .tabList::-webkit-scrollbar { display: none; }
 .tabListFadeLeft {
-  scroll-padding-left: var(--lib-tab-fade-left, var(--lib-tab-fade));
-  -webkit-mask-image: linear-gradient(to right, transparent 0, transparent var(--lib-tab-fade-left-transparent, 0px), black var(--lib-tab-fade-left, var(--lib-tab-fade)), black 100%);
-  mask-image: linear-gradient(to right, transparent 0, transparent var(--lib-tab-fade-left-transparent, 0px), black var(--lib-tab-fade-left, var(--lib-tab-fade)), black 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0, black var(--lib-tab-fade), black 100%);
+  mask-image: linear-gradient(to right, transparent 0, black var(--lib-tab-fade), black 100%);
 }
 .tabListFadeRight {
-  -webkit-mask-image: linear-gradient(to right, black 0, black calc(100% - var(--lib-tab-fade-right, var(--lib-tab-fade))), transparent calc(100% - var(--lib-tab-fade-right-transparent, 0px)), transparent 100%);
-  mask-image: linear-gradient(to right, black 0, black calc(100% - var(--lib-tab-fade-right, var(--lib-tab-fade))), transparent calc(100% - var(--lib-tab-fade-right-transparent, 0px)), transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, black 0, black calc(100% - var(--lib-tab-fade)), transparent 100%);
+  mask-image: linear-gradient(to right, black 0, black calc(100% - var(--lib-tab-fade)), transparent 100%);
 }
 .tabListFadeBoth {
-  scroll-padding-left: var(--lib-tab-fade-left, var(--lib-tab-fade));
-  -webkit-mask-image: linear-gradient(to right, transparent 0, transparent var(--lib-tab-fade-left-transparent, 0px), black var(--lib-tab-fade-left, var(--lib-tab-fade)), black calc(100% - var(--lib-tab-fade-right, var(--lib-tab-fade))), transparent calc(100% - var(--lib-tab-fade-right-transparent, 0px)), transparent 100%);
-  mask-image: linear-gradient(to right, transparent 0, transparent var(--lib-tab-fade-left-transparent, 0px), black var(--lib-tab-fade-left, var(--lib-tab-fade)), black calc(100% - var(--lib-tab-fade-right, var(--lib-tab-fade))), transparent calc(100% - var(--lib-tab-fade-right-transparent, 0px)), transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0, black var(--lib-tab-fade), black calc(100% - var(--lib-tab-fade)), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, black var(--lib-tab-fade), black calc(100% - var(--lib-tab-fade)), transparent 100%);
 }
 .addSubjectWrap { flex-shrink: 0; white-space: nowrap; }
 .tabBtn {
@@ -68,7 +67,7 @@
 .searchInput { width: 100%; height: var(--control-height); padding: 0 var(--space-3); font-size: var(--font-size-sm); border-radius: var(--radius-control); box-sizing: border-box; }
 
 .listSection { display: flex; flex-direction: column; gap: 0; min-width: 0; }
-.listHeader { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-4); background-color: var(--brand-ice); color: var(--brand-navy); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.02em; line-height: 1.45; padding: 0.75rem 1rem; min-height: 40px; box-sizing: border-box; border-bottom: 1px solid var(--color-border); }
+.listHeader { position: sticky; top: var(--lib-sticky-top, 0px); z-index: 20; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-4); background-color: var(--brand-ice); color: var(--brand-navy); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.02em; line-height: 1.45; padding: 0.75rem 1rem; min-height: 40px; box-sizing: border-box; border-bottom: 1px solid var(--color-border); }
 .listHeaderActions { display: grid; grid-template-columns: var(--lib-deck-slot-w) var(--lib-homework-slot-w) var(--lib-edit-slot-w); align-items: center; gap: var(--space-2); flex-shrink: 0; }
 .lessonList { display: flex; flex-direction: column; gap: 0; min-width: 0; }
 .lessonCard { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-4); background: transparent; border: none; border-bottom: 1px solid var(--color-border-subtle); border-radius: 0; padding: 0.8125rem 1rem; min-width: 0; transition: background-color 100ms ease; }

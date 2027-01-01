@@ -91,7 +91,7 @@ export const LibraryTabs: React.FC<LibraryTabsProps> = ({
     if (typeof requestAnimationFrame !== 'function') return;
     const id = requestAnimationFrame(centerActiveTab);
     return () => { if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(id); };
-  }, [activeTab, tabs.length, centerActiveTab]);
+  }, [activeTab, tabs, centerActiveTab]);
 
   const fadeClass = fade.left && fade.right ? styles.tabListFadeBoth
     : fade.left ? styles.tabListFadeLeft : fade.right ? styles.tabListFadeRight : '';

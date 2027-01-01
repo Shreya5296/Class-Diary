@@ -64,3 +64,33 @@ export function buildInitialRowValues(
   }
   return values;
 }
+
+const PRIMARY_FIELD_RANKS: Record<string, number> = {
+  lesson: 0, topic: 0, project: 0, title: 0,
+  grade: 1, level: 1,
+  course: 2,
+  'deck link': 3, deck: 3, link: 3, url: 3,
+  'extra link': 4, homework: 4, worksheet: 4,
+};
+
+function getPrimaryFieldRank(header: string): number {
+  const lower = header.trim().toLowerCase();
+  if (lower in PRIMARY_FIELD_RANKS) return PRIMARY_FIELD_RANKS[lower];
+  if (lower.includes('deck')) return 3;
+  return -1;
+}
+
+export function partitionLibraryRowFields(fields: LibraryRowFieldDef[]): {
+  primaryFields: LibraryRowFieldDef[];
+  moreFields: LibraryRowFieldDef[];
+} {
+  const primary: Array<{ field: LibraryRowFieldDef; rank: number; idx: number }> = [];
+  const moreFields: LibraryRowFieldDef[] = [];
+  fields.forEach((field, idx) => {
+    const rank = getPrimaryFieldRank(field.header);
+    if (rank !== -1 || field.required) primary.push({ field, rank: rank === -1 ? 99 : rank, idx });
+    else moreFields.push(field);
+  });
+  primary.sort((a, b) => (a.rank !== b.rank ? a.rank - b.rank : a.idx - b.idx));
+  return { primaryFields: primary.map((p) => p.field), moreFields };
+}

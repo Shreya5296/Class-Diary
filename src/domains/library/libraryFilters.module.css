@@ -1,40 +1,15 @@
 .filterGroup {
-  --lib-select-min: 84px;
-  --lib-select-max: 118px;
-  --lib-combo-min: 92px;
-  --lib-combo-width: 118px;
-  --lib-combo-menu-min: 220px;
-  --lib-combo-menu-max: 320px;
-  --lib-combo-menu-max-h: 280px;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex: 0 1 118px;
-  min-width: var(--lib-select-min);
+  --lib-select-min: 84px; --lib-select-max: 118px; --lib-combo-min: 92px; --lib-combo-width: 118px;
+  --lib-combo-menu-min: 220px; --lib-combo-menu-max: 320px; --lib-combo-menu-max-h: 280px;
+  display: inline-flex; align-items: center; gap: var(--space-2); flex: 0 1 118px; min-width: var(--lib-select-min);
 }
-
 .filterSelect {
-  width: 100%;
-  min-width: var(--lib-select-min);
-  max-width: var(--lib-select-max);
-  height: var(--control-height);
-  padding: 0 var(--select-arrow-inset) 0 var(--space-3);
-  font-size: var(--font-size-sm);
-  border-radius: var(--radius-control);
-  box-sizing: border-box;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  width: 100%; min-width: var(--lib-select-min); max-width: var(--lib-select-max);
+  height: var(--control-height); padding: 0 var(--select-arrow-inset) 0 var(--space-3);
+  font-size: var(--font-size-sm); border-radius: var(--radius-control); box-sizing: border-box;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-
-.comboboxWrap {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  width: 100%;
-  min-width: var(--lib-combo-min);
-  max-width: var(--lib-combo-width);
-}
+.comboboxWrap { position: relative; display: inline-flex; align-items: center; width: 100%; min-width: var(--lib-combo-min); max-width: var(--lib-combo-width); }
 .comboboxInput {
   width: 100%; height: var(--control-height); padding: 0 var(--space-6) 0 var(--space-3);
   font-size: var(--font-size-sm); border-radius: var(--radius-control); box-sizing: border-box;
@@ -68,25 +43,11 @@
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
   flex-wrap: nowrap; width: 100%; min-width: 0;
 }
+.filterSelectsGroup { display: contents; }
+.mobileFilterToggle { display: none; }
 .deckRow { display: flex; align-items: center; justify-content: flex-start; width: 100%; }
-.discoveryRow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex-wrap: nowrap;
-  flex: 1 1 0;
-  min-width: 0;
-}
-.managementRow {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  flex-wrap: nowrap;
-  margin-left: auto;
-  flex-shrink: 0;
-  max-width: 100%;
-}
+.discoveryRow { display: flex; align-items: center; gap: var(--space-2); flex-wrap: nowrap; flex: 1 1 0; min-width: 0; }
+.managementRow { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); flex-wrap: nowrap; margin-left: auto; flex-shrink: 0; max-width: 100%; }
 @media (max-width: 1024px) {
   .topRow { flex-wrap: wrap; }
   .discoveryRow { flex-wrap: wrap; flex: 1 1 auto; }
@@ -125,18 +86,37 @@
   .filterSelect { width: 100%; min-width: 0; max-width: 100%; }
   .comboboxWrap { width: 100%; min-width: 0; max-width: 100%; }
   .discoveryRow {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+    display: flex;
+    flex-wrap: wrap;
     gap: var(--space-2);
     width: 100%;
     padding-right: 0;
   }
+  .filterSelectsGroup {
+    display: none;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-2);
+    width: 100%;
+  }
+  .deckRow { display: none; }
+  .mobileFiltersVisible { display: grid; }
+  .deckRow.mobileFiltersVisible { display: flex; }
+  .mobileFilterToggle {
+    display: inline-flex; align-items: center; justify-content: center;
+    height: var(--control-height); padding: 0 var(--space-2);
+    border-radius: var(--radius-control); border: 1px solid var(--color-border-input);
+    background: var(--card-bg-solid); color: var(--brand-navy);
+    font-size: var(--font-size-xs); font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
   .managementRow {
     width: 100%;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     justify-content: flex-start;
     margin-left: 0;
+    gap: var(--space-1);
+    overflow-x: auto;
   }
-  .filterActions { flex-wrap: wrap; width: 100%; max-width: 100%; }
-  .liveCount { min-width: 0; margin-left: 0; }
+  .filterActions { flex-wrap: nowrap; width: auto; max-width: 100%; gap: var(--space-1); }
+  .filterActions button { padding: 0 var(--space-2); font-size: var(--font-size-xs); white-space: nowrap; }
+  .liveCount { min-width: 0; margin-left: auto; }
 }

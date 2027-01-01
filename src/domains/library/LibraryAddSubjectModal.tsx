@@ -10,44 +10,50 @@ interface LibraryAddSubjectModalProps {
   onSubmit: (name: string, headers: string[]) => Promise<void>;
 }
 
+const AVAILABLE_SUBJECT_FIELDS = ['Grade', 'Level', 'Course', 'Lesson', 'Deck Link', 'Extra link', 'Homework'] as const;
+const DEFAULT_SUBJECT_FIELDS = ['Grade', 'Course', 'Lesson', 'Deck Link'];
+
 export const LibraryAddSubjectModal: React.FC<LibraryAddSubjectModalProps> = ({
   isOpen,
   onClose,
   onSubmit,
 }) => {
   const [name, setName] = useState('');
-  const [columnsText, setColumnsText] = useState('Grade, Course, Lesson, Link');
+  const [selectedFields, setSelectedFields] = useState<string[]>(DEFAULT_SUBJECT_FIELDS);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
       setName('');
-      setColumnsText('Grade, Course, Lesson, Link');
+      setSelectedFields(DEFAULT_SUBJECT_FIELDS);
       setError(null);
       setSaving(false);
     }
   }, [isOpen]);
 
+  const toggleField = (field: string) => {
+    setSelectedFields((prev) => {
+      const next = prev.includes(field) ? prev.filter((f) => f !== field) : [...prev, field];
+      return AVAILABLE_SUBJECT_FIELDS.filter((f) => next.includes(f));
+    });
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanName = name.trim();
-    const headers = columnsText
-      .split(',')
-      .map((part) => part.trim())
-      .filter((part) => part.length > 0);
     if (!cleanName) {
       setError('Subject name is required.');
       return;
     }
-    if (headers.length === 0 || headers.length > 12) {
-      setError('Provide between 1 and 12 comma-separated column names.');
+    if (selectedFields.length === 0) {
+      setError('Select at least one field.');
       return;
     }
     setSaving(true);
     setError(null);
     try {
-      await onSubmit(cleanName, headers);
+      await onSubmit(cleanName, selectedFields);
       onClose();
     } catch (err: unknown) {
       setError((err as Error)?.message || 'Failed to add subject.');
@@ -83,13 +89,19 @@ export const LibraryAddSubjectModal: React.FC<LibraryAddSubjectModalProps> = ({
                 autoFocus
               />
             </FormField>
-            <FormField id="lib-subject-cols" label="Columns (comma separated)" required>
-              <input
-                type="text"
-                value={columnsText}
-                onChange={(e) => setColumnsText(e.target.value)}
-                className={styles.modalInput}
-              />
+            <FormField id="lib-subject-cols" label="Fields" required>
+              <div className={styles.fieldChecklist}>
+                {AVAILABLE_SUBJECT_FIELDS.map((field) => (
+                  <label key={field} className={styles.fieldCheckItem}>
+                    <input
+                      type="checkbox"
+                      checked={selectedFields.includes(field)}
+                      onChange={() => toggleField(field)}
+                    />
+                    <span>{field}</span>
+                  </label>
+                ))}
+              </div>
             </FormField>
             {error && <p className={styles.modalError} role="alert">{error}</p>}
           </div>
