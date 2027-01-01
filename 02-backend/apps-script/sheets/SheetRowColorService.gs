@@ -133,15 +133,13 @@ function recolorStudentsRow(sheet, rowIndex, precomputedStatus, precomputedLastC
     sheet.getRange(rIdx, 1, 1, precomputedLastCol).setBackground(_getStudentRowColor(precomputedStatus));
     return 1;
   }
-  var cachedHeader = (sheet._cachedRows && sheet._cachedRows.length > 0)
-    ? sheet._cachedRows[0]
-    : (sheet._cachedHeaderRow || null);
-  var lastRow = (sheet._cachedLastRow && sheet._cachedLastRow > 0)
-    ? sheet._cachedLastRow
-    : ((sheet._cachedRows && sheet._cachedRows.length > 0) ? sheet._cachedRows.length : sheet.getLastRow());
-  var lastCol = cachedHeader ? cachedHeader.length : sheet.getLastColumn();
+  var lastRow = sheet.getLastRow();
+  var lastCol = sheet.getLastColumn();
   if (rIdx > lastRow || lastCol <= 0) return 0;
 
+  var cachedHeader = (sheet._cachedRows && sheet._cachedRows.length > 0 && sheet._cachedRows[0].length >= lastCol)
+    ? sheet._cachedRows[0]
+    : ((sheet._cachedHeaderRow && sheet._cachedHeaderRow.length >= lastCol) ? sheet._cachedHeaderRow : null);
   var rawHdr = cachedHeader || sheet.getRange(1, 1, 1, lastCol).getValues()[0];
   var headers = rawHdr.map(function(h) {
     return String(h || '').trim().toLowerCase();
@@ -193,15 +191,13 @@ function recolorClassSessionsRow(sheet, rowIndex, precomputedColor, precomputedL
     sheet.getRange(rIdx, 1, 1, precomputedLastCol).setBackground(precomputedColor);
     return 1;
   }
-  var cachedHeader = (sheet._cachedRows && sheet._cachedRows.length > 0)
-    ? sheet._cachedRows[0]
-    : (sheet._cachedHeaderRow || null);
-  var lastRow = (sheet._cachedLastRow && sheet._cachedLastRow > 0)
-    ? sheet._cachedLastRow
-    : ((sheet._cachedRows && sheet._cachedRows.length > 0) ? sheet._cachedRows.length : sheet.getLastRow());
-  var lastCol = cachedHeader ? cachedHeader.length : sheet.getLastColumn();
+  var lastRow = sheet.getLastRow();
+  var lastCol = sheet.getLastColumn();
   if (rIdx > lastRow || lastCol <= 0) return 0;
 
+  var cachedHeader = (sheet._cachedRows && sheet._cachedRows.length > 0 && sheet._cachedRows[0].length >= lastCol)
+    ? sheet._cachedRows[0]
+    : ((sheet._cachedHeaderRow && sheet._cachedHeaderRow.length >= lastCol) ? sheet._cachedHeaderRow : null);
   var rawHdr = cachedHeader || sheet.getRange(1, 1, 1, lastCol).getValues()[0];
   var headers = rawHdr.map(function(h) {
     return String(h || '').trim().toLowerCase();
@@ -211,7 +207,7 @@ function recolorClassSessionsRow(sheet, rowIndex, precomputedColor, precomputedL
   var cancIdx = headers.indexOf('cancellation_reason');
   if (attIdx === -1 && sessIdx === -1) return 0;
 
-  var rowData = (sheet._cachedRows && sheet._cachedRows.length >= rIdx)
+  var rowData = (sheet._cachedRows && sheet._cachedRows.length >= rIdx && sheet._cachedRows[rIdx - 1].length >= lastCol)
     ? sheet._cachedRows[rIdx - 1]
     : sheet.getRange(rIdx, 1, 1, lastCol).getValues()[0];
   var attStatus = attIdx !== -1 ? rowData[attIdx] : '';

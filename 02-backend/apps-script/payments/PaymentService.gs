@@ -388,17 +388,17 @@ function _payReadDedupeColumns(sheet) {
   if (typeof sheet.getRange !== 'function' || typeof sheet.getLastRow !== 'function' || typeof sheet.getLastColumn !== 'function') {
     return _payGetSheetRows(sheet, true);
   }
-  var lastRow = (sheet._cachedLastRow && sheet._cachedLastRow > 0) ? sheet._cachedLastRow : sheet.getLastRow();
-  var hdr = (sheet._cachedRows && sheet._cachedRows.length > 0)
-    ? sheet._cachedRows[0]
-    : (sheet._cachedHeaderRow || null);
-  var lastCol = hdr ? hdr.length : sheet.getLastColumn();
+  var lastRow = sheet.getLastRow();
+  var lastCol = sheet.getLastColumn();
   if (lastRow < 1 || lastCol < 1) return [];
+  var hdr = (sheet._cachedRows && sheet._cachedRows.length > 0 && sheet._cachedRows[0].length >= lastCol)
+    ? sheet._cachedRows[0]
+    : ((sheet._cachedHeaderRow && sheet._cachedHeaderRow.length >= lastCol) ? sheet._cachedHeaderRow : null);
   if (!hdr) {
     hdr = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
     sheet._cachedHeaderRow = hdr;
   }
-  var wanted = ['payment_id', 'student_id', 'amount', 'currency', 'payment_date'];
+  var wanted = ['payment_id', 'student_id', 'student_name', 'payment_date', 'amount', 'currency', 'in_inr'];
   var minCol = lastCol;
   var maxCol = -1;
   for (var i = 0; i < hdr.length; i++) {

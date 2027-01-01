@@ -2023,34 +2023,25 @@ function Classes_complete(spreadsheet, data, actor) {
     var sid = data.class_session_id || data.session_id;
     var att = normAtt;
 
-    var allSessionsSnapshot = null;
+    var allSessionsSnapshot = (_clsRepo && typeof _clsRepo.Classes_getAll === 'function')
+      ? (_clsRepo.Classes_getAll(spreadsheet) || [])
+      : [];
     var allMatches = [];
-    if (sid && _clsRepo && typeof _clsRepo.Classes_findByIdNarrow === 'function') {
-      var narrowHits = _clsRepo.Classes_findByIdNarrow(spreadsheet, sid);
-      if (Array.isArray(narrowHits) && narrowHits.length > 0) {
-        allMatches = narrowHits;
+    if (allSessionsSnapshot.length > 0 && sid) {
+      var sidStrC = String(sid).trim();
+      for (var smC = 0; smC < allSessionsSnapshot.length; smC++) {
+        var csC = allSessionsSnapshot[smC];
+        if (csC.session_id === sidStrC || csC.class_session_id === sidStrC) allMatches.push(csC);
       }
-    }
-    if (allMatches.length === 0) {
-      allSessionsSnapshot = (_clsRepo && typeof _clsRepo.Classes_getAll === 'function')
-        ? (_clsRepo.Classes_getAll(spreadsheet) || [])
-        : [];
-      if (allSessionsSnapshot.length > 0 && sid) {
-        var sidStrC = String(sid).trim();
-        for (var smC = 0; smC < allSessionsSnapshot.length; smC++) {
-          var csC = allSessionsSnapshot[smC];
-          if (csC.session_id === sidStrC || csC.class_session_id === sidStrC) allMatches.push(csC);
-        }
-        if (allMatches.length === 0) {
-          var partsC = sidStrC.split('__');
-          if (partsC.length === 3) {
-            var fmtC = _getClsSvcFmt();
-            var pDateC = (fmtC && fmtC.normalizeDate ? fmtC.normalizeDate(partsC[1]) : '') || partsC[1];
-            var pTimeC = (fmtC && fmtC.normalizeTime ? fmtC.normalizeTime(partsC[2]) : '') || partsC[2];
-            for (var jC = 0; jC < allSessionsSnapshot.length; jC++) {
-              var cjC = allSessionsSnapshot[jC];
-              if (cjC.student_id === partsC[0] && cjC.schedule_date === pDateC && cjC.schedule_time === pTimeC) allMatches.push(cjC);
-            }
+      if (allMatches.length === 0) {
+        var partsC = sidStrC.split('__');
+        if (partsC.length === 3) {
+          var fmtC = _getClsSvcFmt();
+          var pDateC = (fmtC && fmtC.normalizeDate ? fmtC.normalizeDate(partsC[1]) : '') || partsC[1];
+          var pTimeC = (fmtC && fmtC.normalizeTime ? fmtC.normalizeTime(partsC[2]) : '') || partsC[2];
+          for (var jC = 0; jC < allSessionsSnapshot.length; jC++) {
+            var cjC = allSessionsSnapshot[jC];
+            if (cjC.student_id === partsC[0] && cjC.schedule_date === pDateC && cjC.schedule_time === pTimeC) allMatches.push(cjC);
           }
         }
       }
@@ -2157,31 +2148,24 @@ function Classes_complete(spreadsheet, data, actor) {
       class_credit_effect: effect
     });
 
-    var allAfterAtt = null;
-    var syncSessionsForStatus = null;
+    var allAfterAtt = allSessionsSnapshot.map(function(item) {
+      var itemSid = item && (item.class_session_id || item.session_id);
+      var matchById = Boolean(itemSid && sid && String(itemSid) === String(sid));
+      var matchByRow = Boolean(item && item._rowIndex && session._rowIndex && Number(item._rowIndex) === Number(session._rowIndex));
+      if (matchById || matchByRow) {
+        return Object.assign({}, item, updated || {}, {
+          session_status: 'COMPLETED',
+          status: 'COMPLETED',
+          attendance_status: att,
+          deduct_class: deduct
+        });
+      }
+      return item;
+    });
+    var syncSessionsForStatus = allAfterAtt;
     var syncPkgsForStatus = null;
 
     if (!deduct && _isNotAttendedOutcomeForMakeup(att)) {
-      if (!allSessionsSnapshot) {
-        allSessionsSnapshot = (_clsRepo && typeof _clsRepo.Classes_getAll === 'function')
-          ? (_clsRepo.Classes_getAll(spreadsheet) || [])
-          : [];
-      }
-      allAfterAtt = allSessionsSnapshot.map(function(item) {
-        var itemSid = item && (item.class_session_id || item.session_id);
-        var matchById = Boolean(itemSid && sid && String(itemSid) === String(sid));
-        var matchByRow = Boolean(item && item._rowIndex && session._rowIndex && Number(item._rowIndex) === Number(session._rowIndex));
-        if (matchById || matchByRow) {
-          return Object.assign({}, item, updated || {}, {
-            session_status: 'COMPLETED',
-            status: 'COMPLETED',
-            attendance_status: att,
-            deduct_class: deduct
-          });
-        }
-        return item;
-      });
-      syncSessionsForStatus = allAfterAtt;
       var makeupRes = _createMakeupForSession(spreadsheet, session, allAfterAtt, data, new Date());
       if (makeupRes.sessionsForSync) syncSessionsForStatus = makeupRes.sessionsForSync;
       if (makeupRes.studentPkgs) syncPkgsForStatus = makeupRes.studentPkgs;
