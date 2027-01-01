@@ -24,7 +24,7 @@ export const StudentBalanceTable: React.FC<StudentBalanceTableProps> = ({ record
 
   const columns: Column<StudentFinancialRecord>[] = [
     {
-      key: 'student_name', header: 'Student', width: '16%',
+      key: 'student_name', header: 'Student', width: '18%',
       render: (r) => (
         <div>
           <span className={styles.cellPrimary}>{r.student_name}</span>
@@ -33,7 +33,7 @@ export const StudentBalanceTable: React.FC<StudentBalanceTableProps> = ({ record
       ),
     },
     {
-      key: 'perClassRate', header: 'Per Class Rate', width: '15%',
+      key: 'perClassRate', header: 'Per Class Rate', width: '17%',
       render: (r) => {
         const rate = r.perClassRate;
         if (!rate || !rate.hasRate) return <span className={styles.cellMuted}>Not set</span>;
@@ -56,29 +56,32 @@ export const StudentBalanceTable: React.FC<StudentBalanceTableProps> = ({ record
       },
     },
     {
-      key: 'packageTotalsByCurrency', header: 'Package Value', width: '14%',
+      key: 'packageTotalsByCurrency', header: 'Package Value', width: '17%',
       render: (r) => {
         const entries = Object.entries(r.packageTotalsByCurrency);
         if (entries.length === 0) return <span className={styles.cellMuted}>Not set</span>;
         return (
           <div className={styles.cellStack}>
-            {entries.map(([cur, amt]) => (
-              <span key={cur} className={styles.cellNum}>{formatWithCode(amt, cur)}</span>
-            ))}
+            {entries.map(([cur, amt]) => {
+              const showInrSub = cur !== 'INR' && amt > 0 && Boolean(r.recordedInrEquivalent && r.recordedInrEquivalent > 0) && entries.length === 1;
+              const tip = showInrSub ? formatImpliedFxTooltip(cur, amt, r.recordedInrEquivalent) : '';
+              return (
+                <React.Fragment key={cur}>
+                  <span className={styles.cellNum}>{formatWithCode(amt, cur)}</span>
+                  {showInrSub && (
+                    <span className={`${styles.cellSub} ${styles.rateTooltip}`} tabIndex={0} title={tip} data-tooltip={tip} aria-label={tip}>
+                      {formatCurrency(r.recordedInrEquivalent!, true, 'INR')}
+                    </span>
+                  )}
+                </React.Fragment>
+              );
+            })}
           </div>
         );
       },
     },
     {
-      key: 'recordedInrEquivalent', header: 'Package Value (INR)', width: '13%',
-      render: (r) => (
-        r.recordedInrEquivalent
-          ? <span className={styles.cellNum}>{formatCurrency(r.recordedInrEquivalent, true, 'INR')}</span>
-          : <span className={styles.cellSettled}>NIL</span>
-      ),
-    },
-    {
-      key: 'paymentTotalsByCurrency', header: 'Payments Received', width: '14%',
+      key: 'paymentTotalsByCurrency', header: 'Payments Received', width: '16%',
       render: (r) => {
         const entries = Object.entries(r.paymentTotalsByCurrency);
         if (entries.length === 0) return <span className={styles.cellMuted}>Not set</span>;
@@ -103,7 +106,7 @@ export const StudentBalanceTable: React.FC<StudentBalanceTableProps> = ({ record
       },
     },
     {
-      key: 'outstandingBalance', header: 'Outstanding Balance', width: '14%',
+      key: 'outstandingBalance', header: 'Outstanding Balance', width: '16%',
       render: (r) => {
         const allCurrencies = Array.from(new Set([...Object.keys(r.packageTotalsByCurrency), ...Object.keys(r.paymentTotalsByCurrency)]));
         if (allCurrencies.length === 0) return <span className={styles.cellMuted}>Not set</span>;
@@ -120,7 +123,7 @@ export const StudentBalanceTable: React.FC<StudentBalanceTableProps> = ({ record
       },
     },
     {
-      key: 'paymentCount', header: 'Payment Activity', width: '14%',
+      key: 'paymentCount', header: 'Payment Activity', width: '16%',
       render: (r) => (
         <div className={styles.cellStack}>
           <span className={styles.cellId}>{r.paymentCount} {r.paymentCount === 1 ? 'payment' : 'payments'}</span>

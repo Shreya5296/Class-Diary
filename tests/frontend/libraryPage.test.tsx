@@ -13,6 +13,7 @@ import { measureTabStripFade } from '../../src/domains/library/librarySubjectNar
 import { LibraryGroupedSearchResults } from '../../src/domains/library/LibraryGroupedSearchResults';
 import { LibraryFilterBar } from '../../src/domains/library/LibraryFilterBar';
 import { groupCourseOptions } from '../../src/domains/library/LibraryCourseCombobox';
+import { getLibraryCourseOptions } from '../../src/domains/library/libraryCourseOptions';
 import { mapRowToLessonCard } from '../../src/domains/library/libraryCardMapper';
 
 vi.mock('../../src/auth/AuthProvider', () => ({
@@ -227,5 +228,18 @@ describe('v94 Library Page & Navigation', () => {
     expect(groupedHtml).toContain('>171</span>');
     expect(groupedHtml).toContain('>838</span>');
     expect(groupedHtml).toContain('aria-label="Edit lesson"');
+
+    const levelRows = [
+      ['Kids', 'Phonics Starter', 'Lesson 1'],
+      ['Kids', 'Early Reading', 'Lesson 2'],
+      ['Teens', 'Academic Writing', 'Lesson 3'],
+    ];
+    expect(getLibraryCourseOptions(levelRows, ['Level', 'Course', 'Lesson'], '', 'Kids')).toEqual([
+      'Early Reading',
+      'Phonics Starter',
+    ]);
+    expect(getLibraryCourseOptions(levelRows, ['Level', 'Course', 'Lesson'], '', 'Teens')).toEqual([
+      'Academic Writing',
+    ]);
   });
 });

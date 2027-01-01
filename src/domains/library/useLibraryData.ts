@@ -104,35 +104,41 @@ export function useLibraryData(token: string | null) {
   const tabStates = useMemo(() => computeLibraryTabStates(tabs, tabCache, filters, activeTab), [tabs, tabCache, filters, activeTab]);
   const activeRows = activeTab ? tabCache[activeTab] ?? null : null;
   const activeTabMeta = useMemo(() => tabs.find((t) => t.name === activeTab) ?? null, [tabs, activeTab]);
-  const { levelColumn, levelOptions, hasUnassignedLevel, strictGradeColumn, strictGradeOptions, hasUnassignedGrade } = useMemo(
-    () => deriveLevelAndGradeMeta(activeRows?.headers, activeRows?.rows, activeTabMeta?.grade_column, activeTabMeta?.grade_values), [activeRows, activeTabMeta]);
+  const {
+    levelColumn, levelOptions, hasUnassignedLevel, strictGradeColumn, strictGradeOptions, hasUnassignedGrade,
+  } = useMemo(() => deriveLevelAndGradeMeta(activeRows?.headers, activeRows?.rows, activeTabMeta?.grade_column, activeTabMeta?.grade_values), [activeRows, activeTabMeta]);
   const hasCourseColumn = useMemo(() => Boolean(activeRows && findCourseColumnIndex(activeRows.headers) !== -1), [activeRows]);
   const hasDeckCol = useMemo(() => Boolean(activeRows && hasDeckColumn(activeRows.headers)), [activeRows]);
-  const courseOptions = useMemo(() => (activeRows ? getLibraryCourseOptions(activeRows.rows, activeRows.headers, filters.grade) : []), [activeRows, filters.grade]);
+  const courseOptions = useMemo(() => (activeRows ? getLibraryCourseOptions(activeRows.rows, activeRows.headers, filters.grade, filters.level || '') : []), [activeRows, filters.grade, filters.level]);
   const filteredIndexes = useMemo(() => (activeRows ? applyFilters(activeRows.rows, activeRows.links, activeRows.headers, filters) : []), [activeRows, filters]);
-
   const invalidateAndReload = useCallback((tabToClear?: string) => {
     deleteLibrarySessionCache(storeKey);
-    if (tabToClear) {
-      const next = { ...tabCacheRef.current }; delete next[tabToClear];
-      tabCacheRef.current = next; setTabCache(next);
-    }
-    setCatalogReloadKey((k) => k + 1);
-    setRowsReloadKey((k) => k + 1);
+    if (tabToClear) { const next = { ...tabCacheRef.current }; delete next[tabToClear]; tabCacheRef.current = next; setTabCache(next); }
+    setCatalogReloadKey((k) => k + 1); setRowsReloadKey((k) => k + 1);
   }, [storeKey]);
 
   const mutations = useLibraryMutations({ token, activeTab, activeRows, filters, setFilters, setActiveTab, setPage, invalidateAndReload });
 
+  const updateFilterWithCourse = useCallback((patch: Partial<LibraryFilters>) => {
+    setFilters((prev) => {
+      const next = { ...prev, ...patch };
+      if (!next.course || !activeRows) return next;
+      const valid = getLibraryCourseOptions(activeRows.rows, activeRows.headers, next.grade, next.level || '');
+      return { ...next, course: valid.includes(next.course) ? next.course : '' };
+    });
+    setPage(1);
+  }, [activeRows]);
+  const selectTab = useCallback((tabName: string) => {
+    setActiveTab(tabName); setFilters((p) => ({ ...p, course: '' })); setPage(1); setRowsError(null);
+    const cur = getLibrarySessionCache(storeKey); if (cur) setLibrarySessionCache(storeKey, { ...cur, activeTab: tabName });
+  }, [storeKey]);
+
   return {
-    tabs, visibleTabs, tabStates, catalogLoading, catalogError, activeTab,
-    selectTab: useCallback((tabName: string) => {
-      setActiveTab(tabName); setFilters((prev) => ({ ...prev, course: '' })); setPage(1); setRowsError(null);
-      const cur = getLibrarySessionCache(storeKey); if (cur) setLibrarySessionCache(storeKey, { ...cur, activeTab: tabName });
-    }, [storeKey]),
+    tabs, visibleTabs, tabStates, catalogLoading, catalogError, activeTab, selectTab,
     activeRows, rowsLoading, rowsError, gradeColumn: strictGradeColumn ?? levelColumn, gradeOptions: strictGradeColumn ? strictGradeOptions : levelOptions,
     levelColumn, levelOptions, hasUnassignedLevel, strictGradeColumn, strictGradeOptions, hasUnassignedGrade, hasCourseColumn, hasDeckColumn: hasDeckCol, courseOptions, filters,
-    setLevel: useCallback((level: string) => { setFilters((prev) => ({ ...prev, level })); setPage(1); }, []),
-    setGrade: useCallback((grade: string) => { setFilters((prev) => ({ ...prev, grade })); setPage(1); }, []),
+    setLevel: useCallback((level: string) => updateFilterWithCourse({ level }), [updateFilterWithCourse]),
+    setGrade: useCallback((grade: string) => updateFilterWithCourse({ grade }), [updateFilterWithCourse]),
     setCourse: useCallback((course: string) => { setFilters((prev) => ({ ...prev, course })); setPage(1); }, []),
     setHasDeck: useCallback((hasDeck: boolean) => { setFilters((prev) => ({ ...prev, hasDeck })); setPage(1); }, []),
     clearAllFilters: useCallback(() => { setFilters(EMPTY_LIBRARY_FILTERS); setPage(1); }, []),
