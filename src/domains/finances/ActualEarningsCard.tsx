@@ -111,18 +111,16 @@ export const ActualEarningsCard: React.FC<ActualEarningsCardProps> = ({
           )}
         </div>
       </div>
-      <div className={styles.bottomRow}>
-        <div className={styles.amountGroup}>
-          <div className={`${cardStyles.amount} ${styles.earningsAmount}`}>
-            {loading ? '…' : showMasked ? (
-              <span className={styles.maskedWrap} aria-label="Actual earnings hidden">
-                <span className={styles.maskedMeasure} aria-hidden="true">{formattedAmount}</span>
-                <span className={styles.maskedDots} aria-hidden="true">{maskDots}</span>
-              </span>
-            ) : formattedAmount}
-          </div>
-          <span className={styles.periodLabel}>{periodLabel}</span>
+      <div className={cardStyles.bottomGroup}>
+        <div className={cardStyles.amount}>
+          {loading ? '…' : showMasked ? (
+            <span className={styles.maskedWrap} aria-label="Actual earnings hidden">
+              <span className={styles.maskedMeasure} aria-hidden="true">{formattedAmount}</span>
+              <span className={styles.maskedDots} aria-hidden="true">{maskDots}</span>
+            </span>
+          ) : formattedAmount}
         </div>
+        <span className={cardStyles.dateRange}>{periodLabel}</span>
       </div>
     </div>
   );

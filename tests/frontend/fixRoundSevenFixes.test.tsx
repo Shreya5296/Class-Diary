@@ -50,10 +50,11 @@ describe('Seven-fix round verification', () => {
     expect(calCss).toContain('minmax(126px, auto)');
   });
 
-  it('Fix 4: ActualEarningsCard removes caption & date range, has eye toggle defaulting to hidden and 32px steppers', () => {
+  it('Fix 4: ActualEarningsCard removes caption, stacks amount above month label, has eye toggle defaulting to hidden and 32px steppers', () => {
     const html = renderToStaticMarkup(<ActualEarningsCard classes={[]} packages={[]} payments={[]} />);
     expect(html).not.toContain('From classes attended');
-    expect(html).not.toContain('dateRange');
+    expect(html).toContain('bottomGroup');
+    expect(html).toContain('dateRange');
     expect(html).toContain('aria-pressed="true"');
     expect(html).toContain('Show actual earnings');
     const css = fs.readFileSync(path.resolve('src/domains/finances/actualEarningsCard.module.css'), 'utf8');
