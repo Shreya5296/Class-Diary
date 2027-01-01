@@ -4,7 +4,7 @@
  * student_id, student_name, schedule_date, schedule_time, attendance_status, session_status, cancellation_reason, deduct_class
  */
 
-var _clsRowReader = typeof readAllRecords === 'function' ? { readAllRecords: readAllRecords, findRecordById: findRecordById } : (typeof require !== 'undefined' ? require('../sheets/RowReader.gs') : null);
+var _clsRowReader = typeof readAllRecords === 'function' ? { readAllRecords: readAllRecords, findRecordById: findRecordById, readRecordsByDateWindow: (typeof readRecordsByDateWindow === 'function' ? readRecordsByDateWindow : null) } : (typeof require !== 'undefined' ? require('../sheets/RowReader.gs') : null);
 var _clsAtt = typeof attendanceNormalize === 'function'
   ? { attendanceNormalize: attendanceNormalize, sessionStatusNormalize: sessionStatusNormalize, attendanceIsAttended: attendanceIsAttended, attendanceIsNotAttended: attendanceIsNotAttended, attendanceIsUnmarked: attendanceIsUnmarked }
   : (typeof require !== 'undefined' ? require('./AttendanceStatus.gs') : null);
@@ -52,18 +52,15 @@ function _clsAfterWrite(sheet, mutator) {
   if (!sheet) return;
   var sName = typeof sheet.getName === 'function' ? sheet.getName() : (sheet.name || '');
   var scFns = _clsScFns();
-  if (scFns && scFns.shouldFlush && scFns.shouldFlush(sName) && scFns.getExecRows && scFns.setExecRows) {
-    var execRows = scFns.getExecRows(sName);
-    if (Array.isArray(execRows) && execRows.length > 0) {
-      var nextRows = mutator(execRows.slice());
-      if (Array.isArray(nextRows)) {
-        scFns.setExecRows(sheet, nextRows);
-        if (sName === 'ClassSessions' && typeof globalThis !== 'undefined') globalThis.__enrichedClassCache = null;
-        return;
-      }
+  var execRows = (scFns && scFns.getExecRows) ? scFns.getExecRows(sName) : null;
+  _clsSafeClear(sheet);
+  if (Array.isArray(execRows) && execRows.length > 0 && scFns && scFns.setExecRows) {
+    var nextRows = mutator(execRows.slice());
+    if (Array.isArray(nextRows)) {
+      scFns.setExecRows(sheet, nextRows);
+      if (sName === 'ClassSessions' && typeof globalThis !== 'undefined') globalThis.__enrichedClassCache = null;
     }
   }
-  _clsSafeClear(sheet);
 }
 function _clsSafeClear(sheet) {
   if (sheet) {
@@ -310,6 +307,54 @@ function Classes_getAll(spreadsheet) {
   });
 }
 
+function Classes_findByIdNarrow(spreadsheet, id) {
+  if (!spreadsheet || !id) return null;
+  var idStr = String(id).trim();
+  var parts = idStr.split('__');
+  if (parts.length !== 3) return null;
+  var fmt = _getClsFmt();
+  var sId = String(parts[0] || '').trim();
+  var pDate = (fmt && fmt.normalizeDate ? fmt.normalizeDate(parts[1]) : '') || '';
+  var pTime = (fmt && fmt.normalizeTime ? fmt.normalizeTime(parts[2]) : '') || '';
+  if (!sId || !pDate || !pTime) return null;
+
+  var sheet = spreadsheet.getSheetByName(_clsRegistry.SHEET_NAMES.CLASS_SESSIONS);
+  if (!sheet) return null;
+
+  var scRowsFn = typeof SheetCache_getExecRows === 'function'
+    ? SheetCache_getExecRows
+    : (typeof require !== 'undefined' ? require('../sheets/SheetCache.gs').SheetCache_getExecRows : null);
+  var sName = typeof sheet.getName === 'function' ? sheet.getName() : (sheet.name || '');
+  var memRows = (sheet._cachedRows && sheet._cachedRows.length > 0) ? sheet._cachedRows : (scRowsFn && sName ? scRowsFn(sName) : null);
+  if (Array.isArray(memRows) && memRows.length > 0) return null;
+
+  var readWin = _clsRowReader && _clsRowReader.readRecordsByDateWindow;
+  if (typeof readWin !== 'function') return null;
+
+  var winRes = readWin(sheet, _clsMapper, 'schedule_date', pDate, pDate);
+  var recs = (winRes && Array.isArray(winRes.records)) ? winRes.records : [];
+  if (recs.length === 0) return null;
+
+  var matches = [];
+  var liveCount = 0;
+  for (var i = 0; i < recs.length; i++) {
+    var r = recs[i];
+    if (!r) continue;
+    var rStu = String(r.student_id || '').trim();
+    var rDate = (fmt && fmt.normalizeDate ? fmt.normalizeDate(r.schedule_date || r.class_date || r.scheduled_start) : '') || '';
+    var rTime = (fmt && fmt.normalizeTime ? fmt.normalizeTime(r.schedule_time || r.start_time || r.scheduled_start) : '') || '';
+    if (rStu === sId && rDate === pDate && rTime === pTime) {
+      var enriched = _enrichClassRecord(r);
+      matches.push(enriched);
+      if (!_clsAtt.attendanceIsNotAttended(enriched.attendance_status, enriched.session_status || enriched.status)) {
+        liveCount++;
+      }
+    }
+  }
+  if (matches.length === 0 || liveCount > 1) return null;
+  return matches;
+}
+
 function Classes_getAllById(spreadsheet, id) {
   if (!id) return [];
   var all = Classes_getAll(spreadsheet);
@@ -429,15 +474,18 @@ function _compareClassSortKeys(a, b) {
 }
 
 function _insertRecordSorted(sheet, headers, record, preloadedAll, deferCacheClear) {
-  var lastRow = (sheet._cachedLastRow && sheet._cachedLastRow > 0) ? sheet._cachedLastRow : sheet.getLastRow();
+  var lastRow = sheet.getLastRow();
   if (lastRow <= 1 || typeof sheet.insertRowBefore !== 'function') {
     sheet._lastInsertedColored = false;
     return _clsRowWriter.appendRecord(sheet, _clsMapper, headers, record);
   }
+  var sNameSorted = typeof sheet.getName === 'function' ? sheet.getName() : (sheet.name || '');
+  var scMetaS = typeof SheetCache_getMeta === 'function' ? SheetCache_getMeta : (typeof require !== 'undefined' ? require('../sheets/SheetCache.gs').SheetCache_getMeta : null);
+  var metaS = (scMetaS && sNameSorted) ? scMetaS(sNameSorted) : null;
   var headerRow = (sheet._cachedRows && sheet._cachedRows.length > 0)
     ? sheet._cachedRows[0]
-    : (sheet._cachedHeaderRow || null);
-  var lastCol = headerRow ? Math.max(headerRow.length, headers.length) : Math.max(sheet.getLastColumn(), headers.length);
+    : (sheet._cachedHeaderRow || (metaS && metaS.headerRow) || null);
+  var lastCol = Math.max(sheet.getLastColumn(), headers.length);
   if (!headerRow) headerRow = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
   var hMap = _clsMapper.createHeaderMap(headerRow);
   var dateCol = hMap.hasOwnProperty('schedule_date') ? hMap['schedule_date'] : 2;
@@ -621,11 +669,14 @@ function Classes_insertMany(spreadsheet, records, preloadedAll) {
   _ensurePackageIdColumn(sheet, filtered);
   _ensureIsMakeupColumn(sheet, filtered);
   _ensureDurationMinutesColumn(sheet);
-  var lastRow = (sheet._cachedLastRow && sheet._cachedLastRow > 0) ? sheet._cachedLastRow : sheet.getLastRow();
+  var sNameMany = typeof sheet.getName === 'function' ? sheet.getName() : (sheet.name || '');
+  var scMetaM = typeof SheetCache_getMeta === 'function' ? SheetCache_getMeta : (typeof require !== 'undefined' ? require('../sheets/SheetCache.gs').SheetCache_getMeta : null);
+  var metaM = (scMetaM && sNameMany) ? scMetaM(sNameMany) : null;
+  var lastRow = sheet.getLastRow();
   var headerRow = (sheet._cachedRows && sheet._cachedRows.length > 0)
     ? sheet._cachedRows[0]
-    : (sheet._cachedHeaderRow || null);
-  var lc = headerRow ? Math.max(headerRow.length, headers.length) : Math.max(sheet.getLastColumn(), headers.length);
+    : (sheet._cachedHeaderRow || (metaM && metaM.headerRow) || null);
+  var lc = Math.max(sheet.getLastColumn(), headers.length);
   if (!headerRow && lastRow >= 1) headerRow = sheet.getRange(1, 1, 1, lc).getValues()[0];
   var effHeaders = (headerRow || headers).map(function(h) { return String(h || '').trim(); });
   var hm = _clsMapper.createHeaderMap(effHeaders);
@@ -1135,6 +1186,7 @@ if (typeof module !== 'undefined' && module.exports) {
     Classes_getAll: Classes_getAll,
     Classes_getById: Classes_getById,
     Classes_getAllById: Classes_getAllById,
+    Classes_findByIdNarrow: Classes_findByIdNarrow,
     Classes_insert: Classes_insert,
     Classes_insertMany: Classes_insertMany,
     Classes_update: Classes_repoUpdate,

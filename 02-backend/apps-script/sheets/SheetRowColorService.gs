@@ -137,7 +137,11 @@ function recolorStudentsRow(sheet, rowIndex, precomputedStatus, precomputedLastC
   var lastCol = sheet.getLastColumn();
   if (rIdx > lastRow || lastCol <= 0) return 0;
 
-  var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function(h) {
+  var cachedHeader = (sheet._cachedRows && sheet._cachedRows.length > 0 && sheet._cachedRows[0].length >= lastCol)
+    ? sheet._cachedRows[0]
+    : ((sheet._cachedHeaderRow && sheet._cachedHeaderRow.length >= lastCol) ? sheet._cachedHeaderRow : null);
+  var rawHdr = cachedHeader || sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+  var headers = rawHdr.map(function(h) {
     return String(h || '').trim().toLowerCase();
   });
   var statusIdx = headers.indexOf('status');
@@ -191,7 +195,11 @@ function recolorClassSessionsRow(sheet, rowIndex, precomputedColor, precomputedL
   var lastCol = sheet.getLastColumn();
   if (rIdx > lastRow || lastCol <= 0) return 0;
 
-  var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function(h) {
+  var cachedHeader = (sheet._cachedRows && sheet._cachedRows.length > 0 && sheet._cachedRows[0].length >= lastCol)
+    ? sheet._cachedRows[0]
+    : ((sheet._cachedHeaderRow && sheet._cachedHeaderRow.length >= lastCol) ? sheet._cachedHeaderRow : null);
+  var rawHdr = cachedHeader || sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+  var headers = rawHdr.map(function(h) {
     return String(h || '').trim().toLowerCase();
   });
   var attIdx = headers.indexOf('attendance_status');
@@ -199,7 +207,9 @@ function recolorClassSessionsRow(sheet, rowIndex, precomputedColor, precomputedL
   var cancIdx = headers.indexOf('cancellation_reason');
   if (attIdx === -1 && sessIdx === -1) return 0;
 
-  var rowData = sheet.getRange(rIdx, 1, 1, lastCol).getValues()[0];
+  var rowData = (sheet._cachedRows && sheet._cachedRows.length >= rIdx && sheet._cachedRows[rIdx - 1].length >= lastCol)
+    ? sheet._cachedRows[rIdx - 1]
+    : sheet.getRange(rIdx, 1, 1, lastCol).getValues()[0];
   var attStatus = attIdx !== -1 ? rowData[attIdx] : '';
   var sessStatus = sessIdx !== -1 ? rowData[sessIdx] : '';
   var reason = cancIdx !== -1 ? rowData[cancIdx] : '';
@@ -287,7 +297,8 @@ function recolorPaymentsForStudent(spreadsheet, studentId, preloadedPayRows) {
   var allPayRows = hasPreloaded ? preloadedPayRows : _getRowsForRecolor(sheet, false);
   if (!allPayRows || allPayRows.length <= 1) return 0;
 
-  var lastCol = allPayRows[0].length || (typeof sheet.getLastColumn === 'function' ? sheet.getLastColumn() : 0);
+  var sheetLastCol = (typeof sheet.getLastColumn === 'function' ? sheet.getLastColumn() : 0);
+  var lastCol = sheetLastCol > 0 ? sheetLastCol : allPayRows[0].length;
   if (lastCol <= 0) return 0;
 
   var headers = allPayRows[0].map(function(h) {

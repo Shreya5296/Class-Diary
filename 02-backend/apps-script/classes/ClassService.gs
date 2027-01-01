@@ -1107,7 +1107,7 @@ function Classes_schedule(spreadsheet, data, actor) {
   });
 }
 
-function _batchScheduleExecute(spreadsheet, data, studentId, studentName, targetPkgId, allSessions, skipPackageEndSync) {
+function _batchScheduleExecute(spreadsheet, data, studentId, studentName, targetPkgId, allSessions, skipPackageEndSync, preloadedStudentPkgs) {
   var sessions = data.sessions;
   var existingKeys = {};
   for (var i = 0; i < allSessions.length; i++) {
@@ -1214,7 +1214,7 @@ function _batchScheduleExecute(spreadsheet, data, studentId, studentName, target
       _clsRecolorAfterWrite(spreadsheet, startInsertRow, insertedCount, '#ffffff', csBatchSheet ? csBatchSheet._lastHeaderLength : null, csBatchSheet);
     }
     if (!skipPackageEndSync) {
-      batchSyncInfo = _syncStudentPackageEndDateDetail(spreadsheet, studentId, allSessions.concat(created), targetPkgId);
+      batchSyncInfo = _syncStudentPackageEndDateDetail(spreadsheet, studentId, allSessions.concat(created), targetPkgId, null, null, preloadedStudentPkgs);
     }
   }
 
@@ -1276,7 +1276,7 @@ function Classes_batchSchedule(spreadsheet, data, actor) {
     var allSessions = Array.isArray(data._preloadedSessions)
       ? data._preloadedSessions
       : (_clsRepo.Classes_getAll(spreadsheet, { skipPackageLookup: true }) || []);
-    return _batchScheduleExecute(spreadsheet, data, studentId, studentName, targetPkgId, allSessions, Boolean(data._skipEndSync));
+    return _batchScheduleExecute(spreadsheet, data, studentId, studentName, targetPkgId, allSessions, Boolean(data._skipEndSync), studentPkgs);
   }, 15000);
 }
 
