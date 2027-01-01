@@ -43,7 +43,7 @@ describe('Dec 25 Speed, Mobile & Layout Batch', () => {
     expect(studentsRes.students.length).toBe(1);
     expect(studentsRes.classes[0].topic).toBeUndefined();
     expect(studentsRes.classes[0].class_title).toBeUndefined();
-    expect(studentsRes.classes[0].session_notes).toBeUndefined();
+    expect(studentsRes.classes.map((c: any) => c.session_notes).sort()).toEqual(['Intro lesson', 'Old lesson']);
 
     const financesRes = ReportService.Reports_getPageFinances(ss, {}).data;
     expect(financesRes.externalCalendar).toBeUndefined();
