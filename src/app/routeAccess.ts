@@ -59,7 +59,7 @@ export const ROUTE_CONFIGS: Record<NavSection, RouteConfig> = {
   settings: {
     id: 'settings',
     title: 'Profile & Preferences',
-    subtitle: 'Administrator identity details, display preferences, and regional defaults.',
+    subtitle: 'Teacher identity details, display preferences, and regional defaults.',
     requiresAdmin: true,
   },
 };

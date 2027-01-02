@@ -69,7 +69,7 @@ export const RequireAdmin: React.FC<{ children: React.ReactNode; studentView?: R
                 className={`${stuStyles.modeBtn} ${loginMode === 'admin' ? stuStyles.modeBtnActive : ''}`.trim()}
                 onClick={() => { setLoginMode('admin'); if (errorMessage) setError(''); }}
               >
-                Administrator
+                Teacher
               </button>
               <button
                 type="button"
@@ -112,7 +112,7 @@ export const RequireAdmin: React.FC<{ children: React.ReactNode; studentView?: R
     return (
       <div style={{ padding: 'var(--space-8)', textAlign: 'center' }}>
         <h2>Access Denied</h2>
-        <p>Your identity ({user.email}) is not on the administrator allowlist.</p>
+        <p>Your identity ({user.email}) is not on the teacher allowlist.</p>
       </div>
     );
   }

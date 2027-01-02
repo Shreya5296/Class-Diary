@@ -28,10 +28,10 @@ export function handleMockApiRequest<T>(operation: string, payload: Record<strin
   };
   if (operation === 'auth.loginWithDashboard') {
     const appData = { ...mockDash, summary: mockSummary, externalCalendars: [], externalCalendar: { events: [], stale: false, last_synced_at: null, sync_error: null } };
-    return { ok: true, data: { token: 'mock_admin_token', sessionToken: 'mock_admin_token', user: { email: 'ashreya0502@gmail.com', name: 'Authorized Administrator', isAdmin: true }, dashboard: mockDash, app: appData } as T, meta };
+    return { ok: true, data: { token: 'mock_admin_token', sessionToken: 'mock_admin_token', user: { email: 'ashreya0502@gmail.com', name: 'Authorized Teacher', isAdmin: true }, dashboard: mockDash, app: appData } as T, meta };
   }
   if (operation === 'auth.login') {
-    return { ok: true, data: { token: 'mock_admin_token', user: { email: 'ashreya0502@gmail.com', name: 'Authorized Administrator', isAdmin: true } } as T, meta };
+    return { ok: true, data: { token: 'mock_admin_token', user: { email: 'ashreya0502@gmail.com', name: 'Authorized Teacher', isAdmin: true } } as T, meta };
   }
   const stuPortalRes = handleMockStudentPortalOp<T>(operation, payload, meta); if (stuPortalRes) return stuPortalRes;
   if (operation === 'dashboard.overview') {

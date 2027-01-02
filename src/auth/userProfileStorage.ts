@@ -1,5 +1,5 @@
 /**
- * userProfileStorage: Safe persistence for administrator profile display preferences.
+ * userProfileStorage: Safe persistence for teacher profile display preferences.
  * Persists display name to localStorage (survives tab close and subsequent sessions)
  * and updates sessionStorage (in-session user snapshot).
  * Never stores tokens or sensitive credentials.
@@ -64,14 +64,15 @@ export function clearSavedDisplayName(): void {
 export function resolveDisplayName(candidateName?: string | null, email?: string | null): string {
   const saved = getSavedDisplayName();
   if (saved) return saved;
-  if (candidateName && candidateName.trim() && candidateName.trim().toLowerCase() !== 'administrator') {
+  const lower = candidateName ? candidateName.trim().toLowerCase() : '';
+  if (candidateName && candidateName.trim() && lower !== 'administrator' && lower !== 'teacher') {
     return candidateName.trim();
   }
   if (email && email.includes('@')) {
     const localPart = email.split('@')[0].trim();
     if (localPart) return localPart;
   }
-  return 'Admin';
+  return 'Teacher';
 }
 
 export function extractInitials(name: string): string {

@@ -45,7 +45,7 @@ describe('Class Schedule & Profile Refinement Regression Suite', () => {
   it('renders Profile & Preferences with refined horizontal layout, removed elements, and single save button', () => {
     const html = renderToString(React.createElement(AuthProvider, null, React.createElement(SettingsPage)));
     // Left card contains heading, display name, input, email
-    expect(html).toContain('Administrator Profile');
+    expect(html).toContain('Teacher Profile');
     expect(html).toContain('Display Name');
     expect(html).toContain('displayNameInput');
     expect(html).toContain('Email');
@@ -107,7 +107,7 @@ describe('Class Schedule & Profile Refinement Regression Suite', () => {
       React.createElement(RequireAdmin, { children: null })
     ));
     expect(html).toContain('Class Diary');
-    expect(html).toContain('Sign In as Administrator');
+    expect(html).toContain('Sign In as Teacher');
     expect(html).toContain('Teach More. Worry Less.');
   });
 });

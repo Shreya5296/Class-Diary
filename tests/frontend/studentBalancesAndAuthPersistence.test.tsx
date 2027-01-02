@@ -165,7 +165,7 @@ describe('Administrator login persistence', () => {
       </AuthProvider>
     );
     expect(html).toContain('Dashboard Ready');
-    expect(html).not.toContain('Sign In as Administrator');
+    expect(html).not.toContain('Sign In as Teacher');
   });
 
   it('shows the login screen when no stored key exists', () => {
@@ -176,7 +176,7 @@ describe('Administrator login persistence', () => {
         </RequireAdmin>
       </AuthProvider>
     );
-    expect(html).toContain('Sign In as Administrator');
+    expect(html).toContain('Sign In as Teacher');
     expect(html).not.toContain('Dashboard Ready');
   });
 
@@ -248,7 +248,7 @@ describe('Administrator login persistence', () => {
           </RequireAdmin>
         </AuthContext.Provider>
       );
-      expect(loginHtml).toContain('Sign In as Administrator');
+      expect(loginHtml).toContain('Sign In as Teacher');
       expect(loginHtml).toContain(INVALID_STORED_KEY_MESSAGE);
       expect(loginHtml).not.toContain('Dashboard Ready');
     } finally {
@@ -290,7 +290,7 @@ describe('Administrator login persistence', () => {
     );
 
     expect(html).toContain('Dashboard Ready');
-    expect(html).not.toContain('Sign In as Administrator');
+    expect(html).not.toContain('Sign In as Teacher');
     expect(html).not.toContain(SESSION_EXPIRED_MESSAGE);
   });
 });

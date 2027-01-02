@@ -24,7 +24,7 @@ export const PasswordField = React.forwardRef<HTMLInputElement, PasswordFieldPro
   value,
   onChange,
   disabled = false,
-  placeholder = 'Administrator Access Key',
+  placeholder = 'Teacher Access Key',
   invalid = false,
   describedBy,
   focusOnMount = true,

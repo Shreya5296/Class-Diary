@@ -20,7 +20,7 @@ describe('Student Login & Read-Only Student Portal UI', () => {
     apiClient.clearApiCache();
   });
 
-  it('renders Administrator and Student login tabs on RequireAdmin', () => {
+  it('renders Teacher and Student login tabs on RequireAdmin', () => {
     const html = renderToStaticMarkup(
       <AuthProvider>
         <RequireAdmin studentView={<div>Student Portal</div>}>
@@ -28,20 +28,22 @@ describe('Student Login & Read-Only Student Portal UI', () => {
         </RequireAdmin>
       </AuthProvider>
     );
-    expect(html).toContain('Administrator');
+    expect(html).toContain('Teacher');
     expect(html).toContain('Student');
-    expect(html).toContain('Sign In as Administrator');
+    expect(html).toContain('Teacher Access Key');
+    expect(html).toContain('Sign In as Teacher');
+    expect(html).not.toContain('Administrator');
     expect(html).toContain('aria-label="Show access key"');
     expect(html).toContain('title="Show access key"');
     const taglineIdx = html.indexOf('Teach More. Worry Less.');
     const toggleIdx = html.indexOf('role="tablist"');
     const formIdx = html.indexOf('<form');
-    const submitIdx = html.indexOf('Sign In as Administrator');
+    const submitIdx = html.indexOf('Sign In as Teacher');
     expect(taglineIdx).toBeGreaterThan(-1);
     expect(toggleIdx).toBeGreaterThan(taglineIdx);
     expect(formIdx).toBeGreaterThan(toggleIdx);
     expect(submitIdx).toBeGreaterThan(formIdx);
-    expect(html).toMatch(/aria-selected="true"[^>]*>Administrator<\/button>/);
+    expect(html).toMatch(/aria-selected="true"[^>]*>Teacher<\/button>/);
   });
 
   it('StudentLoginForm focuses Student ID on mount and labels the password toggle "Show password"', () => {

@@ -31,7 +31,7 @@ export const AdminLoginForm: React.FC<AdminLoginFormProps> = ({
     e.preventDefault();
     const key = accessKey.trim();
     if (!key) {
-      setLoginError('Please enter the administrator password.');
+      setLoginError('Please enter the teacher password.');
       onShake();
       passwordInputRef.current?.focus();
       return;
@@ -42,7 +42,7 @@ export const AdminLoginForm: React.FC<AdminLoginFormProps> = ({
     try {
       if (useMockAuth) {
         const email = 'ashreya0502@gmail.com';
-        onSignIn('mock_admin_token', { email, name: resolveDisplayName('Authorized Administrator', email), isAdmin: true });
+        onSignIn('mock_admin_token', { email, name: resolveDisplayName('Authorized Teacher', email), isAdmin: true });
         return;
       }
       let res: any = null;
@@ -59,7 +59,7 @@ export const AdminLoginForm: React.FC<AdminLoginFormProps> = ({
         else if (res.data.dashboard && appData?.bootstrapDashboard) appData.bootstrapDashboard(res.data.dashboard);
         onSignIn(res.data.token || res.data.sessionToken || '', { ...res.data.user, name: resolveDisplayName(res.data.user.name, res.data.user.email) });
       } else {
-        setLoginError(res?.error?.message || 'Invalid administrator access key');
+        setLoginError(res?.error?.message || 'Invalid teacher access key');
         onShake();
       }
     } catch (err: unknown) {
@@ -90,7 +90,7 @@ export const AdminLoginForm: React.FC<AdminLoginFormProps> = ({
         isLoading={isSubmitting}
         data-loading={isSubmitting ? 'true' : undefined}
       >
-        Sign In as Administrator
+        Sign In as Teacher
       </Button>
     </form>
   );

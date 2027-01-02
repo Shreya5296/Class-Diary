@@ -24,7 +24,7 @@ export const AdminProfileCard: React.FC<AdminProfileCardProps> = ({
   return (
     <PageCard padding="lg" className={styles.card}>
       <h3 className={styles.cardTitle}>
-        Administrator Profile
+        Teacher Profile
       </h3>
 
       <div className={styles.profileBody}>

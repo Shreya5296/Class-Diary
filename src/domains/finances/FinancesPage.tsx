@@ -72,7 +72,7 @@ export const FinancesPage: React.FC = () => {
           )}
           {otherAdminCount > 0 && (
             <div className={styles.otherAdminBanner}>
-              ℹ️ {otherAdminCount} unverified payment attempt{otherAdminCount > 1 ? 's are' : ' is'} recorded by another administrator session on this device.
+              ℹ️ {otherAdminCount} unverified payment attempt{otherAdminCount > 1 ? 's are' : ' is'} recorded by another teacher session on this device.
             </div>
           )}
           <FinanceSummaryCards

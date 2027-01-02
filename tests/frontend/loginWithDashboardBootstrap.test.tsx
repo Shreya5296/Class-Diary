@@ -64,8 +64,8 @@ describe('Frontend Login With Dashboard Bootstrap Suite', () => {
       );
 
       expect(html).toContain('Class Diary');
-      expect(html).toContain('Administrator Access Key');
-      expect(html).toContain('Sign In as Administrator');
+      expect(html).toContain('Teacher Access Key');
+      expect(html).toContain('Sign In as Teacher');
       expect(html).not.toContain('Protected App Content');
     });
 
@@ -87,7 +87,7 @@ describe('Frontend Login With Dashboard Bootstrap Suite', () => {
       );
 
       expect(html).toContain('Protected App Content');
-      expect(html).not.toContain('Sign In as Administrator');
+      expect(html).not.toContain('Sign In as Teacher');
     });
 
     it('dispatches auth.loginWithDashboard and bootstraps AppDataContext on success', async () => {

@@ -17,7 +17,7 @@ const AUTH_ERROR_CODES = new Set([
 ]);
 
 const AUTH_ERROR_MESSAGE_RE =
-  /\b(invalid (?:access |administrator )?key|invalid token|token (?:has )?expired|missing session token|missing identity token|unauthorized)\b/i;
+  /\b(invalid (?:access |administrator |teacher )?key|invalid token|token (?:has )?expired|missing session token|missing identity token|unauthorized)\b/i;
 
 const authFailureListeners = new Set<AuthFailureListener>();
 

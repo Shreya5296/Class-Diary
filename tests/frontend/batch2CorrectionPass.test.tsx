@@ -84,7 +84,7 @@ describe('Batch 2 Correction Pass Suite', () => {
     expect(html).not.toContain('Personal Dashboard');
     expect(html).not.toContain('linear-gradient(135deg, #0f172a');
     expect(html).toContain('/icons/icon-320.png');
-    expect(html).toContain('Sign In as Administrator');
+    expect(html).toContain('Sign In as Teacher');
   });
 
   it('Change 5: Join Class button label simply reads "Join Class" when ineligible', () => {
