@@ -81,8 +81,8 @@ for (const vp of VIEWPORTS) {
               if (cs.overflowY !== 'visible') clip = { ...clip, top: Math.max(clip.top, r.top), bottom: Math.min(clip.bottom, r.bottom) };
               cur = cur.parentElement;
             }
-            const avoidSel = '[data-doodle-avoid], [class*="pageHeader"], [class*="logoRow"], [class*="toolbar"], [class*="Toolbar"], [class*="controlsBar"], [class*="tabContainer"], [role="tablist"], form, header, h1, h2, h3, h4, h5, h6, p, span, strong, label, li, td, th, input, select, textarea, button, a';
-            const cards = Array.from(main.querySelectorAll<HTMLElement>(avoidSel))
+            const avoidSel = '[data-doodle-avoid], [class*="pageHeader"], [class*="logoRow"], [class*="sidebarHeader"], [class*="sidebarFooter"], nav a, nav button, [class*="navItem"], [class*="toolbar"], [class*="Toolbar"], [class*="controlsBar"], [class*="tabContainer"], [role="tablist"], form, header, h1, h2, h3, h4, h5, h6, p, span, strong, label, li, td, th, input, select, textarea, button, a';
+            const cards = Array.from(document.querySelectorAll<HTMLElement>(avoidSel))
               .filter((el) => el !== layer && !el.contains(layer) && !el.closest('[aria-hidden="true"]'))
               .map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
             const slots = Array.from(layer.children) as HTMLElement[];
@@ -119,3 +119,31 @@ for (const vp of VIEWPORTS) {
     console.table(summaryRows);
   });
 }
+
+test('teacher sidebar band shows a doodle in free space at 1280x720 and hides all doodles when no band has room', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate((tok) => {
+    sessionStorage.setItem('smd_use_mock_data', 'true');
+    sessionStorage.setItem('smd_auth_token', tok);
+    sessionStorage.setItem('smd_auth_user', JSON.stringify({ email: 'ashreya0502@gmail.com', name: 'Authorized Administrator', isAdmin: true }));
+  }, MOCK_JWT);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto('/');
+  await page.locator('text=Welcome back').waitFor({ state: 'visible', timeout: 10000 });
+  const visibleAt1280 = await page.evaluate(async () => {
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    return Array.from(document.querySelectorAll('[data-testid="page-doodles"] > div')).filter(
+      (el) => el.getAttribute('data-doodle-hidden') === 'false'
+    ).length;
+  });
+  expect(visibleAt1280).toBeGreaterThanOrEqual(1);
+
+  await page.setViewportSize({ width: 1280, height: 480 });
+  const visibleAt480 = await page.evaluate(async () => {
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    return Array.from(document.querySelectorAll('[data-testid="page-doodles"] > div')).filter(
+      (el) => el.getAttribute('data-doodle-hidden') === 'false'
+    ).length;
+  });
+  expect(visibleAt480).toBe(0);
+});

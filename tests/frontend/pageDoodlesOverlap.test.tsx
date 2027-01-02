@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { PageDoodles } from '../../src/components/decor/PageDoodles';
 import { evaluateDoodleVisibility, CONTENT_SELECTOR, CARD_CONTAINER_SELECTOR } from '../../src/components/decor/useVisibleDoodles';
+import { computeSidebarBand, computeRightMarginBand, placeDoodleInBand } from '../../src/components/decor/doodleBands';
 import { DOODLE_SCALE, SIZE_STEPS, pickDoodleTilts, shuffleDoodles, DOODLE_IDS, DoodleId } from '../../src/auth/loginDoodleShuffle';
 
 function mulberry32(seed: number) {
@@ -126,6 +127,48 @@ describe('PageDoodles and useVisibleDoodles clip guard', () => {
         })
       ).toEqual([true, false, false]);
     }
+  });
+
+  it('places doodles in the sidebar empty band and right-margin >=64px band, and hides all when neither has room', () => {
+    const asideRect = { left: 0, top: 0, right: 240, bottom: 720 };
+    const sidebarBlockers = [
+      { left: 0, top: 0, right: 240, bottom: 72 },     // sidebarHeader / logo
+      { left: 10, top: 86, right: 230, bottom: 360 },  // nav items
+      { left: 0, top: 580, right: 240, bottom: 720 },  // footer
+    ];
+    const sbBand = computeSidebarBand(asideRect, sidebarBlockers, 48, 28);
+    expect(sbBand).toEqual({ left: 0, top: 360, right: 240, bottom: 580 });
+
+    const doodleSample = { left: 0, top: 0, right: 96, bottom: 96 };
+    const placed = placeDoodleInBand(doodleSample, sbBand!, sidebarBlockers, 28, 0.5);
+    expect(placed).not.toBeNull();
+    expect(placed!.rect.top).toBeGreaterThanOrEqual(360 + 28);
+    expect(placed!.rect.bottom).toBeLessThanOrEqual(580 - 28);
+
+    // A doodle too tall for the band (would touch nav item or footer) is rejected
+    const oversized = { left: 0, top: 0, right: 96, bottom: 180 };
+    expect(placeDoodleInBand(oversized, sbBand!, sidebarBlockers, 28, 0.5)).toBeNull();
+
+    // Right margin < 64px has no band; >= 64px has a band
+    expect(computeRightMarginBand(1240, { left: 0, top: 0, right: 1280, bottom: 720 })).toBeNull();
+    expect(computeRightMarginBand(1560, { left: 0, top: 0, right: 1920, bottom: 1080 })).toEqual({
+      left: 1560, top: 0, right: 1920, bottom: 1080,
+    });
+
+    // No-room case: tight sidebar gap + no right margin + packed content column -> 0 visible doodles
+    const tightSidebarBlockers = [
+      { left: 0, top: 0, right: 240, bottom: 340 },
+      { left: 0, top: 400, right: 240, bottom: 480 },
+    ];
+    expect(computeSidebarBand({ left: 0, top: 0, right: 240, bottom: 480 }, tightSidebarBlockers, 48, 28)).toBeNull();
+    expect(
+      evaluateDoodleVisibility(
+        [{ left: 300, top: 100, right: 400, bottom: 200 }],
+        { left: 0, top: 0, right: 1280, bottom: 480 },
+        [{ left: 260, top: 60, right: 1240, bottom: 440 }],
+        { edgeMargin: 28, maxCardOverlapRatio: 0, maxOverlappingDoodles: 0 }
+      )
+    ).toEqual([false]);
   });
 
   it('maintains >=28px clearance and zero sibling overlap in bottom empty space across 6 viewports x 20 seeds', () => {
