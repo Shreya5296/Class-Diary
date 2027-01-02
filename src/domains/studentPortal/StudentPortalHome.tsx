@@ -10,9 +10,10 @@ import styles from './studentPortal.module.css';
 interface StudentPortalHomeProps {
   data: StudentPortalData;
   onViewAllClasses?: () => void;
+  onViewPaymentHistory?: () => void;
 }
 
-export const StudentPortalHome: React.FC<StudentPortalHomeProps> = ({ data, onViewAllClasses }) => {
+export const StudentPortalHome: React.FC<StudentPortalHomeProps> = ({ data, onViewAllClasses, onViewPaymentHistory }) => {
   const primaryBalance = data.balances?.[0];
 
   return (
@@ -39,7 +40,14 @@ export const StudentPortalHome: React.FC<StudentPortalHomeProps> = ({ data, onVi
         </section>
 
         <section className={styles.card} aria-label="Payments and Balance" data-doodle-avoid="true">
-          <h2 className={styles.cardTitle}>Payments &amp; Balance</h2>
+          <div className={styles.cardHeaderRow}>
+            <h2 className={styles.cardTitle}>Payments &amp; Balance</h2>
+            {onViewPaymentHistory && (
+              <button type="button" className={styles.viewAllLink} onClick={onViewPaymentHistory}>
+                View Payment History
+              </button>
+            )}
+          </div>
           {primaryBalance ? (
             <>
               <div className={styles.row}><span className={styles.label}>Total Paid</span><span className={styles.okText}>{formatCurrency(primaryBalance.totalPaid, true, primaryBalance.currency)}</span></div>

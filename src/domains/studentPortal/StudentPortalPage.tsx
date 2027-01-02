@@ -34,6 +34,7 @@ export const StudentPortalPage: React.FC = () => {
   const [section, setSection] = useState<StudentPortalSection>(() =>
     typeof window === 'undefined' ? 'home' : parseStudentPortalSection(window.location.hash)
   );
+  const [scrollToPayments, setScrollToPayments] = useState(false);
 
   const studentKey = user?.studentId || user?.email || '__student__';
 
@@ -62,11 +63,17 @@ export const StudentPortalPage: React.FC = () => {
   }, []);
 
   const handleNavigate = (next: StudentPortalSection) => {
+    if (next !== 'profile') setScrollToPayments(false);
     setSection(next);
     if (typeof window !== 'undefined') {
       const target = next === 'home' ? '#student-portal' : `#student-portal/${next}`;
       if (window.location.hash !== target) window.location.hash = target;
     }
+  };
+
+  const handleViewPaymentHistory = () => {
+    setScrollToPayments(true);
+    handleNavigate('profile');
   };
 
   return (
@@ -88,7 +95,11 @@ export const StudentPortalPage: React.FC = () => {
           {!loading && !error && data && (
             <>
               {section === 'home' && (
-                <StudentPortalHome data={data} onViewAllClasses={() => handleNavigate('classes')} />
+                <StudentPortalHome
+                  data={data}
+                  onViewAllClasses={() => handleNavigate('classes')}
+                  onViewPaymentHistory={handleViewPaymentHistory}
+                />
               )}
               {section === 'classes' && (
                 <StudentPortalClassesCard
@@ -97,7 +108,13 @@ export const StudentPortalPage: React.FC = () => {
                   meetingLink={data.student.primary_meeting_link}
                 />
               )}
-              {section === 'profile' && <StudentPortalProfile data={data} />}
+              {section === 'profile' && (
+                <StudentPortalProfile
+                  data={data}
+                  scrollToPayments={scrollToPayments}
+                  onScrolledToPayments={() => setScrollToPayments(false)}
+                />
+              )}
             </>
           )}
         </div>

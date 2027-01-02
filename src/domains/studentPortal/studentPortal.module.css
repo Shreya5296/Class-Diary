@@ -35,6 +35,9 @@
   margin: 0; font-size: var(--font-size-sm); font-weight: 700; color: var(--brand-navy);
   text-transform: uppercase; letter-spacing: 0.04em;
 }
+.cardHeaderRow {
+  display: flex; align-items: center; gap: var(--space-2);
+}
 .row { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); font-size: var(--font-size-sm); color: var(--color-text-main); }
 .rowValue { text-align: right; }
 .label { color: var(--color-text-muted); font-size: var(--font-size-xs); }

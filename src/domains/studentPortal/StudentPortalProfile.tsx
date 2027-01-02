@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { StudentPortalData } from './studentPortalTypes';
 import { StudentPortalPackagesCard } from './StudentPortalPackagesCard';
 import { StudentChangePasswordCard } from './StudentChangePasswordCard';
@@ -13,11 +13,25 @@ import pStyles from './studentPortalProfile.module.css';
 
 interface StudentPortalProfileProps {
   data: StudentPortalData;
+  scrollToPayments?: boolean;
+  onScrolledToPayments?: () => void;
 }
 
-export const StudentPortalProfile: React.FC<StudentPortalProfileProps> = ({ data }) => {
-  const { student, summary, packages, balances, payments } = data;
+export const StudentPortalProfile: React.FC<StudentPortalProfileProps> = ({
+  data,
+  scrollToPayments = false,
+  onScrolledToPayments,
+}) => {
+  const paymentsRef = useRef<HTMLElement | null>(null);
+  const { student, summary, balances, payments } = data;
   const primaryBalance = balances?.[0];
+
+  useEffect(() => {
+    if (!scrollToPayments) return;
+    paymentsRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    onScrolledToPayments?.();
+  }, [scrollToPayments, onScrolledToPayments]);
+
   const badge = formatStatusBadge(student.status);
   const badgeCls =
     badge.tone === 'success'
@@ -26,12 +40,7 @@ export const StudentPortalProfile: React.FC<StudentPortalProfileProps> = ({ data
       ? pStyles.statusWarning
       : pStyles.statusNeutral;
 
-  const rawSchedule = student.class_schedule || student.schedule || student.schedule_summary || '';
-  const scheduleDisplay = rawSchedule
-    ? (student.slots_per_week && student.slots_per_week > 0
-      ? `${rawSchedule} (${student.slots_per_week} ${student.slots_per_week === 1 ? 'slot' : 'slots'}/week)`
-      : rawSchedule)
-    : '—';
+  const scheduleDisplay = student.class_schedule || student.schedule || student.schedule_summary || '—';
 
   const details: Array<{ label: string; value: string | number }> = [
     { label: 'Student ID', value: student.student_id ? formatDisplayStudentId(student.student_id) : '—' },
@@ -67,10 +76,16 @@ export const StudentPortalProfile: React.FC<StudentPortalProfileProps> = ({ data
         </div>
       </section>
 
-      <StudentPortalPackagesCard summary={summary} packages={packages} currency={primaryBalance?.currency} />
+      <StudentPortalPackagesCard summary={summary} />
 
       <div className={pStyles.bottomGrid}>
-        <section className={styles.card} aria-label="Payments" data-doodle-avoid="true">
+        <section
+          ref={paymentsRef}
+          id="student-portal-payments"
+          className={styles.card}
+          aria-label="Payments"
+          data-doodle-avoid="true"
+        >
           <h2 className={styles.cardTitle}>Payments</h2>
           {primaryBalance ? (
             <>

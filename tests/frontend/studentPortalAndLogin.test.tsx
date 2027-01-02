@@ -250,7 +250,7 @@ describe('Student Login & Read-Only Student Portal UI', () => {
     }
   });
 
-  it('renders StudentPortalHome without My Details card, with Package & Classes in exact order, and Upcoming Classes with Join Class button', () => {
+  it('renders StudentPortalHome without My Details card, with Package & Classes in exact order, View Payment History link, and Upcoming Classes with Join Class button', () => {
     const html = renderToStaticMarkup(
       <StudentPortalHome
         data={{
@@ -273,8 +273,11 @@ describe('Student Login & Read-Only Student Portal UI', () => {
           payments: [],
           balances: [{ currency: 'INR', totalPayable: 8000, total_payable: 8000, totalPaid: 5000, outstanding: 3000, availableCredit: 0, isReliable: true }],
         }}
+        onViewPaymentHistory={() => {}}
       />
     );
+    expect(html).toContain('View Payment History');
+    expect(html).toContain('cardHeaderRow');
     expect(html).not.toContain('Next Class');
     expect(html).not.toContain('My Details');
     expect(html).not.toContain('>Status<');
@@ -407,7 +410,8 @@ describe('Student Login & Read-Only Student Portal UI', () => {
     expect(html).toContain('Priya Sharma');
     expect(html).toContain('9876500000');
     expect(html).toContain('Piano');
-    expect(html).toContain('Mon/Tue/Wed/Fri 6:30-7:30 PM (4 slots/week)');
+    expect(html).toContain('Mon/Tue/Wed/Fri 6:30-7:30 PM');
+    expect(html).not.toContain('4 slots/week');
     expect(html).toContain('ACTIVE');
     expect(html).toContain('Package Details');
     expect(html).toContain('8-Class Pack (60 min)');
@@ -417,13 +421,14 @@ describe('Student Login & Read-Only Student Portal UI', () => {
     expect(html).toContain('Classes Purchased');
     expect(html).toContain('Classes Consumed');
     expect(html).toContain('Classes Remaining');
-    expect(html).toContain('Classes Booked');
-    expect(html).toContain('Credits from Not Attended');
-    expect(html).toContain('Make-up Classes Pending');
-    expect(html).toContain('Per-Class Rate');
-    expect(html).toContain('Package Name');
-    expect(html).toContain('Rate per class');
-    expect(html).toContain('Package Price');
+    expect(html).not.toContain('Classes Booked');
+    expect(html).not.toContain('Credits from Not Attended');
+    expect(html).not.toContain('Make-up Classes Pending');
+    expect(html).not.toContain('Per-Class Rate');
+    expect(html).not.toContain('Package Name');
+    expect(html).not.toContain('Rate per class');
+    expect(html).not.toContain('Package Price');
+    expect(html).toContain('id="student-portal-payments"');
     expect(html).toContain('Total Package Payable');
     expect(html).toContain('Total Payments Received');
     expect(html).toContain('Outstanding Balance');
@@ -439,6 +444,12 @@ describe('Student Login & Read-Only Student Portal UI', () => {
     const profileCss = fs.readFileSync(path.join(process.cwd(), 'src/domains/studentPortal/studentPortalProfile.module.css'), 'utf8');
     expect(profileCss).toContain('.bottomGrid');
     expect(profileCss).toContain('@media (max-width: 1024px)');
+
+    const pageSrc = fs.readFileSync(path.join(process.cwd(), 'src/domains/studentPortal/StudentPortalPage.tsx'), 'utf8');
+    expect(pageSrc).toContain('onViewPaymentHistory');
+    expect(pageSrc).toContain('scrollToPayments');
+    const profSrc = fs.readFileSync(path.join(process.cwd(), 'src/domains/studentPortal/StudentPortalProfile.tsx'), 'utf8');
+    expect(profSrc).toContain('scrollIntoView');
   });
 
   it('renders a dash instead of undefined when student has no parent email or parent phone', () => {
