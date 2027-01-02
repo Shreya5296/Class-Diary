@@ -1,0 +1,69 @@
+.welcomeCard {
+  background: var(--card-bg);
+  -webkit-backdrop-filter: var(--card-blur); backdrop-filter: var(--card-blur);
+  border: var(--card-border);
+  border-radius: var(--card-radius);
+  padding: 1.25rem 1.5rem;
+  box-shadow: var(--card-shadow);
+  display: flex; flex-direction: column; justify-content: center;
+  box-sizing: border-box; position: relative; overflow: hidden;
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+.welcomeCard::before {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(circle at 86% 18%, var(--gold-a12), transparent 52%),
+              radial-gradient(circle at 10% 88%, var(--blue-a09), transparent 52%);
+  pointer-events: none;
+}
+.welcomeCard:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--card-shadow-hover);
+}
+.welcomeBody {
+  display: flex; align-items: center; gap: 1.5rem;
+  position: relative; z-index: 1;
+}
+.avatarCircle {
+  width: 88px; height: 88px; border-radius: var(--radius-full); overflow: hidden;
+  border: 3px solid var(--card-bg-solid); box-shadow: var(--shadow-lg);
+  display: flex; align-items: center; justify-content: center;
+  background: var(--avatar-bg); flex-shrink: 0;
+}
+.avatarInitials {
+  font-size: 2rem; font-weight: 700; color: var(--card-bg-solid);
+  letter-spacing: -0.02em; user-select: none;
+}
+.contentColumn {
+  display: flex; flex-direction: column; gap: 0.4rem;
+  justify-content: center; min-width: 0; flex: 1;
+}
+.greetingTitle {
+  margin: 0; font-family: var(--font-sans);
+  font-size: clamp(22px, 2.2vw, 26px); font-weight: 650;
+  color: var(--brand-navy); letter-spacing: 0; line-height: 1.2;
+}
+.userName { font-weight: 650; color: var(--brand-navy); }
+.clockLine {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  line-height: 1.3;
+}
+.clockDate { font-size: 13px; color: var(--brand-slate); font-weight: 500; }
+.clockSep { color: var(--brand-slate); font-size: 13px; }
+.clockTime { font-size: 14px; font-weight: 500; color: var(--brand-navy); }
+.clockTz {
+  font-size: 10px; font-weight: 600; text-transform: uppercase;
+  color: var(--brand-gold-deep); background: var(--gold-a22);
+  border: 1px solid var(--gold-a38); padding: 1px 4px;
+  border-radius: var(--radius-sm); letter-spacing: 0.03em; line-height: 1;
+}
+
+@media (max-width: 640px) {
+  .avatarCircle { width: 72px; height: 72px; }
+  .avatarInitials { font-size: 1.6rem; }
+  .welcomeBody { gap: 1rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .welcomeCard { transition: none; }
+  .welcomeCard:hover { transform: none; }
+}

@@ -13,6 +13,8 @@ interface StudentPortalClassesCardProps {
   pastClasses: StudentPortalClass[];
   meetingLink?: string;
   initialTab?: 'upcoming' | 'past';
+  maxRows?: number;
+  onViewAll?: () => void;
 }
 
 function formatAttendanceLabel(cls: StudentPortalClass): { label: string; clsName: string } {
@@ -23,10 +25,11 @@ function formatAttendanceLabel(cls: StudentPortalClass): { label: string; clsNam
 }
 
 export const StudentPortalClassesCard: React.FC<StudentPortalClassesCardProps> = ({
-  upcomingClasses, pastClasses, meetingLink, initialTab = 'upcoming',
+  upcomingClasses, pastClasses, meetingLink, initialTab = 'upcoming', maxRows, onViewAll,
 }) => {
   const [tab, setTab] = useState<'upcoming' | 'past'>(initialTab);
   const items = tab === 'upcoming' ? upcomingClasses : pastClasses;
+  const visibleItems = maxRows !== undefined ? items.slice(0, maxRows) : items;
   const trimmedUrl = String(meetingLink || '').trim();
   const hasValidLink = Boolean(trimmedUrl) && isValidHttpOrHttpsUrl(trimmedUrl);
 
@@ -51,15 +54,20 @@ export const StudentPortalClassesCard: React.FC<StudentPortalClassesCardProps> =
         >
           Past Classes ({pastClasses.length})
         </button>
+        {onViewAll && (
+          <button type="button" className={styles.viewAllLink} onClick={onViewAll}>
+            View all classes
+          </button>
+        )}
       </div>
 
-      {items.length === 0 ? (
+      {visibleItems.length === 0 ? (
         <div className={styles.label}>
           {tab === 'upcoming' ? 'No upcoming classes scheduled.' : 'No past classes recorded yet.'}
         </div>
       ) : (
         <div className={styles.list}>
-          {items.map((cls) => {
+          {visibleItems.map((cls) => {
             const badge = formatAttendanceLabel(cls);
             const statusStyle = getSessionStatusStyle(cls.session_status, cls.attendance_status);
             const rowStyle = statusStyle.category !== 'UPCOMING' ? { backgroundColor: statusStyle.rowBg } : undefined;

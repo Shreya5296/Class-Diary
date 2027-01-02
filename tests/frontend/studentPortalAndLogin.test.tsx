@@ -9,10 +9,12 @@ import { AuthProvider } from '../../src/auth/AuthProvider';
 import { RequireAdmin } from '../../src/auth/RequireAdmin';
 import { StudentLoginForm } from '../../src/auth/StudentLoginForm';
 import { StudentPortalPage } from '../../src/domains/studentPortal/StudentPortalPage';
-import { StudentPortalSidebar } from '../../src/domains/studentPortal/StudentPortalSidebar';
+import { StudentPortalTopBar } from '../../src/domains/studentPortal/StudentPortalTopBar';
+import { StudentWelcomeCard } from '../../src/domains/studentPortal/StudentWelcomeCard';
 import { StudentPortalHome } from '../../src/domains/studentPortal/StudentPortalHome';
 import { StudentPortalProfile } from '../../src/domains/studentPortal/StudentPortalProfile';
 import { StudentPortalClassesCard } from '../../src/domains/studentPortal/StudentPortalClassesCard';
+import { StudentPortalHomeSkeleton, StudentPortalClassesSkeleton } from '../../src/domains/studentPortal/StudentPortalSkeletons';
 import { StudentChangePasswordCard } from '../../src/domains/studentPortal/StudentChangePasswordCard';
 import { SetStudentPasswordModal } from '../../src/domains/students/SetStudentPasswordModal';
 import { fetchStudentPortalData, changeStudentPassword } from '../../src/domains/studentPortal/studentPortalApi';
@@ -74,7 +76,7 @@ describe('Student Login & Read-Only Student Portal UI', () => {
     expect(stuSrc).toContain('hideLabel="Hide password"');
   });
 
-  it('renders StudentPortalPage with student sidebar and without admin navigation', () => {
+  it('renders StudentPortalPage with student top bar, no sidebar or footer, and without admin navigation', () => {
     vi.spyOn(identityToken, 'getStoredToken').mockReturnValue('mock_student_token_STU_001');
     vi.spyOn(identityToken, 'getStoredUserJson').mockReturnValue(
       JSON.stringify({ email: '', studentId: 'STU_001', name: 'Aarav Sharma', role: 'student', isAdmin: false })
@@ -91,20 +93,19 @@ describe('Student Login & Read-Only Student Portal UI', () => {
     expect(html).toContain('Class Diary');
     expect(html).toContain('Home');
     expect(html).toContain('Classes');
-    expect(html).toContain('Aarav Sharma');
-    expect(html).toContain('>AS<');
-    expect(html).toContain('aria-label="Current date, time, and timezone"');
-    expect(html).toContain('aria-label="Settings &amp; Regional Preferences"');
-    expect(html).toContain('aria-label="Log out of session"');
+    expect(html).toContain('Profile');
+    expect(html).toContain('Logout');
+    expect(html).not.toContain('<aside');
+    expect(html).not.toContain('Settings &amp; Regional Preferences');
+    expect(html).not.toContain('Log out of session');
     expect(html).not.toContain('STU_001');
-    expect(html).not.toContain('<span>Profile</span>');
-    expect(html).not.toContain('Sign Out');
     expect(html).not.toContain('Admin Dashboard');
     expect(html).not.toContain('Finances');
     expect(html).not.toContain('Students');
+    expect(fs.existsSync(path.join(process.cwd(), 'src/domains/studentPortal/StudentPortalSidebar.tsx'))).toBe(false);
   });
 
-  it('renders teacher-style SidebarFooter with initials, clock, Profile gear and Sign Out button', () => {
+  it('renders StudentPortalTopBar with Home, Classes, Profile, Logout actions and active state', () => {
     const g = globalThis as Record<string, unknown>;
     const prevDoc = g.document;
     const prevWin = g.window;
@@ -169,10 +170,13 @@ describe('Student Login & Read-Only Student Portal UI', () => {
         },
         _listeners: listeners,
         querySelector(sel: string): any {
-          const m = sel.match(/^button\[aria-label="([^"]+)"\]$/);
+          const getText = (n: any): string =>
+            n.nodeType === 3
+              ? (n.nodeValue ?? n.textContent ?? '')
+              : ((n.childNodes?.length ? n.childNodes.map(getText).join('') : n.textContent) ?? '');
           const walk = (n: any): any => {
             for (const c of n.children ?? []) {
-              if (m && c.tagName === 'BUTTON' && c.getAttribute('aria-label') === m[1]) return c;
+              if (c.tagName === 'BUTTON' && getText(c).includes(sel)) return c;
               const hit = walk(c);
               if (hit) return hit;
             }
@@ -207,21 +211,29 @@ describe('Student Login & Read-Only Student Portal UI', () => {
     try {
       act(() => {
         root.render(
-          <StudentPortalSidebar
-            activeSection="home"
+          <StudentPortalTopBar
+            activeSection="classes"
             onNavigate={onNavigate}
-            studentName="Aarav Sharma"
             onSignOut={onSignOut}
           />
         );
       });
 
-      const gearBtn = container.querySelector('button[aria-label="Settings & Regional Preferences"]');
-      const logoutBtn = container.querySelector('button[aria-label="Log out of session"]');
-      expect(gearBtn).toBeTruthy();
+      const homeBtn = container.querySelector('Home');
+      const classesBtn = container.querySelector('Classes');
+      const profileBtn = container.querySelector('Profile');
+      const logoutBtn = container.querySelector('Logout');
+      expect(homeBtn).toBeTruthy();
+      expect(classesBtn).toBeTruthy();
+      expect(profileBtn).toBeTruthy();
       expect(logoutBtn).toBeTruthy();
+      expect(classesBtn.getAttribute('aria-current')).toBe('page');
+      expect(homeBtn.getAttribute('aria-current')).toBeNull();
 
-      act(() => { gearBtn.click(); });
+      act(() => { homeBtn.click(); });
+      expect(onNavigate).toHaveBeenCalledWith('home');
+
+      act(() => { profileBtn.click(); });
       expect(onNavigate).toHaveBeenCalledWith('profile');
 
       act(() => { logoutBtn.click(); });
@@ -485,5 +497,95 @@ describe('Student Login & Read-Only Student Portal UI', () => {
       { currentPassword: 'oldpass', newPassword: 'newpass' },
       { token: 'old_tok' }
     );
+  });
+
+  it('renders StudentWelcomeCard with student initial avatar, first-name greeting, and date/time/IST line', () => {
+    const html = renderToStaticMarkup(<StudentWelcomeCard studentName="Aarav Sharma" />);
+    expect(html).toContain('>AS<');
+    expect(html).toContain('Welcome back,');
+    expect(html).toContain('Aarav!');
+    expect(html).not.toContain('Aarav Sharma!');
+    expect(html).toContain('aria-label="Current date, time, and timezone"');
+    expect(html).toContain('IST');
+  });
+
+  it('caps Home classes at 4 upcoming and 4 past with View all classes link, while Classes page shows all', () => {
+    const makeCls = (i: number, prefix: string, status: string) => ({
+      session_id: `${prefix}_${i}`,
+      schedule_date: `2027-02-0${i}`,
+      schedule_time: '17:00',
+      duration_minutes: 60,
+      topic: `${prefix} Topic ${i}`,
+      attendance_status: status === 'SCHEDULED' ? 'NOT_MARKED' : 'Attended',
+      session_status: status,
+      deduct_class: status !== 'SCHEDULED',
+      cancellation_reason: '',
+      session_notes: '',
+      is_makeup: false,
+    });
+    const upcoming = Array.from({ length: 6 }, (_, i) => makeCls(i + 1, 'Upcoming', 'SCHEDULED'));
+    const past = Array.from({ length: 6 }, (_, i) => makeCls(i + 1, 'Past', 'COMPLETED'));
+
+    const homeHtml = renderToStaticMarkup(
+      <StudentPortalHome
+        data={{
+          student: { student_id: 'STU_001', student_name: 'Aarav Sharma', subject: 'Piano', status: 'ACTIVE', primary_meeting_link: 'https://meet.example.com/aarav' },
+          summary: { total_purchased: 12, total_consumed: 6, classes_remaining: 6, package_start_date: '2026-12-01', package_end_date: '2027-03-31', plan_type: 'Yearly', class_duration: 60 },
+          upcomingClasses: upcoming,
+          pastClasses: past,
+          payments: [],
+          balances: [{ currency: 'INR', totalPayable: 8000, totalPaid: 5000, outstanding: 3000, availableCredit: 0, isReliable: true }],
+        }}
+        onViewAllClasses={() => {}}
+      />
+    );
+    expect(homeHtml).toContain('Welcome back,');
+    expect(homeHtml).toContain('Aarav!');
+    expect(homeHtml).toContain('View all classes');
+    expect(homeHtml).toContain('Upcoming Topic 1');
+    expect(homeHtml).toContain('Upcoming Topic 4');
+    expect(homeHtml).not.toContain('Upcoming Topic 5');
+    expect(homeHtml).not.toContain('Upcoming Topic 6');
+
+    const cappedPastHtml = renderToStaticMarkup(
+      <StudentPortalClassesCard upcomingClasses={upcoming} pastClasses={past} maxRows={4} initialTab="past" />
+    );
+    expect(cappedPastHtml).toContain('Past Topic 1');
+    expect(cappedPastHtml).toContain('Past Topic 4');
+    expect(cappedPastHtml).not.toContain('Past Topic 5');
+    expect(cappedPastHtml).not.toContain('Past Topic 6');
+
+    const allUpcomingHtml = renderToStaticMarkup(
+      <StudentPortalClassesCard upcomingClasses={upcoming} pastClasses={past} meetingLink="https://meet.example.com/aarav" />
+    );
+    expect(allUpcomingHtml).not.toContain('View all classes');
+    for (let i = 1; i <= 6; i++) expect(allUpcomingHtml).toContain(`Upcoming Topic ${i}`);
+
+    const allPastHtml = renderToStaticMarkup(
+      <StudentPortalClassesCard upcomingClasses={upcoming} pastClasses={past} initialTab="past" />
+    );
+    for (let i = 1; i <= 6; i++) expect(allPastHtml).toContain(`Past Topic ${i}`);
+  });
+
+  it('renders StudentPortalHomeSkeleton and StudentPortalClassesSkeleton matching real layouts with no old fields', () => {
+    const homeSkel = renderToStaticMarkup(<StudentPortalHomeSkeleton />);
+    expect(homeSkel).toContain('aria-busy="true"');
+    expect(homeSkel).toContain('data-glass-card="true"');
+    expect(homeSkel).toContain('Loading My Details');
+    expect(homeSkel).toContain('Loading Package &amp; Classes');
+    expect(homeSkel).toContain('Loading Payments &amp; Balance');
+    expect(homeSkel).toContain('Loading Classes');
+    expect((homeSkel.match(/class="[^"]*listItem/g) || []).length).toBe(4);
+    expect(homeSkel).not.toContain('Status');
+    expect(homeSkel).not.toContain('Meeting Link');
+    expect(homeSkel).not.toContain('Plan');
+
+    const classesSkel = renderToStaticMarkup(<StudentPortalClassesSkeleton />);
+    expect(classesSkel).toContain('aria-busy="true"');
+    expect(classesSkel).toContain('tabRow');
+    expect((classesSkel.match(/class="[^"]*listItem/g) || []).length).toBeGreaterThanOrEqual(4);
+    expect(classesSkel).not.toContain('Status');
+    expect(classesSkel).not.toContain('Meeting Link');
+    expect(classesSkel).not.toContain('Plan');
   });
 });

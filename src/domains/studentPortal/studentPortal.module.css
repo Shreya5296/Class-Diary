@@ -32,12 +32,19 @@
 .strong { font-weight: 600; color: var(--color-text-main); }
 .okText { font-weight: 700; color: var(--color-success); }
 .warnText { font-weight: 700; color: var(--color-warning); }
-.tabRow { display: flex; gap: var(--space-2); border-bottom: 1px solid var(--slate-200); padding-bottom: var(--space-2); }
+.tabRow { display: flex; align-items: center; gap: var(--space-2); border-bottom: 1px solid var(--slate-200); padding-bottom: var(--space-2); flex-wrap: wrap; }
 .tabBtn {
   border: none; background: transparent; padding: 6px 12px; border-radius: 8px;
   font-family: inherit; font-size: var(--font-size-xs); font-weight: 600; color: var(--color-text-muted); cursor: pointer;
 }
 .tabBtnActive { background: var(--blue-a10); color: var(--brand-navy); }
+.viewAllLink {
+  margin-left: auto; border: none; background: transparent; padding: 4px 6px;
+  font-family: inherit; font-size: var(--font-size-xs); font-weight: 600;
+  color: var(--brand-blue); cursor: pointer; border-radius: var(--radius-sm);
+}
+.viewAllLink:hover { text-decoration: underline; }
+.viewAllLink:focus-visible { outline: var(--focus-ring-gold); outline-offset: 2px; }
 .list { display: flex; flex-direction: column; gap: var(--space-2); }
 .listItem {
   display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); flex-wrap: wrap;

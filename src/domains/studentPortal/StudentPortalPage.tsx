@@ -3,14 +3,18 @@ import { useAuth } from '../../auth/AuthProvider';
 import { usePageTitle } from '../../hooks/usePageTitle';
 import { fetchStudentPortalData } from './studentPortalApi';
 import { StudentPortalData } from './studentPortalTypes';
-import { StudentPortalSidebar, StudentPortalSection } from './StudentPortalSidebar';
+import { StudentPortalTopBar, StudentPortalSection } from './StudentPortalTopBar';
 import { StudentPortalHome } from './StudentPortalHome';
 import { StudentPortalClassesCard } from './StudentPortalClassesCard';
 import { StudentPortalProfile } from './StudentPortalProfile';
+import {
+  StudentPortalHomeSkeleton,
+  StudentPortalClassesSkeleton,
+  StudentPortalProfileSkeleton,
+} from './StudentPortalSkeletons';
 import { ErrorState } from '../../components/feedback/ErrorState';
-import { DashboardSkeleton } from '../../components/feedback/Skeleton';
 import { PageDoodles } from '../../components/decor/PageDoodles';
-import sidebarStyles from './studentPortalSidebar.module.css';
+import topBarStyles from './studentPortalTopBar.module.css';
 
 export function parseStudentPortalSection(hash: string): StudentPortalSection {
   const h = (hash || '').toLowerCase();
@@ -65,28 +69,33 @@ export const StudentPortalPage: React.FC = () => {
     }
   };
 
-  const studentName = data?.student.student_name || user?.name || 'Student';
-
   return (
-    <div className={sidebarStyles.shell}>
-      <StudentPortalSidebar
+    <div className={topBarStyles.shell}>
+      <StudentPortalTopBar
         activeSection={section}
         onNavigate={handleNavigate}
-        studentName={studentName}
         onSignOut={signOut}
       />
 
-      <main className={sidebarStyles.mainArea}>
+      <main className={topBarStyles.mainArea}>
         <PageDoodles />
-        <div className={sidebarStyles.content}>
-          {loading && <DashboardSkeleton />}
+        <div className={topBarStyles.content}>
+          {loading && section === 'home' && <StudentPortalHomeSkeleton />}
+          {loading && section === 'classes' && <StudentPortalClassesSkeleton />}
+          {loading && section === 'profile' && <StudentPortalProfileSkeleton />}
           {error && !loading && <ErrorState message={error} onRetry={() => void load()} />}
 
           {!loading && !error && data && (
             <>
-              {section === 'home' && <StudentPortalHome data={data} />}
+              {section === 'home' && (
+                <StudentPortalHome data={data} onViewAllClasses={() => handleNavigate('classes')} />
+              )}
               {section === 'classes' && (
-                <StudentPortalClassesCard upcomingClasses={data.upcomingClasses} pastClasses={data.pastClasses} />
+                <StudentPortalClassesCard
+                  upcomingClasses={data.upcomingClasses}
+                  pastClasses={data.pastClasses}
+                  meetingLink={data.student.primary_meeting_link}
+                />
               )}
               {section === 'profile' && <StudentPortalProfile data={data} />}
             </>

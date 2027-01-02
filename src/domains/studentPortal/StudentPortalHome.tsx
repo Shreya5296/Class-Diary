@@ -1,5 +1,6 @@
 import React from 'react';
 import { StudentPortalData } from './studentPortalTypes';
+import { StudentWelcomeCard } from './StudentWelcomeCard';
 import { StudentPortalClassesCard } from './StudentPortalClassesCard';
 import { formatCurrency } from '../../lib/currencyFormat';
 import { formatDate } from '../../lib/dateFormat';
@@ -8,13 +9,16 @@ import styles from './studentPortal.module.css';
 
 interface StudentPortalHomeProps {
   data: StudentPortalData;
+  onViewAllClasses?: () => void;
 }
 
-export const StudentPortalHome: React.FC<StudentPortalHomeProps> = ({ data }) => {
+export const StudentPortalHome: React.FC<StudentPortalHomeProps> = ({ data, onViewAllClasses }) => {
   const primaryBalance = data.balances?.[0];
 
   return (
     <>
+      <StudentWelcomeCard studentName={data.student.student_name} />
+
       <div className={styles.grid}>
         <section className={styles.card} aria-label="Student Details" data-doodle-avoid="true">
           <h2 className={styles.cardTitle}>My Details</h2>
@@ -59,6 +63,8 @@ export const StudentPortalHome: React.FC<StudentPortalHomeProps> = ({ data }) =>
         upcomingClasses={data.upcomingClasses}
         pastClasses={data.pastClasses}
         meetingLink={data.student.primary_meeting_link}
+        maxRows={4}
+        onViewAll={onViewAllClasses}
       />
     </>
   );
