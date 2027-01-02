@@ -180,4 +180,39 @@ describe('Student password provisioning & single-read optimization', () => {
     expect(chg.data.token).toBeTruthy();
     expect(JSON.stringify(chg)).not.toContain('password_version');
   });
+
+  it('ReportService._readDerivedStudents sets has_password from password_hash and strips secret fields (page.dashboard & page.students)', () => {
+    const ReportService = require('../../02-backend/apps-script/reports/ReportService.gs');
+    const derived = ReportService._readDerivedStudents(
+      spreadsheet,
+      [
+        { student_id: 'STU_001', student_name: 'Aarav', password_hash: 'hash_abc', password_salt: 'salt_1', password_version: 2 },
+        { student_id: 'STU_002', student_name: 'Meera', password_hash: '   ', password_salt: 'salt_2', password_version: 1 },
+      ],
+      [],
+      []
+    );
+    expect(derived[0].has_password).toBe(true);
+    expect(derived[1].has_password).toBe(false);
+    for (const s of derived) {
+      expect(s.password_hash).toBeUndefined();
+      expect(s.password_salt).toBeUndefined();
+      expect(s.password_version).toBeUndefined();
+    }
+
+    const gen = postOp('students.generatePassword', { studentId: 'STU_001' }, adminToken);
+    expect(gen.ok).toBe(true);
+
+    for (const op of ['page.dashboard', 'page.students']) {
+      const pageRes = postOp(op, {}, adminToken);
+      expect(pageRes.ok).toBe(true);
+      const p1 = pageRes.data.students.find((s: any) => s.student_id === 'STU_001');
+      const p2 = pageRes.data.students.find((s: any) => s.student_id === 'STU_002');
+      expect(p1.has_password).toBe(true);
+      expect(p2.has_password).toBe(false);
+      expect(p1.password_hash).toBeUndefined();
+      expect(p1.password_salt).toBeUndefined();
+      expect(p1.password_version).toBeUndefined();
+    }
+  });
 });

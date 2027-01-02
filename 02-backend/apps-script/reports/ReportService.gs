@@ -649,6 +649,7 @@ function _readDerivedStudents(spreadsheet, rawStudents, packages, rawClasses) {
   return derived.map(function(st) {
     if (!st || !st.student_id) return st;
     var clean = Object.assign({}, st);
+    clean.has_password = Boolean(st.password_hash && String(st.password_hash).trim() !== '');
     delete clean.password_hash;
     delete clean.password_salt;
     delete clean.password_version;
@@ -973,6 +974,7 @@ if (typeof module !== 'undefined' && module.exports) {
     Reports_getPageStudents: Reports_getPageStudents,
     Reports_getPageFinances: Reports_getPageFinances,
     Reports_getPageCalendar: Reports_getPageCalendar,
-    Reports_getPageClasses: Reports_getPageClasses
+    Reports_getPageClasses: Reports_getPageClasses,
+    _readDerivedStudents: _readDerivedStudents
   };
 }
