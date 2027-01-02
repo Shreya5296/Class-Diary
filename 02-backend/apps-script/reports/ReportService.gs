@@ -340,8 +340,11 @@ function _readCoreCombinedData(spreadsheet) {
   var pendingCounts = pendingCountsFn ? (pendingCountsFn(spreadsheet) || {}) : {};
   var derivedStudents = rawDerivedStudents.map(function(st) {
     if (!st || !st.student_id) return st;
-    var pCount = pendingCounts[st.student_id] || 0;
-    return pCount > 0 ? Object.assign({}, st, { pending_makeups_count: pCount }) : st;
+    var clean = Object.assign({}, st);
+    delete clean.password_hash;
+    delete clean.password_salt;
+    var pCount = pendingCounts[clean.student_id] || 0;
+    return pCount > 0 ? Object.assign(clean, { pending_makeups_count: pCount }) : clean;
   });
 
   var overviewRes = Reports_getDashboardOverview(spreadsheet, {
@@ -816,7 +819,13 @@ function Reports_getPageFinances(spreadsheet, payload) {
       summary: (summaryRes && summaryRes.data) ? summaryRes.data : summaryRes,
       payments: payments,
       packages: packages,
-      students: students,
+      students: students.map(function(st) {
+        if (!st || typeof st !== 'object') return st;
+        var clean = Object.assign({}, st);
+        delete clean.password_hash;
+        delete clean.password_salt;
+        return clean;
+      }),
       outstandingByStudent: allOutFnF ? allOutFnF(packages, payments) : {},
       classes: classes
     }
@@ -867,7 +876,13 @@ function Reports_getPageCalendar(spreadsheet, payload) {
   return {
     success: true,
     data: {
-      students: students,
+      students: students.map(function(st) {
+        if (!st || typeof st !== 'object') return st;
+        var clean = Object.assign({}, st);
+        delete clean.password_hash;
+        delete clean.password_salt;
+        return clean;
+      }),
       packages: packages,
       schedules: _readSchedulesList(spreadsheet),
       classes: classes,

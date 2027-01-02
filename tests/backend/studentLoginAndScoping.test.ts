@@ -10,6 +10,27 @@ const SpreadsheetProvider = require('../../02-backend/apps-script/sheets/Spreads
 import ApiEntry from '../../02-backend/apps-script/api/ApiEntry.gs';
 // @ts-ignore
 import SchemaValidator from '../../02-backend/apps-script/sheets/SchemaValidator.gs';
+// @ts-ignore
+import { SheetCache_clear } from '../../02-backend/apps-script/sheets/SheetCache.gs';
+
+const HEX_64_RE = /[0-9a-f]{64}/i;
+
+function assertNoPasswordLeak(label: string, res: unknown, options?: { omitSessionTokenHexCheck?: boolean }) {
+  expect((res as any).ok, `${label} should succeed`).toBe(true);
+  const serialized = JSON.stringify(res);
+  expect(serialized, `${label} leaked password_hash`).not.toContain('password_hash');
+  expect(serialized, `${label} leaked password_salt`).not.toContain('password_salt');
+  if (options?.omitSessionTokenHexCheck) {
+    // auth.loginWithDashboard returns a legitimate HMAC-SHA256 signed token/sessionToken;
+    // verify the rest of the serialized payload contains no 64-char hex string under any key.
+    const rawData = (res as any).data || {};
+    const { token: _t, sessionToken: _st, ...restData } = rawData;
+    const withoutTokens = { ...(res as any), data: restData };
+    expect(JSON.stringify(withoutTokens), `${label} leaked 64-char hex digest`).not.toMatch(HEX_64_RE);
+  } else {
+    expect(serialized, `${label} leaked 64-char hex digest`).not.toMatch(HEX_64_RE);
+  }
+}
 
 function postOp(operation: string, payload: Record<string, unknown>, token?: string) {
   const res = ApiEntry.doPost({
@@ -180,31 +201,44 @@ describe('Student Login Phase 1 — Auth, Password Hashing & Server-Side Scoping
       expect(denied.error.code).toBe('FORBIDDEN');
     }
 
-    // 9. Admin session continues to work normally and NEVER receives password_hash or password_salt
+    // 9. Clear sheet cache after setPassword (as production does) and assert no endpoint leaks hashes
+    SheetCache_clear(spreadsheet.getSheetByName('Students')!);
+    expect(stuRows[1][10]).toMatch(HEX_64_RE); // sanity check: stored hash is 64-char hex
+
+    assertNoPasswordLeak('students.setPassword (STU_001)', set1);
+    assertNoPasswordLeak('students.setPassword (STU_002)', set2);
+
     const adminStudents = postOp('students.list', {}, adminToken);
-    expect(adminStudents.ok).toBe(true);
     expect(adminStudents.data.length).toBe(2);
-    for (const st of adminStudents.data) {
-      expect(st).not.toHaveProperty('password_hash');
-      expect(st).not.toHaveProperty('password_salt');
-    }
-    expect(JSON.stringify(adminStudents)).not.toContain('password_hash');
-    expect(JSON.stringify(adminStudents)).not.toContain('password_salt');
+    assertNoPasswordLeak('students.list', adminStudents);
 
     const adminCombined = postOp('app.combined', {}, adminToken);
-    expect(adminCombined.ok).toBe(true);
-    for (const st of adminCombined.data.students) {
-      expect(st).not.toHaveProperty('password_hash');
-      expect(st).not.toHaveProperty('password_salt');
-    }
-    expect(JSON.stringify(adminCombined)).not.toContain('password_hash');
-    expect(JSON.stringify(adminCombined)).not.toContain('password_salt');
+    assertNoPasswordLeak('app.combined', adminCombined);
+
+    const dashboardCombined = postOp('dashboard.combined', {}, adminToken);
+    assertNoPasswordLeak('dashboard.combined', dashboardCombined);
+
+    const pageCalendar = postOp('page.calendar', {}, adminToken);
+    assertNoPasswordLeak('page.calendar', pageCalendar);
+
+    const pageFinances = postOp('page.finances', {}, adminToken);
+    assertNoPasswordLeak('page.finances', pageFinances);
+
+    const pageStudents = postOp('page.students', {}, adminToken);
+    assertNoPasswordLeak('page.students', pageStudents);
+
+    const loginWithDash = postOp('auth.loginWithDashboard', { key: 'test_admin_secret_key_123' });
+    assertNoPasswordLeak('auth.loginWithDashboard', loginWithDash, { omitSessionTokenHexCheck: true });
+    // Also confirm the full auth.loginWithDashboard JSON does not contain the actual stored student hashes/salts
+    const loginWithDashJson = JSON.stringify(loginWithDash);
+    expect(loginWithDashJson).not.toContain(stuRows[1][10]);
+    expect(loginWithDashJson).not.toContain(stuRows[1][11]);
+    expect(loginWithDashJson).not.toContain(stuRows[2][10]);
+    expect(loginWithDashJson).not.toContain(stuRows[2][11]);
 
     // 10. Updating a student preserves password_hash/password_salt in sheet and strips them from response
     const updRes = postOp('students.update', { studentId: 'STU_001', notes: 'Updated note' }, adminToken);
-    expect(updRes.ok).toBe(true);
-    expect(updRes.data).not.toHaveProperty('password_hash');
-    expect(updRes.data).not.toHaveProperty('password_salt');
+    assertNoPasswordLeak('students.update', updRes);
     const login1AfterUpd = postOp('auth.studentLogin', { studentId: 'STU_001', password: 'aarav-secret-pw' });
     expect(login1AfterUpd.ok).toBe(true);
   });
