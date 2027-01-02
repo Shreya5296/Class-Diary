@@ -11,21 +11,7 @@ interface VisibleDoodlesOptions {
   recheckKey?: unknown;
 }
 
-const AVOID_SELECTOR = [
-  '[data-doodle-avoid]',
-  '[data-glass-card]',
-  '[class*="pageHeader"]',
-  '[class*="Card"]',
-  '[class*="card"]',
-  '[class*="tableCard"]',
-  '[class*="tableWrapper"]',
-  '[class*="toolbar"]',
-  '[class*="Toolbar"]',
-  '[class*="controlsBar"]',
-  '[class*="tabContainer"]',
-  '[class*="emptyState"]',
-  'header',
-].join(', ');
+const AVOID_SELECTOR = '[data-doodle-avoid]';
 
 function intersectRect(a: RectBox, b: RectBox): RectBox {
   return { left: Math.max(a.left, b.left), top: Math.max(a.top, b.top), right: Math.min(a.right, b.right), bottom: Math.min(a.bottom, b.bottom) };

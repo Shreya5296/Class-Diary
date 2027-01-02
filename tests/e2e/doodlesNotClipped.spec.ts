@@ -80,7 +80,9 @@ for (const vp of VIEWPORTS) {
               if (cs.overflowY !== 'visible') clip = { ...clip, top: Math.max(clip.top, r.top), bottom: Math.min(clip.bottom, r.bottom) };
               cur = cur.parentElement;
             }
-            const avoidSel = '[data-doodle-avoid], [data-glass-card], [class*="pageHeader"], [class*="Card"], [class*="card"], [class*="tableCard"], [class*="tableWrapper"], [class*="toolbar"], [class*="Toolbar"], [class*="controlsBar"], [class*="tabContainer"], [class*="emptyState"], header';
+            const avoidSel = '[data-doodle-avoid]';
+            const sidebar = document.querySelector('aside');
+            const sidebarRect = sidebar ? sidebar.getBoundingClientRect() : null;
             const cards = Array.from(main.querySelectorAll<HTMLElement>(avoidSel))
               .filter((el) => el !== layer && !el.contains(layer) && !el.closest('[aria-hidden="true"]'))
               .map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
@@ -88,11 +90,15 @@ for (const vp of VIEWPORTS) {
             const layerHidden = getComputedStyle(layer).display === 'none';
             let visible = 0; let hidden = 0; let minM = Infinity;
             const errors: string[] = [];
+            if (sidebar && sidebar.contains(layer)) errors.push('layer-inside-sidebar');
             for (const s of slots) {
               const sHidden = layerHidden || s.hidden || getComputedStyle(s).display === 'none' || s.getAttribute('data-doodle-hidden') === 'true';
               if (sHidden) { hidden++; continue; }
               const r = ((s.firstElementChild as HTMLElement | null) ?? s).getBoundingClientRect();
               visible++;
+              if (sidebarRect && sidebarRect.width > 0 && r.left < sidebarRect.right && r.right > sidebarRect.left && r.top < sidebarRect.bottom && r.bottom > sidebarRect.top) {
+                errors.push('overlaps-sidebar');
+              }
               const m = Math.min(r.left - clip.left, clip.right - r.right, r.top - clip.top, clip.bottom - r.bottom);
               if (m < minM) minM = m;
               if (m < 27.5) errors.push(`margin=${m.toFixed(1)}`);

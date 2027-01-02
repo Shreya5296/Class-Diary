@@ -4,7 +4,7 @@ import { renderToString } from 'react-dom/server';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { PageDoodles } from '../../src/components/decor/PageDoodles';
-import { evaluateDoodleVisibility } from '../../src/components/decor/useVisibleDoodles';
+import { evaluateDoodleVisibility, useVisibleDoodles } from '../../src/components/decor/useVisibleDoodles';
 import { DOODLE_SCALE, SIZE_STEPS, pickDoodleTilts, shuffleDoodles, DOODLE_IDS, DoodleId } from '../../src/auth/loginDoodleShuffle';
 
 function mulberry32(seed: number) {
@@ -101,6 +101,47 @@ describe('PageDoodles and useVisibleDoodles clip guard', () => {
     expect(
       evaluateDoodleVisibility(portalDoodles, clip, portalBlockers, { edgeMargin: 28, maxCardOverlapRatio: 0, maxOverlappingDoodles: 0 })
     ).toEqual([false, false, true]);
+  });
+
+  it('only uses data-doodle-avoid in AVOID_SELECTOR and never places doodles inside the sidebar', () => {
+    const hookSrc = readFileSync(resolve(process.cwd(), 'src/components/decor/useVisibleDoodles.ts'), 'utf8');
+    expect(hookSrc).toContain("const AVOID_SELECTOR = '[data-doodle-avoid]';");
+    expect(hookSrc).not.toContain('[data-glass-card]');
+    expect(hookSrc).not.toContain('[class*="Card"]');
+    expect(typeof useVisibleDoodles).toBe('function');
+
+    const shellHtml = renderToString(
+      React.createElement(
+        'div',
+        null,
+        React.createElement('aside', { 'aria-label': 'Sidebar' }, 'Nav'),
+        React.createElement(
+          'main',
+          null,
+          React.createElement(PageDoodles, { random: mulberry32(7) }),
+          React.createElement('section', { className: 'card', 'data-glass-card': 'true' }, 'Teacher card')
+        )
+      )
+    );
+    const asidePart = shellHtml.slice(shellHtml.indexOf('<aside'), shellHtml.indexOf('</aside>'));
+    const mainPart = shellHtml.slice(shellHtml.indexOf('<main'));
+    expect(asidePart).not.toContain('data-testid="page-doodles"');
+    expect(asidePart).not.toContain('data-doodle=');
+    expect(mainPart).toContain('data-testid="page-doodles"');
+
+    // A doodle overlapping a teacher card without data-doodle-avoid stays visible when blockers only collect [data-doodle-avoid]
+    const clip = { left: 240, top: 0, right: 1280, bottom: 720 };
+    const doodleOverCard = { left: 400, top: 200, right: 500, bottom: 300 };
+    const avoidBlockers: Array<{ left: number; top: number; right: number; bottom: number }> = [];
+    expect(
+      evaluateDoodleVisibility([doodleOverCard], clip, avoidBlockers, { edgeMargin: 28, maxCardOverlapRatio: 0, maxOverlappingDoodles: 0 })
+    ).toEqual([true]);
+
+    // A doodle overlapping a data-doodle-avoid element is hidden
+    const avoidRect = { left: 380, top: 180, right: 520, bottom: 320 };
+    expect(
+      evaluateDoodleVisibility([doodleOverCard], clip, [avoidRect], { edgeMargin: 28, maxCardOverlapRatio: 0, maxOverlappingDoodles: 0 })
+    ).toEqual([false]);
   });
 
   it('maintains >=28px clearance and zero sibling overlap in bottom empty space across 6 viewports x 20 seeds', () => {
