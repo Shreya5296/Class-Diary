@@ -54,6 +54,7 @@ describe('v90: Edit Student save without changes must not auto-generate classes'
       ...data,
     } as any));
     vi.spyOn(packageApi, 'updatePackage').mockResolvedValue(basePkg as any);
+    vi.spyOn(packageApi, 'updatePackageDates').mockResolvedValue(basePkg as any);
     vi.spyOn(scheduleApi, 'saveSchedules').mockResolvedValue([]);
     genSpy = vi.spyOn(pkgGenApi, 'generatePackageClasses').mockResolvedValue({
       success: true,

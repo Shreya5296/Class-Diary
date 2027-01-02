@@ -81,7 +81,7 @@ export function applyOptimisticStudentEdit(
     ...existingPkg, plan_type: packageData.plan_type, currency: packageData.currency,
     package_price: Number(packageData.package_price || 0), per_class: Number(packageData.per_class || 0),
     classes_purchased: Number(packageData.classes_purchased || 0), class_duration: dur || existingPkg.class_duration,
-    class_schedule: schedStr, start_date: firstClassDate || existingPkg.start_date, end_date: packageData.end_date,
+    class_schedule: schedStr, start_date: packageData.start_date || firstClassDate || existingPkg.start_date, end_date: packageData.end_date, next_due_date: packageData.next_due_date,
   } : null;
   appData.updateDashboardCache((cur) => applyStudentEditPatchToDashboard(cur, { student: optStu, package: optPkg, schedules, replaceSchedules: true }));
   return {

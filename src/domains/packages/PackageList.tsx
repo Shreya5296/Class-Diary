@@ -18,6 +18,7 @@ import { StudentsTableSkeleton } from '../../components/feedback/Skeleton';
 import { EmptyState } from '../../components/feedback/EmptyState';
 import { getPackagePlanDetails } from './packagePlanCalculations';
 import { computePackageRowStatuses, resolvePackageDisplayStatus } from './packageDisplayStatus';
+import { PackageDatesInlineForm } from './PackageDatesInlineForm';
 import formCss from '../students/studentForms.module.css';
 
 export { resolvePackageDisplayStatus };
@@ -95,13 +96,14 @@ export const PackageList: React.FC<PackageListProps> = ({ studentId, studentStat
         return <span className={formCss.pkgTabularBold}>{d.ratePerClass > 0 ? formatRateAmount(d.ratePerClass, true, p.currency) : '—'}</span>;
       },
     },
-    { key: 'price', header: 'Package Price', width: '13%', render: (p) => <span className={formCss.pkgTabularBold}>{formatCurrency(Number((p.package_price !== undefined && p.package_price !== null && (p.package_price as unknown) !== '' ? p.package_price : p.price) ?? 0), true, p.currency)}</span> },
-    { key: 'start_date', header: 'Start Date', width: '14%', render: (p) => <span className={formCss.pkgNoWrap}>{formatDateDdMmYyyy(p.start_date)}</span> },
-    { key: 'end_date', header: 'End Date', width: '14%', render: (p) => <span className={formCss.pkgNoWrap}>{formatDateDdMmYyyy(p.end_date || p.expiry_date)}</span> },
+    { key: 'price', header: 'Package Price', width: '12%', render: (p) => <span className={formCss.pkgTabularBold}>{formatCurrency(Number((p.package_price !== undefined && p.package_price !== null && (p.package_price as unknown) !== '' ? p.package_price : p.price) ?? 0), true, p.currency)}</span> },
+    { key: 'start_date', header: 'Start Date', width: '12%', render: (p) => <span className={formCss.pkgNoWrap}>{formatDateDdMmYyyy(p.start_date)}</span> },
+    { key: 'end_date', header: 'End Date', width: '12%', render: (p) => <span className={formCss.pkgNoWrap}>{formatDateDdMmYyyy(p.end_date || p.expiry_date)}</span> },
+    { key: 'next_due_date', header: 'Next due', width: '12%', render: (p) => <span className={formCss.pkgNoWrap}>{formatDateDdMmYyyy(p.next_due_date)}</span> },
     {
       key: 'status',
       header: 'Status',
-      width: '14%',
+      width: '12%',
       render: (p) => {
         const idx = indexByPkg.get(p) ?? -1;
         const st = idx >= 0 ? statusByIndex[idx] : resolvePackageDisplayStatus(p, studentStatus);
@@ -136,6 +138,9 @@ export const PackageList: React.FC<PackageListProps> = ({ studentId, studentStat
       {loading && <StudentsTableSkeleton />}
       {!loading && packages.length === 0 && <EmptyState title="No packages allocated" description="Create a package to assign classes to this student." />}
       {!loading && packages.length > 0 && <DataTable fixedLayout minWidth="880px" columns={columns} data={orderedPackages} keyExtractor={(p, idx) => p.package_id || `${p.student_id}_${p.start_date}_${idx}`} />}
+      {!loading && orderedPackages.length > 0 && (
+        <PackageDatesInlineForm studentId={studentId} pkg={orderedPackages[0]} token={token} onSaved={sharedData?.onRefresh ? sharedData.onRefresh : loadData} />
+      )}
     </div>
   );
 };

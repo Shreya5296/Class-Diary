@@ -98,7 +98,14 @@ export function hasExistingPackageChanged(params: Omit<EditRegenCheckParams, 'st
   if (Number(packageData.classes_purchased || 0) !== savedClasses) return true;
   const savedDur = Number(existingPkg.class_duration ?? existingPkg.duration_minutes ?? 0);
   if (Number(dur || packageData.class_duration || 0) !== savedDur) return true;
-  if (normDate(firstClassDate || existingPkg.start_date) !== normDate(existingPkg.start_date)) return true;
-  if (normDate(packageData.end_date) !== normDate(existingPkg.end_date || existingPkg.expiry_date)) return true;
+  if (normDate(firstClassDate) && normDate(firstClassDate) !== normDate(existingPkg.start_date)) return true;
+  return false;
+}
+
+export function hasExistingPackageDatesChanged(packageData: PackageFormData, existingPkg: Package | null): boolean {
+  if (!existingPkg) return false;
+  if (packageData.start_date !== undefined && normDate(packageData.start_date) !== normDate(existingPkg.start_date)) return true;
+  if (packageData.end_date !== undefined && normDate(packageData.end_date) !== normDate(existingPkg.end_date || existingPkg.expiry_date)) return true;
+  if (packageData.next_due_date !== undefined && normDate(packageData.next_due_date) !== normDate(existingPkg.next_due_date)) return true;
   return false;
 }

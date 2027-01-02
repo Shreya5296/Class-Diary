@@ -20,7 +20,9 @@ export interface PackageFormData {
   per_class: string;
   classes_purchased: string;
   class_duration: string;
+  start_date?: string;
   end_date: string;
+  next_due_date?: string;
 }
 
 interface EditStudentPackageSectionProps {
@@ -99,11 +101,15 @@ export const EditStudentPackageSection: React.FC<EditStudentPackageSectionProps>
     }
   }, [values.package_price, values.classes_purchased, onChange]);
 
+  const prevProjectedRef = useRef('');
   useEffect(() => {
-    if (!isYearly && projectedLastDate && projectedLastDate !== values.end_date) {
+    if (isYearly || !projectedLastDate) return;
+    const shouldAutoFill = !existingPackage || (prevProjectedRef.current !== '' && prevProjectedRef.current !== projectedLastDate);
+    prevProjectedRef.current = projectedLastDate;
+    if (shouldAutoFill && projectedLastDate !== values.end_date) {
       onChange('end_date', projectedLastDate);
     }
-  }, [isYearly, projectedLastDate, values.end_date, onChange]);
+  }, [isYearly, existingPackage, projectedLastDate, values.end_date, onChange]);
 
   const annualMetrics = isYearly && startDate && recurringDays.length > 0
     ? calculateAnnualPackageMetrics({ startDate, schedules, classesPurchased: purchased, packagePrice: values.package_price })
@@ -118,28 +124,9 @@ export const EditStudentPackageSection: React.FC<EditStudentPackageSectionProps>
         </p>
       </div>
 
-      <EditStudentPackageModeCard
-        existingPackage={existingPackage}
-        mode={values.mode}
-        consumed={consumed}
-        purchased={purchased}
-        remaining={remaining}
-        bookingSummary={bookingSummary}
-        durLabel={durLabel}
-        disabled={disabled}
-        onModeChange={(m) => onChange('mode', m)}
-      />
+      <EditStudentPackageModeCard existingPackage={existingPackage} mode={values.mode} consumed={consumed} purchased={purchased} remaining={remaining} bookingSummary={bookingSummary} durLabel={durLabel} disabled={disabled} onModeChange={(m) => onChange('mode', m)} />
 
-      <EditStudentPackageFields
-        values={values}
-        errors={errors}
-        isYearly={isYearly}
-        yearlyCount={yearlyCount}
-        projectedLastDate={projectedLastDate}
-        disabled={disabled}
-        onChange={onChange}
-        onManualRateOverride={() => setIsManualOverride(true)}
-      />
+      <EditStudentPackageFields values={values} errors={errors} isYearly={isYearly} yearlyCount={yearlyCount} projectedLastDate={projectedLastDate} disabled={disabled} onChange={onChange} onManualRateOverride={() => setIsManualOverride(true)} />
 
       {annualMetrics && <AnnualPackageMetricsCard metrics={annualMetrics} currency={values.currency} />}
     </div>

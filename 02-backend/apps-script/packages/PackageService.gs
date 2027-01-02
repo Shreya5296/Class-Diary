@@ -710,10 +710,93 @@ function computeClassesCoveredByPayment(amount, paymentCurrency, inInr, perClass
   return Math.round(converted / pc);
 }
 
+function _validatePackageDateInput(val, fieldName) {
+  if (val === undefined) return { provided: false, value: '' };
+  var s = val === null ? '' : String(val).trim();
+  if (s === '') return { provided: true, value: '' };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+    return { error: fieldName + ' must be yyyy-mm-dd' };
+  }
+  var d = new Date(s + 'T12:00:00Z');
+  if (isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== s) {
+    return { error: fieldName + ' must be a valid yyyy-mm-dd date' };
+  }
+  return { provided: true, value: s };
+}
+
+/**
+ * Updates only start_date, end_date, and next_due_date on an existing package row.
+ */
+function Packages_updateDates(spreadsheet, data, actor) {
+  if (!data || (!data.studentId && !data.student_id && !data.packageId && !data.package_id)) {
+    return { success: false, code: 'VALIDATION_ERROR', message: 'Missing studentId or packageId' };
+  }
+  var lockFn = (_pkgLock && typeof _pkgLock.withLock === 'function') ? _pkgLock.withLock : function(t, fn) { return { success: true, result: fn() }; };
+  var lockRes = lockFn(10000, function() {
+    var stuId = String(data.studentId || data.student_id || '').trim();
+    var pkgId = String(data.packageId || data.package_id || '').trim();
+
+    var existing = null;
+    if (pkgId) {
+      existing = _pkgRepo.Packages_getById(spreadsheet, pkgId);
+    }
+    if (!existing && stuId && _pkgRepo.Packages_getByStudentId) {
+      var stuPkgs = _pkgRepo.Packages_getByStudentId(spreadsheet, stuId) || [];
+      if (pkgId && pkgId.indexOf('pkgrow_') === 0) {
+        var targetRow = Number(pkgId.slice(7));
+        existing = stuPkgs.filter(function(p) { return p && Number(p._rowIndex) === targetRow; })[0] || null;
+      } else if (!pkgId || _pkgIsSyntheticId(pkgId, stuId)) {
+        existing = stuPkgs.filter(function(p) {
+          var st = String(p && (p.status || p.package_status) || '').trim().toUpperCase();
+          return st !== 'VOID' && st !== 'CANCELLED';
+        })[0] || stuPkgs[0] || null;
+      }
+    }
+
+    if (!existing || (stuId && existing.student_id && String(existing.student_id).trim() !== stuId)) {
+      return { success: false, code: 'NOT_FOUND', message: 'Package not found' };
+    }
+
+    var startRes = _validatePackageDateInput(data.start_date, 'start_date');
+    if (startRes.error) return { success: false, code: 'VALIDATION_ERROR', message: startRes.error };
+    var endRes = _validatePackageDateInput(data.end_date, 'end_date');
+    if (endRes.error) return { success: false, code: 'VALIDATION_ERROR', message: endRes.error };
+    var dueRes = _validatePackageDateInput(data.next_due_date, 'next_due_date');
+    if (dueRes.error) return { success: false, code: 'VALIDATION_ERROR', message: dueRes.error };
+
+    var effStart = startRes.provided ? startRes.value : _pkgToYyyyMmDd(existing.start_date);
+    var effEnd = endRes.provided ? endRes.value : _pkgToYyyyMmDd(existing.end_date || existing.expiry_date);
+    if (effStart && effEnd && effStart > effEnd) {
+      return { success: false, code: 'VALIDATION_ERROR', message: 'start_date cannot be after end_date' };
+    }
+
+    var updates = {};
+    if (startRes.provided) updates.start_date = startRes.value;
+    if (endRes.provided) updates.end_date = endRes.value;
+    if (dueRes.provided) updates.next_due_date = dueRes.value;
+    if (existing._rowIndex) updates._rowIndex = existing._rowIndex;
+
+    var updated = _pkgRepo.Packages_update(spreadsheet, existing.student_id, updates);
+    var merged = Object.assign({}, existing, updates, updated || {});
+    if (endRes.provided) merged.expiry_date = endRes.value;
+    var enriched = Packages_enrichWithBalance(spreadsheet, merged, { allPackages: [merged], sessions: [] });
+    if (startRes.provided) enriched.start_date = startRes.value;
+    if (endRes.provided) { enriched.end_date = endRes.value; enriched.expiry_date = endRes.value; }
+    if (dueRes.provided) enriched.next_due_date = dueRes.value;
+    return { success: true, data: enriched };
+  });
+
+  if (!lockRes.success) {
+    return { success: false, code: lockRes.code || 'CONFLICT', message: lockRes.message || 'Package lock acquisition failed' };
+  }
+  return lockRes.result;
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     Packages_create: Packages_create,
     Packages_update: Packages_update,
+    Packages_updateDates: Packages_updateDates,
     Packages_enrichWithBalance: Packages_enrichWithBalance,
     computeClassesCoveredByPayment: computeClassesCoveredByPayment,
     _calcPkgDates: _calcPkgDates,

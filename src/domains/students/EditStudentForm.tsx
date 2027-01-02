@@ -81,6 +81,7 @@ export const EditStudentForm: React.FC<EditStudentFormProps> = ({ student, onSuc
       if (!s.start_time || !calcEnd || calcEnd <= s.start_time) { setServerError(`Schedule entry on ${s.day_of_week}: End time must be after start time.`); return; }
     }
     if (autoSchedule && !effectiveFirstClassDate) { setServerError('Please select a First Class Date to automatically schedule sessions.'); return; }
+    if (packageData.start_date && packageData.end_date && packageData.start_date > packageData.end_date) { setServerError('Package start date cannot be after package end date.'); return; }
     if ((studentData.status === 'INACTIVE' || studentData.status === 'ARCHIVED') && schedules.length > 0) {
       setServerError('Cannot set student to Inactive: Student has active recurring schedules. Please remove all recurring schedule entries in Section 4 before deactivating.'); return;
     }

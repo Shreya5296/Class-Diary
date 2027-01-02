@@ -41,6 +41,14 @@ export async function updatePackage(
   return response.data!;
 }
 
+export async function updatePackageDates(
+  input: { studentId: string; packageId?: string; start_date?: string; end_date?: string; next_due_date?: string },
+  token?: string | null
+): Promise<Package> {
+  const response = await sendApiRequest<Package>('students.updatePackageDates', input, { token });
+  return response.data!;
+}
+
 export async function fetchPackageBalance(
   studentId: string,
   token?: string | null

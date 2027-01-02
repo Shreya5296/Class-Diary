@@ -96,7 +96,7 @@ describe('Item 6: Edit Student Package label & Projected Last Class Date', () =>
       />
     );
     expect(html).toContain('value="09/12/2026"');
-    expect(html).not.toContain('value="2026-12-09"');
+    expect(html).toContain('id="field_projected_last_class_date" value="09/12/2026"');
 
     // Editing weekly schedule from Mon/Wed to Mon/Wed/Fri shifts remaining 3 classes after Dec 2 -> Dec 4, Dec 7, Dec 9
     // And changing to Fri only shifts remaining 3 classes after Dec 2 -> Dec 4, Dec 11, Dec 18

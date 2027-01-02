@@ -26,7 +26,9 @@ export function useEditStudentInitialData(student: Student, token?: string | nul
     per_class: '',
     classes_purchased: '',
     class_duration: '',
+    start_date: '',
     end_date: '',
+    next_due_date: '',
   });
   const [schedules, setSchedules] = useState<ScheduleItem[]>([]);
 
@@ -49,7 +51,9 @@ export function useEditStudentInitialData(student: Student, token?: string | nul
           per_class: p.per_class !== undefined ? String(p.per_class) : '',
           classes_purchased: p.classes_purchased !== undefined ? String(p.classes_purchased) : (p.total_classes !== undefined ? String(p.total_classes) : ''),
           class_duration: dur ? String(dur) : '',
-          end_date: p.end_date || p.expiry_date || '',
+          start_date: p.start_date ? String(p.start_date).slice(0, 10) : '',
+          end_date: (p.end_date || p.expiry_date) ? String(p.end_date || p.expiry_date).slice(0, 10) : '',
+          next_due_date: (p.next_due_date || (p as { due_date?: string }).due_date) ? String(p.next_due_date || (p as { due_date?: string }).due_date).slice(0, 10) : '',
         });
       }
       const activeScheds = (pkgs.length > 0 && pkgs[0].class_schedule)

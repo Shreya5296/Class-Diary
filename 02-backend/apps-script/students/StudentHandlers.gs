@@ -134,6 +134,23 @@ function registerStudentOperations(router) {
       : (typeof require !== 'undefined' ? require('../auth/StudentCredentialsStore.gs').StudentCredentials_generateMissingPasswords : null);
     return genMissingFn(ctx.spreadsheet);
   });
+
+  reg('students.updatePackageDates', function(ctx) {
+    if (!ctx || !ctx.adminAuthorized) {
+      return { success: false, code: 'FORBIDDEN', message: 'Administrator authorization required' };
+    }
+    var fn = typeof Packages_updateDates === 'function'
+      ? Packages_updateDates
+      : (typeof require !== 'undefined' ? require('../packages/PackageService.gs').Packages_updateDates : null);
+    if (!fn) {
+      return { success: false, code: 'UNAVAILABLE', message: 'Packages_updateDates function unavailable' };
+    }
+    return fn(ctx.spreadsheet, ctx.payload || {}, {
+      actorId: ctx.actorId,
+      email: ctx.verifiedEmail,
+      requestId: ctx.requestId
+    });
+  });
 }
 
 // Auto-register in global environment

@@ -4,13 +4,13 @@ import { Package } from '../packages/packageTypes';
 import { ScheduleItem } from './registrationTypes';
 import { WeeklyScheduleEntry, saveSchedules } from '../classes/scheduleApi';
 import { updateStudent } from './studentApi';
-import { createPackage, updatePackage } from '../packages/packageApi';
+import { createPackage, updatePackage, updatePackageDates } from '../packages/packageApi';
 import { calculateEndTime } from '../classes/scheduleDurationCalculator';
 import { formatCanonicalScheduleString } from './scheduleFormatter';
 import { generatePackageClasses } from '../classes/packageClassGeneratorApi';
 import { invalidateAppData } from '../../context/AppDataContext';
 import { refreshAppDataStore } from '../../context/appDataState';
-import { shouldAutoGenerateOnEditSave, hasExistingPackageChanged } from './editStudentChangeDetector';
+import { shouldAutoGenerateOnEditSave, hasExistingPackageChanged, hasExistingPackageDatesChanged } from './editStudentChangeDetector';
 import { StudentEditPatchBundle } from './studentCachePatch';
 
 interface SubmitEditStudentParams {
@@ -29,14 +29,8 @@ interface SubmitEditStudentParams {
   onPatchCache?: (bundle: StudentEditPatchBundle) => boolean;
 }
 
-export async function submitEditStudent(params: SubmitEditStudentParams): Promise<{
-  updatedStudent: Student;
-  successMessage: string;
-}> {
-  const {
-    student, studentData, packageData, existingPkg,
-    schedules, initialSchedules, firstClassDate, autoSchedule, dur, token,
-  } = params;
+export async function submitEditStudent(params: SubmitEditStudentParams): Promise<{ updatedStudent: Student; successMessage: string }> {
+  const { student, studentData, packageData, existingPkg, schedules, initialSchedules, firstClassDate, autoSchedule, dur, token } = params;
 
   const linkToSave = params.meetingLink !== undefined
     ? params.meetingLink.trim()
@@ -67,21 +61,28 @@ export async function submitEditStudent(params: SubmitEditStudentParams): Promis
   let updatedPkg: Package | null = null;
   let savedSchedules: WeeklyScheduleEntry[] | undefined;
   let savedScheduleWithPkg = false;
+  let datesOnlyUpdate = false;
   if (hasPkg && packageData.mode === 'EDIT_EXISTING' && existingPkg) {
     const pkgChanged = hasExistingPackageChanged({ schedStr, packageData, existingPkg, initialSchedules, firstClassDate, dur });
-    if (pkgChanged) {
-      const pkgTargetId = existingPkg.package_id || student.student_id;
-      const [stuRes, pkgRes] = await Promise.all([
-        updateStudent(student.student_id, preservedData, token),
-        updatePackage(pkgTargetId, {
-          student_id: student.student_id, plan_type: packageData.plan_type, currency: packageData.currency,
-          package_price: Number(packageData.package_price || 0), per_class: Number(packageData.per_class || 0),
-          total_classes: Number(packageData.classes_purchased || 0), classes_purchased: Number(packageData.classes_purchased || 0),
-          class_duration: durNum, class_schedule: schedStr, start_date: firstClassDate || existingPkg.start_date, end_date: packageData.end_date,
-        }, token),
-      ]);
-      updatedStu = stuRes;
+    const datesChanged = hasExistingPackageDatesChanged(packageData, existingPkg);
+    const nextDueChanged = packageData.next_due_date !== undefined && (packageData.next_due_date || '').slice(0, 10) !== (existingPkg.next_due_date || '').slice(0, 10);
+    const needDatesApi = (datesChanged && !pkgChanged) || nextDueChanged;
+    datesOnlyUpdate = datesChanged && !pkgChanged && (packageData.start_date !== undefined || packageData.next_due_date !== undefined);
+    const pkgTargetId = existingPkg.package_id || student.student_id;
+    const [stuRes, pkgRes, datesRes] = await Promise.all([
+      updateStudent(student.student_id, preservedData, token),
+      pkgChanged ? updatePackage(pkgTargetId, {
+        student_id: student.student_id, plan_type: packageData.plan_type, currency: packageData.currency,
+        package_price: Number(packageData.package_price || 0), per_class: Number(packageData.per_class || 0),
+        total_classes: Number(packageData.classes_purchased || 0), classes_purchased: Number(packageData.classes_purchased || 0),
+        class_duration: durNum, class_schedule: schedStr, start_date: firstClassDate || existingPkg.start_date, end_date: packageData.end_date,
+      }, token) : Promise.resolve(null),
+      needDatesApi ? updatePackageDates({ studentId: student.student_id, packageId: pkgTargetId, ...(packageData.start_date !== undefined ? { start_date: packageData.start_date } : {}), ...(packageData.end_date !== undefined ? { end_date: packageData.end_date } : {}), ...(packageData.next_due_date !== undefined ? { next_due_date: packageData.next_due_date } : {}) }, token) : Promise.resolve(null),
+    ]);
+    updatedStu = stuRes;
+    if (pkgChanged || datesChanged) {
       const basePrice = Number(packageData.package_price || 0), baseCls = Number(packageData.classes_purchased || 0);
+      const mergedDates = datesRes || { start_date: packageData.start_date, end_date: packageData.end_date, next_due_date: packageData.next_due_date };
       updatedPkg = {
         ...existingPkg, ...(pkgRes || {}), package_id: pkgRes?.package_id || existingPkg.package_id,
         plan_type: packageData.plan_type, currency: packageData.currency,
@@ -89,12 +90,10 @@ export async function submitEditStudent(params: SubmitEditStudentParams): Promis
         per_class: pkgRes?.per_class ?? Number(packageData.per_class || 0),
         classes_purchased: pkgRes?.classes_purchased ?? baseCls, total_classes: Number(pkgRes?.classes_purchased ?? baseCls),
         purchased_classes: Number(pkgRes?.classes_purchased ?? baseCls), class_duration: pkgRes?.class_duration ?? durNum,
-        class_schedule: pkgRes?.class_schedule ?? schedStr, end_date: pkgRes?.end_date ?? packageData.end_date, expiry_date: pkgRes?.end_date ?? packageData.end_date,
+        class_schedule: pkgRes?.class_schedule ?? schedStr, start_date: mergedDates.start_date ?? existingPkg.start_date,
+        end_date: mergedDates.end_date ?? packageData.end_date, expiry_date: mergedDates.end_date ?? packageData.end_date, next_due_date: mergedDates.next_due_date ?? packageData.next_due_date,
       };
-    } else {
-      updatedStu = await updateStudent(student.student_id, preservedData, token);
-      updatedPkg = existingPkg;
-    }
+    } else updatedPkg = existingPkg;
     savedScheduleWithPkg = true;
   } else {
     updatedStu = await updateStudent(student.student_id, preservedData, token);
@@ -125,7 +124,7 @@ export async function submitEditStudent(params: SubmitEditStudentParams): Promis
       await generatePackageClasses(student.student_id, token, { regenerateFuture: true, startDate: firstClassDate, packageId: currentPkgId });
       didRegenerate = true; successMessage = 'Class schedule and sessions updated successfully.';
     } catch (e) { console.warn('Auto-generation of future package classes:', e); }
-  } else if (schedsToSave.length > 0 && shouldAutoGenerateOnEditSave({ status: preservedData.status, schedStr, packageData, existingPkg, initialSchedules, firstClassDate, dur })) {
+  } else if (!datesOnlyUpdate && schedsToSave.length > 0 && shouldAutoGenerateOnEditSave({ status: preservedData.status, schedStr, packageData, existingPkg, initialSchedules, firstClassDate, dur })) {
     try {
       await generatePackageClasses(student.student_id, token, { regenerateFuture: true, startDate: firstClassDate || undefined, packageId: currentPkgId });
       didRegenerate = true;

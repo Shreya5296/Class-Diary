@@ -69,6 +69,9 @@ export const EditStudentPackageFields: React.FC<EditStudentPackageFieldsProps> =
 }) => {
   const planTypeOptions = buildPlanTypeOptions(values.plan_type || '');
   const currencyOptions = buildCurrencyOptions(values.currency || '');
+  const dateOrderError = values.start_date && values.end_date && values.start_date > values.end_date
+    ? 'End date cannot be before start date.'
+    : errors.end_date;
 
   return (
     <>
@@ -116,12 +119,22 @@ export const EditStudentPackageFields: React.FC<EditStudentPackageFieldsProps> =
           <input className={formStyles.input} type="number" min="0" step="any" value={values.per_class} onChange={(e) => { onManualRateOverride(); onChange('per_class', e.target.value); }} placeholder="Calculated automatically" disabled={disabled} />
           {Number(values.per_class) > 0 && <span className={modalStyles.hintSm}>Rate: {formatRateAmount(Number(values.per_class), true, values.currency)} / class</span>}
         </FormField>
-        <FormField label={isYearly ? 'Package End Date' : 'Projected Last Class Date'} required={isYearly}>
-          {isYearly ? (
-            <DateField value={values.end_date || ''} onChange={(val) => onChange('end_date', val)} disabled={disabled} aria-label="Package End Date" />
-          ) : (
+        {!isYearly && (
+          <FormField label="Projected Last Class Date">
             <input className={`${formStyles.input} ${modalStyles.readonlyDisabled}`} type="text" readOnly value={projectedLastDate ? formatDateDdMmYyyy(projectedLastDate) : 'Calculated from schedule & classes'} disabled />
-          )}
+          </FormField>
+        )}
+      </div>
+
+      <div className={modalStyles.grid180}>
+        <FormField label="Package Start Date" error={errors.start_date}>
+          <DateField value={values.start_date || ''} onChange={(val) => onChange('start_date', val)} disabled={disabled} aria-label="Package Start Date" />
+        </FormField>
+        <FormField label="Package End Date" required={isYearly} error={dateOrderError}>
+          <DateField value={values.end_date || ''} onChange={(val) => onChange('end_date', val)} disabled={disabled} aria-label="Package End Date" error={Boolean(dateOrderError)} />
+        </FormField>
+        <FormField label="Next Due Date" error={errors.next_due_date}>
+          <DateField value={values.next_due_date || ''} onChange={(val) => onChange('next_due_date', val)} disabled={disabled} aria-label="Next Due Date" />
         </FormField>
       </div>
     </>
