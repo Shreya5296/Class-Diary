@@ -16,7 +16,7 @@
 }
 
 .pageLayer {
-  position: fixed;
+  position: absolute;
   inset: 0;
   min-height: 100%;
   overflow: visible;

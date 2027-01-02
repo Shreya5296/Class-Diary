@@ -4,8 +4,7 @@ import { renderToString } from 'react-dom/server';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { PageDoodles } from '../../src/components/decor/PageDoodles';
-import { evaluateDoodleVisibility, CONTENT_SELECTOR, CARD_CONTAINER_SELECTOR } from '../../src/components/decor/useVisibleDoodles';
-import { computeSidebarBand, computeRightMarginBand, placeDoodleInBand } from '../../src/components/decor/doodleBands';
+import { evaluateDoodleVisibility } from '../../src/components/decor/useVisibleDoodles';
 import { DOODLE_SCALE, SIZE_STEPS, pickDoodleTilts, shuffleDoodles, DOODLE_IDS, DoodleId } from '../../src/auth/loginDoodleShuffle';
 
 function mulberry32(seed: number) {
@@ -80,95 +79,28 @@ describe('PageDoodles and useVisibleDoodles clip guard', () => {
       .toEqual([true, false, false, false, false, false]);
   });
 
-  it('allows doodles in blank card areas while hiding doodles over headings, labels, inputs, buttons, or table cells at 1280 and 820', () => {
-    expect(CONTENT_SELECTOR).toContain('h1, h2, h3, h4, h5, h6');
-    expect(CONTENT_SELECTOR).toContain('label');
-    expect(CONTENT_SELECTOR).toContain('input');
-    expect(CONTENT_SELECTOR).toContain('button');
-    expect(CONTENT_SELECTOR).toContain('td, th');
-    expect(CONTENT_SELECTOR).not.toContain('[class*="card"]');
-    expect(CARD_CONTAINER_SELECTOR).toContain('[class*="card"]');
+  it('keeps doodles visible when no avoid blocker is present and hides doodles overlapping student portal Payments card or Change Password form', () => {
+    const clip = { left: 240, top: 0, right: 1280, bottom: 800 };
+    const doodle = { left: 400, top: 200, right: 500, bottom: 300 };
 
-    const viewports = [
-      { clip: { left: 240, top: 0, right: 1280, bottom: 800 }, offsetX: 240 },
-      { clip: { left: 0, top: 0, right: 820, bottom: 900 }, offsetX: 0 },
-    ];
-    for (const { clip, offsetX } of viewports) {
-      // Content blockers inside a card: heading, label, input, button, table cell (card container itself is NOT in blockers)
-      const contentBlockers = [
-        { left: offsetX + 40, top: 60, right: offsetX + 260, bottom: 92 },   // heading
-        { left: offsetX + 40, top: 120, right: offsetX + 140, bottom: 140 }, // label
-        { left: offsetX + 40, top: 146, right: offsetX + 240, bottom: 182 }, // input
-        { left: offsetX + 40, top: 200, right: offsetX + 160, bottom: 236 }, // button
-        { left: offsetX + 40, top: 260, right: offsetX + 220, bottom: 296 }, // td
-      ];
-      const doodles = [
-        { left: offsetX + 420, top: 120, right: offsetX + 520, bottom: 220 }, // blank card area -> visible
-        { left: offsetX + 100, top: 50, right: offsetX + 200, bottom: 110 },  // overlaps heading -> hidden
-        { left: offsetX + 80, top: 115, right: offsetX + 160, bottom: 150 },  // overlaps label -> hidden
-        { left: offsetX + 180, top: 140, right: offsetX + 260, bottom: 190 }, // overlaps input -> hidden
-        { left: offsetX + 110, top: 195, right: offsetX + 190, bottom: 245 }, // overlaps button -> hidden
-        { left: offsetX + 150, top: 255, right: offsetX + 230, bottom: 305 }, // overlaps td -> hidden
-      ];
-      expect(
-        evaluateDoodleVisibility(doodles, clip, contentBlockers, { edgeMargin: 28, maxCardOverlapRatio: 0, maxOverlappingDoodles: 0 })
-      ).toEqual([true, false, false, false, false, false]);
-
-      // Sliver rule: a doodle cut by or inside a CARD_CONTAINER_SELECTOR rect is hidden, while one wholly outside stays visible
-      const cardContainers = [{ left: offsetX + 20, top: 40, right: offsetX + 540, bottom: 340 }];
-      const sliverDoodles = [
-        { left: offsetX + 560, top: 120, right: offsetX + 660, bottom: 220 }, // wholly outside card container -> visible
-        { left: offsetX + 490, top: 120, right: offsetX + 590, bottom: 220 }, // card cuts through doodle (sliver at edge) -> hidden
-        { left: offsetX + 350, top: 120, right: offsetX + 450, bottom: 220 }, // wholly inside card container -> hidden
-      ];
-      expect(
-        evaluateDoodleVisibility(sliverDoodles, clip, contentBlockers, {
-          edgeMargin: 28, maxCardOverlapRatio: 0, maxOverlappingDoodles: 0, containerRects: cardContainers,
-        })
-      ).toEqual([true, false, false]);
-    }
-  });
-
-  it('places doodles in the sidebar empty band and right-margin >=64px band, and hides all when neither has room', () => {
-    const asideRect = { left: 0, top: 0, right: 240, bottom: 720 };
-    const sidebarBlockers = [
-      { left: 0, top: 0, right: 240, bottom: 72 },     // sidebarHeader / logo
-      { left: 10, top: 86, right: 230, bottom: 360 },  // nav items
-      { left: 0, top: 580, right: 240, bottom: 720 },  // footer
-    ];
-    const sbBand = computeSidebarBand(asideRect, sidebarBlockers, 48, 28);
-    expect(sbBand).toEqual({ left: 0, top: 360, right: 240, bottom: 580 });
-
-    const doodleSample = { left: 0, top: 0, right: 96, bottom: 96 };
-    const placed = placeDoodleInBand(doodleSample, sbBand!, sidebarBlockers, 28, 0.5);
-    expect(placed).not.toBeNull();
-    expect(placed!.rect.top).toBeGreaterThanOrEqual(360 + 28);
-    expect(placed!.rect.bottom).toBeLessThanOrEqual(580 - 28);
-
-    // A doodle too tall for the band (would touch nav item or footer) is rejected
-    const oversized = { left: 0, top: 0, right: 96, bottom: 180 };
-    expect(placeDoodleInBand(oversized, sbBand!, sidebarBlockers, 28, 0.5)).toBeNull();
-
-    // Right margin < 64px has no band; >= 64px has a band
-    expect(computeRightMarginBand(1240, { left: 0, top: 0, right: 1280, bottom: 720 })).toBeNull();
-    expect(computeRightMarginBand(1560, { left: 0, top: 0, right: 1920, bottom: 1080 })).toEqual({
-      left: 1560, top: 0, right: 1920, bottom: 1080,
-    });
-
-    // No-room case: tight sidebar gap + no right margin + packed content column -> 0 visible doodles
-    const tightSidebarBlockers = [
-      { left: 0, top: 0, right: 240, bottom: 340 },
-      { left: 0, top: 400, right: 240, bottom: 480 },
-    ];
-    expect(computeSidebarBand({ left: 0, top: 0, right: 240, bottom: 480 }, tightSidebarBlockers, 48, 28)).toBeNull();
+    // Teacher page without avoid blockers: doodle stays visible
     expect(
-      evaluateDoodleVisibility(
-        [{ left: 300, top: 100, right: 400, bottom: 200 }],
-        { left: 0, top: 0, right: 1280, bottom: 480 },
-        [{ left: 260, top: 60, right: 1240, bottom: 440 }],
-        { edgeMargin: 28, maxCardOverlapRatio: 0, maxOverlappingDoodles: 0 }
-      )
-    ).toEqual([false]);
+      evaluateDoodleVisibility([doodle], clip, [], { edgeMargin: 28, maxCardOverlapRatio: 0, maxOverlappingDoodles: 0 })
+    ).toEqual([true]);
+
+    // Student portal Profile: Payments card and Change Password form have data-doodle-avoid
+    const portalBlockers = [
+      { left: 320, top: 80, right: 920, bottom: 260 },  // Payments card
+      { left: 320, top: 300, right: 920, bottom: 520 }, // Change Password form
+    ];
+    const portalDoodles = [
+      { left: 400, top: 120, right: 500, bottom: 220 }, // overlaps Payments card -> hidden
+      { left: 400, top: 360, right: 500, bottom: 460 }, // overlaps Change Password form -> hidden
+      { left: 960, top: 600, right: 1060, bottom: 700 }, // clear area -> visible
+    ];
+    expect(
+      evaluateDoodleVisibility(portalDoodles, clip, portalBlockers, { edgeMargin: 28, maxCardOverlapRatio: 0, maxOverlappingDoodles: 0 })
+    ).toEqual([false, false, true]);
   });
 
   it('maintains >=28px clearance and zero sibling overlap in bottom empty space across 6 viewports x 20 seeds', () => {

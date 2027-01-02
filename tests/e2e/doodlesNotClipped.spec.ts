@@ -4,7 +4,6 @@ const MOCK_JWT = `${btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))}.${btoa(J
 
 const VIEWPORTS = [
   { name: '1280x720', width: 1280, height: 720 },
-  { name: '820x900', width: 820, height: 900 },
   { name: '1366x768', width: 1366, height: 768 },
   { name: '1440x900', width: 1440, height: 900 },
   { name: '1920x1080', width: 1920, height: 1080 },
@@ -81,8 +80,8 @@ for (const vp of VIEWPORTS) {
               if (cs.overflowY !== 'visible') clip = { ...clip, top: Math.max(clip.top, r.top), bottom: Math.min(clip.bottom, r.bottom) };
               cur = cur.parentElement;
             }
-            const avoidSel = '[data-doodle-avoid], [class*="pageHeader"], [class*="logoRow"], [class*="sidebarHeader"], [class*="sidebarFooter"], nav a, nav button, [class*="navItem"], [class*="toolbar"], [class*="Toolbar"], [class*="controlsBar"], [class*="tabContainer"], [role="tablist"], form, header, h1, h2, h3, h4, h5, h6, p, span, strong, label, li, td, th, input, select, textarea, button, a';
-            const cards = Array.from(document.querySelectorAll<HTMLElement>(avoidSel))
+            const avoidSel = '[data-doodle-avoid], [data-glass-card], [class*="pageHeader"], [class*="Card"], [class*="card"], [class*="tableCard"], [class*="tableWrapper"], [class*="toolbar"], [class*="Toolbar"], [class*="controlsBar"], [class*="tabContainer"], [class*="emptyState"], header';
+            const cards = Array.from(main.querySelectorAll<HTMLElement>(avoidSel))
               .filter((el) => el !== layer && !el.contains(layer) && !el.closest('[aria-hidden="true"]'))
               .map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
             const slots = Array.from(layer.children) as HTMLElement[];
@@ -120,30 +119,34 @@ for (const vp of VIEWPORTS) {
   });
 }
 
-test('teacher sidebar band shows a doodle in free space at 1280x720 and hides all doodles when no band has room', async ({ page }) => {
+test('student portal Profile hides doodles overlapping Payments card or Change Password form', async ({ page }) => {
+  const STU_JWT = `${btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))}.${btoa(JSON.stringify({ email: '', studentId: 'STU_001', name: 'Aarav Sharma', role: 'student', isAdmin: false }))}.mocksig`;
   await page.goto('/');
   await page.evaluate((tok) => {
+    localStorage.setItem('smd_use_mock_data', 'true');
     sessionStorage.setItem('smd_use_mock_data', 'true');
-    sessionStorage.setItem('smd_auth_token', tok);
-    sessionStorage.setItem('smd_auth_user', JSON.stringify({ email: 'ashreya0502@gmail.com', name: 'Authorized Administrator', isAdmin: true }));
-  }, MOCK_JWT);
+    localStorage.setItem('smd_auth_token', tok);
+    localStorage.setItem('smd_auth_user', JSON.stringify({ email: '', studentId: 'STU_001', name: 'Aarav Sharma', role: 'student', isAdmin: false }));
+  }, STU_JWT);
   await page.setViewportSize({ width: 1280, height: 720 });
-  await page.goto('/');
-  await page.locator('text=Welcome back').waitFor({ state: 'visible', timeout: 10000 });
-  const visibleAt1280 = await page.evaluate(async () => {
+  await page.goto('/#student-portal/profile');
+  await page.locator('h2:has-text("Change Password")').waitFor({ state: 'visible', timeout: 10000 });
+  const overlaps = await page.evaluate(async () => {
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    return Array.from(document.querySelectorAll('[data-testid="page-doodles"] > div')).filter(
-      (el) => el.getAttribute('data-doodle-hidden') === 'false'
-    ).length;
+    const layer = document.querySelector('[data-testid="page-doodles"]');
+    if (!layer) return [];
+    const avoids = Array.from(document.querySelectorAll('[data-doodle-avoid="true"]')).map((el) => el.getBoundingClientRect());
+    const bad: string[] = [];
+    for (const s of Array.from(layer.children) as HTMLElement[]) {
+      if (s.getAttribute('data-doodle-hidden') === 'true' || s.hidden) continue;
+      const r = ((s.firstElementChild as HTMLElement | null) ?? s).getBoundingClientRect();
+      for (const a of avoids) {
+        const w = Math.min(r.right, a.right) - Math.max(r.left, a.left);
+        const h = Math.min(r.bottom, a.bottom) - Math.max(r.top, a.top);
+        if (w > 0 && h > 0) bad.push(s.getAttribute('data-slot') || 'slot');
+      }
+    }
+    return bad;
   });
-  expect(visibleAt1280).toBeGreaterThanOrEqual(1);
-
-  await page.setViewportSize({ width: 1280, height: 480 });
-  const visibleAt480 = await page.evaluate(async () => {
-    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    return Array.from(document.querySelectorAll('[data-testid="page-doodles"] > div')).filter(
-      (el) => el.getAttribute('data-doodle-hidden') === 'false'
-    ).length;
-  });
-  expect(visibleAt480).toBe(0);
+  expect(overlaps).toEqual([]);
 });

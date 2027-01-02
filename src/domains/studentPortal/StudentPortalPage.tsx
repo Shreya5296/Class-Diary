@@ -77,7 +77,7 @@ export const StudentPortalPage: React.FC = () => {
       />
 
       <main className={sidebarStyles.mainArea}>
-        <PageDoodles recheckKey={`${section}-${loading}-${Boolean(data)}`} />
+        <PageDoodles />
         <div className={sidebarStyles.content}>
           {loading && <DashboardSkeleton />}
           {error && !loading && <ErrorState message={error} onRetry={() => void load()} />}
