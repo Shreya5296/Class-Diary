@@ -91,17 +91,20 @@ describe('Student Login & Read-Only Student Portal UI', () => {
     expect(html).toContain('Class Diary');
     expect(html).toContain('Home');
     expect(html).toContain('Classes');
-    expect(html).toContain('Settings');
     expect(html).toContain('Aarav Sharma');
+    expect(html).toContain('>AS<');
+    expect(html).toContain('aria-label="Current date, time, and timezone"');
+    expect(html).toContain('aria-label="Settings &amp; Regional Preferences"');
+    expect(html).toContain('aria-label="Log out of session"');
     expect(html).not.toContain('STU_001');
-    expect(html).not.toContain('Profile');
+    expect(html).not.toContain('<span>Profile</span>');
     expect(html).not.toContain('Sign Out');
     expect(html).not.toContain('Admin Dashboard');
     expect(html).not.toContain('Finances');
     expect(html).not.toContain('Students');
   });
 
-  it('opens Settings menu with Profile and Sign Out, and closes on click outside or Escape', () => {
+  it('renders teacher-style SidebarFooter with initials, clock, Profile gear and Sign Out button', () => {
     const g = globalThis as Record<string, unknown>;
     const prevDoc = g.document;
     const prevWin = g.window;
@@ -114,7 +117,6 @@ describe('Student Login & Read-Only Student Portal UI', () => {
     if (!g.HTMLElement) g.HTMLElement = class extends (g.Element as new () => object) {};
     if (!g.HTMLIFrameElement) g.HTMLIFrameElement = class extends (g.HTMLElement as new () => object) {};
 
-    const docListeners: Record<string, Array<(e: unknown) => void>> = {};
     function makeNode(tag: string) {
       const attrs: Record<string, string> = {};
       const listeners: Record<string, Array<(e: unknown) => void>> = {};
@@ -157,10 +159,6 @@ describe('Student Login & Read-Only Student Portal UI', () => {
         removeEventListener(ev: string, fn: (e: unknown) => void) {
           listeners[ev] = (listeners[ev] ?? []).filter((f) => f !== fn);
         },
-        dispatchEvent(ev: { type?: string }) {
-          for (const fn of listeners[ev.type ?? ''] ?? []) fn(ev);
-          return true;
-        },
         click() {
           const ev = { type: 'click', target: el, currentTarget: el, bubbles: true, cancelable: true, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, stopPropagation() {} };
           let cur: any = el;
@@ -170,33 +168,19 @@ describe('Student Login & Read-Only Student Portal UI', () => {
           }
         },
         _listeners: listeners,
-        contains(target: any): boolean {
-          if (target === el) return true;
-          return el.children.some((c: any) => c.contains?.(target));
-        },
-        querySelectorAll(sel: string): any[] {
-          const out: any[] = [];
-          const match = (n: any) => {
-            if (sel === 'button[aria-haspopup="menu"]') return n.tagName === 'BUTTON' && n.getAttribute('aria-haspopup') === 'menu';
-            if (sel === '[role="menu"]') return n.getAttribute('role') === 'menu';
-            if (sel === '[role="menuitem"]') return n.getAttribute('role') === 'menuitem';
-            return false;
-          };
-          const walk = (n: any) => {
+        querySelector(sel: string): any {
+          const m = sel.match(/^button\[aria-label="([^"]+)"\]$/);
+          const walk = (n: any): any => {
             for (const c of n.children ?? []) {
-              if (match(c)) out.push(c);
-              walk(c);
+              if (m && c.tagName === 'BUTTON' && c.getAttribute('aria-label') === m[1]) return c;
+              const hit = walk(c);
+              if (hit) return hit;
             }
+            return null;
           };
-          walk(el);
-          return out;
+          return walk(el);
         },
-        querySelector(sel: string) {
-          return el.querySelectorAll(sel)[0] ?? null;
-        },
-        remove() {
-          el.parentNode?.removeChild(el);
-        },
+        remove() { el.parentNode?.removeChild(el); },
         focus() {},
       };
       return el;
@@ -207,26 +191,12 @@ describe('Student Login & Read-Only Student Portal UI', () => {
       body,
       createElement: (t: string) => makeNode(t),
       createElementNS: (_ns: string, t: string) => makeNode(t),
-      createTextNode: (text: string) => {
-        const tn: any = { nodeType: 3, textContent: text, parentNode: null };
-        return tn;
-      },
-      addEventListener(ev: string, fn: (e: unknown) => void) {
-        (docListeners[ev] ??= []).push(fn);
-      },
-      removeEventListener(ev: string, fn: (e: unknown) => void) {
-        docListeners[ev] = (docListeners[ev] ?? []).filter((f) => f !== fn);
-      },
-      dispatchEvent(ev: { type?: string }) {
-        for (const fn of docListeners[ev.type ?? ''] ?? []) fn(ev);
-        return true;
-      },
+      createTextNode: (text: string) => ({ nodeType: 3, textContent: text, parentNode: null }),
+      addEventListener() {},
+      removeEventListener() {},
     };
     g.document = doc;
     g.window = { ...((prevWin as object) || {}), document: doc, HTMLIFrameElement: g.HTMLIFrameElement };
-
-    const getText = (n: any): string =>
-      n.childNodes?.length ? n.childNodes.map(getText).join('') : String(n.textContent ?? '');
 
     const container = doc.createElement('div');
     doc.body.appendChild(container);
@@ -246,46 +216,18 @@ describe('Student Login & Read-Only Student Portal UI', () => {
         );
       });
 
-      const settingsBtn = container.querySelector('button[aria-haspopup="menu"]');
-      expect(settingsBtn).toBeTruthy();
-      expect(settingsBtn.getAttribute('aria-expanded')).toBe('false');
-      expect(container.querySelector('[role="menu"]')).toBeNull();
+      const gearBtn = container.querySelector('button[aria-label="Settings & Regional Preferences"]');
+      const logoutBtn = container.querySelector('button[aria-label="Log out of session"]');
+      expect(gearBtn).toBeTruthy();
+      expect(logoutBtn).toBeTruthy();
 
-      // Open menu
-      act(() => { settingsBtn.click(); });
-      expect(settingsBtn.getAttribute('aria-expanded')).toBe('true');
-      const items = container.querySelectorAll('[role="menuitem"]');
-      expect(items.map((el: any) => getText(el).trim())).toEqual(['Profile', 'Sign Out']);
-
-      // Click Profile -> navigates & closes menu
-      act(() => { items[0].click(); });
+      act(() => { gearBtn.click(); });
       expect(onNavigate).toHaveBeenCalledWith('profile');
-      expect(container.querySelector('[role="menu"]')).toBeNull();
 
-      // Re-open & click Sign Out -> signs out & closes menu
-      act(() => { settingsBtn.click(); });
-      const signOutItem = container.querySelectorAll('[role="menuitem"]')[1];
-      act(() => { signOutItem.click(); });
+      act(() => { logoutBtn.click(); });
       expect(onSignOut).toHaveBeenCalledTimes(1);
-      expect(container.querySelector('[role="menu"]')).toBeNull();
-
-      // Re-open & click outside -> closes menu
-      act(() => { settingsBtn.click(); });
-      expect(container.querySelector('[role="menu"]')).not.toBeNull();
-      act(() => {
-        doc.dispatchEvent({ type: 'mousedown', target: doc.body } as unknown as Event);
-      });
-      expect(container.querySelector('[role="menu"]')).toBeNull();
-
-      // Re-open & press Escape -> closes menu
-      act(() => { settingsBtn.click(); });
-      expect(container.querySelector('[role="menu"]')).not.toBeNull();
-      act(() => {
-        doc.dispatchEvent({ type: 'keydown', key: 'Escape' } as unknown as Event);
-      });
-      expect(container.querySelector('[role="menu"]')).toBeNull();
     } finally {
-      try { act(() => { root.unmount(); }); } catch { /* ignore unmount error after render failure */ }
+      try { act(() => { root.unmount(); }); } catch { /* ignore unmount error */ }
       container.remove();
       g.document = prevDoc;
       g.window = prevWin;
