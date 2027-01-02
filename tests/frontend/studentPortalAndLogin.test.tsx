@@ -3,10 +3,13 @@ import React from 'react';
 import fs from 'node:fs';
 import path from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { createRoot } from 'react-dom/client';
+import { act } from 'react';
 import { AuthProvider } from '../../src/auth/AuthProvider';
 import { RequireAdmin } from '../../src/auth/RequireAdmin';
 import { StudentLoginForm } from '../../src/auth/StudentLoginForm';
 import { StudentPortalPage } from '../../src/domains/studentPortal/StudentPortalPage';
+import { StudentPortalSidebar } from '../../src/domains/studentPortal/StudentPortalSidebar';
 import { StudentPortalHome } from '../../src/domains/studentPortal/StudentPortalHome';
 import { StudentPortalProfile } from '../../src/domains/studentPortal/StudentPortalProfile';
 import { StudentPortalClassesCard } from '../../src/domains/studentPortal/StudentPortalClassesCard';
@@ -86,15 +89,211 @@ describe('Student Login & Read-Only Student Portal UI', () => {
     );
 
     expect(html).toContain('Class Diary');
-    expect(html).toContain('Aarav Sharma');
-    expect(html).toContain('STU_001');
     expect(html).toContain('Home');
     expect(html).toContain('Classes');
-    expect(html).toContain('Profile');
-    expect(html).toContain('Sign Out');
+    expect(html).toContain('Settings');
+    expect(html).toContain('Aarav Sharma');
+    expect(html).not.toContain('STU_001');
+    expect(html).not.toContain('Profile');
+    expect(html).not.toContain('Sign Out');
     expect(html).not.toContain('Admin Dashboard');
     expect(html).not.toContain('Finances');
     expect(html).not.toContain('Students');
+  });
+
+  it('opens Settings menu with Profile and Sign Out, and closes on click outside or Escape', () => {
+    const g = globalThis as Record<string, unknown>;
+    const prevDoc = g.document;
+    const prevWin = g.window;
+    const prevEl = g.Element;
+    const prevHtmlEl = g.HTMLElement;
+    const prevIframe = g.HTMLIFrameElement;
+    const prevActEnv = g.IS_REACT_ACT_ENVIRONMENT;
+    g.IS_REACT_ACT_ENVIRONMENT = true;
+    if (!g.Element) g.Element = class {};
+    if (!g.HTMLElement) g.HTMLElement = class extends (g.Element as new () => object) {};
+    if (!g.HTMLIFrameElement) g.HTMLIFrameElement = class extends (g.HTMLElement as new () => object) {};
+
+    const docListeners: Record<string, Array<(e: unknown) => void>> = {};
+    function makeNode(tag: string) {
+      const attrs: Record<string, string> = {};
+      const listeners: Record<string, Array<(e: unknown) => void>> = {};
+      const el: Record<string, any> = {
+        nodeType: 1,
+        tagName: tag.toUpperCase(),
+        style: {},
+        children: [] as any[],
+        childNodes: [] as any[],
+        textContent: '',
+        parentNode: null as any,
+        get ownerDocument() { return doc; },
+        appendChild(c: any) {
+          el.children.push(c);
+          el.childNodes.push(c);
+          c.parentNode = el;
+          return c;
+        },
+        removeChild(c: any) {
+          const i = el.children.indexOf(c);
+          if (i !== -1) el.children.splice(i, 1);
+          const j = el.childNodes.indexOf(c);
+          if (j !== -1) el.childNodes.splice(j, 1);
+          return c;
+        },
+        insertBefore(c: any, ref: any) {
+          const i = el.childNodes.indexOf(ref);
+          if (i === -1) return el.appendChild(c);
+          el.children.splice(i, 0, c);
+          el.childNodes.splice(i, 0, c);
+          c.parentNode = el;
+          return c;
+        },
+        setAttribute(k: string, v: string) { attrs[k] = String(v); },
+        getAttribute(k: string) { return attrs[k] ?? null; },
+        removeAttribute(k: string) { delete attrs[k]; },
+        addEventListener(ev: string, fn: (e: unknown) => void) {
+          (listeners[ev] ??= []).push(fn);
+        },
+        removeEventListener(ev: string, fn: (e: unknown) => void) {
+          listeners[ev] = (listeners[ev] ?? []).filter((f) => f !== fn);
+        },
+        dispatchEvent(ev: { type?: string }) {
+          for (const fn of listeners[ev.type ?? ''] ?? []) fn(ev);
+          return true;
+        },
+        click() {
+          const ev = { type: 'click', target: el, currentTarget: el, bubbles: true, cancelable: true, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, stopPropagation() {} };
+          let cur: any = el;
+          while (cur) {
+            for (const fn of cur._listeners?.click ?? []) fn(ev);
+            cur = cur.parentNode;
+          }
+        },
+        _listeners: listeners,
+        contains(target: any): boolean {
+          if (target === el) return true;
+          return el.children.some((c: any) => c.contains?.(target));
+        },
+        querySelectorAll(sel: string): any[] {
+          const out: any[] = [];
+          const match = (n: any) => {
+            if (sel === 'button[aria-haspopup="menu"]') return n.tagName === 'BUTTON' && n.getAttribute('aria-haspopup') === 'menu';
+            if (sel === '[role="menu"]') return n.getAttribute('role') === 'menu';
+            if (sel === '[role="menuitem"]') return n.getAttribute('role') === 'menuitem';
+            return false;
+          };
+          const walk = (n: any) => {
+            for (const c of n.children ?? []) {
+              if (match(c)) out.push(c);
+              walk(c);
+            }
+          };
+          walk(el);
+          return out;
+        },
+        querySelector(sel: string) {
+          return el.querySelectorAll(sel)[0] ?? null;
+        },
+        remove() {
+          el.parentNode?.removeChild(el);
+        },
+        focus() {},
+      };
+      return el;
+    }
+
+    const body = makeNode('body');
+    const doc = {
+      body,
+      createElement: (t: string) => makeNode(t),
+      createElementNS: (_ns: string, t: string) => makeNode(t),
+      createTextNode: (text: string) => {
+        const tn: any = { nodeType: 3, textContent: text, parentNode: null };
+        return tn;
+      },
+      addEventListener(ev: string, fn: (e: unknown) => void) {
+        (docListeners[ev] ??= []).push(fn);
+      },
+      removeEventListener(ev: string, fn: (e: unknown) => void) {
+        docListeners[ev] = (docListeners[ev] ?? []).filter((f) => f !== fn);
+      },
+      dispatchEvent(ev: { type?: string }) {
+        for (const fn of docListeners[ev.type ?? ''] ?? []) fn(ev);
+        return true;
+      },
+    };
+    g.document = doc;
+    g.window = { ...((prevWin as object) || {}), document: doc, HTMLIFrameElement: g.HTMLIFrameElement };
+
+    const getText = (n: any): string =>
+      n.childNodes?.length ? n.childNodes.map(getText).join('') : String(n.textContent ?? '');
+
+    const container = doc.createElement('div');
+    doc.body.appendChild(container);
+    const root = createRoot(container as unknown as HTMLElement);
+    const onNavigate = vi.fn();
+    const onSignOut = vi.fn();
+
+    try {
+      act(() => {
+        root.render(
+          <StudentPortalSidebar
+            activeSection="home"
+            onNavigate={onNavigate}
+            studentName="Aarav Sharma"
+            onSignOut={onSignOut}
+          />
+        );
+      });
+
+      const settingsBtn = container.querySelector('button[aria-haspopup="menu"]');
+      expect(settingsBtn).toBeTruthy();
+      expect(settingsBtn.getAttribute('aria-expanded')).toBe('false');
+      expect(container.querySelector('[role="menu"]')).toBeNull();
+
+      // Open menu
+      act(() => { settingsBtn.click(); });
+      expect(settingsBtn.getAttribute('aria-expanded')).toBe('true');
+      const items = container.querySelectorAll('[role="menuitem"]');
+      expect(items.map((el: any) => getText(el).trim())).toEqual(['Profile', 'Sign Out']);
+
+      // Click Profile -> navigates & closes menu
+      act(() => { items[0].click(); });
+      expect(onNavigate).toHaveBeenCalledWith('profile');
+      expect(container.querySelector('[role="menu"]')).toBeNull();
+
+      // Re-open & click Sign Out -> signs out & closes menu
+      act(() => { settingsBtn.click(); });
+      const signOutItem = container.querySelectorAll('[role="menuitem"]')[1];
+      act(() => { signOutItem.click(); });
+      expect(onSignOut).toHaveBeenCalledTimes(1);
+      expect(container.querySelector('[role="menu"]')).toBeNull();
+
+      // Re-open & click outside -> closes menu
+      act(() => { settingsBtn.click(); });
+      expect(container.querySelector('[role="menu"]')).not.toBeNull();
+      act(() => {
+        doc.dispatchEvent({ type: 'mousedown', target: doc.body } as unknown as Event);
+      });
+      expect(container.querySelector('[role="menu"]')).toBeNull();
+
+      // Re-open & press Escape -> closes menu
+      act(() => { settingsBtn.click(); });
+      expect(container.querySelector('[role="menu"]')).not.toBeNull();
+      act(() => {
+        doc.dispatchEvent({ type: 'keydown', key: 'Escape' } as unknown as Event);
+      });
+      expect(container.querySelector('[role="menu"]')).toBeNull();
+    } finally {
+      try { act(() => { root.unmount(); }); } catch { /* ignore unmount error after render failure */ }
+      container.remove();
+      g.document = prevDoc;
+      g.window = prevWin;
+      g.Element = prevEl;
+      g.HTMLElement = prevHtmlEl;
+      g.HTMLIFrameElement = prevIframe;
+      g.IS_REACT_ACT_ENVIRONMENT = prevActEnv;
+    }
   });
 
   it('renders StudentPortalHome with the 3 original cards and Upcoming Classes list', () => {

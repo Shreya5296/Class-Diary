@@ -38,7 +38,6 @@ export const StudentPortalPage: React.FC = () => {
   }, [load]);
 
   const studentName = data?.student.student_name || user?.name || 'Student';
-  const studentId = data?.student.student_id || user?.studentId || '';
 
   return (
     <div className={sidebarStyles.shell}>
@@ -46,7 +45,6 @@ export const StudentPortalPage: React.FC = () => {
         activeSection={section}
         onNavigate={setSection}
         studentName={studentName}
-        studentId={studentId}
         onSignOut={signOut}
       />
 
