@@ -96,6 +96,14 @@ describe('Student password provisioning & single-read optimization', () => {
     expect(s1.has_password).toBe(true);
     expect(s2.has_password).toBe(false);
     expect(s1.password_hash).toBeUndefined();
+
+    const combined = postOp('dashboard.combined', {}, adminToken);
+    expect(combined.ok).toBe(true);
+    const cs1 = combined.data.students.find((s: any) => s.student_id === 'STU_001');
+    const cs2 = combined.data.students.find((s: any) => s.student_id === 'STU_002');
+    expect(cs1.has_password).toBe(true);
+    expect(cs2.has_password).toBe(false);
+    expect(cs1.password_hash).toBeUndefined();
   });
 
   it('students.generateMissingPasswords generates only for students without password_hash and rejects student tokens', () => {

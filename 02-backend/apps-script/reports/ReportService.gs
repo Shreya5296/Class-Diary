@@ -341,6 +341,7 @@ function _readCoreCombinedData(spreadsheet) {
   var derivedStudents = rawDerivedStudents.map(function(st) {
     if (!st || !st.student_id) return st;
     var clean = Object.assign({}, st);
+    clean.has_password = Boolean(st.password_hash && String(st.password_hash).trim() !== '');
     delete clean.password_hash;
     delete clean.password_salt;
     delete clean.password_version;

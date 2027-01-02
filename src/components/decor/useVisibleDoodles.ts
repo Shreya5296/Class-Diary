@@ -9,6 +9,7 @@ interface VisibleDoodlesOptions {
   maxCardOverlapRatio?: number;
   maxOverlappingDoodles?: number;
   recheckKey?: unknown;
+  containerRects?: RectBox[];
 }
 
 export const CONTENT_SELECTOR = '[data-doodle-avoid], [class*="pageHeader"], [class*="logoRow"], [class*="toolbar"], [class*="Toolbar"], [class*="controlsBar"], [class*="tabContainer"], [role="tablist"], form, header, h1, h2, h3, h4, h5, h6, p, span, strong, label, li, td, th, input, select, textarea, button, a';
@@ -51,6 +52,11 @@ export function evaluateDoodleVisibility(
       if (maxOverlap <= 0 || maxRatio > maxOverlap || overlappingUsed >= maxOverlappingCount) return false;
       overlappingUsed += 1;
     }
+    if (options.containerRects) {
+      for (const c of options.containerRects) {
+        if (overlapArea(r, c) > 0) return false;
+      }
+    }
     return true;
   });
 }
@@ -68,9 +74,9 @@ function getClipRect(layer: HTMLElement): RectBox {
   return clip;
 }
 
-function getCardRects(layer: HTMLElement): RectBox[] {
+function getRects(layer: HTMLElement, selector: string): RectBox[] {
   const root = layer.closest('main') || document.body;
-  return Array.from(root.querySelectorAll<HTMLElement>(CONTENT_SELECTOR))
+  return Array.from(root.querySelectorAll<HTMLElement>(selector))
     .filter((el) => el !== layer && !el.contains(layer) && !el.closest('[aria-hidden="true"]'))
     .map((el) => el.getBoundingClientRect())
     .filter((r) => r.width > 0 && r.height > 0);
@@ -96,8 +102,9 @@ export function useVisibleDoodles(layerRef: RefObject<HTMLElement | null>, optio
         const r = inner.getBoundingClientRect();
         return r.width > 0 && r.height > 0 ? { left: r.left, top: r.top, right: r.right, bottom: r.bottom } : null;
       });
-      const visible = evaluateDoodleVisibility(rects, getClipRect(layer), getCardRects(layer), {
+      const visible = evaluateDoodleVisibility(rects, getClipRect(layer), getRects(layer, CONTENT_SELECTOR), {
         edgeMargin, maxCardOverlapRatio, maxOverlappingDoodles,
+        containerRects: getRects(layer, CARD_CONTAINER_SELECTOR),
       });
       slots.forEach((s, idx) => {
         const show = visible[idx];

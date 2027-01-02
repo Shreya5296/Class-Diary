@@ -112,6 +112,19 @@ describe('PageDoodles and useVisibleDoodles clip guard', () => {
       expect(
         evaluateDoodleVisibility(doodles, clip, contentBlockers, { edgeMargin: 28, maxCardOverlapRatio: 0, maxOverlappingDoodles: 0 })
       ).toEqual([true, false, false, false, false, false]);
+
+      // Sliver rule: a doodle cut by or inside a CARD_CONTAINER_SELECTOR rect is hidden, while one wholly outside stays visible
+      const cardContainers = [{ left: offsetX + 20, top: 40, right: offsetX + 540, bottom: 340 }];
+      const sliverDoodles = [
+        { left: offsetX + 560, top: 120, right: offsetX + 660, bottom: 220 }, // wholly outside card container -> visible
+        { left: offsetX + 490, top: 120, right: offsetX + 590, bottom: 220 }, // card cuts through doodle (sliver at edge) -> hidden
+        { left: offsetX + 350, top: 120, right: offsetX + 450, bottom: 220 }, // wholly inside card container -> hidden
+      ];
+      expect(
+        evaluateDoodleVisibility(sliverDoodles, clip, contentBlockers, {
+          edgeMargin: 28, maxCardOverlapRatio: 0, maxOverlappingDoodles: 0, containerRects: cardContainers,
+        })
+      ).toEqual([true, false, false]);
     }
   });
 

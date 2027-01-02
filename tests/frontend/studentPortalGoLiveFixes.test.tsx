@@ -161,6 +161,8 @@ describe('Student portal go-live fixes (Items 1, 2, 3, 4, 6, 7)', () => {
     expect(useDoodlesSrc).toContain('MutationObserver');
     expect(useDoodlesSrc).toContain('mo?.disconnect()');
     expect(useDoodlesSrc).toContain('CONTENT_SELECTOR');
+    expect(useDoodlesSrc).toContain('CARD_CONTAINER_SELECTOR');
+    expect(useDoodlesSrc).toContain('containerRects');
     const loginDoodlesSrc = fs.readFileSync(path.join(process.cwd(), 'src/auth/LoginDoodles.tsx'), 'utf8');
     expect(loginDoodlesSrc).toContain('useVisibleDoodles');
 
