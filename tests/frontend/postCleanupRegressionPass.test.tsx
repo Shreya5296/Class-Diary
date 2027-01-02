@@ -33,8 +33,8 @@ describe('POST-CLEANUP REGRESSION PASS: 6 Targeted Bug Fixes', () => {
         />
       );
 
-      expect(html).toContain('Administrative Notes');
-      expect(html).not.toContain('Administrative Notes (Inactive)');
+      expect(html).toContain('Teacher Notes');
+      expect(html).not.toContain('Teacher Notes (Inactive)');
       expect(html).toContain('Existing administrative note about student.');
       expect(html).not.toContain('disabled=""');
       expect(html).not.toContain('readonly=""');

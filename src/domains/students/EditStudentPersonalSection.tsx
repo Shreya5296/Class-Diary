@@ -73,7 +73,7 @@ export const EditStudentPersonalSection: React.FC<EditStudentPersonalSectionProp
         </FormField>
       </div>
 
-      <FormField label="Administrative Notes" error={errors.notes}>
+      <FormField label="Teacher Notes" error={errors.notes}>
         <textarea
           className={formStyles.textarea}
           value={values.notes || ''}

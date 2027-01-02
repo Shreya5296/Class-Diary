@@ -6,6 +6,7 @@
 
 var STUDENT_PW_HASH_COL = 'password_hash';
 var STUDENT_PW_SALT_COL = 'password_salt';
+var STUDENT_PW_VERSION_COL = 'password_version';
 var STUDENT_PW_ITERATIONS = 200;
 
 function _scsGetStudentsSheetName() {
@@ -43,6 +44,10 @@ function _scsGenerateSalt() {
     return require('crypto').randomBytes(16).toString('hex');
   }
   return Math.random().toString(36).slice(2) + Date.now().toString(36);
+}
+
+function _scsGeneratePasswordVersion() {
+  return _scsGenerateSalt().slice(0, 16) + '_' + Date.now().toString(36);
 }
 
 function _scsHashPassword(password, salt) {
@@ -83,8 +88,9 @@ function _scsEnsurePasswordColumns(sheet, createIfMissing) {
 
   var hashIdx = lower.indexOf(STUDENT_PW_HASH_COL);
   var saltIdx = lower.indexOf(STUDENT_PW_SALT_COL);
+  var versionIdx = lower.indexOf(STUDENT_PW_VERSION_COL);
 
-  if (createIfMissing && (hashIdx < 0 || saltIdx < 0)) {
+  if (createIfMissing && (hashIdx < 0 || saltIdx < 0 || versionIdx < 0)) {
     if (hashIdx < 0) {
       hashIdx = headers.length;
       headers.push(STUDENT_PW_HASH_COL);
@@ -93,6 +99,10 @@ function _scsEnsurePasswordColumns(sheet, createIfMissing) {
       saltIdx = headers.length;
       headers.push(STUDENT_PW_SALT_COL);
     }
+    if (versionIdx < 0) {
+      versionIdx = headers.length;
+      headers.push(STUDENT_PW_VERSION_COL);
+    }
     if (typeof sheet.getRange === 'function') {
       sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
     } else if (Array.isArray(sheet.rows)) {
@@ -100,7 +110,7 @@ function _scsEnsurePasswordColumns(sheet, createIfMissing) {
     }
   }
 
-  return { rows: rows, idIdx: idIdx, hashIdx: hashIdx, saltIdx: saltIdx };
+  return { rows: rows, idIdx: idIdx, hashIdx: hashIdx, saltIdx: saltIdx, versionIdx: versionIdx };
 }
 
 function StudentCredentials_setPassword(spreadsheet, studentId, password) {
@@ -121,7 +131,7 @@ function StudentCredentials_setPassword(spreadsheet, studentId, password) {
   }
 
   var info = _scsEnsurePasswordColumns(sheet, true);
-  if (!info || info.hashIdx < 0 || info.saltIdx < 0) {
+  if (!info || info.hashIdx < 0 || info.saltIdx < 0 || info.versionIdx < 0) {
     return { success: false, code: 'CONFIGURATION_ERROR', message: 'Unable to resolve password columns in Students sheet' };
   }
 
@@ -138,17 +148,20 @@ function StudentCredentials_setPassword(spreadsheet, studentId, password) {
 
   var salt = _scsGenerateSalt();
   var hash = _scsHashPassword(password, salt);
+  var version = _scsGeneratePasswordVersion();
   var sheetRow = foundRowIdx + 1;
 
   if (typeof sheet.getRange === 'function') {
     sheet.getRange(sheetRow, info.hashIdx + 1, 1, 1).setValues([[hash]]);
     sheet.getRange(sheetRow, info.saltIdx + 1, 1, 1).setValues([[salt]]);
+    sheet.getRange(sheetRow, info.versionIdx + 1, 1, 1).setValues([[version]]);
   } else if (Array.isArray(sheet.rows)) {
-    while (sheet.rows[foundRowIdx].length <= Math.max(info.hashIdx, info.saltIdx)) {
+    while (sheet.rows[foundRowIdx].length <= Math.max(info.hashIdx, info.saltIdx, info.versionIdx)) {
       sheet.rows[foundRowIdx].push('');
     }
     sheet.rows[foundRowIdx][info.hashIdx] = hash;
     sheet.rows[foundRowIdx][info.saltIdx] = salt;
+    sheet.rows[foundRowIdx][info.versionIdx] = version;
   }
 
   if (typeof SheetCache_clear === 'function') {
@@ -188,10 +201,44 @@ function StudentCredentials_verifyPassword(spreadsheet, studentId, password) {
   return false;
 }
 
+function StudentCredentials_getPasswordVersion(spreadsheet, studentId) {
+  var sid = String(studentId || '').trim().toUpperCase();
+  if (!sid || !spreadsheet) return '';
+  var sheet = spreadsheet.getSheetByName(_scsGetStudentsSheetName());
+  if (!sheet) return '';
+  var info = _scsEnsurePasswordColumns(sheet, false);
+  if (!info || info.versionIdx < 0) return '';
+  for (var r = 1; r < info.rows.length; r++) {
+    var row = info.rows[r];
+    if (String((row && row[info.idIdx]) || '').trim().toUpperCase() === sid) {
+      return String(row[info.versionIdx] || '').trim();
+    }
+  }
+  return '';
+}
+
+function StudentCredentials_changePassword(spreadsheet, studentId, currentPassword, newPassword) {
+  var sid = String(studentId || '').trim().toUpperCase();
+  if (!sid) {
+    return { success: false, code: 'VALIDATION_ERROR', message: 'Missing studentId' };
+  }
+  if (typeof currentPassword !== 'string' || !currentPassword) {
+    return { success: false, code: 'VALIDATION_ERROR', message: 'Current password is required' };
+  }
+  if (typeof newPassword !== 'string' || newPassword.length < 4) {
+    return { success: false, code: 'VALIDATION_ERROR', message: 'Password must be at least 4 characters' };
+  }
+  if (!StudentCredentials_verifyPassword(spreadsheet, sid, currentPassword)) {
+    return { success: false, code: 'VALIDATION_ERROR', message: 'Current password is incorrect' };
+  }
+  return StudentCredentials_setPassword(spreadsheet, sid, newPassword);
+}
+
 function stripStudentPasswordFields(student) {
   if (!student || typeof student !== 'object') return student;
   if (student.password_hash !== undefined) delete student.password_hash;
   if (student.password_salt !== undefined) delete student.password_salt;
+  if (student.password_version !== undefined) delete student.password_version;
   return student;
 }
 
@@ -199,8 +246,11 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     STUDENT_PW_HASH_COL: STUDENT_PW_HASH_COL,
     STUDENT_PW_SALT_COL: STUDENT_PW_SALT_COL,
+    STUDENT_PW_VERSION_COL: STUDENT_PW_VERSION_COL,
     StudentCredentials_setPassword: StudentCredentials_setPassword,
     StudentCredentials_verifyPassword: StudentCredentials_verifyPassword,
+    StudentCredentials_getPasswordVersion: StudentCredentials_getPasswordVersion,
+    StudentCredentials_changePassword: StudentCredentials_changePassword,
     stripStudentPasswordFields: stripStudentPasswordFields
   };
 }

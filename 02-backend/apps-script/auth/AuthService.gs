@@ -142,6 +142,29 @@ function handleAuthLogin(payload) {
   };
 }
 
+function _getStudentSigningSecret() {
+  var secretKey = null;
+  if (typeof PropertiesService !== 'undefined') {
+    try {
+      var props = PropertiesService.getScriptProperties();
+      if (props) {
+        secretKey = props.getProperty('SESSION_SIGNING_SECRET') || props.getProperty('TOKEN_SIGNING_SECRET')
+          || props.getProperty('ADMIN_AUTH_KEY') || props.getProperty('ADMIN_SECRET_KEY');
+      }
+    } catch (e) {}
+  }
+  if (!secretKey && typeof process !== 'undefined' && process.env && process.env.NODE_ENV === 'test') {
+    secretKey = 'test_admin_secret_key_123';
+  }
+  return secretKey;
+}
+
+function issueStudentSessionToken(studentId, passwordVersion) {
+  var secretKey = _getStudentSigningSecret();
+  if (!secretKey) return '';
+  return _createStudentToken(String(studentId || '').trim().toUpperCase(), secretKey, undefined, passwordVersion);
+}
+
 function handleStudentAuthLogin(payload, spreadsheet) {
   var studentId = payload && (payload.studentId || payload.student_id);
   var password = payload && payload.password;
@@ -194,24 +217,24 @@ function handleStudentAuthLogin(payload, spreadsheet) {
     } catch (e) {}
   }
 
-  var secretKey = null;
-  if (typeof PropertiesService !== 'undefined') {
-    try {
-      var props = PropertiesService.getScriptProperties();
-      if (props) {
-        secretKey = props.getProperty('SESSION_SIGNING_SECRET') || props.getProperty('TOKEN_SIGNING_SECRET')
-          || props.getProperty('ADMIN_AUTH_KEY') || props.getProperty('ADMIN_SECRET_KEY');
-      }
-    } catch (e) {}
-  }
-  if (!secretKey && typeof process !== 'undefined' && process.env && process.env.NODE_ENV === 'test') {
-    secretKey = 'test_admin_secret_key_123';
-  }
-  if (!secretKey) {
-    return { success: false, code: 'CONFIGURATION_ERROR', message: 'ADMIN_AUTH_KEY is not configured in Script Properties' };
+  var studentStatus = String(student.status || student.student_status || '').trim().toUpperCase();
+  if (studentStatus !== 'ACTIVE') {
+    return {
+      success: false,
+      code: 'FORBIDDEN',
+      message: 'Your access is not active. Please contact your teacher.'
+    };
   }
 
-  var sessionToken = _createStudentToken(cleanId, secretKey);
+  var getPwVerFn = typeof StudentCredentials_getPasswordVersion === 'function'
+    ? StudentCredentials_getPasswordVersion
+    : (typeof require !== 'undefined' ? require('./StudentCredentialsStore.gs').StudentCredentials_getPasswordVersion : null);
+  var pwVersion = (getPwVerFn && spreadsheet) ? getPwVerFn(spreadsheet, cleanId) : '';
+
+  var sessionToken = issueStudentSessionToken(cleanId, pwVersion);
+  if (!sessionToken) {
+    return { success: false, code: 'CONFIGURATION_ERROR', message: 'ADMIN_AUTH_KEY is not configured in Script Properties' };
+  }
   return {
     success: true,
     data: {
@@ -230,6 +253,7 @@ function handleStudentAuthLogin(payload, spreadsheet) {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     handleAuthLogin: handleAuthLogin,
-    handleStudentAuthLogin: handleStudentAuthLogin
+    handleStudentAuthLogin: handleStudentAuthLogin,
+    issueStudentSessionToken: issueStudentSessionToken
   };
 }

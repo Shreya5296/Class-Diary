@@ -343,6 +343,7 @@ function _readCoreCombinedData(spreadsheet) {
     var clean = Object.assign({}, st);
     delete clean.password_hash;
     delete clean.password_salt;
+    delete clean.password_version;
     var pCount = pendingCounts[clean.student_id] || 0;
     return pCount > 0 ? Object.assign(clean, { pending_makeups_count: pCount }) : clean;
   });
@@ -649,6 +650,7 @@ function _readDerivedStudents(spreadsheet, rawStudents, packages, rawClasses) {
     var clean = Object.assign({}, st);
     delete clean.password_hash;
     delete clean.password_salt;
+    delete clean.password_version;
     var pCount = pending[clean.student_id] || 0;
     return pCount > 0 ? Object.assign(clean, { pending_makeups_count: pCount }) : clean;
   });
@@ -824,6 +826,7 @@ function Reports_getPageFinances(spreadsheet, payload) {
         var clean = Object.assign({}, st);
         delete clean.password_hash;
         delete clean.password_salt;
+        delete clean.password_version;
         return clean;
       }),
       outstandingByStudent: allOutFnF ? allOutFnF(packages, payments) : {},
@@ -881,6 +884,7 @@ function Reports_getPageCalendar(spreadsheet, payload) {
         var clean = Object.assign({}, st);
         delete clean.password_hash;
         delete clean.password_salt;
+        delete clean.password_version;
         return clean;
       }),
       packages: packages,

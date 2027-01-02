@@ -118,7 +118,7 @@ describe('Student Login Phase 1 — Auth, Password Hashing & Server-Side Scoping
     expect(schemaCheck.valid).toBe(true);
     const stuHeaders = spreadsheet.getSheetByName('Students')!.getHeaders();
     expect(stuHeaders.slice(0, 10)).toEqual(SheetRegistry.getExpectedHeaders('Students'));
-    expect(stuHeaders.slice(10)).toEqual(['password_hash', 'password_salt']);
+    expect(stuHeaders.slice(10)).toEqual(['password_hash', 'password_salt', 'password_version']);
 
     const stuRows = spreadsheet.getSheetByName('Students')!.getData();
     expect(stuRows.length).toBe(3); // header + 2 existing students

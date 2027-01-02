@@ -8,3 +8,25 @@ export async function fetchStudentPortalData(token?: string | null): Promise<Stu
   }
   return res.data;
 }
+
+export interface ChangeStudentPasswordResult {
+  student_id: string;
+  token: string;
+  updated_at: string;
+}
+
+export async function changeStudentPassword(
+  currentPassword: string,
+  newPassword: string,
+  token?: string | null
+): Promise<ChangeStudentPasswordResult> {
+  const res = await sendApiRequest<ChangeStudentPasswordResult>(
+    'student.portal.changePassword',
+    { currentPassword, newPassword },
+    { token }
+  );
+  if (!res?.ok || !res.data) {
+    throw new Error(res?.error?.message || 'Failed to update password');
+  }
+  return res.data;
+}

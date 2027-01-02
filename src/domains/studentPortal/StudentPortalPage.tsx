@@ -4,6 +4,7 @@ import { usePageTitle } from '../../hooks/usePageTitle';
 import { fetchStudentPortalData } from './studentPortalApi';
 import { StudentPortalData } from './studentPortalTypes';
 import { StudentPortalClassesCard } from './StudentPortalClassesCard';
+import { StudentChangePasswordCard } from './StudentChangePasswordCard';
 import { MeetingLinkButton } from '../meeting-links/MeetingLinkButton';
 import { Button } from '../../components/buttons/Button';
 import { ErrorState } from '../../components/feedback/ErrorState';
@@ -126,6 +127,7 @@ export const StudentPortalPage: React.FC = () => {
             </div>
 
             <StudentPortalClassesCard upcomingClasses={data.upcomingClasses} pastClasses={data.pastClasses} />
+            <StudentChangePasswordCard />
           </>
         )}
       </div>

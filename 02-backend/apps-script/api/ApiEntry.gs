@@ -14,7 +14,7 @@ var _succRes = typeof createSuccessResponse === 'function' ? createSuccessRespon
 var _jsonRes = typeof createJsonResponse === 'function' ? createJsonResponse : (typeof require !== 'undefined' ? require('./ResponseFactory.gs').createJsonResponse : null);
 var _handleLogin = typeof handleAuthLogin === 'function' ? handleAuthLogin : (typeof require !== 'undefined' ? require('../auth/AuthService.gs').handleAuthLogin : null);
 var _handleStudentLogin = typeof handleStudentAuthLogin === 'function' ? handleStudentAuthLogin : (typeof require !== 'undefined' ? require('../auth/AuthService.gs').handleStudentAuthLogin : null);
-var _STUDENT_ALLOWED_OPS = { 'student.portal.get': true };
+var _STUDENT_ALLOWED_OPS = { 'student.portal.get': true, 'student.portal.changePassword': true };
 var _getDashCombined = typeof Reports_getDashboardCombined === 'function' ? Reports_getDashboardCombined : (typeof require !== 'undefined' ? (function() { try { return require('../reports/ReportService.gs').Reports_getDashboardCombined; } catch (e) { return null; } })() : null);
 var _getAppCombined = typeof Reports_getAppCombined === 'function' ? Reports_getAppCombined : (typeof require !== 'undefined' ? (function() { try { return require('../reports/ReportService.gs').Reports_getAppCombined; } catch (e) { return null; } })() : null);
 var _timingsReset = typeof ServerTimings_reset === 'function' ? ServerTimings_reset : (typeof require !== 'undefined' ? (function() { try { return require('../shared/ServerTimings.gs').ServerTimings_reset; } catch (e) { return null; } })() : null);
@@ -127,6 +127,13 @@ function doPost(e) {
       }
       var stuSpreadsheet = null;
       try { if (_getSpreadsheet) stuSpreadsheet = _getSpreadsheet(); } catch (e) {}
+      var getPwVersionFn = typeof StudentCredentials_getPasswordVersion === 'function'
+        ? StudentCredentials_getPasswordVersion
+        : (typeof require !== 'undefined' ? require('../auth/StudentCredentialsStore.gs').StudentCredentials_getPasswordVersion : null);
+      var currentPwVersion = (getPwVersionFn && stuSpreadsheet) ? getPwVersionFn(stuSpreadsheet, auth.studentId) : '';
+      if (!currentPwVersion || !auth.passwordVersion || auth.passwordVersion !== currentPwVersion) {
+        return _errRes(requestId, 'UNAUTHORIZED', 'Session expired. Please sign in again.', null, false);
+      }
       var stuContext = {
         operation: req.operation,
         payload: req.payload,

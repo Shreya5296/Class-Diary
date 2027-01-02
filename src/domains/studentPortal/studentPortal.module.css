@@ -46,3 +46,6 @@
 .badgeAttended { background: var(--green-a12); color: var(--color-success); }
 .badgeMissed { background: var(--red-a10); color: var(--color-danger); }
 .badgeScheduled { background: var(--blue-a10); color: var(--brand-navy); }
+.pwForm { display: flex; flex-direction: column; gap: var(--space-3); }
+.pwGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-3); }
+.pwActions { display: flex; justify-content: flex-end; }

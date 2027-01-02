@@ -110,6 +110,7 @@ function Students_enrich(s) {
   var copy = Object.assign({}, s);
   delete copy.password_hash;
   delete copy.password_salt;
+  delete copy.password_version;
   copy.student_name = s.student_name || s.full_name || (s.first_name ? (s.first_name + (s.last_name ? ' ' + s.last_name : '')).trim() : '');
   copy.full_name = copy.student_name;
   copy.parent_name = s.parent_name || s.parent_guardian_name || '';

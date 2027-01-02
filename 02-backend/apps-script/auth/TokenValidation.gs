@@ -82,7 +82,7 @@ function createHmacSessionToken(email, secretKey, ttlSeconds) {
   return payloadBase64 + '.' + signature;
 }
 
-function createStudentSessionToken(studentId, secretKey, ttlSeconds) {
+function createStudentSessionToken(studentId, secretKey, ttlSeconds, passwordVersion) {
   var nowSec = Math.floor(Date.now() / 1000);
   var ttl = ttlSeconds || (30 * 24 * 3600);
   var cleanId = String(studentId || '').trim().toUpperCase();
@@ -94,6 +94,7 @@ function createStudentSessionToken(studentId, secretKey, ttlSeconds) {
     role: 'student',
     studentId: cleanId,
     actorId: 'stu_' + cleanId,
+    pwv: passwordVersion ? String(passwordVersion) : '',
     iss: TOKEN_ISSUER,
     iat: nowSec,
     exp: nowSec + ttl,
@@ -163,7 +164,8 @@ function validateHmacSessionToken(token, secretKey, allowlist) {
       valid: true,
       role: 'student',
       studentId: cleanSid,
-      actorId: payload.actorId || ('stu_' + cleanSid)
+      actorId: payload.actorId || ('stu_' + cleanSid),
+      passwordVersion: payload.pwv ? String(payload.pwv) : ''
     };
   }
 

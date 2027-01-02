@@ -8,8 +8,9 @@ import { RequireAdmin } from '../../src/auth/RequireAdmin';
 import { StudentLoginForm } from '../../src/auth/StudentLoginForm';
 import { StudentPortalPage } from '../../src/domains/studentPortal/StudentPortalPage';
 import { StudentPortalClassesCard } from '../../src/domains/studentPortal/StudentPortalClassesCard';
+import { StudentChangePasswordCard } from '../../src/domains/studentPortal/StudentChangePasswordCard';
 import { SetStudentPasswordModal } from '../../src/domains/students/SetStudentPasswordModal';
-import { fetchStudentPortalData } from '../../src/domains/studentPortal/studentPortalApi';
+import { fetchStudentPortalData, changeStudentPassword } from '../../src/domains/studentPortal/studentPortalApi';
 import { setStudentPassword } from '../../src/domains/students/studentApi';
 import * as apiClient from '../../src/api/apiClient';
 import * as identityToken from '../../src/auth/identityToken';
@@ -157,5 +158,32 @@ describe('Student Login & Read-Only Student Portal UI', () => {
 
   it('exports SetStudentPasswordModal component', () => {
     expect(typeof SetStudentPasswordModal).toBe('function');
+  });
+
+  it('renders Change Password section and calls student.portal.changePassword', async () => {
+    const html = renderToStaticMarkup(
+      <AuthProvider>
+        <StudentChangePasswordCard />
+      </AuthProvider>
+    );
+    expect(html).toContain('Change Password');
+    expect(html).toContain('Current Password');
+    expect(html).toContain('New Password');
+    expect(html).toContain('Confirm New Password');
+    expect(html).toContain('Update Password');
+
+    const spy = vi.spyOn(apiClient, 'sendApiRequest').mockResolvedValueOnce({
+      ok: true,
+      data: { student_id: 'STU_001', token: 'new_tok_123', updated_at: '2027-01-02T00:00:00.000Z' },
+      meta: { requestId: 'req_pw', timestamp: new Date().toISOString() },
+    });
+
+    const res = await changeStudentPassword('oldpass', 'newpass', 'old_tok');
+    expect(res.token).toBe('new_tok_123');
+    expect(spy).toHaveBeenCalledWith(
+      'student.portal.changePassword',
+      { currentPassword: 'oldpass', newPassword: 'newpass' },
+      { token: 'old_tok' }
+    );
   });
 });

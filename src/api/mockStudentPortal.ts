@@ -23,6 +23,11 @@ export function handleMockStudentPortalOp<T>(
     const sid = String(payload.studentId || '').trim().toUpperCase();
     return { ok: true, data: { student_id: sid, updated_at: new Date().toISOString() } as T, meta };
   }
+  if (operation === 'student.portal.changePassword') {
+    const tok = getStoredToken() || 'mock_student_token_STU_001';
+    const sid = tok.startsWith('mock_student_token_') ? tok.replace('mock_student_token_', '') : MOCK_STUDENTS[0].student_id;
+    return { ok: true, data: { student_id: sid, token: tok, updated_at: new Date().toISOString() } as T, meta };
+  }
   if (operation === 'student.portal.get') {
     const tok = getStoredToken() || '';
     const sid = tok.startsWith('mock_student_token_') ? tok.replace('mock_student_token_', '') : MOCK_STUDENTS[0].student_id;
