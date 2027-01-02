@@ -1,0 +1,45 @@
+.profileHeader {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: var(--space-3); flex-wrap: wrap;
+}
+.identity { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.avatar {
+  width: 52px; height: 52px; border-radius: var(--radius-full);
+  background: var(--avatar-bg); color: var(--card-bg-solid);
+  font-size: var(--font-size-lg); font-weight: 700;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.studentName { margin: 0; font-size: var(--font-size-lg); font-weight: 700; color: var(--brand-navy); }
+.statusBadge {
+  font-size: var(--font-size-xs); font-weight: 600; padding: 3px 10px;
+  border-radius: var(--radius-pill); white-space: nowrap;
+}
+.statusSuccess { background: var(--green-a12); color: var(--color-success); }
+.statusWarning { background: var(--color-warning-bg); color: var(--color-warning-text); }
+.statusNeutral { background: var(--slate-200); color: var(--color-text-main); }
+
+.detailGrid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: var(--space-3) var(--space-5);
+}
+.fieldCell { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fieldLabel { font-size: var(--font-size-xs); color: var(--color-text-muted); font-weight: 500; }
+.fieldValue { font-size: var(--font-size-sm); font-weight: 600; color: var(--color-text-main); overflow-wrap: anywhere; }
+
+.paymentTable { width: 100%; border-collapse: collapse; font-size: var(--font-size-sm); }
+.paymentTable th {
+  text-align: left; font-size: var(--font-size-xs); font-weight: 600;
+  color: var(--color-text-muted); padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+.paymentTable td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border-subtle);
+  color: var(--color-text-main);
+}
+.paymentTable tr:last-child td { border-bottom: none; }
+.tableWrap { width: 100%; overflow-x: auto; }
+.currTag {
+  font-size: var(--font-size-xs); font-weight: 600; color: var(--brand-navy);
+  background: var(--brand-ice); padding: 2px 7px; border-radius: var(--radius-sm);
+}

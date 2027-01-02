@@ -19,18 +19,18 @@ const ClassesRowSkeleton: React.FC = () => (
 );
 
 export const StudentPortalHomeSkeleton: React.FC = () => (
-  <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }} aria-busy="true" aria-label="Loading student portal home">
-    <div className={welcomeStyles.welcomeCard} data-glass-card="true" data-card-tint="blue">
-      <div className={welcomeStyles.welcomeBody}>
-        <SkeletonCircle size={88} />
-        <div className={welcomeStyles.contentColumn}>
-          <SkeletonTitle width="220px" height="26px" />
-          <SkeletonText width="175px" height="14px" />
+  <div className={styles.homeGrid} aria-busy="true" aria-label="Loading student portal home">
+    <div className={styles.homeLeftCol}>
+      <div className={welcomeStyles.welcomeCard} data-glass-card="true" data-card-tint="blue">
+        <div className={welcomeStyles.welcomeBody}>
+          <SkeletonCircle size={88} />
+          <div className={welcomeStyles.contentColumn}>
+            <SkeletonTitle width="220px" height="26px" />
+            <SkeletonText width="175px" height="14px" />
+          </div>
         </div>
       </div>
-    </div>
 
-    <div className={styles.grid}>
       <section className={styles.card} aria-label="Loading My Details">
         <SkeletonBone width="96px" height="16px" />
         <div className={styles.row}><SkeletonText width="44px" height="14px" /><SkeletonText width="120px" height="14px" /></div>
@@ -52,16 +52,18 @@ export const StudentPortalHomeSkeleton: React.FC = () => (
       </section>
     </div>
 
-    <section className={styles.card} aria-label="Loading Classes">
-      <div className={styles.tabRow}>
-        <SkeletonBone width={145} height={28} />
-        <SkeletonBone width={120} height={28} />
-        <SkeletonBone width={96} height={18} style={{ marginLeft: 'auto' }} />
-      </div>
-      <div className={styles.list}>
-        {Array.from({ length: 4 }).map((_, i) => <ClassesRowSkeleton key={i} />)}
-      </div>
-    </section>
+    <div className={styles.homeRightCol}>
+      <section className={styles.card} aria-label="Loading Classes">
+        <div className={styles.tabRow}>
+          <SkeletonBone width={145} height={28} />
+          <SkeletonBone width={120} height={28} />
+          <SkeletonBone width={96} height={18} style={{ marginLeft: 'auto' }} />
+        </div>
+        <div className={styles.list}>
+          {Array.from({ length: 4 }).map((_, i) => <ClassesRowSkeleton key={i} />)}
+        </div>
+      </section>
+    </div>
   </div>
 );
 

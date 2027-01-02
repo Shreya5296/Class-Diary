@@ -287,7 +287,12 @@ describe('Student Login & Read-Only Student Portal UI', () => {
     expect(html).toContain('Classes Remaining');
     expect(html).toContain('Package Start');
     expect(html).toContain('Package End');
-    expect(html).toContain('Upcoming Classes (1)');
+    expect(html).toContain('Upcoming Classes');
+    expect(html).toContain('countBadge');
+    expect(html).toContain('>1<');
+    expect(html).toContain('homeGrid');
+    expect(html).toContain('homeLeftCol');
+    expect(html).toContain('homeRightCol');
     expect(html).not.toContain('60 min');
     expect(html).toContain('Scales and Arpeggios');
     expect(html).toContain('Join Class');
@@ -328,25 +333,62 @@ describe('Student Login & Read-Only Student Portal UI', () => {
     expect(html).not.toContain('target="_blank"');
   });
 
-  it('renders StudentPortalProfile with Payments and Change Password sections', () => {
+  it('renders StudentPortalProfile with student details, payments list with INR equivalent, and Change Password section', () => {
     const html = renderToStaticMarkup(
       <AuthProvider>
         <StudentPortalProfile
           data={{
-            student: { student_id: 'STU_001', student_name: 'Aarav Sharma', subject: 'Piano', status: 'ACTIVE', primary_meeting_link: '' },
-            summary: { total_purchased: 8, total_consumed: 1, classes_remaining: 7, package_start_date: '', package_end_date: '', plan_type: '', class_duration: 60 },
+            student: {
+              student_id: 'STU_001',
+              student_name: 'Aarav Sharma',
+              student_email: 'aarav@example.com',
+              phone: '9876543210',
+              parent_name: 'Priya Sharma',
+              parent_phone: '9876500000',
+              subject: 'Piano',
+              class_schedule: 'Mon & Wed 5:00 PM',
+              status: 'ACTIVE',
+              primary_meeting_link: '',
+            },
+            summary: {
+              total_purchased: 8,
+              total_consumed: 1,
+              classes_remaining: 7,
+              package_start_date: '2026-12-01',
+              package_end_date: '2027-01-31',
+              plan_type: '',
+              class_duration: 60,
+            },
             upcomingClasses: [],
             pastClasses: [],
-            payments: [],
+            payments: [
+              { payment_id: 'pay_1', payment_date: '2026-12-01', amount: 5000, currency: 'INR', status: 'RECORDED' },
+              { payment_id: 'pay_2', payment_date: '2026-12-15', amount: 100, currency: 'USD', in_inr: 8400, status: 'RECORDED' },
+            ],
             balances: [{ currency: 'INR', totalPayable: 8000, totalPaid: 5000, outstanding: 3000, availableCredit: 0, isReliable: true }],
           }}
         />
       </AuthProvider>
     );
+    expect(html).toContain('Aarav Sharma');
+    expect(html).toContain('aarav@example.com');
+    expect(html).toContain('9876543210');
+    expect(html).toContain('Priya Sharma');
+    expect(html).toContain('9876500000');
+    expect(html).toContain('Piano');
+    expect(html).toContain('Mon &amp; Wed 5:00 PM');
+    expect(html).toContain('ACTIVE');
+    expect(html).toContain('Package Start');
+    expect(html).toContain('Package End');
+    expect(html).toContain('Classes Purchased');
+    expect(html).toContain('Classes Consumed');
+    expect(html).toContain('Classes Remaining');
     expect(html).toContain('Payments');
     expect(html).toContain('Total Paid');
     expect(html).toContain('Outstanding Balance');
-    expect(html).toContain('No payments recorded yet.');
+    expect(html).toContain('INR Equivalent');
+    expect(html).toContain('USD');
+    expect(html).toContain('₹8,400');
     expect(html).toContain('Change Password');
     expect(html).toContain('Current Password');
     expect(html).toContain('New Password');
@@ -388,7 +430,9 @@ describe('Student Login & Read-Only Student Portal UI', () => {
       />
     );
 
-    expect(upcomingHtml).toContain('Upcoming Classes (2)');
+    expect(upcomingHtml).toContain('Upcoming Classes');
+    expect(upcomingHtml).toContain('countBadge');
+    expect(upcomingHtml).toContain('>2<');
     expect(upcomingHtml).toContain('Scheduled');
     expect(upcomingHtml).toContain('Attended');
     expect(upcomingHtml).toContain('background-color:#F0FDF4');
@@ -429,7 +473,9 @@ describe('Student Login & Read-Only Student Portal UI', () => {
       />
     );
 
-    expect(pastHtml).toContain('Past Classes (2)');
+    expect(pastHtml).toContain('Past Classes');
+    expect(pastHtml).toContain('countBadge');
+    expect(pastHtml).toContain('>2<');
     expect(pastHtml).not.toContain('60 min');
     expect(pastHtml).toContain('Attended');
     expect(pastHtml).toContain('Not Attended');
@@ -587,5 +633,29 @@ describe('Student Login & Read-Only Student Portal UI', () => {
     expect(classesSkel).not.toContain('Status');
     expect(classesSkel).not.toContain('Meeting Link');
     expect(classesSkel).not.toContain('Plan');
+  });
+
+  it('uses login page background tokens across app/student shells and matches top bar, two-column Home, and Classes tab CSS', () => {
+    const layoutCss = fs.readFileSync(path.join(process.cwd(), 'src/layout/layout.module.css'), 'utf8');
+    expect(layoutCss).toContain('var(--page-bg-image)');
+    expect(layoutCss).not.toContain('var(--page-bg-image-app)');
+
+    const topBarCss = fs.readFileSync(path.join(process.cwd(), 'src/domains/studentPortal/studentPortalTopBar.module.css'), 'utf8');
+    expect(topBarCss).toContain('var(--page-bg-image)');
+    expect(topBarCss).not.toContain('var(--page-bg-image-app)');
+    expect(topBarCss).toContain('width: 100%');
+    expect(topBarCss).toContain('margin-left: auto');
+    expect(topBarCss).toContain('gap: var(--space-4)');
+
+    const topBarHtml = renderToStaticMarkup(
+      <StudentPortalTopBar activeSection="home" onNavigate={() => {}} onSignOut={() => {}} />
+    );
+    expect(topBarHtml).toContain('navDivider');
+    expect((topBarHtml.match(/<svg /g) || []).length).toBe(4);
+
+    const portalCss = fs.readFileSync(path.join(process.cwd(), 'src/domains/studentPortal/studentPortal.module.css'), 'utf8');
+    expect(portalCss).toContain('.homeGrid');
+    expect(portalCss).toContain('@media (max-width: 1024px)');
+    expect(portalCss).toContain('border-bottom-color: var(--brand-gold)');
   });
 });

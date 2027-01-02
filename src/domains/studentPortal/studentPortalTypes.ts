@@ -4,6 +4,15 @@ export interface StudentPortalStudent {
   subject: string;
   status: string;
   primary_meeting_link: string;
+  student_email?: string;
+  email?: string;
+  student_phone?: string;
+  phone?: string;
+  parent_name?: string;
+  parent_phone?: string;
+  class_schedule?: string;
+  schedule?: string;
+  schedule_summary?: string;
 }
 
 export interface StudentPortalSummary {
@@ -35,6 +44,7 @@ export interface StudentPortalPayment {
   payment_date: string;
   amount: number;
   currency: string;
+  in_inr?: number;
   status: string;
 }
 

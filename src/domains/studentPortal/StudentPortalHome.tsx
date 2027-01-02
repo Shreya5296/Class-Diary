@@ -16,10 +16,10 @@ export const StudentPortalHome: React.FC<StudentPortalHomeProps> = ({ data, onVi
   const primaryBalance = data.balances?.[0];
 
   return (
-    <>
-      <StudentWelcomeCard studentName={data.student.student_name} />
+    <div className={styles.homeGrid}>
+      <div className={styles.homeLeftCol}>
+        <StudentWelcomeCard studentName={data.student.student_name} />
 
-      <div className={styles.grid}>
         <section className={styles.card} aria-label="Student Details" data-doodle-avoid="true">
           <h2 className={styles.cardTitle}>My Details</h2>
           <div className={styles.row}><span className={styles.label}>Name</span><span className={`${styles.strong} ${styles.rowValue}`}>{data.student.student_name}</span></div>
@@ -59,13 +59,15 @@ export const StudentPortalHome: React.FC<StudentPortalHomeProps> = ({ data, onVi
         </section>
       </div>
 
-      <StudentPortalClassesCard
-        upcomingClasses={data.upcomingClasses}
-        pastClasses={data.pastClasses}
-        meetingLink={data.student.primary_meeting_link}
-        maxRows={4}
-        onViewAll={onViewAllClasses}
-      />
-    </>
+      <div className={styles.homeRightCol}>
+        <StudentPortalClassesCard
+          upcomingClasses={data.upcomingClasses}
+          pastClasses={data.pastClasses}
+          meetingLink={data.student.primary_meeting_link}
+          maxRows={4}
+          onViewAll={onViewAllClasses}
+        />
+      </div>
+    </div>
   );
 };

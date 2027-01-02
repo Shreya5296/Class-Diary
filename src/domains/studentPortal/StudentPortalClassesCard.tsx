@@ -43,7 +43,8 @@ export const StudentPortalClassesCard: React.FC<StudentPortalClassesCardProps> =
           className={`${styles.tabBtn} ${tab === 'upcoming' ? styles.tabBtnActive : ''}`.trim()}
           onClick={() => setTab('upcoming')}
         >
-          Upcoming Classes ({upcomingClasses.length})
+          <span>Upcoming Classes</span>
+          <span className={styles.countBadge}>{upcomingClasses.length}</span>
         </button>
         <button
           type="button"
@@ -52,7 +53,8 @@ export const StudentPortalClassesCard: React.FC<StudentPortalClassesCardProps> =
           className={`${styles.tabBtn} ${tab === 'past' ? styles.tabBtnActive : ''}`.trim()}
           onClick={() => setTab('past')}
         >
-          Past Classes ({pastClasses.length})
+          <span>Past Classes</span>
+          <span className={styles.countBadge}>{pastClasses.length}</span>
         </button>
         {onViewAll && (
           <button type="button" className={styles.viewAllLink} onClick={onViewAll}>
