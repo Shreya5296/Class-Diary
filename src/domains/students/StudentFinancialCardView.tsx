@@ -1,6 +1,7 @@
 import React from 'react';
 import { CurrencyFinancialBalance } from '../finances/studentFinancialAccounting';
 import { StudentPerClassRateResult } from '../finances/packageRateCalculator';
+import { computeConvertedPackageInr } from '../finances/studentBalanceCalculator';
 import { formatCurrency } from '../../lib/currencyFormat';
 import { PageCard } from '../../components/layout/PageCard';
 import styles from './studentsPage.module.css';
@@ -70,6 +71,10 @@ export const StudentFinancialCardView: React.FC<StudentFinancialCardViewProps> =
               <div>
                 <span className={styles.finMetricLabel}>Total Package Payable ({b.currency})</span>
                 <strong className={styles.finMetricVal}>{formatCurrency(b.totalPayable, true, b.currency)}</strong>
+                {(() => {
+                  const pkgInr = computeConvertedPackageInr(b.totalPayable, b.currency, b.totalPaid, inInrByCurrency?.[b.currency]);
+                  return pkgInr && pkgInr > 0 ? (<>{' '}<span className={styles.finInrEquiv}>≈ {formatCurrency(pkgInr, true, 'INR')}</span></>) : null;
+                })()}
               </div>
 
               <div>

@@ -13,7 +13,7 @@ import { formatTimeTo12Hour } from '../../lib/time12Format';
 import { computeActivePackageDateRange } from './packageDateRange';
 import { formatStudentSubjects } from './studentSubjectFormat';
 import { CreditBookingSummary } from '../packages/creditBookingSummary';
-import { formatImpliedFxTooltip } from '../finances/studentBalanceCalculator';
+import { computeConvertedPackageInr } from '../finances/studentBalanceCalculator';
 
 interface StudentExpandedDetailsProps {
   student: Student;
@@ -39,7 +39,8 @@ export const StudentExpandedDetails: React.FC<StudentExpandedDetailsProps> = ({
   const inrEquiv = financials.currency !== 'INR' && financials.inInr && financials.inInr > 0
     ? formatCurrency(financials.inInr, true, 'INR')
     : null;
-  const inrTooltip = inrEquiv ? formatImpliedFxTooltip(financials.currency, financials.totalPaid, financials.inInr) : '';
+  const agreedInrVal = computeConvertedPackageInr(financials.totalInvoiced, financials.currency, financials.totalPaid, financials.inInr);
+  const agreedInrEquiv = agreedInrVal && agreedInrVal > 0 ? formatCurrency(agreedInrVal, true, 'INR') : null;
   const outstandingCls = financials.outstanding > 0
     ? (financials.hasOverdueDueDate ? styles.textDanger : styles.textWarning)
     : styles.textSuccess;
@@ -124,10 +125,8 @@ export const StudentExpandedDetails: React.FC<StudentExpandedDetailsProps> = ({
 
         <div className={styles.section}>
           <div className={styles.heading}>Financial Records</div>
-          <div className={styles.textWrap}>Agreed Value ({financials.currency}): <strong className={styles.textStrong}>{formatCurrency(financials.totalInvoiced, true, financials.currency)}</strong></div>
-          <div className={`${styles.textWrap} ${styles.receivedTotalRow}`}>
-            Received Total ({financials.currency}): <strong className={styles.textSuccess}>{formatCurrency(financials.totalPaid, true, financials.currency)}</strong>{inrEquiv && (<>{' '}<span className={`${styles.receivedInrEquiv} ${styles.rateTooltip}`} tabIndex={0} title={inrTooltip} data-tooltip={inrTooltip} aria-label={inrTooltip}>≈ {inrEquiv}</span></>)}
-          </div>
+          <div className={styles.textWrap}>Agreed Value ({financials.currency}): <strong className={styles.textStrong}>{formatCurrency(financials.totalInvoiced, true, financials.currency)}</strong>{agreedInrEquiv && (<>{' '}<span className={styles.receivedInrEquiv}>≈ {agreedInrEquiv}</span></>)}</div>
+          <div className={`${styles.textWrap} ${styles.receivedTotalRow}`}>Received Total ({financials.currency}): <strong className={styles.textSuccess}>{formatCurrency(financials.totalPaid, true, financials.currency)}</strong>{inrEquiv && (<>{' '}<span className={styles.receivedInrEquiv}>≈ {inrEquiv}</span></>)}</div>
           <div className={styles.textWrap}>Outstanding ({financials.currency}): <strong className={outstandingCls}>{formatCurrency(Math.max(0, financials.outstanding), true, financials.currency)}</strong></div>
           <div className={styles.textWrap}>Status: <strong className={outstandingCls}>{financials.outstanding > 0 ? 'Payment due' : 'Settled'}</strong></div>
           {financials.availableCredit && financials.availableCredit > 0 ? (

@@ -32,12 +32,18 @@ export function hasStudentOverdueDueDate(packages: Package[], studentId: string,
   return false;
 }
 
-export function formatImpliedFxTooltip(currency: string, foreignAmount?: number, inrAmount?: number): string {
+export function computeConvertedPackageInr(
+  pkgAmount: number,
+  currency: string,
+  paidInCurrency: number,
+  recordedInrEquivalent?: number
+): number | null {
   const cur = currency.trim().toUpperCase();
-  if (typeof foreignAmount === 'number' && foreignAmount > 0 && typeof inrAmount === 'number' && inrAmount > 0) {
-    return `1 ${cur} ≈ ₹${(inrAmount / foreignAmount).toFixed(2)} (implied by this student's payment)`;
+  if (cur === 'INR' || !(pkgAmount > 0)) return null;
+  if (paidInCurrency > 0 && typeof recordedInrEquivalent === 'number' && recordedInrEquivalent > 0) {
+    return Math.round(pkgAmount * (recordedInrEquivalent / paidInCurrency));
   }
-  return `INR equivalent recorded on this student's payment`;
+  return null;
 }
 
 export function buildStudentFinancialRecords(
@@ -93,10 +99,13 @@ export function buildStudentFinancialRecords(
   for (const [sid, record] of map.entries()) {
     const balances = calculateStudentOutstanding(packages, payments, sid);
     record.packageTotalsByCurrency = {};
+    record.packageInrByCurrency = {};
     record.paymentTotalsByCurrency = {};
     for (const b of balances) {
       record.packageTotalsByCurrency[b.currency] = b.totalPayable;
       record.paymentTotalsByCurrency[b.currency] = b.totalPaid;
+      const inrPkg = computeConvertedPackageInr(b.totalPayable, b.currency, b.totalPaid, record.recordedInrEquivalent);
+      if (inrPkg !== null) record.packageInrByCurrency[b.currency] = inrPkg;
     }
     record.perClassRate = calculateStudentPerClassRate(sid, packages, payments, sessions);
     record.hasOverdueDueDate = hasStudentOverdueDueDate(packages, sid);

@@ -5,7 +5,7 @@ import { DataTable, Column } from '../../components/tables/DataTable';
 import { formatCurrency } from '../../lib/currencyFormat';
 import { formatDate } from '../../lib/dateFormat';
 import { EmptyState } from '../../components/feedback/EmptyState';
-import { formatImpliedFxTooltip, formatRateWithCode, formatWithCode } from './studentBalanceCalculator';
+import { computeConvertedPackageInr, formatRateWithCode, formatWithCode } from './studentBalanceCalculator';
 import styles from './financesPage.module.css';
 
 interface StudentBalanceTableProps {
@@ -40,12 +40,11 @@ export const StudentBalanceTable: React.FC<StudentBalanceTableProps> = ({ record
         const localCur = rate.localCurrency && rate.localCurrency !== 'INR' ? rate.localCurrency : '';
         const hasInr = Boolean((typeof rate.inrRate === 'number' && rate.inrRate > 0) || (rate.inrDisplay && rate.inrDisplay !== '—'));
         if (localCur && rate.localDisplay) {
-          const tip = formatImpliedFxTooltip(localCur, rate.localRate, rate.inrRate);
           return (
             <div className={styles.cellStack}>
               <span className={styles.cellNum}>{formatRateWithCode(rate.localRate, rate.localDisplay, localCur)}</span>
               {hasInr && (
-                <span className={`${styles.cellSub} ${styles.rateTooltip}`} tabIndex={0} title={tip} data-tooltip={tip} aria-label={tip}>
+                <span className={styles.cellSub}>
                   {formatRateWithCode(rate.inrRate, rate.inrDisplay, 'INR')}
                 </span>
               )}
@@ -63,15 +62,17 @@ export const StudentBalanceTable: React.FC<StudentBalanceTableProps> = ({ record
         return (
           <div className={styles.cellStack}>
             {entries.map(([cur, amt]) => {
-              const showInrSub = cur !== 'INR' && amt > 0 && Boolean(r.recordedInrEquivalent && r.recordedInrEquivalent > 0) && entries.length === 1;
-              const paidAmt = r.paymentTotalsByCurrency[cur];
-              const tip = showInrSub ? formatImpliedFxTooltip(cur, paidAmt, r.recordedInrEquivalent) : '';
+              const paidAmt = r.paymentTotalsByCurrency[cur] || 0;
+              const convertedInr = entries.length === 1
+                ? (r.packageInrByCurrency?.[cur] ?? computeConvertedPackageInr(amt, cur, paidAmt, r.recordedInrEquivalent))
+                : null;
+              const showInrSub = cur !== 'INR' && amt > 0 && convertedInr !== null && convertedInr > 0;
               return (
                 <React.Fragment key={cur}>
                   <span className={styles.cellNum}>{formatWithCode(amt, cur)}</span>
                   {showInrSub && (
-                    <span className={`${styles.cellSub} ${styles.rateTooltip}`} tabIndex={0} title={tip} data-tooltip={tip} aria-label={tip}>
-                      {formatCurrency(r.recordedInrEquivalent!, true, 'INR')}
+                    <span className={styles.cellSub}>
+                      {formatCurrency(convertedInr!, true, 'INR')}
                     </span>
                   )}
                 </React.Fragment>
@@ -90,12 +91,11 @@ export const StudentBalanceTable: React.FC<StudentBalanceTableProps> = ({ record
           <div className={styles.cellStack}>
             {entries.map(([cur, amt]) => {
               const showInrSub = cur !== 'INR' && amt > 0 && r.recordedInrEquivalent && r.recordedInrEquivalent > 0 && entries.length === 1;
-              const tip = showInrSub ? formatImpliedFxTooltip(cur, amt, r.recordedInrEquivalent) : '';
               return (
                 <React.Fragment key={cur}>
                   <span className={styles.cellSuccess}>{formatWithCode(amt, cur)}</span>
                   {showInrSub && (
-                    <span className={`${styles.cellSub} ${styles.rateTooltip}`} tabIndex={0} title={tip} data-tooltip={tip} aria-label={tip}>
+                    <span className={styles.cellSub}>
                       ≈ {formatCurrency(r.recordedInrEquivalent!, true, 'INR')}
                     </span>
                   )}

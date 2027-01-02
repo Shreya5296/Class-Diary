@@ -28,6 +28,7 @@ export interface StudentFinancialRecord {
   student_id: string;
   student_name: string;
   packageTotalsByCurrency: CurrencyTotals;
+  packageInrByCurrency?: CurrencyTotals;
   paymentTotalsByCurrency: CurrencyTotals;
   paymentCount: number;
   lastPaymentDate?: string;
