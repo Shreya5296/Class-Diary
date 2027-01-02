@@ -19,6 +19,8 @@ export interface Payment {
   updated_at?: string;
   voided_at?: string;
   void_reason?: string;
+  classes_scheduled?: number;
+  scheduled_dates?: string[];
 }
 
 export interface PaymentInput {
@@ -35,5 +37,6 @@ export interface PaymentInput {
   transaction_reference?: string;
   idempotency_key?: string;
   allow_overpayment?: boolean;
+  schedule_classes?: boolean;
   notes?: string;
 }

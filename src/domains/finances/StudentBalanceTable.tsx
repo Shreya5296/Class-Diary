@@ -64,7 +64,8 @@ export const StudentBalanceTable: React.FC<StudentBalanceTableProps> = ({ record
           <div className={styles.cellStack}>
             {entries.map(([cur, amt]) => {
               const showInrSub = cur !== 'INR' && amt > 0 && Boolean(r.recordedInrEquivalent && r.recordedInrEquivalent > 0) && entries.length === 1;
-              const tip = showInrSub ? formatImpliedFxTooltip(cur, amt, r.recordedInrEquivalent) : '';
+              const paidAmt = r.paymentTotalsByCurrency[cur];
+              const tip = showInrSub ? formatImpliedFxTooltip(cur, paidAmt, r.recordedInrEquivalent) : '';
               return (
                 <React.Fragment key={cur}>
                   <span className={styles.cellNum}>{formatWithCode(amt, cur)}</span>

@@ -542,6 +542,182 @@ function _executePaymentRecordCore(spreadsheet, data, actor) {
   }
   _payRecolorAfterWrite(spreadsheet, stuId, preloadedPayAfter);
 
+function _payResolveScheduleDeps() {
+  function pick(globalName, reqPath, propName) {
+    if (typeof globalThis !== 'undefined' && typeof globalThis[globalName] === 'function') return globalThis[globalName];
+    if (typeof require !== 'undefined') {
+      try {
+        var mod = require(reqPath);
+        if (mod && typeof mod[propName || globalName] === 'function') return mod[propName || globalName];
+      } catch (e) {}
+    }
+    return null;
+  }
+  return {
+    Packages_getByStudentId: typeof Packages_getByStudentId === 'function' ? Packages_getByStudentId : pick('Packages_getByStudentId', '../packages/PackageRepository.gs'),
+    Packages_update: typeof Packages_repoUpdate === 'function' ? Packages_repoUpdate : (typeof Packages_update === 'function' ? Packages_update : pick('Packages_repoUpdate', '../packages/PackageRepository.gs', 'Packages_update')),
+    computeClassesCoveredByPayment: typeof computeClassesCoveredByPayment === 'function' ? computeClassesCoveredByPayment : pick('computeClassesCoveredByPayment', '../packages/PackageService.gs'),
+    _parseScheduleString: typeof _parseScheduleString === 'function' ? _parseScheduleString : pick('_parseScheduleString', '../packages/PackageService.gs'),
+    Classes_getAll: typeof Classes_getAll === 'function' ? Classes_getAll : pick('Classes_getAll', '../classes/ClassRepository.gs'),
+    _planRenewalSlotsDetailed: typeof _planRenewalSlotsDetailed === 'function' ? _planRenewalSlotsDetailed : pick('_planRenewalSlotsDetailed', '../packages/RenewalSessionTransition.gs'),
+    _generateNewRenewalSessionsDetailed: typeof _generateNewRenewalSessionsDetailed === 'function' ? _generateNewRenewalSessionsDetailed : pick('_generateNewRenewalSessionsDetailed', '../packages/RenewalSessionTransition.gs'),
+    attendanceIsUnmarked: typeof attendanceIsUnmarked === 'function' ? attendanceIsUnmarked : pick('attendanceIsUnmarked', '../classes/AttendanceStatus.gs'),
+    calculateChronologicalBalances: typeof calculateChronologicalBalances === 'function' ? calculateChronologicalBalances : pick('calculateChronologicalBalances', '../classes/ClassEntitlementService.gs'),
+    Students_update: typeof Students_update === 'function' ? Students_update : pick('Students_update', '../students/StudentService.gs'),
+    Students_repoUpdate: typeof Students_repoUpdate === 'function' ? Students_repoUpdate : pick('Students_repoUpdate', '../students/StudentRepository.gs', 'Students_update'),
+    todayIstIso: typeof todayIstIso === 'function' ? todayIstIso : pick('todayIstIso', '../shared/ClassDateTimeFormat.gs'),
+    normalizeDate: typeof normalizeDate === 'function' ? normalizeDate : pick('normalizeDate', '../shared/ClassDateTimeFormat.gs')
+  };
+}
+
+function _payScheduleClassesFromPayment(spreadsheet, stuId, studentName, payAmount, currency, inInr, actor, fallbackRecord) {
+  var deps = _payResolveScheduleDeps();
+  if (!deps.Packages_getByStudentId || !deps.computeClassesCoveredByPayment || !deps._parseScheduleString ||
+      !deps.Classes_getAll || !deps._planRenewalSlotsDetailed || !deps._generateNewRenewalSessionsDetailed) {
+    return { classes_scheduled: 0, scheduled_dates: [] };
+  }
+
+  var stuPkgs = deps.Packages_getByStudentId(spreadsheet, stuId) || [];
+  var livePkgs = stuPkgs.filter(function(p) {
+    if (!p) return false;
+    var st = String(p.status || p.package_status || '').trim().toUpperCase();
+    return st !== 'VOID' && st !== 'CANCELLED';
+  });
+  var perClassPkgs = livePkgs.filter(function(p) {
+    return String(p.plan_type || '').trim().toLowerCase() === 'per class' && Number(p.per_class) > 0;
+  });
+  if (perClassPkgs.length !== 1) {
+    return { classes_scheduled: 0, scheduled_dates: [] };
+  }
+
+  var pkg = perClassPkgs[0];
+  var allPayments = (_payRepo && typeof _payRepo.Payments_getAll === 'function')
+    ? (_payRepo.Payments_getAll(spreadsheet) || [])
+    : [fallbackRecord];
+  var studentPayments = allPayments.filter(function(p) {
+    if (!p || String(p.student_id || '').trim() !== stuId) return false;
+    var st = String(p.status || p.payment_status || '').trim().toUpperCase();
+    return st !== 'VOID' && st !== 'CANCELLED';
+  });
+
+  var n = deps.computeClassesCoveredByPayment(
+    payAmount,
+    currency,
+    inInr,
+    Number(pkg.per_class),
+    pkg.currency || 'INR',
+    studentPayments
+  );
+  if (!(n >= 1)) {
+    return { classes_scheduled: 0, scheduled_dates: [] };
+  }
+
+  var allSessions = deps.Classes_getAll(spreadsheet) || [];
+  var purchased = Number(pkg.classes_purchased !== undefined ? pkg.classes_purchased : pkg.purchased_classes) || 0;
+  var consumed = 0;
+  if (deps.calculateChronologicalBalances) {
+    var chrono = deps.calculateChronologicalBalances(livePkgs, allSessions);
+    var balances = (chrono && chrono.balances) || [];
+    for (var b = 0; b < balances.length; b++) {
+      var balPkg = balances[b].package;
+      var sameRow = pkg._rowIndex && balPkg._rowIndex && Number(pkg._rowIndex) === Number(balPkg._rowIndex);
+      var sameId = pkg.package_id && balPkg.package_id && pkg.package_id === balPkg.package_id;
+      if (sameRow || sameId || livePkgs.length === 1) {
+        consumed = Number(balances[b].allocated) || 0;
+        break;
+      }
+    }
+  }
+
+  var scheduledNotAttended = 0;
+  var canonicalPkgKey = pkg._rowIndex ? ('pkgrow_' + pkg._rowIndex) : '';
+  for (var i = 0; i < allSessions.length; i++) {
+    var s = allSessions[i];
+    if (!s || String(s.student_id || '').trim() !== stuId) continue;
+    if (livePkgs.length > 1 && s.package_id) {
+      var sPkg = String(s.package_id).trim();
+      if (sPkg !== String(pkg.package_id || '').trim() && (!canonicalPkgKey || sPkg !== canonicalPkgKey)) continue;
+    }
+    var isConsumed = (s.deduct_class === true || s.deduct_class === 'TRUE' || s.deduct_class === 'true' || s.class_credit_effect === 'CONSUME');
+    if (isConsumed) {
+      if (!deps.calculateChronologicalBalances) consumed++;
+      continue;
+    }
+    var isUnmarked = deps.attendanceIsUnmarked
+      ? deps.attendanceIsUnmarked(s.attendance_status, s.session_status || s.status)
+      : (String(s.attendance_status || '').trim().toUpperCase() === 'NOT MARKED' || String(s.session_status || s.status || '').trim().toUpperCase() === 'SCHEDULED');
+    if (isUnmarked) scheduledNotAttended++;
+  }
+
+  var cap = Math.max(0, purchased - consumed - scheduledNotAttended);
+  n = Math.min(n, cap);
+  if (n < 1) {
+    return { classes_scheduled: 0, scheduled_dates: [] };
+  }
+
+  var schedules = deps._parseScheduleString(pkg.class_schedule || '', pkg.class_duration || pkg.duration_minutes);
+  if (!schedules || schedules.length === 0) {
+    return { classes_scheduled: 0, scheduled_dates: [] };
+  }
+
+  var todayStr = deps.todayIstIso ? deps.todayIstIso() : new Date().toISOString().slice(0, 10);
+  var rawPkgStart = pkg.start_date ? (deps.normalizeDate ? deps.normalizeDate(pkg.start_date) : String(pkg.start_date).trim().slice(0, 10)) : '';
+  var startDate = (rawPkgStart && rawPkgStart > todayStr) ? rawPkgStart : todayStr;
+
+  var plan = deps._planRenewalSlotsDetailed(allSessions, stuId, schedules, startDate, n, '', '', {});
+  var slots = (plan && plan.slots) || [];
+  if (slots.length === 0) {
+    return { classes_scheduled: 0, scheduled_dates: [] };
+  }
+
+  var actualN = slots.length;
+  var pkgTag = pkg._rowIndex ? ('pkgrow_' + pkg._rowIndex) : (pkg.package_id || '');
+  deps._generateNewRenewalSessionsDetailed(
+    spreadsheet,
+    stuId,
+    studentName,
+    schedules,
+    startDate,
+    actualN,
+    pkg.class_duration,
+    '',
+    null,
+    slots,
+    pkgTag
+  );
+
+  if (deps.Packages_update) {
+    var pkgUpdates = {
+      end_date: slots[actualN - 1].schedule_date,
+      next_due_date: slots[Math.max(0, actualN - 5)].schedule_date,
+      updated_at: new Date().toISOString()
+    };
+    if (!String(pkg.start_date || '').trim()) {
+      pkgUpdates.start_date = slots[0].schedule_date;
+    }
+    if (pkg._rowIndex) {
+      pkgUpdates._rowIndex = pkg._rowIndex;
+    }
+    deps.Packages_update(spreadsheet, stuId, pkgUpdates);
+  }
+
+  if (deps.Students_update) {
+    deps.Students_update(spreadsheet, stuId, { status: 'ACTIVE' }, actor);
+  } else if (deps.Students_repoUpdate) {
+    deps.Students_repoUpdate(spreadsheet, stuId, { status: 'ACTIVE' });
+  }
+
+  return {
+    classes_scheduled: actualN,
+    scheduled_dates: slots.map(function(sl) { return sl.schedule_date; })
+  };
+}
+
+  var scheduleClasses = data.schedule_classes === true || data.schedule_classes === 'true';
+  var scheduleOutcome = scheduleClasses
+    ? _payScheduleClassesFromPayment(spreadsheet, stuId, studentName, payAmount, currency, inInr, actor, record)
+    : null;
+
   var returnRecord = Object.assign({}, record, {
     payment_id: paymentId,
     status: 'RECORDED',
@@ -552,7 +728,10 @@ function _executePaymentRecordCore(spreadsheet, data, actor) {
     idempotency_key: data.idempotency_key || '',
     pre_insert_count: preInsertCount,
     claimed_match_index: preInsertCount
-  });
+  }, scheduleOutcome ? {
+    classes_scheduled: scheduleOutcome.classes_scheduled,
+    scheduled_dates: scheduleOutcome.scheduled_dates
+  } : {});
 
   _paymentIdMap[paymentId] = returnRecord;
   _paymentIdMap[record.student_id + '_' + record.payment_date + '_' + payAmount] = returnRecord;

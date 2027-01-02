@@ -658,11 +658,64 @@ function Packages_update(spreadsheet, targetId, data, actor) {
   return lockRes.result;
 }
 
+function _pkgGetLatestPaymentRateForCurrency(studentPayments, targetCurrency) {
+  var cur = String(targetCurrency || '').trim().toUpperCase();
+  if (!cur || cur === 'INR' || !Array.isArray(studentPayments)) return null;
+  var candidates = [];
+  for (var i = 0; i < studentPayments.length; i++) {
+    var p = studentPayments[i];
+    if (!p) continue;
+    var st = String(p.status || p.payment_status || '').trim().toUpperCase();
+    if (st === 'VOID' || st === 'CANCELLED') continue;
+    if (String(p.currency || '').trim().toUpperCase() !== cur) continue;
+    if (Number(p.amount) > 0 && Number(p.in_inr) > 0) candidates.push(p);
+  }
+  if (candidates.length === 0) return null;
+  candidates.sort(function(a, b) {
+    return String(b.payment_date || '').localeCompare(String(a.payment_date || ''));
+  });
+  return Number(candidates[0].in_inr) / Number(candidates[0].amount);
+}
+
+/**
+ * Convert a payment amount into packageCurrency using the same conversion rule as
+ * computeStudentOutstandingBalances (payment currency match, else INR bucket, else
+ * latest stored in_inr/amount rate) and return Math.round(converted / perClass).
+ */
+function computeClassesCoveredByPayment(amount, paymentCurrency, inInr, perClass, packageCurrency, studentPayments) {
+  var amt = Number(amount);
+  var pc = Number(perClass);
+  if (!isFinite(amt) || amt <= 0 || !isFinite(pc) || pc <= 0) return 0;
+
+  var payCur = String(paymentCurrency || 'INR').trim().toUpperCase();
+  var pkgCur = String(packageCurrency || 'INR').trim().toUpperCase();
+  var converted = 0;
+
+  if (payCur === pkgCur) {
+    converted = amt;
+  } else {
+    var rawInr = (inInr !== undefined && inInr !== null && inInr !== '') ? Number(inInr) : 0;
+    var inrVal = payCur === 'INR' ? amt : (isFinite(rawInr) && rawInr > 0 ? rawInr : 0);
+    if (pkgCur === 'INR' && inrVal > 0) {
+      converted = inrVal;
+    } else if (pkgCur !== 'INR' && inrVal > 0) {
+      var rate = _pkgGetLatestPaymentRateForCurrency(studentPayments, pkgCur);
+      if (rate && rate > 0) {
+        converted = inrVal / rate;
+      }
+    }
+  }
+
+  if (!isFinite(converted) || converted <= 0) return 0;
+  return Math.round(converted / pc);
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     Packages_create: Packages_create,
     Packages_update: Packages_update,
     Packages_enrichWithBalance: Packages_enrichWithBalance,
+    computeClassesCoveredByPayment: computeClassesCoveredByPayment,
     _calcPkgDates: _calcPkgDates,
     _calcYearlyOccurrences: _calcYearlyOccurrences,
     _isYearlyPlanType: _isYearlyPlanType,
