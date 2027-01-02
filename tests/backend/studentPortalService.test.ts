@@ -156,4 +156,54 @@ describe('StudentPortal_getOwnData', () => {
     expect(rawJson).not.toContain('Other Parent');
     expect(rawJson).not.toContain('secret_hash');
   });
+
+  it('allows handleStudentAuthLogin with student ID, student phone, parent phone, or student email', () => {
+    const prevProps = (globalThis as any).PropertiesService;
+    delete (globalThis as any).__cdScriptPropsSvc;
+    delete (globalThis as any).__cdScriptProps;
+    (globalThis as any).PropertiesService = {
+      getScriptProperties: () => ({
+        getProperty: (k: string) => (k === 'ADMIN_AUTH_KEY' ? 'test-auth-secret-123' : null),
+      }),
+    };
+    try {
+      const { handleStudentAuthLogin } = require('../../02-backend/apps-script/auth/AuthService.gs');
+      const stu = registry['students.create']({
+        spreadsheet,
+        payload: {
+          full_name: 'Aarav Sharma',
+          student_email: 'aarav@example.com',
+          student_phone: '+91 98765 43210',
+          parent_name: 'Priya Sharma',
+          parent_phone: '9876500000',
+        },
+        actorId: 'usr_admin',
+        verifiedEmail: 'ashreya0502@gmail.com',
+        requestId: 'r_login_1',
+      }).data.student_id;
+
+      const setRes = registry['students.setPassword']({
+        spreadsheet,
+        payload: { studentId: stu, password: 'pass1234' },
+        adminAuthorized: true,
+        actorId: 'usr_admin',
+        verifiedEmail: 'ashreya0502@gmail.com',
+        requestId: 'r_login_2',
+      });
+      expect(setRes.success).toBe(true);
+
+      for (const ident of [stu, '9876543210', '9876500000', 'aarav@example.com']) {
+        const loginRes = handleStudentAuthLogin({ identifier: ident, password: 'pass1234' }, spreadsheet);
+        expect(loginRes.success).toBe(true);
+        expect(loginRes.data.user.studentId).toBe(stu);
+      }
+
+      const badRes = handleStudentAuthLogin({ identifier: 'aarav@example.com', password: 'wrong' }, spreadsheet);
+      expect(badRes.success).toBe(false);
+    } finally {
+      (globalThis as any).PropertiesService = prevProps;
+      delete (globalThis as any).__cdScriptPropsSvc;
+      delete (globalThis as any).__cdScriptProps;
+    }
+  });
 });

@@ -24,7 +24,7 @@ export const RequireAdmin: React.FC<{ children: React.ReactNode; studentView?: R
   const { status, user, errorMessage, signInWithToken, setError } = useAuth();
   const config = getRuntimeConfig();
   const useMockAuth = Boolean(config.useMockData || (!config.appsScriptUrl && config.enableMockAuth));
-  const [loginMode, setLoginMode] = useState<'admin' | 'student'>('admin');
+  const [loginMode, setLoginMode] = useState<'admin' | 'student'>('student');
   const [errorShakeKey, setErrorShakeKey] = useState(0);
 
   useEffect(() => {

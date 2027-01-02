@@ -15,7 +15,7 @@ export interface AuthState {
 }
 
 export interface AuthContextValue extends AuthState {
-  signInWithToken: (token: string, user: AuthUser) => void;
+  signInWithToken: (token: string, user: AuthUser, options?: { persist?: boolean }) => void;
   signOut: () => void;
   setError: (msg: string) => void;
   updateDisplayName: (newName: string) => void;

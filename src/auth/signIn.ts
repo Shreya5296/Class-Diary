@@ -73,8 +73,8 @@ export function buildUserFromToken(token: string): AuthUser {
   };
 }
 
-export function handleSuccessfulSignIn(token: string): AuthUser {
+export function handleSuccessfulSignIn(token: string, persist = true): AuthUser {
   const user = buildUserFromToken(token);
-  storeToken(token);
+  storeToken(token, persist);
   return user;
 }

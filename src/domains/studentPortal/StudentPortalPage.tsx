@@ -85,7 +85,7 @@ export const StudentPortalPage: React.FC = () => {
       />
 
       <main className={topBarStyles.mainArea}>
-        <PageDoodles />
+        <PageDoodles recheckKey={`${section}:${loading}`} />
         <div className={topBarStyles.content}>
           {loading && section === 'home' && <StudentPortalHomeSkeleton />}
           {loading && section === 'classes' && <StudentPortalClassesSkeleton />}

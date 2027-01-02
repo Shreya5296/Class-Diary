@@ -64,8 +64,8 @@ describe('Frontend Login With Dashboard Bootstrap Suite', () => {
       );
 
       expect(html).toContain('Class Diary');
-      expect(html).toContain('Teacher Access Key');
-      expect(html).toContain('Sign In as Teacher');
+      expect(html).toContain('Student ID, phone, or email');
+      expect(html).toContain('Sign In as Student');
       expect(html).not.toContain('Protected App Content');
     });
 

@@ -165,17 +165,68 @@ function issueStudentSessionToken(studentId, passwordVersion) {
   return _createStudentToken(String(studentId || '').trim().toUpperCase(), secretKey, undefined, passwordVersion);
 }
 
+function _normalizePhoneDigits(val) {
+  return String(val || '').replace(/\D/g, '');
+}
+
+function _phoneMatches(stored, inputDigits) {
+  var sDigits = _normalizePhoneDigits(stored);
+  if (!sDigits || !inputDigits) return false;
+  if (sDigits === inputDigits) return true;
+  if (sDigits.length >= 10 && inputDigits.length >= 10) {
+    return sDigits.slice(-10) === inputDigits.slice(-10);
+  }
+  return false;
+}
+
+function _resolveStudentCandidates(spreadsheet, rawIdentifier) {
+  var ident = String(rawIdentifier || '').trim();
+  if (!ident || !spreadsheet) return [];
+  var upper = ident.toUpperCase();
+  var getByIdFn = typeof Students_getById === 'function'
+    ? Students_getById
+    : (typeof require !== 'undefined' ? require('../students/StudentRepository.gs').Students_getById : null);
+  if (getByIdFn) {
+    var direct = getByIdFn(spreadsheet, upper);
+    if (direct && direct.student_id) return [String(direct.student_id).trim().toUpperCase()];
+  }
+  var getAllFn = typeof Students_getAll === 'function'
+    ? Students_getAll
+    : (typeof require !== 'undefined' ? require('../students/StudentRepository.gs').Students_getAll : null);
+  if (!getAllFn) return [upper];
+  var all = getAllFn(spreadsheet) || [];
+  var lower = ident.toLowerCase();
+  var phoneDigits = _normalizePhoneDigits(ident);
+  var matches = [];
+  for (var i = 0; i < all.length; i++) {
+    var st = all[i];
+    if (!st || !st.student_id) continue;
+    var sEmail = String(st.student_email || '').trim().toLowerCase();
+    var pEmail = String(st.parent_email || st.email || '').trim().toLowerCase();
+    var emailHit = Boolean(lower && ident.indexOf('@') !== -1 && (sEmail === lower || pEmail === lower));
+    var phoneHit = Boolean(phoneDigits && phoneDigits.length >= 7 && (
+      _phoneMatches(st.student_phone, phoneDigits) ||
+      _phoneMatches(st.parent_phone || st.phone, phoneDigits)
+    ));
+    if (emailHit || phoneHit) {
+      matches.push(String(st.student_id).trim().toUpperCase());
+    }
+  }
+  return matches.length > 0 ? matches : [upper];
+}
+
 function handleStudentAuthLogin(payload, spreadsheet) {
-  var studentId = payload && (payload.studentId || payload.student_id);
+  var rawIdent = payload && (payload.identifier || payload.studentId || payload.student_id);
   var password = payload && payload.password;
-  if (!payload || typeof payload !== 'object' || !studentId || !password) {
-    return { success: false, code: 'UNAUTHORIZED', message: 'Please enter both Student ID and password.' };
+  if (!payload || typeof payload !== 'object' || !rawIdent || !password) {
+    return { success: false, code: 'UNAUTHORIZED', message: 'Please enter both Student ID, phone, or email and password.' };
   }
 
-  var cleanId = String(studentId).trim().toUpperCase();
+  var candidates = _resolveStudentCandidates(spreadsheet, rawIdent);
+  var primaryKey = candidates[0] || String(rawIdent).trim().toUpperCase();
   var cache = null;
-  var lockKey = 'stu_auth_lockout_' + cleanId;
-  var failKey = 'stu_auth_fails_' + cleanId;
+  var lockKey = 'stu_auth_lockout_' + primaryKey;
+  var failKey = 'stu_auth_fails_' + primaryKey;
   if (typeof CacheService !== 'undefined' && typeof CacheService.getScriptCache === 'function') {
     try {
       cache = CacheService.getScriptCache();
@@ -189,7 +240,19 @@ function handleStudentAuthLogin(payload, spreadsheet) {
     ? StudentCredentials_authenticate
     : (typeof require !== 'undefined' ? require('./StudentCredentialsStore.gs').StudentCredentials_authenticate : null);
 
-  var authRes = (authFn && spreadsheet) ? authFn(spreadsheet, cleanId, String(password)) : { valid: false, student: null, passwordVersion: '' };
+  var authRes = { valid: false, student: null, passwordVersion: '' };
+  var cleanId = primaryKey;
+  if (authFn && spreadsheet) {
+    for (var c = 0; c < candidates.length; c++) {
+      var candId = candidates[c];
+      var attempt = authFn(spreadsheet, candId, String(password));
+      if (attempt && attempt.valid && attempt.student) {
+        authRes = attempt;
+        cleanId = candId;
+        break;
+      }
+    }
+  }
 
   if (!authRes || !authRes.valid || !authRes.student) {
     if (cache) {

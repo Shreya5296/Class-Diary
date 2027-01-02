@@ -1,11 +1,12 @@
 /**
- * identityToken: Persistent token & user-snapshot storage backed by localStorage.
- * Migrates any existing sessionStorage token/user into localStorage on first read.
+ * identityToken: Persistent token & user-snapshot storage backed by localStorage,
+ * with session-only storage support when "Keep me signed in" is unchecked.
  * Never embeds default credentials or logs tokens to the console.
  */
 
 export const TOKEN_KEY = 'smd_auth_token';
 export const USER_KEY = 'smd_auth_user';
+const SESSION_ONLY_KEY = 'smd_auth_session_only';
 
 let inMemoryToken: string | null = null;
 
@@ -47,13 +48,20 @@ function migrateLegacyKey(key: string): string | null {
   const existing = readStorageItem(local, key);
   if (existing) return existing;
 
-  const legacy = readStorageItem(session, key);
-  if (legacy) {
-    writeStorageItem(local, key, legacy);
+  const sessionVal = readStorageItem(session, key);
+  if (sessionVal) {
+    if (readStorageItem(session, SESSION_ONLY_KEY) === '1') {
+      return sessionVal;
+    }
+    writeStorageItem(local, key, sessionVal);
     removeStorageItem(session, key);
-    return legacy;
+    return sessionVal;
   }
   return null;
+}
+
+export function isSessionOnlyAuth(): boolean {
+  return readStorageItem(getSession(), SESSION_ONLY_KEY) === '1';
 }
 
 export function getStoredToken(): string | null {
@@ -66,19 +74,36 @@ export function getStoredToken(): string | null {
   return inMemoryToken;
 }
 
-export function storeToken(token: string): void {
+export function storeToken(token: string, persist = true): void {
   inMemoryToken = token;
-  writeStorageItem(getLocal(), TOKEN_KEY, token);
-  removeStorageItem(getSession(), TOKEN_KEY);
+  const local = getLocal();
+  const session = getSession();
+  if (persist) {
+    removeStorageItem(session, SESSION_ONLY_KEY);
+    writeStorageItem(local, TOKEN_KEY, token);
+    removeStorageItem(session, TOKEN_KEY);
+  } else {
+    writeStorageItem(session, SESSION_ONLY_KEY, '1');
+    writeStorageItem(session, TOKEN_KEY, token);
+    removeStorageItem(local, TOKEN_KEY);
+  }
 }
 
 export function getStoredUserJson(): string | null {
   return migrateLegacyKey(USER_KEY);
 }
 
-export function storeUserJson(userJson: string): void {
-  writeStorageItem(getLocal(), USER_KEY, userJson);
-  removeStorageItem(getSession(), USER_KEY);
+export function storeUserJson(userJson: string, persist = true): void {
+  const local = getLocal();
+  const session = getSession();
+  if (persist) {
+    writeStorageItem(local, USER_KEY, userJson);
+    removeStorageItem(session, USER_KEY);
+  } else {
+    writeStorageItem(session, SESSION_ONLY_KEY, '1');
+    writeStorageItem(session, USER_KEY, userJson);
+    removeStorageItem(local, USER_KEY);
+  }
 }
 
 export function clearStoredToken(): void {
@@ -89,4 +114,5 @@ export function clearStoredToken(): void {
   removeStorageItem(local, USER_KEY);
   removeStorageItem(session, TOKEN_KEY);
   removeStorageItem(session, USER_KEY);
+  removeStorageItem(session, SESSION_ONLY_KEY);
 }

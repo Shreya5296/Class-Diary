@@ -8,8 +8,20 @@ export function handleMockStudentPortalOp<T>(
   meta: { requestId: string; timestamp: string }
 ): ApiResponse<T> | null {
   if (operation === 'auth.studentLogin') {
-    const sid = String(payload.studentId || payload.student_id || '').trim().toUpperCase();
-    const stu = MOCK_STUDENTS.find((s) => s.student_id.toUpperCase() === sid) || MOCK_STUDENTS[0];
+    const raw = String(payload.identifier || payload.studentId || payload.student_id || '').trim();
+    const upper = raw.toUpperCase();
+    const lower = raw.toLowerCase();
+    const digits = raw.replace(/\D/g, '');
+    const stu = MOCK_STUDENTS.find((s) => {
+      if (s.student_id.toUpperCase() === upper) return true;
+      if (lower && (String(s.student_email || '').toLowerCase() === lower || String(s.parent_email || '').toLowerCase() === lower)) return true;
+      if (digits.length >= 7) {
+        const sp = String(s.student_phone || '').replace(/\D/g, '');
+        const pp = String(s.parent_phone || '').replace(/\D/g, '');
+        if ((sp && sp.endsWith(digits.slice(-10))) || (pp && pp.endsWith(digits.slice(-10)))) return true;
+      }
+      return false;
+    }) || MOCK_STUDENTS[0];
     return {
       ok: true,
       data: {

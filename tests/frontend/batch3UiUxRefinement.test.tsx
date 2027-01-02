@@ -31,7 +31,7 @@ describe('Batch 3 UI/UX Refinement Suite', () => {
     // Subtitle must be completely removed
     expect(html).not.toContain('Enter your administrator access key to authenticate.');
     expect(html).toContain('Class Diary');
-    expect(html).toContain('Sign In as Teacher');
+    expect(html).toContain('Sign In as Student');
     // Button styling retains brand gradient and stays clickable so empty submit shows validation error
     expect(html).toContain('submitBtn');
     expect(html).not.toContain('disabled=""');

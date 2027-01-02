@@ -107,3 +107,38 @@
   font-size: var(--font-size-base); padding: 4px 8px; border-radius: var(--radius-sm);
 }
 .modalClose:hover { background: var(--blue-a08); color: var(--brand-navy); }
+.todayStatusLine {
+  font-size: var(--font-size-sm); font-weight: 500; color: var(--color-text-muted);
+  padding: 2px var(--space-1);
+}
+.nextClassBanner {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap;
+  background: var(--card-bg); border: var(--card-border); border-radius: var(--card-radius);
+  box-shadow: var(--card-shadow); padding: var(--space-3) var(--space-4);
+}
+.nextClassText { font-size: var(--font-size-sm); color: var(--brand-navy); }
+.progressWrap { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; margin-top: var(--space-1); }
+.progressTrack {
+  flex: 1 1 140px; height: 8px; border-radius: var(--radius-pill);
+  background: var(--slate-200); overflow: hidden; border: 1px solid var(--blue-a10);
+}
+.progressFill {
+  height: 100%; border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--brand-navy), var(--brand-blue) 75%, var(--brand-gold));
+  transition: width 240ms ease;
+}
+.progressText { font-size: var(--font-size-xs); font-weight: 600; color: var(--brand-navy); white-space: nowrap; }
+.monthGroup { display: flex; flex-direction: column; gap: var(--space-2); }
+.monthHeader {
+  font-size: var(--font-size-xs); font-weight: 700; color: var(--brand-navy);
+  padding: var(--space-2) var(--space-1) 2px; border-bottom: 1px solid var(--color-border-subtle);
+}
+.pwCollapsed { display: flex; flex-direction: column; gap: var(--space-3); }
+@media (max-width: 640px) {
+  .page { padding: var(--space-3) var(--space-3) var(--space-8); }
+  .card { padding: var(--space-4); }
+  .viewAllLink { flex-basis: 100%; margin-left: 0; text-align: left; padding-left: 0; }
+  .rowActions { width: 100%; flex-wrap: wrap; justify-content: space-between; }
+  .rowActions a, .rowActions button { width: 100%; justify-content: center; }
+  .nextClassBanner a, .nextClassBanner button { width: 100%; justify-content: center; }
+}

@@ -28,7 +28,7 @@ describe('Student Login & Read-Only Student Portal UI', () => {
     apiClient.clearApiCache();
   });
 
-  it('renders Teacher and Student login tabs on RequireAdmin', () => {
+  it('renders Teacher and Student login tabs on RequireAdmin, defaulting to Student tab', () => {
     const html = renderToStaticMarkup(
       <AuthProvider>
         <RequireAdmin studentView={<div>Student Portal</div>}>
@@ -38,23 +38,23 @@ describe('Student Login & Read-Only Student Portal UI', () => {
     );
     expect(html).toContain('Teacher');
     expect(html).toContain('Student');
-    expect(html).toContain('Teacher Access Key');
-    expect(html).toContain('Sign In as Teacher');
+    expect(html).toContain('Student ID, phone, or email');
+    expect(html).toContain('Keep me signed in on this device');
+    expect(html).toContain('Sign In as Student');
     expect(html).not.toContain('Administrator');
-    expect(html).toContain('aria-label="Show access key"');
-    expect(html).toContain('title="Show access key"');
+    expect(html).toContain('aria-label="Show password"');
     const taglineIdx = html.indexOf('Teach More. Worry Less.');
     const toggleIdx = html.indexOf('role="tablist"');
     const formIdx = html.indexOf('<form');
-    const submitIdx = html.indexOf('Sign In as Teacher');
+    const submitIdx = html.indexOf('Sign In as Student');
     expect(taglineIdx).toBeGreaterThan(-1);
     expect(toggleIdx).toBeGreaterThan(taglineIdx);
     expect(formIdx).toBeGreaterThan(toggleIdx);
     expect(submitIdx).toBeGreaterThan(formIdx);
-    expect(html).toMatch(/aria-selected="true"[^>]*>Teacher<\/button>/);
+    expect(html).toMatch(/aria-selected="true"[^>]*>Student<\/button>/);
   });
 
-  it('StudentLoginForm focuses Student ID on mount and labels the password toggle "Show password"', () => {
+  it('StudentLoginForm focuses identifier on mount, labels the password toggle "Show password", and defaults Keep me signed in to unchecked', () => {
     const html = renderToStaticMarkup(
       <StudentLoginForm
         useMockAuth={true}
@@ -63,7 +63,9 @@ describe('Student Login & Read-Only Student Portal UI', () => {
         onSignIn={() => {}}
       />
     );
-    expect(html).toContain('aria-label="Student ID"');
+    expect(html).toContain('aria-label="Student ID, phone, or email"');
+    expect(html).toContain('Keep me signed in on this device');
+    expect(html).not.toMatch(/type="checkbox"[^>]*checked/);
     expect(html).toContain('aria-label="Show password"');
     expect(html).toContain('title="Show password"');
     expect(html).not.toContain('Show access key');
@@ -255,7 +257,7 @@ describe('Student Login & Read-Only Student Portal UI', () => {
       <StudentPortalHome
         data={{
           student: { student_id: 'STU_001', student_name: 'Aarav Sharma', subject: 'Piano', status: 'ACTIVE', primary_meeting_link: 'https://meet.example.com/aarav' },
-          summary: { total_purchased: 8, total_consumed: 2, classes_remaining: 6, package_start_date: '2026-12-01', package_end_date: '2027-01-31', plan_type: 'Yearly', class_duration: 60 },
+          summary: { total_purchased: 8, total_consumed: 2, classes_remaining: 6, package_start_date: '2026-12-01', package_end_date: '2027-01-31', next_due_date: '2027-01-07', plan_type: 'Yearly', class_duration: 60 },
           upcomingClasses: [{
             session_id: 's_next',
             schedule_date: '2027-02-05',
@@ -271,13 +273,20 @@ describe('Student Login & Read-Only Student Portal UI', () => {
           }],
           pastClasses: [],
           payments: [],
-          balances: [{ currency: 'INR', totalPayable: 8000, total_payable: 8000, totalPaid: 5000, outstanding: 3000, availableCredit: 0, isReliable: true }],
+          balances: [{ currency: 'INR', totalPayable: 8000, total_payable: 8000, totalPaid: 8000, outstanding: 0, availableCredit: 0, isReliable: true }],
         }}
         onViewPaymentHistory={() => {}}
       />
     );
     expect(html).toContain('View Payment History');
     expect(html).toContain('cardHeaderRow');
+    expect(html).toContain('No class scheduled for today');
+    expect(html).toContain('Next class:');
+    expect(html).toContain('Fri, 5 Feb 2027 - 5:00 PM');
+    expect(html).toContain('role="progressbar"');
+    expect(html).toContain('2 of 8 done - 6 left');
+    expect(html).toContain('Next payment due 07/01/2027');
+    expect(html).toContain('>NIL<');
     expect(html).not.toContain('Next Class');
     expect(html).not.toContain('My Details');
     expect(html).not.toContain('>Status<');
@@ -287,8 +296,8 @@ describe('Student Login & Read-Only Student Portal UI', () => {
     expect(html).not.toContain('>Plan<');
     expect(html).not.toContain('Yearly');
     const subjIdx = html.indexOf('Subject');
-    const startIdx = html.indexOf('Class start date');
-    const endIdx = html.indexOf('Class end date');
+    const startIdx = html.indexOf('Package Start');
+    const endIdx = html.indexOf('Package End');
     const consIdx = html.indexOf('Classes consumed');
     const remIdx = html.indexOf('Classes remaining');
     expect(subjIdx).toBeGreaterThan(-1);
@@ -412,7 +421,8 @@ describe('Student Login & Read-Only Student Portal UI', () => {
     expect(html).toContain('Piano');
     expect(html).toContain('Mon/Tue/Wed/Fri 6:30-7:30 PM');
     expect(html).not.toContain('4 slots/week');
-    expect(html).toContain('ACTIVE');
+    expect(html).toContain('>ACTIVE<');
+    expect(html).not.toContain('>Status<');
     expect(html).toContain('Package Details');
     expect(html).toContain('8-Class Pack (60 min)');
     expect(html).toContain('Package Start');
@@ -437,9 +447,8 @@ describe('Student Login & Read-Only Student Portal UI', () => {
     expect(html).not.toContain('INR Equivalent');
     expect(html).toContain('bottomGrid');
     expect(html).toContain('Change Password');
-    expect(html).toContain('Current Password');
-    expect(html).toContain('New Password');
-    expect(html).toContain('Confirm New Password');
+    expect(html).toContain('Change password');
+    expect(html).not.toContain('Current Password');
 
     const profileCss = fs.readFileSync(path.join(process.cwd(), 'src/domains/studentPortal/studentPortalProfile.module.css'), 'utf8');
     expect(profileCss).toContain('.bottomGrid');
@@ -452,7 +461,7 @@ describe('Student Login & Read-Only Student Portal UI', () => {
     expect(profSrc).toContain('scrollIntoView');
   });
 
-  it('renders a dash instead of undefined when student has no parent email or parent phone', () => {
+  it('hides empty fields in StudentPortalProfile details grid instead of showing dashes or undefined', () => {
     const html = renderToStaticMarkup(
       <AuthProvider>
         <StudentPortalProfile
@@ -483,7 +492,11 @@ describe('Student Login & Read-Only Student Portal UI', () => {
       </AuthProvider>
     );
     expect(html).not.toContain('undefined');
-    expect(html).toContain('—');
+    expect(html).not.toContain('Student Email');
+    expect(html).not.toContain('Student Phone');
+    expect(html).not.toContain('Parent / Guardian Name');
+    expect(html).not.toContain('Parent / Guardian Phone');
+    expect(html).not.toContain('Class Schedule');
   });
 
   it('renders upcoming and past classes with read-only attendance badges, row colors, inline notes, and Not Attended mapping', () => {
@@ -565,6 +578,7 @@ describe('Student Login & Read-Only Student Portal UI', () => {
     );
 
     expect(pastHtml).toContain('Past Classes');
+    expect(pastHtml).toContain('December 2026 - 1 attended - 1 not attended');
     expect(pastHtml).toContain('countBadge');
     expect(pastHtml).toContain('>2<');
     expect(pastHtml).not.toContain('60 min');
@@ -572,8 +586,9 @@ describe('Student Login & Read-Only Student Portal UI', () => {
     expect(pastHtml).toContain('Not Attended');
     expect(pastHtml).toContain('background-color:#F0FDF4');
     expect(pastHtml).toContain('background-color:#FEF2F2');
-    expect(pastHtml).toMatch(/rowHeaderLine[^>]*>.*?10\/12\/2026.*?Great scales.*?<\/div>/);
-    expect(pastHtml).toMatch(/rowHeaderLine[^>]*>.*?12\/12\/2026.*?Student away.*?<\/div>/);
+    expect(pastHtml).toMatch(/rowHeaderLine[^>]*>.*?Thu, 10\/12\/2026 - 5:00 PM.*?Great scales.*?<\/div>/);
+    expect(pastHtml).toContain('Sat, 12/12/2026 - 5:00 PM');
+    expect(pastHtml).not.toContain('Student away');
   });
 
   it('calls student.portal.get and students.setPassword with expected payloads', async () => {
@@ -616,10 +631,8 @@ describe('Student Login & Read-Only Student Portal UI', () => {
       </AuthProvider>
     );
     expect(html).toContain('Change Password');
-    expect(html).toContain('Current Password');
-    expect(html).toContain('New Password');
-    expect(html).toContain('Confirm New Password');
-    expect(html).toContain('Update Password');
+    expect(html).toContain('Change password');
+    expect(html).not.toContain('Current Password');
 
     const spy = vi.spyOn(apiClient, 'sendApiRequest').mockResolvedValueOnce({
       ok: true,

@@ -168,9 +168,9 @@ describe('v93 Items 2 & 4: Login screen logo & favicon', () => {
     expect(html).toContain('--doodle-size-step:');
     expect(html).toContain('type="password"');
     expect(html).toContain('type="button"');
-    expect(html).toContain('aria-label="Show access key"');
+    expect(html).toContain('aria-label="Show password"');
     expect(html).toContain('aria-pressed="false"');
-    expect(html).toMatch(/<button[^>]*submitBtn[^>]*>Sign In as Teacher<\/button>/);
+    expect(html).toMatch(/<button[^>]*submitBtn[^>]*>Sign In as Student<\/button>/);
     expect(html).not.toMatch(/<button[^>]*style="[^"]*box-shadow/);
     expect(html).toMatch(/<h1[^>]*clip:rect\(0, 0, 0, 0\)[^>]*>Class Diary<\/h1>/);
     expect(html).not.toContain('font-size:1.5rem');

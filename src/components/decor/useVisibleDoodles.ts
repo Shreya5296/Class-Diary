@@ -121,14 +121,18 @@ export function useVisibleDoodles(layerRef: RefObject<HTMLElement | null>, optio
       if (ov === 'auto' || ov === 'scroll') { p.addEventListener('scroll', schedule, { passive: true }); scrollers.push(p); }
       p = p.parentElement;
     }
+    const root = layer.closest('main') || document.body;
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null;
-    if (ro) { ro.observe(layer); if (layer.closest('main')) ro.observe(layer.closest('main')!); }
+    if (ro) { ro.observe(layer); ro.observe(root); }
+    const mo = typeof MutationObserver !== 'undefined' ? new MutationObserver(schedule) : null;
+    if (mo) mo.observe(root, { childList: true, subtree: true });
 
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', schedule);
       scrollers.forEach((t) => t.removeEventListener('scroll', schedule));
       ro?.disconnect();
+      mo?.disconnect();
     };
   }, [layerRef, edgeMargin, maxCardOverlapRatio, maxOverlappingDoodles, recheckKey]);
 }

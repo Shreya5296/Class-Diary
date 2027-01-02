@@ -40,18 +40,19 @@ export const StudentPortalProfile: React.FC<StudentPortalProfileProps> = ({
       ? pStyles.statusWarning
       : pStyles.statusNeutral;
 
-  const scheduleDisplay = student.class_schedule || student.schedule || student.schedule_summary || '—';
+  const scheduleDisplay = student.class_schedule || student.schedule || student.schedule_summary || '';
+  const subjectDisplay = formatStudentSubjects(student.subject);
+  const normalizedSubject = subjectDisplay && subjectDisplay !== '—' ? subjectDisplay : '';
 
-  const details: Array<{ label: string; value: string | number }> = [
-    { label: 'Student ID', value: student.student_id ? formatDisplayStudentId(student.student_id) : '—' },
-    { label: 'Student Email', value: student.student_email || student.email || '—' },
-    { label: 'Student Phone', value: student.student_phone || student.phone || '—' },
-    { label: 'Parent / Guardian Name', value: student.parent_name || '—' },
-    { label: 'Parent / Guardian Phone', value: student.parent_phone || '—' },
-    { label: 'Subject', value: formatStudentSubjects(student.subject) || '—' },
+  const details = [
+    { label: 'Student ID', value: student.student_id ? formatDisplayStudentId(student.student_id) : '' },
+    { label: 'Student Email', value: student.student_email || student.email || '' },
+    { label: 'Student Phone', value: student.student_phone || student.phone || '' },
+    { label: 'Parent / Guardian Name', value: student.parent_name || '' },
+    { label: 'Parent / Guardian Phone', value: student.parent_phone || '' },
+    { label: 'Subject', value: normalizedSubject },
     { label: 'Class Schedule', value: scheduleDisplay },
-    { label: 'Status', value: badge.label },
-  ];
+  ].filter((item) => String(item.value || '').trim() !== '');
 
   const totalPayable = primaryBalance ? (primaryBalance.total_payable ?? primaryBalance.totalPayable ?? 0) : 0;
 

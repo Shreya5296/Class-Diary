@@ -176,7 +176,7 @@ describe('Administrator login persistence', () => {
         </RequireAdmin>
       </AuthProvider>
     );
-    expect(html).toContain('Sign In as Teacher');
+    expect(html).toContain('Sign In as Student');
     expect(html).not.toContain('Dashboard Ready');
   });
 
@@ -248,7 +248,7 @@ describe('Administrator login persistence', () => {
           </RequireAdmin>
         </AuthContext.Provider>
       );
-      expect(loginHtml).toContain('Sign In as Teacher');
+      expect(loginHtml).toContain('Sign In as Student');
       expect(loginHtml).toContain(INVALID_STORED_KEY_MESSAGE);
       expect(loginHtml).not.toContain('Dashboard Ready');
     } finally {

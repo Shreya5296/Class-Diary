@@ -49,12 +49,13 @@ function defaultRandom(): number {
 interface PageDoodlesProps {
   count?: number;
   random?: () => number;
+  recheckKey?: unknown;
 }
 
 /**
  * Shared scattered doodle layer reusing LoginDoodles slot geometry, guarded against clipping or card overlap.
  */
-export const PageDoodles: React.FC<PageDoodlesProps> = ({ count = DOODLE_IDS.length, random }) => {
+export const PageDoodles: React.FC<PageDoodlesProps> = ({ count = DOODLE_IDS.length, random, recheckKey }) => {
   const layerRef = useRef<HTMLDivElement>(null);
   const [seedTick, setSeedTick] = useState(0);
 
@@ -84,7 +85,7 @@ export const PageDoodles: React.FC<PageDoodlesProps> = ({ count = DOODLE_IDS.len
     edgeMargin: 28,
     maxCardOverlapRatio: 0,
     maxOverlappingDoodles: 0,
-    recheckKey: seedTick,
+    recheckKey: recheckKey ?? seedTick,
   });
 
   return (

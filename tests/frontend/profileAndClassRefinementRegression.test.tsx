@@ -107,7 +107,7 @@ describe('Class Schedule & Profile Refinement Regression Suite', () => {
       React.createElement(RequireAdmin, { children: null })
     ));
     expect(html).toContain('Class Diary');
-    expect(html).toContain('Sign In as Teacher');
+    expect(html).toContain('Sign In as Student');
     expect(html).toContain('Teach More. Worry Less.');
   });
 });

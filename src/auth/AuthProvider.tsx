@@ -50,9 +50,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
   }, []);
 
-  const signInWithToken = (token: string, user: AuthUser) => {
-    handleSuccessfulSignIn(token);
-    storeUserJson(JSON.stringify(user));
+  const signInWithToken = (token: string, user: AuthUser, options?: { persist?: boolean }) => {
+    const persist = options?.persist !== false;
+    handleSuccessfulSignIn(token, persist);
+    storeUserJson(JSON.stringify(user), persist);
     setState({
       status: 'authenticated',
       user,

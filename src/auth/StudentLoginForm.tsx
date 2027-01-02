@@ -11,38 +11,37 @@ interface StudentLoginFormProps {
   externalError?: string | null;
   onClearExternalError: () => void;
   onShake: () => void;
-  onSignIn: (token: string, user: AuthUser) => void;
+  onSignIn: (token: string, user: AuthUser, options?: { persist?: boolean }) => void;
 }
 
-type StudentLoginPayload = {
-  token?: string;
-  sessionToken?: string;
-  user: AuthUser;
-};
+type StudentLoginPayload = { token?: string; sessionToken?: string; user: AuthUser };
 
 export const StudentLoginForm: React.FC<StudentLoginFormProps> = ({
   useMockAuth, externalError, onClearExternalError, onShake, onSignIn,
 }) => {
-  const [studentId, setStudentId] = useState('');
+  const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
   const idInputRef = useRef<HTMLInputElement | null>(null);
   const pwInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    if (!isSubmitting && shouldAutoFocusField()) {
-      idInputRef.current?.focus();
-    }
+    if (!isSubmitting && shouldAutoFocusField()) idInputRef.current?.focus();
   }, []);
 
   const visibleError = loginError || externalError;
+  const clearErrors = () => {
+    if (loginError) setLoginError(null);
+    if (externalError) onClearExternalError();
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanId = studentId.trim().toUpperCase();
-    if (!cleanId) {
-      setLoginError('Please enter your Student ID (e.g. STU_001).');
+    const rawIdent = identifier.trim();
+    if (!rawIdent) {
+      setLoginError('Please enter your Student ID, phone number, or email.');
       onShake();
       idInputRef.current?.focus();
       return;
@@ -58,30 +57,23 @@ export const StudentLoginForm: React.FC<StudentLoginFormProps> = ({
     if (externalError) onClearExternalError();
     try {
       if (useMockAuth) {
+        const cleanId = rawIdent.toUpperCase();
         onSignIn(`mock_student_token_${cleanId}`, {
-          email: '',
-          studentId: cleanId,
-          name: cleanId,
-          role: 'student',
-          isAdmin: false,
-        });
+          email: '', studentId: cleanId, name: cleanId, role: 'student', isAdmin: false,
+        }, { persist: rememberMe });
         return;
       }
       const res = await sendApiRequest<StudentLoginPayload>('auth.studentLogin', {
-        studentId: cleanId,
-        password,
+        identifier: rawIdent, studentId: rawIdent, password,
       });
       if (res?.ok && res.data) {
         const tok = res.data.token || res.data.sessionToken || '';
+        const sid = res.data.user?.studentId || rawIdent.toUpperCase();
         onSignIn(tok, {
-          email: '',
-          studentId: res.data.user?.studentId || cleanId,
-          name: res.data.user?.name || cleanId,
-          role: 'student',
-          isAdmin: false,
-        });
+          email: '', studentId: sid, name: res.data.user?.name || sid, role: 'student', isAdmin: false,
+        }, { persist: rememberMe });
       } else {
-        setLoginError(res?.error?.message || 'Invalid Student ID or password');
+        setLoginError(res?.error?.message || 'Invalid credentials or password');
         onShake();
       }
     } catch (err: unknown) {
@@ -98,14 +90,10 @@ export const StudentLoginForm: React.FC<StudentLoginFormProps> = ({
         <input
           ref={idInputRef}
           type="text"
-          value={studentId}
-          onChange={(e) => {
-            setStudentId(e.target.value);
-            if (loginError) setLoginError(null);
-            if (externalError) onClearExternalError();
-          }}
-          placeholder="Student ID (e.g. STU_001)"
-          aria-label="Student ID"
+          value={identifier}
+          onChange={(e) => { setIdentifier(e.target.value); clearErrors(); }}
+          placeholder="Student ID, phone, or email"
+          aria-label="Student ID, phone, or email"
           autoComplete="username"
           disabled={isSubmitting}
           className={`${stuStyles.studentIdInput} ${visibleError ? stuStyles.studentIdInputInvalid : ''}`.trim()}
@@ -114,11 +102,7 @@ export const StudentLoginForm: React.FC<StudentLoginFormProps> = ({
       <PasswordField
         ref={pwInputRef}
         value={password}
-        onChange={(v) => {
-          setPassword(v);
-          if (loginError) setLoginError(null);
-          if (externalError) onClearExternalError();
-        }}
+        onChange={(v) => { setPassword(v); clearErrors(); }}
         disabled={isSubmitting}
         invalid={Boolean(visibleError)}
         describedBy={visibleError ? 'student-login-error' : undefined}
@@ -127,6 +111,16 @@ export const StudentLoginForm: React.FC<StudentLoginFormProps> = ({
         showLabel="Show password"
         hideLabel="Hide password"
       />
+      <label className={stuStyles.rememberRow}>
+        <input
+          type="checkbox"
+          className={stuStyles.rememberCheck}
+          checked={rememberMe}
+          onChange={(e) => setRememberMe(e.target.checked)}
+          disabled={isSubmitting}
+        />
+        <span>Keep me signed in on this device</span>
+      </label>
       {visibleError && (
         <div id="student-login-error" role="alert" className={authStyles.errorBox}>
           {visibleError}
