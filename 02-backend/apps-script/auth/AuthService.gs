@@ -118,7 +118,16 @@ function handleAuthLogin(payload) {
   var displayName = (configuredName && String(configuredName).trim())
     ? String(configuredName).trim()
     : (primaryEmail === 'ashreya0502@gmail.com' ? 'Shreya' : 'Administrator');
-  var sessionToken = _createToken(primaryEmail, secretKey);
+  var signingSecret = secretKey;
+  if (typeof PropertiesService !== 'undefined') {
+    try {
+      var propsForSig = PropertiesService.getScriptProperties();
+      if (propsForSig) {
+        signingSecret = propsForSig.getProperty('SESSION_SIGNING_SECRET') || propsForSig.getProperty('TOKEN_SIGNING_SECRET') || secretKey;
+      }
+    } catch (e) {}
+  }
+  var sessionToken = _createToken(primaryEmail, signingSecret);
 
   return {
     success: true,
@@ -189,7 +198,10 @@ function handleStudentAuthLogin(payload, spreadsheet) {
   if (typeof PropertiesService !== 'undefined') {
     try {
       var props = PropertiesService.getScriptProperties();
-      if (props) secretKey = props.getProperty('ADMIN_AUTH_KEY') || props.getProperty('ADMIN_SECRET_KEY');
+      if (props) {
+        secretKey = props.getProperty('SESSION_SIGNING_SECRET') || props.getProperty('TOKEN_SIGNING_SECRET')
+          || props.getProperty('ADMIN_AUTH_KEY') || props.getProperty('ADMIN_SECRET_KEY');
+      }
     } catch (e) {}
   }
   if (!secretKey && typeof process !== 'undefined' && process.env && process.env.NODE_ENV === 'test') {

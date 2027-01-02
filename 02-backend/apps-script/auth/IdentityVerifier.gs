@@ -54,7 +54,8 @@ function verifyIdentityToken(token) {
     } else {
       var props = _getIvScriptProps();
       if (props) {
-        secretKey = props.getProperty('ADMIN_AUTH_KEY') || props.getProperty('ADMIN_SECRET_KEY');
+        secretKey = props.getProperty('SESSION_SIGNING_SECRET') || props.getProperty('TOKEN_SIGNING_SECRET')
+          || props.getProperty('ADMIN_AUTH_KEY') || props.getProperty('ADMIN_SECRET_KEY');
         if (secretKey) {
           _ivPropsService = PropertiesService;
           _ivSecretKey = secretKey;

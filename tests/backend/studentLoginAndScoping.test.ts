@@ -78,25 +78,36 @@ describe('Student Login Phase 1 — Auth, Password Hashing & Server-Side Scoping
     const adminToken = adminLogin.data.token;
     expect(adminLogin.data.user.isAdmin).toBe(true);
 
-    // 2. Admin sets passwords for STU_001 and STU_002
+    // 2. Admin sets passwords for STU_001 and STU_002 (even with identical password, salts must differ)
     const set1 = postOp('students.setPassword', { studentId: 'STU_001', password: 'aarav-secret-pw' }, adminToken);
     expect(set1.ok).toBe(true);
     expect(JSON.stringify(set1)).not.toContain('aarav-secret-pw');
+    expect(set1.data.password_hash).toBeUndefined();
+    expect(set1.data.password_salt).toBeUndefined();
 
     const set2 = postOp('students.setPassword', { studentId: 'STU_002', password: 'meera-secret-pw' }, adminToken);
     expect(set2.ok).toBe(true);
     expect(JSON.stringify(set2)).not.toContain('meera-secret-pw');
+    expect(set2.data.password_hash).toBeUndefined();
+    expect(set2.data.password_salt).toBeUndefined();
 
-    // Canonical sheet schema and existing rows remain completely untouched
+    // No separate StudentCredentials sheet is created; columns are appended at the end of Students
+    expect(spreadsheet.getSheetByName('StudentCredentials')).toBeNull();
     const schemaCheck = SchemaValidator.validateSpreadsheetSchema(spreadsheet, SheetRegistry);
     expect(schemaCheck.valid).toBe(true);
-    expect(spreadsheet.getSheetByName('Students')!.getHeaders().length).toBe(10);
+    const stuHeaders = spreadsheet.getSheetByName('Students')!.getHeaders();
+    expect(stuHeaders.slice(0, 10)).toEqual(SheetRegistry.getExpectedHeaders('Students'));
+    expect(stuHeaders.slice(10)).toEqual(['password_hash', 'password_salt']);
 
-    // Verify StudentCredentials sheet stores hashed + salted passwords, never plaintext
-    const credRows = spreadsheet.getSheetByName('StudentCredentials')!.getData();
-    expect(credRows.length).toBe(3); // header + 2 students
-    expect(JSON.stringify(credRows)).not.toContain('aarav-secret-pw');
-    expect(JSON.stringify(credRows)).not.toContain('meera-secret-pw');
+    const stuRows = spreadsheet.getSheetByName('Students')!.getData();
+    expect(stuRows.length).toBe(3); // header + 2 existing students
+    expect(stuRows[1][10]).toBeTruthy(); // STU_001 password_hash
+    expect(stuRows[1][11]).toBeTruthy(); // STU_001 password_salt
+    expect(stuRows[2][10]).toBeTruthy(); // STU_002 password_hash
+    expect(stuRows[2][11]).toBeTruthy(); // STU_002 password_salt
+    expect(stuRows[1][11]).not.toBe(stuRows[2][11]); // per-student random salt
+    expect(JSON.stringify(stuRows)).not.toContain('aarav-secret-pw');
+    expect(JSON.stringify(stuRows)).not.toContain('meera-secret-pw');
 
     // 3. Reject invalid student login
     const badPw = postOp('auth.studentLogin', { studentId: 'STU_001', password: 'wrong-password' });
@@ -169,9 +180,32 @@ describe('Student Login Phase 1 — Auth, Password Hashing & Server-Side Scoping
       expect(denied.error.code).toBe('FORBIDDEN');
     }
 
-    // 9. Admin session continues to work normally
+    // 9. Admin session continues to work normally and NEVER receives password_hash or password_salt
     const adminStudents = postOp('students.list', {}, adminToken);
     expect(adminStudents.ok).toBe(true);
     expect(adminStudents.data.length).toBe(2);
+    for (const st of adminStudents.data) {
+      expect(st).not.toHaveProperty('password_hash');
+      expect(st).not.toHaveProperty('password_salt');
+    }
+    expect(JSON.stringify(adminStudents)).not.toContain('password_hash');
+    expect(JSON.stringify(adminStudents)).not.toContain('password_salt');
+
+    const adminCombined = postOp('app.combined', {}, adminToken);
+    expect(adminCombined.ok).toBe(true);
+    for (const st of adminCombined.data.students) {
+      expect(st).not.toHaveProperty('password_hash');
+      expect(st).not.toHaveProperty('password_salt');
+    }
+    expect(JSON.stringify(adminCombined)).not.toContain('password_hash');
+    expect(JSON.stringify(adminCombined)).not.toContain('password_salt');
+
+    // 10. Updating a student preserves password_hash/password_salt in sheet and strips them from response
+    const updRes = postOp('students.update', { studentId: 'STU_001', notes: 'Updated note' }, adminToken);
+    expect(updRes.ok).toBe(true);
+    expect(updRes.data).not.toHaveProperty('password_hash');
+    expect(updRes.data).not.toHaveProperty('password_salt');
+    const login1AfterUpd = postOp('auth.studentLogin', { studentId: 'STU_001', password: 'aarav-secret-pw' });
+    expect(login1AfterUpd.ok).toBe(true);
   });
 });

@@ -643,8 +643,11 @@ function _readDerivedStudents(spreadsheet, rawStudents, packages, rawClasses) {
   var pending = pendingFn ? (pendingFn(spreadsheet) || {}) : {};
   return derived.map(function(st) {
     if (!st || !st.student_id) return st;
-    var pCount = pending[st.student_id] || 0;
-    return pCount > 0 ? Object.assign({}, st, { pending_makeups_count: pCount }) : st;
+    var clean = Object.assign({}, st);
+    delete clean.password_hash;
+    delete clean.password_salt;
+    var pCount = pending[clean.student_id] || 0;
+    return pCount > 0 ? Object.assign(clean, { pending_makeups_count: pCount }) : clean;
   });
 }
 
