@@ -20,26 +20,21 @@ export const StudentPortalHome: React.FC<StudentPortalHomeProps> = ({ data, onVi
       <div className={styles.homeLeftCol}>
         <StudentWelcomeCard studentName={data.student.student_name} />
 
-        <section className={styles.card} aria-label="Student Details" data-doodle-avoid="true">
-          <h2 className={styles.cardTitle}>My Details</h2>
-          <div className={styles.row}><span className={styles.label}>Name</span><span className={`${styles.strong} ${styles.rowValue}`}>{data.student.student_name}</span></div>
-          <div className={styles.row}><span className={styles.label}>Subject</span><span className={`${styles.strong} ${styles.rowValue}`}>{formatStudentSubjects(data.student.subject) || '—'}</span></div>
-        </section>
-
         <section className={styles.card} aria-label="Package Summary" data-doodle-avoid="true">
           <h2 className={styles.cardTitle}>Package &amp; Classes</h2>
-          <div className={styles.row}><span className={styles.label}>Classes Consumed</span><span className={styles.strong}>{data.summary.total_consumed} of {data.summary.total_purchased}</span></div>
+          <div className={styles.row}><span className={styles.label}>Subject</span><span className={`${styles.strong} ${styles.rowValue}`}>{formatStudentSubjects(data.student.subject) || '—'}</span></div>
           <div className={styles.row}>
-            <span className={styles.label}>Classes Remaining</span>
-            <span className={data.summary.classes_remaining > 0 ? styles.okText : styles.warnText}>{data.summary.classes_remaining}</span>
-          </div>
-          <div className={styles.row}>
-            <span className={styles.label}>Package Start</span>
+            <span className={styles.label}>Class start date</span>
             <span className={styles.strong}>{data.summary.package_start_date ? formatDate(data.summary.package_start_date) : '—'}</span>
           </div>
           <div className={styles.row}>
-            <span className={styles.label}>Package End</span>
+            <span className={styles.label}>Class end date</span>
             <span className={styles.strong}>{data.summary.package_end_date ? formatDate(data.summary.package_end_date) : '—'}</span>
+          </div>
+          <div className={styles.row}><span className={styles.label}>Classes consumed</span><span className={styles.strong}>{data.summary.total_consumed} of {data.summary.total_purchased}</span></div>
+          <div className={styles.row}>
+            <span className={styles.label}>Classes remaining</span>
+            <span className={data.summary.classes_remaining > 0 ? styles.okText : styles.warnText}>{data.summary.classes_remaining}</span>
           </div>
         </section>
 

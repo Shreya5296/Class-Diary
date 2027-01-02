@@ -31,18 +31,13 @@ export const StudentPortalHomeSkeleton: React.FC = () => (
         </div>
       </div>
 
-      <section className={styles.card} aria-label="Loading My Details">
-        <SkeletonBone width="96px" height="16px" />
-        <div className={styles.row}><SkeletonText width="44px" height="14px" /><SkeletonText width="120px" height="14px" /></div>
-        <div className={styles.row}><SkeletonText width="54px" height="14px" /><SkeletonText width="90px" height="14px" /></div>
-      </section>
-
       <section className={styles.card} aria-label="Loading Package & Classes">
         <SkeletonBone width="140px" height="16px" />
-        <div className={styles.row}><SkeletonText width="110px" height="14px" /><SkeletonText width="60px" height="14px" /></div>
-        <div className={styles.row}><SkeletonText width="118px" height="14px" /><SkeletonText width="32px" height="14px" /></div>
+        <div className={styles.row}><SkeletonText width="54px" height="14px" /><SkeletonText width="90px" height="14px" /></div>
         <div className={styles.row}><SkeletonText width="90px" height="14px" /><SkeletonText width="84px" height="14px" /></div>
         <div className={styles.row}><SkeletonText width="84px" height="14px" /><SkeletonText width="84px" height="14px" /></div>
+        <div className={styles.row}><SkeletonText width="110px" height="14px" /><SkeletonText width="60px" height="14px" /></div>
+        <div className={styles.row}><SkeletonText width="118px" height="14px" /><SkeletonText width="32px" height="14px" /></div>
       </section>
 
       <section className={styles.card} aria-label="Loading Payments & Balance">

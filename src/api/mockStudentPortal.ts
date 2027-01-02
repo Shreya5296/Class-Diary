@@ -39,15 +39,63 @@ export function handleMockStudentPortalOp<T>(
     const totalConsumed = cls.filter((c) => Boolean((c as Record<string, unknown>).deduct_class) || c.status === 'COMPLETED').length;
     const totalPayable = pkgs.reduce((a, p) => a + (Number(p.package_price) || 0), 0);
     const totalPaid = pays.reduce((a, p) => a + (Number(p.amount) || 0), 0);
+    const pkgPrice = Number(pkgs[0]?.package_price) || 0;
+    const pkgPurchased = Number(pkgs[0]?.classes_purchased) || 0;
+    const perClassRate = pkgPrice > 0 && pkgPurchased > 0 ? Math.round((pkgPrice / pkgPurchased) * 10000) / 10000 : 0;
     return {
       ok: true,
       data: {
-        student: { student_id: stu.student_id, student_name: stu.student_name, subject: stu.subject, status: stu.status, primary_meeting_link: stu.primary_meeting_link || '' },
-        summary: { total_purchased: totalPurchased, total_consumed: totalConsumed, classes_remaining: Math.max(0, totalPurchased - totalConsumed), package_start_date: pkgs[0]?.start_date || '', package_end_date: pkgs[0]?.end_date || '', plan_type: pkgs[0]?.plan_type || '', class_duration: Number(pkgs[0]?.class_duration) || 60 },
+        student: {
+          student_id: stu.student_id,
+          student_name: stu.student_name,
+          student_email: stu.student_email || '',
+          student_phone: stu.student_phone || '',
+          parent_name: stu.parent_name || '',
+          parent_phone: stu.parent_phone || '',
+          subject: stu.subject,
+          status: stu.status,
+          primary_meeting_link: stu.primary_meeting_link || '',
+          class_schedule: pkgs[0]?.class_schedule || '',
+          slots_per_week: 2,
+        },
+        summary: {
+          total_purchased: totalPurchased,
+          total_consumed: totalConsumed,
+          classes_remaining: Math.max(0, totalPurchased - totalConsumed),
+          package_start_date: pkgs[0]?.start_date || '',
+          package_end_date: pkgs[0]?.end_date || '',
+          next_due_date: pkgs[0]?.next_due_date || '',
+          plan_type: pkgs[0]?.plan_type || '',
+          class_duration: Number(pkgs[0]?.class_duration) || 60,
+          per_class_rate: perClassRate,
+          classes_booked: cls.filter((c) => c.session_status === 'SCHEDULED').length,
+          credits_from_not_attended: 0,
+          make_up_pending: 0,
+        },
+        packages: pkgs.map((p) => {
+          const pPur = Number(p.classes_purchased) || 0;
+          const pPri = Number(p.package_price) || 0;
+          return {
+            package_id: p.package_id,
+            plan_type: p.plan_type || '',
+            package_name: p.plan_type || '',
+            currency: p.currency || 'INR',
+            package_price: pPri,
+            classes_purchased: pPur,
+            classes_consumed: 0,
+            classes_remaining: pPur,
+            per_class_rate: pPri > 0 && pPur > 0 ? Math.round((pPri / pPur) * 10000) / 10000 : 0,
+            start_date: p.start_date || '',
+            end_date: p.end_date || '',
+            next_due_date: p.next_due_date || '',
+            class_duration: Number(p.class_duration) || 60,
+            status: p.status || 'ACTIVE',
+          };
+        }),
         upcomingClasses: cls.filter((c) => c.session_status === 'SCHEDULED'),
         pastClasses: cls.filter((c) => c.session_status !== 'SCHEDULED'),
         payments: pays.map((p) => ({ payment_id: p.payment_id, payment_date: p.payment_date, amount: p.amount, currency: p.currency, status: 'RECORDED' })),
-        balances: [{ currency: pkgs[0]?.currency || 'INR', totalPayable, totalPaid, outstanding: Math.max(0, totalPayable - totalPaid), availableCredit: 0, isReliable: true }],
+        balances: [{ currency: pkgs[0]?.currency || 'INR', totalPayable, total_payable: totalPayable, totalPaid, outstanding: Math.max(0, totalPayable - totalPaid), availableCredit: 0, isReliable: true }],
       } as T,
       meta,
     };

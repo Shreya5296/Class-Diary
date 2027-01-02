@@ -13,6 +13,7 @@ export interface StudentPortalStudent {
   class_schedule?: string;
   schedule?: string;
   schedule_summary?: string;
+  slots_per_week?: number;
 }
 
 export interface StudentPortalSummary {
@@ -21,8 +22,31 @@ export interface StudentPortalSummary {
   classes_remaining: number;
   package_start_date: string;
   package_end_date: string;
+  next_due_date?: string;
   plan_type: string;
   class_duration: number;
+  per_class_rate?: number;
+  classes_booked?: number;
+  credits_from_not_attended?: number;
+  make_up_pending?: number;
+}
+
+export interface StudentPortalPackage {
+  package_id: string;
+  plan_type: string;
+  package_name?: string;
+  currency: string;
+  package_price: number;
+  classes_purchased: number;
+  classes_consumed: number;
+  classes_remaining: number;
+  per_class_rate?: number;
+  start_date: string;
+  end_date: string;
+  next_due_date?: string;
+  class_duration: number;
+  class_schedule?: string;
+  status?: string;
 }
 
 export interface StudentPortalClass {
@@ -51,6 +75,7 @@ export interface StudentPortalPayment {
 export interface StudentPortalBalance {
   currency: string;
   totalPayable: number;
+  total_payable?: number;
   totalPaid: number;
   outstanding: number;
   availableCredit: number;
@@ -60,6 +85,7 @@ export interface StudentPortalBalance {
 export interface StudentPortalData {
   student: StudentPortalStudent;
   summary: StudentPortalSummary;
+  packages?: StudentPortalPackage[];
   upcomingClasses: StudentPortalClass[];
   pastClasses: StudentPortalClass[];
   payments: StudentPortalPayment[];

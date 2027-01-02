@@ -43,3 +43,10 @@
   font-size: var(--font-size-xs); font-weight: 600; color: var(--brand-navy);
   background: var(--brand-ice); padding: 2px 7px; border-radius: var(--radius-sm);
 }
+.bottomGrid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4); align-items: start;
+}
+@media (max-width: 1024px) {
+  .bottomGrid { grid-template-columns: 1fr; }
+}

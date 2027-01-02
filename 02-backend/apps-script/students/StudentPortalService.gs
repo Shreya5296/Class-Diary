@@ -88,6 +88,129 @@ function _spSanitizeClass(c) {
   };
 }
 
+var _SP_DAY_ABBR = { MONDAY: 'Mon', TUESDAY: 'Tue', WEDNESDAY: 'Wed', THURSDAY: 'Thu', FRIDAY: 'Fri', SATURDAY: 'Sat', SUNDAY: 'Sun' };
+var _SP_ABBR_TO_DAY = { MON: 'MONDAY', TUE: 'TUESDAY', WED: 'WEDNESDAY', THU: 'THURSDAY', FRI: 'FRIDAY', SAT: 'SATURDAY', SUN: 'SUNDAY' };
+var _SP_DAY_ORDER = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
+
+function _spParseTimeTo24(val) {
+  if (!val) return '00:00';
+  var clean = String(val).trim();
+  var m = clean.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
+  if (!m) return clean;
+  var h = parseInt(m[1], 10);
+  var ampm = m[3] ? m[3].toUpperCase() : '';
+  if (ampm === 'PM' && h < 12) h += 12;
+  if (ampm === 'AM' && h === 12) h = 0;
+  return (h < 10 ? '0' + h : String(h)) + ':' + m[2];
+}
+
+function _spFormatTime12(time24) {
+  var m = String(time24 || '').match(/^(\d{1,2}):(\d{2})/);
+  if (!m) return String(time24 || '');
+  var h = parseInt(m[1], 10);
+  var ampm = h >= 12 ? 'PM' : 'AM';
+  var h12 = h % 12 || 12;
+  return h12 + ':' + m[2] + ' ' + ampm;
+}
+
+function _spFormatScheduleSummary(classScheduleStr, classDuration) {
+  if (!classScheduleStr || typeof classScheduleStr !== 'string') {
+    return { display: '', slotsPerWeek: 0 };
+  }
+  var dur = Number(classDuration) || 60;
+  var items = classScheduleStr.split(',');
+  var entries = [];
+  for (var i = 0; i < items.length; i++) {
+    var item = items[i].trim();
+    if (!item) continue;
+    var dashIdx = item.indexOf('-');
+    if (dashIdx === -1) continue;
+    var dayPart = item.substring(0, dashIdx).trim().toUpperCase();
+    var timePart = item.substring(dashIdx + 1).trim();
+    var fullDay = _SP_ABBR_TO_DAY[dayPart] || dayPart;
+    var start24 = _spParseTimeTo24(timePart);
+    var parts = start24.split(':').map(Number);
+    var endTotal = (parts[0] * 60 + (parts[1] || 0)) + dur;
+    var endH = Math.floor(endTotal / 60) % 24;
+    var endM = endTotal % 60;
+    var end24 = (endH < 10 ? '0' + endH : String(endH)) + ':' + (endM < 10 ? '0' + endM : String(endM));
+    entries.push({ day: fullDay, start24: start24, end24: end24 });
+  }
+  if (entries.length === 0) return { display: '', slotsPerWeek: 0 };
+  entries.sort(function(a, b) {
+    return _SP_DAY_ORDER.indexOf(a.day) - _SP_DAY_ORDER.indexOf(b.day);
+  });
+  var groups = [];
+  var byKey = {};
+  for (var j = 0; j < entries.length; j++) {
+    var ent = entries[j];
+    var s12 = _spFormatTime12(ent.start24);
+    var e12 = _spFormatTime12(ent.end24);
+    var sParts = s12.split(' ');
+    var eParts = e12.split(' ');
+    var range = (sParts.length === 2 && eParts.length === 2 && sParts[1] === eParts[1])
+      ? (sParts[0] + '-' + e12)
+      : (s12 + '-' + e12);
+    var abbr = _SP_DAY_ABBR[ent.day] || ent.day;
+    if (!byKey[range]) {
+      byKey[range] = [];
+      groups.push({ range: range, days: byKey[range] });
+    }
+    if (byKey[range].indexOf(abbr) === -1) byKey[range].push(abbr);
+  }
+  var displayParts = [];
+  for (var k = 0; k < groups.length; k++) {
+    displayParts.push(groups[k].days.join('/') + ' ' + groups[k].range);
+  }
+  return { display: displayParts.join('; '), slotsPerWeek: entries.length };
+}
+
+function _spComputeCreditDetail(rawClasses, remainingCredits, todayIso) {
+  var regularBooked = 0;
+  var bookedMakeup = 0;
+  var noShowCount = 0;
+  for (var i = 0; i < rawClasses.length; i++) {
+    var c = rawClasses[i];
+    if (!c) continue;
+    var sSt = String(c.session_status || c.status || '').trim().toUpperCase();
+    var aNorm = String(c.attendance_status || '').trim().toUpperCase().replace(/[-\s]+/g, '_');
+    var isDeducted = c.deduct_class === true || String(c.deduct_class || '').toUpperCase() === 'TRUE' || c.class_credit_effect === 'CONSUME';
+    var isNotAttended = (
+      aNorm === 'NOT_ATTENDED' || aNorm === 'ABSENT' || aNorm === 'NO_SHOW' || aNorm === 'MISSED' ||
+      aNorm === 'EXCUSED' || aNorm === 'RESCHEDULED' || aNorm.indexOf('ABSENT_') === 0 ||
+      aNorm.indexOf('CANCEL') === 0 || aNorm.indexOf('RESCHED') === 0 ||
+      sSt === 'CANCELLED' || sSt === 'NO_SHOW' || sSt === 'ABSENT'
+    );
+    if (isNotAttended) {
+      var hasReason = Boolean(c.cancellation_reason && String(c.cancellation_reason).trim());
+      if (!isDeducted && !hasReason && aNorm && aNorm !== 'NOT_MARKED' && aNorm.indexOf('CANCEL') !== 0) {
+        noShowCount++;
+      }
+      continue;
+    }
+    var isMarked = aNorm === 'PRESENT' || aNorm === 'ATTENDED' || sSt === 'COMPLETED';
+    if (!isMarked && (sSt === 'SCHEDULED' || sSt === '')) {
+      var sDate = _spNormalizeDate(c.schedule_date || c.class_date) || '';
+      if (!sDate || sDate >= todayIso) {
+        var isMk = c.is_makeup === true || String(c.is_makeup || '').trim().toUpperCase() === 'TRUE';
+        if (isMk) bookedMakeup++;
+        else regularBooked++;
+      }
+    }
+  }
+  var classesBooked = regularBooked + bookedMakeup;
+  var safeRem = Math.max(0, Math.round(remainingCredits || 0));
+  var creditsFromNotAttended = (safeRem > regularBooked && noShowCount > 0)
+    ? Math.min(noShowCount, safeRem - regularBooked)
+    : 0;
+  var makeUpPending = Math.max(0, creditsFromNotAttended - bookedMakeup);
+  return {
+    classes_booked: classesBooked,
+    credits_from_not_attended: creditsFromNotAttended,
+    make_up_pending: makeUpPending
+  };
+}
+
 function StudentPortal_getOwnData(spreadsheet, authenticatedStudentId) {
   var sid = String(authenticatedStudentId || '').trim().toUpperCase();
   if (!sid) {
@@ -131,24 +254,45 @@ function StudentPortal_getOwnData(spreadsheet, authenticatedStudentId) {
     if (pSt === 'VOID' || pSt === 'CANCELLED') continue;
     var purchased = Number(pk.classes_purchased) || 0;
     var consumed = Number(pk.classes_consumed) || 0;
+    var price = Number(pk.package_price !== undefined && pk.package_price !== null && pk.package_price !== '' ? pk.package_price : pk.price) || 0;
+    var perClassRate = (price > 0 && purchased > 0) ? Math.round((price / purchased) * 10000) / 10000 : 0;
     totalPurchased += purchased;
     totalConsumed += consumed;
     sanitizedPackages.push({
       package_id: pk.package_id || '',
       plan_type: pk.plan_type || pk.package_name || '',
+      package_name: pk.package_name || pk.plan_name || pk.plan_type || '',
       currency: pk.currency || 'INR',
-      package_price: Number(pk.package_price) || 0,
+      package_price: price,
       classes_purchased: purchased,
       classes_consumed: consumed,
       classes_remaining: Math.max(0, purchased - consumed),
+      per_class_rate: perClassRate,
       start_date: _spNormalizeDate(pk.start_date) || '',
-      end_date: _spNormalizeDate(pk.end_date) || '',
-      class_duration: Number(pk.class_duration) || 60
+      end_date: _spNormalizeDate(pk.end_date || pk.expiry_date) || '',
+      next_due_date: _spNormalizeDate(pk.next_due_date) || '',
+      class_duration: Number(pk.class_duration) || 60,
+      class_schedule: pk.class_schedule || '',
+      status: pSt || 'ACTIVE'
     });
   }
 
-  var activePkg = sanitizedPackages.length > 0 ? sanitizedPackages[0] : null;
+  var activePkg = null;
+  for (var ap = 0; ap < sanitizedPackages.length; ap++) {
+    if (sanitizedPackages[ap].status === 'ACTIVE') {
+      activePkg = sanitizedPackages[ap];
+      break;
+    }
+  }
+  if (!activePkg && sanitizedPackages.length > 0) {
+    activePkg = sanitizedPackages[0];
+  }
+  var schedSummary = activePkg
+    ? _spFormatScheduleSummary(activePkg.class_schedule, activePkg.class_duration)
+    : { display: '', slotsPerWeek: 0 };
   var todayIso = _spTodayIst();
+  var classesRemaining = Math.max(0, totalPurchased - totalConsumed);
+  var creditDetail = _spComputeCreditDetail(studentRawClasses, classesRemaining, todayIso);
   var upcomingClasses = [];
   var pastClasses = [];
   for (var j = 0; j < studentRawClasses.length; j++) {
@@ -189,9 +333,20 @@ function StudentPortal_getOwnData(spreadsheet, authenticatedStudentId) {
     return a.payment_date > b.payment_date ? -1 : (a.payment_date < b.payment_date ? 1 : 0);
   });
 
-  var balances = (_spFeeSvc && _spFeeSvc.computeStudentOutstandingBalances)
+  var rawBalances = (_spFeeSvc && _spFeeSvc.computeStudentOutstandingBalances)
     ? _spFeeSvc.computeStudentOutstandingBalances(rawPkgs, studentRawPayments, sid)
     : [];
+  var balances = rawBalances.map(function(b) {
+    return {
+      currency: b.currency,
+      totalPayable: b.totalPayable,
+      total_payable: b.totalPayable,
+      totalPaid: b.totalPaid,
+      outstanding: b.outstanding,
+      availableCredit: b.availableCredit,
+      isReliable: b.isReliable
+    };
+  });
 
   return {
     success: true,
@@ -199,18 +354,29 @@ function StudentPortal_getOwnData(spreadsheet, authenticatedStudentId) {
       student: {
         student_id: student.student_id,
         student_name: student.student_name || '',
+        student_email: student.student_email || '',
+        student_phone: student.student_phone || '',
+        parent_name: student.parent_name || '',
+        parent_phone: student.parent_phone || '',
         subject: student.subject || '',
         status: student.status || 'ACTIVE',
-        primary_meeting_link: student.primary_meeting_link || ''
+        primary_meeting_link: student.primary_meeting_link || '',
+        class_schedule: schedSummary.display,
+        slots_per_week: schedSummary.slotsPerWeek
       },
       summary: {
         total_purchased: totalPurchased,
         total_consumed: totalConsumed,
-        classes_remaining: Math.max(0, totalPurchased - totalConsumed),
+        classes_remaining: classesRemaining,
         package_start_date: activePkg ? activePkg.start_date : '',
         package_end_date: activePkg ? activePkg.end_date : '',
+        next_due_date: activePkg ? activePkg.next_due_date : '',
         plan_type: activePkg ? activePkg.plan_type : '',
-        class_duration: activePkg ? activePkg.class_duration : 60
+        class_duration: activePkg ? activePkg.class_duration : 60,
+        per_class_rate: activePkg ? activePkg.per_class_rate : 0,
+        classes_booked: creditDetail.classes_booked,
+        credits_from_not_attended: creditDetail.credits_from_not_attended,
+        make_up_pending: creditDetail.make_up_pending
       },
       packages: sanitizedPackages,
       upcomingClasses: upcomingClasses,
