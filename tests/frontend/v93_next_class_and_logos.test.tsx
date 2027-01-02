@@ -163,7 +163,7 @@ describe('v93 Items 2 & 4: Login screen logo & favicon', () => {
     for (let i = 1; i <= 8; i++) {
       expect(html).toContain(`data-slot="slot${i}"`);
     }
-    expect(html).toMatch(/<div class="[^"]*card[^"]*cardEnter[^"]*"><p class="[^"]*cardTagline[^"]*">Teach More\. Worry Less\.<\/p><form novalidate="" class="[^"]*cardForm[^"]*">/);
+    expect(html).toMatch(/<div class="[^"]*card[^"]*cardEnter[^"]*"><div class="[^"]*modeToggle[^"]*" role="tablist" aria-label="Sign in mode">[\s\S]*?<\/div><p class="[^"]*cardTagline[^"]*">Teach More\. Worry Less\.<\/p><form novalidate="" class="[^"]*cardForm[^"]*">/);
     expect(html).not.toMatch(/class="[^"]*\btagline\b[^"]*"/);
     expect(html).toContain('--doodle-size-step:');
     expect(html).toContain('type="password"');

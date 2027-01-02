@@ -60,24 +60,6 @@ export const RequireAdmin: React.FC<{ children: React.ReactNode; studentView?: R
           <h1 style={srOnlyStyle}>Class Diary</h1>
 
           <div className={`${authStyles.card} ${cardMotionClass}`}>
-            <p className={authStyles.cardTagline}>Teach More. Worry Less.</p>
-            {loginMode === 'student' ? (
-              <StudentLoginForm
-                useMockAuth={useMockAuth}
-                externalError={errorMessage}
-                onClearExternalError={() => setError('')}
-                onShake={() => setErrorShakeKey((k) => k + 1)}
-                onSignIn={signInWithToken}
-              />
-            ) : (
-              <AdminLoginForm
-                useMockAuth={useMockAuth}
-                externalError={errorMessage}
-                onClearExternalError={() => setError('')}
-                onShake={() => setErrorShakeKey((k) => k + 1)}
-                onSignIn={signInWithToken}
-              />
-            )}
             <div className={stuStyles.modeToggle} role="tablist" aria-label="Sign in mode">
               <button
                 type="button"
@@ -98,6 +80,24 @@ export const RequireAdmin: React.FC<{ children: React.ReactNode; studentView?: R
                 Student
               </button>
             </div>
+            <p className={authStyles.cardTagline}>Teach More. Worry Less.</p>
+            {loginMode === 'student' ? (
+              <StudentLoginForm
+                useMockAuth={useMockAuth}
+                externalError={errorMessage}
+                onClearExternalError={() => setError('')}
+                onShake={() => setErrorShakeKey((k) => k + 1)}
+                onSignIn={signInWithToken}
+              />
+            ) : (
+              <AdminLoginForm
+                useMockAuth={useMockAuth}
+                externalError={errorMessage}
+                onClearExternalError={() => setError('')}
+                onShake={() => setErrorShakeKey((k) => k + 1)}
+                onSignIn={signInWithToken}
+              />
+            )}
           </div>
         </div>
       </div>

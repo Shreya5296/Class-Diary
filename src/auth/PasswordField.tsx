@@ -15,6 +15,9 @@ interface PasswordFieldProps {
   placeholder?: string;
   invalid?: boolean;
   describedBy?: string;
+  focusOnMount?: boolean;
+  showLabel?: string;
+  hideLabel?: string;
 }
 
 export const PasswordField = React.forwardRef<HTMLInputElement, PasswordFieldProps>(({
@@ -24,16 +27,22 @@ export const PasswordField = React.forwardRef<HTMLInputElement, PasswordFieldPro
   placeholder = 'Administrator Access Key',
   invalid = false,
   describedBy,
+  focusOnMount = true,
+  showLabel,
+  hideLabel,
 }, ref) => {
   const [showKey, setShowKey] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
   useImperativeHandle(ref, () => inputRef.current as HTMLInputElement);
 
   useEffect(() => {
-    if (!disabled && shouldAutoFocusField()) {
+    if (focusOnMount && !disabled && shouldAutoFocusField()) {
       inputRef.current?.focus();
     }
-  }, [disabled]);
+  }, [focusOnMount, disabled]);
+
+  const defaultToggleLabel = showKey ? 'Hide access key' : 'Show access key';
+  const toggleLabel = showKey ? (hideLabel ?? defaultToggleLabel) : (showLabel ?? defaultToggleLabel);
 
   return (
     <div className={styles.passwordWrap}>
@@ -52,9 +61,9 @@ export const PasswordField = React.forwardRef<HTMLInputElement, PasswordFieldPro
         type="button"
         className={styles.eyeBtn}
         onClick={() => setShowKey((prev) => !prev)}
-        aria-label={showKey ? 'Hide access key' : 'Show access key'}
+        aria-label={toggleLabel}
         aria-pressed={showKey}
-        title={showKey ? 'Hide access key' : 'Show access key'}
+        title={toggleLabel}
       >
         {showKey ? (
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

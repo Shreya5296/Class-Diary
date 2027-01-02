@@ -1,8 +1,8 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { sendApiRequest } from '../api/apiClient';
 import { AuthUser } from './authState';
 import { Button } from '../components/buttons/Button';
-import { PasswordField } from './PasswordField';
+import { PasswordField, shouldAutoFocusField } from './PasswordField';
 import authStyles from './requireAdmin.module.css';
 import stuStyles from './studentLogin.module.css';
 
@@ -29,6 +29,12 @@ export const StudentLoginForm: React.FC<StudentLoginFormProps> = ({
   const [loginError, setLoginError] = useState<string | null>(null);
   const idInputRef = useRef<HTMLInputElement | null>(null);
   const pwInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!isSubmitting && shouldAutoFocusField()) {
+      idInputRef.current?.focus();
+    }
+  }, []);
 
   const visibleError = loginError || externalError;
 
@@ -117,6 +123,9 @@ export const StudentLoginForm: React.FC<StudentLoginFormProps> = ({
         invalid={Boolean(visibleError)}
         describedBy={visibleError ? 'student-login-error' : undefined}
         placeholder="Enter student password"
+        focusOnMount={false}
+        showLabel="Show password"
+        hideLabel="Hide password"
       />
       {visibleError && (
         <div id="student-login-error" role="alert" className={authStyles.errorBox}>

@@ -1,8 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import React from 'react';
+import fs from 'node:fs';
+import path from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { AuthProvider } from '../../src/auth/AuthProvider';
 import { RequireAdmin } from '../../src/auth/RequireAdmin';
+import { StudentLoginForm } from '../../src/auth/StudentLoginForm';
 import { StudentPortalPage } from '../../src/domains/studentPortal/StudentPortalPage';
 import { StudentPortalClassesCard } from '../../src/domains/studentPortal/StudentPortalClassesCard';
 import { SetStudentPasswordModal } from '../../src/domains/students/SetStudentPasswordModal';
@@ -28,6 +31,39 @@ describe('Student Login & Read-Only Student Portal UI', () => {
     expect(html).toContain('Administrator');
     expect(html).toContain('Student');
     expect(html).toContain('Sign In as Administrator');
+    expect(html).toContain('aria-label="Show access key"');
+    expect(html).toContain('title="Show access key"');
+    const toggleIdx = html.indexOf('role="tablist"');
+    const taglineIdx = html.indexOf('Teach More. Worry Less.');
+    const formIdx = html.indexOf('<form');
+    const submitIdx = html.indexOf('Sign In as Administrator');
+    expect(toggleIdx).toBeGreaterThan(-1);
+    expect(taglineIdx).toBeGreaterThan(toggleIdx);
+    expect(formIdx).toBeGreaterThan(taglineIdx);
+    expect(submitIdx).toBeGreaterThan(formIdx);
+    expect(html).toMatch(/aria-selected="true"[^>]*>Administrator<\/button>/);
+  });
+
+  it('StudentLoginForm focuses Student ID on mount and labels the password toggle "Show password"', () => {
+    const html = renderToStaticMarkup(
+      <StudentLoginForm
+        useMockAuth={true}
+        onClearExternalError={() => {}}
+        onShake={() => {}}
+        onSignIn={() => {}}
+      />
+    );
+    expect(html).toContain('aria-label="Student ID"');
+    expect(html).toContain('aria-label="Show password"');
+    expect(html).toContain('title="Show password"');
+    expect(html).not.toContain('Show access key');
+    expect(html).toContain('Sign In as Student');
+
+    const stuSrc = fs.readFileSync(path.join(process.cwd(), 'src/auth/StudentLoginForm.tsx'), 'utf8');
+    expect(stuSrc).toContain('idInputRef.current?.focus()');
+    expect(stuSrc).toContain('focusOnMount={false}');
+    expect(stuSrc).toContain('showLabel="Show password"');
+    expect(stuSrc).toContain('hideLabel="Hide password"');
   });
 
   it('renders StudentPortalPage for an authenticated student without admin navigation', () => {
