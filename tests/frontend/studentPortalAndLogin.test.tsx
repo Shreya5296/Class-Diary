@@ -238,17 +238,18 @@ describe('Student Login & Read-Only Student Portal UI', () => {
     }
   });
 
-  it('renders StudentPortalHome with the 3 original cards and Upcoming Classes list', () => {
+  it('renders StudentPortalHome with My Details (Name & right-aligned Subject only), Package & Classes (no Plan), and Upcoming Classes with Join Class button', () => {
     const html = renderToStaticMarkup(
       <StudentPortalHome
         data={{
           student: { student_id: 'STU_001', student_name: 'Aarav Sharma', subject: 'Piano', status: 'ACTIVE', primary_meeting_link: 'https://meet.example.com/aarav' },
-          summary: { total_purchased: 8, total_consumed: 2, classes_remaining: 6, package_start_date: '2026-12-01', package_end_date: '2027-01-31', plan_type: 'Monthly', class_duration: 60 },
+          summary: { total_purchased: 8, total_consumed: 2, classes_remaining: 6, package_start_date: '2026-12-01', package_end_date: '2027-01-31', plan_type: 'Yearly', class_duration: 60 },
           upcomingClasses: [{
             session_id: 's_next',
             schedule_date: '2027-02-05',
             schedule_time: '17:00',
             duration_minutes: 60,
+            topic: 'Scales and Arpeggios',
             attendance_status: 'NOT_MARKED',
             session_status: 'SCHEDULED',
             deduct_class: false,
@@ -264,12 +265,55 @@ describe('Student Login & Read-Only Student Portal UI', () => {
     );
     expect(html).not.toContain('Next Class');
     expect(html).toContain('My Details');
+    expect(html).not.toContain('>Status<');
+    expect(html).not.toContain('>Meeting Link<');
+    expect(html).toContain('rowValue');
     expect(html).toContain('Package &amp; Classes');
-    expect(html).toContain('Payments &amp; Balance');
+    expect(html).not.toContain('>Plan<');
+    expect(html).not.toContain('Yearly');
+    expect(html).toContain('Classes Consumed');
+    expect(html).toContain('Classes Remaining');
+    expect(html).toContain('Package Start');
+    expect(html).toContain('Package End');
     expect(html).toContain('Upcoming Classes (1)');
-    expect(html).toContain('60 min');
+    expect(html).not.toContain('60 min');
+    expect(html).toContain('Scales and Arpeggios');
+    expect(html).toContain('Join Class');
+    expect(html).toContain('href="https://meet.example.com/aarav"');
+    expect(html).toContain('target="_blank"');
+    expect(html).toContain('rel="noopener noreferrer"');
     expect(html).toContain('Piano');
     expect(html).toContain('Aarav Sharma');
+  });
+
+  it('disables Join Class button on upcoming rows when student has no meeting link', () => {
+    const html = renderToStaticMarkup(
+      <StudentPortalHome
+        data={{
+          student: { student_id: 'STU_001', student_name: 'Aarav Sharma', subject: 'Piano', status: 'ACTIVE', primary_meeting_link: '' },
+          summary: { total_purchased: 8, total_consumed: 2, classes_remaining: 6, package_start_date: '2026-12-01', package_end_date: '2027-01-31', plan_type: 'Yearly', class_duration: 60 },
+          upcomingClasses: [{
+            session_id: 's_next',
+            schedule_date: '2027-02-05',
+            schedule_time: '17:00',
+            duration_minutes: 60,
+            topic: 'Chords',
+            attendance_status: 'NOT_MARKED',
+            session_status: 'SCHEDULED',
+            deduct_class: false,
+            cancellation_reason: '',
+            session_notes: '',
+            is_makeup: false,
+          }],
+          pastClasses: [],
+          payments: [],
+          balances: [],
+        }}
+      />
+    );
+    expect(html).toContain('Join Class');
+    expect(html).toContain('disabled');
+    expect(html).not.toContain('target="_blank"');
   });
 
   it('renders StudentPortalProfile with Payments and Change Password sections', () => {
@@ -297,41 +341,90 @@ describe('Student Login & Read-Only Student Portal UI', () => {
     expect(html).toContain('Confirm New Password');
   });
 
-  it('renders upcoming and past classes with read-only attendance badges', () => {
-    const html = renderToStaticMarkup(
+  it('renders upcoming and past classes with read-only attendance badges, row colors, inline notes, and Not Attended mapping', () => {
+    const upcomingHtml = renderToStaticMarkup(
       <StudentPortalClassesCard
-        upcomingClasses={[{
-          session_id: 's_up',
-          schedule_date: '2027-02-05',
-          schedule_time: '17:00',
-          duration_minutes: 60,
-          attendance_status: 'NOT_MARKED',
-          session_status: 'SCHEDULED',
-          deduct_class: false,
-          cancellation_reason: '',
-          session_notes: '',
-          is_makeup: false,
-        }]}
-        pastClasses={[{
-          session_id: 's_past',
-          schedule_date: '2026-12-10',
-          schedule_time: '17:00',
-          duration_minutes: 60,
-          attendance_status: 'ATTENDED',
-          session_status: 'COMPLETED',
-          deduct_class: true,
-          cancellation_reason: '',
-          session_notes: 'Great scales',
-          is_makeup: false,
-        }]}
+        upcomingClasses={[
+          {
+            session_id: 's_up_sched',
+            schedule_date: '2027-02-05',
+            schedule_time: '17:00',
+            duration_minutes: 60,
+            topic: 'Rhythm',
+            attendance_status: 'NOT_MARKED',
+            session_status: 'SCHEDULED',
+            deduct_class: false,
+            cancellation_reason: '',
+            session_notes: '',
+            is_makeup: false,
+          },
+          {
+            session_id: 's_up_att',
+            schedule_date: '2027-02-06',
+            schedule_time: '17:00',
+            duration_minutes: 60,
+            attendance_status: 'Attended',
+            session_status: 'COMPLETED',
+            deduct_class: true,
+            cancellation_reason: '',
+            session_notes: '',
+            is_makeup: false,
+          },
+        ]}
+        pastClasses={[]}
+        meetingLink="https://meet.example.com/aarav"
       />
     );
 
-    expect(html).toContain('Upcoming Classes (1)');
-    expect(html).toContain('Past Classes (1)');
-    expect(html).toContain('Scheduled');
-    expect(html).not.toContain('Mark Attended');
-    expect(html).not.toContain('Edit');
+    expect(upcomingHtml).toContain('Upcoming Classes (2)');
+    expect(upcomingHtml).toContain('Scheduled');
+    expect(upcomingHtml).toContain('Attended');
+    expect(upcomingHtml).toContain('background-color:#F0FDF4');
+    expect(upcomingHtml).not.toContain('60 min');
+    expect(upcomingHtml).not.toContain('Mark Attended');
+    expect(upcomingHtml).not.toContain('Edit');
+
+    const pastHtml = renderToStaticMarkup(
+      <StudentPortalClassesCard
+        initialTab="past"
+        upcomingClasses={[]}
+        pastClasses={[
+          {
+            session_id: 's_past_att',
+            schedule_date: '2026-12-10',
+            schedule_time: '17:00',
+            duration_minutes: 60,
+            attendance_status: 'Attended',
+            session_status: 'COMPLETED',
+            deduct_class: true,
+            cancellation_reason: '',
+            session_notes: 'Great scales',
+            is_makeup: false,
+          },
+          {
+            session_id: 's_past_missed',
+            schedule_date: '2026-12-12',
+            schedule_time: '17:00',
+            duration_minutes: 60,
+            attendance_status: 'Not Attended',
+            session_status: 'COMPLETED',
+            deduct_class: false,
+            cancellation_reason: '',
+            session_notes: 'Student away',
+            is_makeup: false,
+          },
+        ]}
+      />
+    );
+
+    expect(pastHtml).toContain('Past Classes (2)');
+    expect(pastHtml).not.toContain('60 min');
+    expect(pastHtml).toContain('Attended');
+    expect(pastHtml).toContain('Not Attended');
+    expect(pastHtml).toContain('background-color:#F0FDF4');
+    expect(pastHtml).toContain('background-color:#FEF2F2');
+    expect(pastHtml).toMatch(/rowHeaderLine[^>]*>.*?10\/12\/2026.*?Great scales.*?<\/div>/);
+    expect(pastHtml).toMatch(/rowHeaderLine[^>]*>.*?12\/12\/2026.*?Student away.*?<\/div>/);
   });
 
   it('calls student.portal.get and students.setPassword with expected payloads', async () => {

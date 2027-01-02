@@ -27,6 +27,7 @@
   text-transform: uppercase; letter-spacing: 0.04em;
 }
 .row { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); font-size: var(--font-size-sm); color: var(--color-text-main); }
+.rowValue { text-align: right; }
 .label { color: var(--color-text-muted); font-size: var(--font-size-xs); }
 .strong { font-weight: 600; color: var(--color-text-main); }
 .okText { font-weight: 700; color: var(--color-success); }
@@ -42,6 +43,10 @@
   display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); flex-wrap: wrap;
   padding: var(--space-3); border-radius: 10px; background: var(--blue-tint-50); border: 1px solid var(--slate-200);
 }
+.rowMain { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.rowHeaderLine { display: flex; align-items: baseline; gap: var(--space-2); flex-wrap: wrap; }
+.inlineNotes { font-size: var(--font-size-xs); color: var(--color-text-muted); }
+.rowActions { display: flex; align-items: center; gap: var(--space-2); flex-shrink: 0; }
 .badge { font-size: var(--font-size-xs); font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--slate-200); color: var(--color-text-main); }
 .badgeAttended { background: var(--green-a12); color: var(--color-success); }
 .badgeMissed { background: var(--red-a10); color: var(--color-danger); }

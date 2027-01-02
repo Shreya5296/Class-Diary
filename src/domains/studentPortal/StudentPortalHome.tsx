@@ -1,7 +1,6 @@
 import React from 'react';
 import { StudentPortalData } from './studentPortalTypes';
 import { StudentPortalClassesCard } from './StudentPortalClassesCard';
-import { MeetingLinkButton } from '../meeting-links/MeetingLinkButton';
 import { formatCurrency } from '../../lib/currencyFormat';
 import { formatDate } from '../../lib/dateFormat';
 import { formatStudentSubjects } from '../students/studentSubjectFormat';
@@ -19,20 +18,12 @@ export const StudentPortalHome: React.FC<StudentPortalHomeProps> = ({ data }) =>
       <div className={styles.grid}>
         <section className={styles.card} aria-label="Student Details" data-doodle-avoid="true">
           <h2 className={styles.cardTitle}>My Details</h2>
-          <div className={styles.row}><span className={styles.label}>Name</span><span className={styles.strong}>{data.student.student_name}</span></div>
-          <div className={styles.row}><span className={styles.label}>Subject</span><span className={styles.strong}>{formatStudentSubjects(data.student.subject) || '—'}</span></div>
-          <div className={styles.row}><span className={styles.label}>Status</span><span className={styles.strong}>{data.student.status}</span></div>
-          <div className={styles.row}>
-            <span className={styles.label}>Meeting Link</span>
-            {data.student.primary_meeting_link
-              ? <MeetingLinkButton url={data.student.primary_meeting_link} compact />
-              : <span className={styles.label}>Not configured</span>}
-          </div>
+          <div className={styles.row}><span className={styles.label}>Name</span><span className={`${styles.strong} ${styles.rowValue}`}>{data.student.student_name}</span></div>
+          <div className={styles.row}><span className={styles.label}>Subject</span><span className={`${styles.strong} ${styles.rowValue}`}>{formatStudentSubjects(data.student.subject) || '—'}</span></div>
         </section>
 
         <section className={styles.card} aria-label="Package Summary" data-doodle-avoid="true">
           <h2 className={styles.cardTitle}>Package &amp; Classes</h2>
-          <div className={styles.row}><span className={styles.label}>Plan</span><span className={styles.strong}>{data.summary.plan_type || '—'}</span></div>
           <div className={styles.row}><span className={styles.label}>Classes Consumed</span><span className={styles.strong}>{data.summary.total_consumed} of {data.summary.total_purchased}</span></div>
           <div className={styles.row}>
             <span className={styles.label}>Classes Remaining</span>
@@ -64,7 +55,11 @@ export const StudentPortalHome: React.FC<StudentPortalHomeProps> = ({ data }) =>
         </section>
       </div>
 
-      <StudentPortalClassesCard upcomingClasses={data.upcomingClasses} pastClasses={data.pastClasses} />
+      <StudentPortalClassesCard
+        upcomingClasses={data.upcomingClasses}
+        pastClasses={data.pastClasses}
+        meetingLink={data.student.primary_meeting_link}
+      />
     </>
   );
 };

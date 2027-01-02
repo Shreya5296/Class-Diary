@@ -56,17 +56,29 @@ function _spSanitizeClass(c) {
   var sDate = _spNormalizeDate(c.schedule_date || c.class_date) || String(c.schedule_date || '');
   var sTime = _spNormalizeTime(c.schedule_time || c.start_time) || String(c.schedule_time || '');
   var st = String(c.session_status || c.status || 'SCHEDULED').trim().toUpperCase();
-  var att = String(c.attendance_status || '').trim().toUpperCase();
-  if (!att) {
-    if (st === 'COMPLETED' || st === 'ATTENDED') att = 'ATTENDED';
-    else if (st === 'CANCELLED' || st === 'NO_SHOW' || st === 'ABSENT') att = 'NOT_ATTENDED';
-    else att = 'NOT_MARKED';
+  var attNorm = String(c.attendance_status || '').trim().toUpperCase().replace(/[-\s]+/g, '_');
+  var att;
+  if (attNorm === 'ATTENDED' || attNorm === 'PRESENT') {
+    att = 'ATTENDED';
+  } else if (
+    attNorm === 'NOT_ATTENDED' || attNorm === 'ABSENT' || attNorm === 'NO_SHOW' ||
+    attNorm === 'MISSED' || attNorm === 'EXCUSED' || attNorm === 'RESCHEDULED' ||
+    attNorm.indexOf('ABSENT_') === 0 || attNorm.indexOf('CANCEL') === 0 || attNorm.indexOf('RESCHED') === 0
+  ) {
+    att = 'NOT_ATTENDED';
+  } else if (st === 'COMPLETED' || st === 'ATTENDED') {
+    att = 'ATTENDED';
+  } else if (st === 'CANCELLED' || st === 'NO_SHOW' || st === 'ABSENT') {
+    att = 'NOT_ATTENDED';
+  } else {
+    att = 'NOT_MARKED';
   }
   return {
     session_id: c.session_id || (c.student_id + '__' + sDate + '__' + sTime),
     schedule_date: sDate,
     schedule_time: sTime,
     duration_minutes: Number(c.duration_minutes) || 60,
+    topic: c.topic || c.class_title || '',
     attendance_status: att,
     session_status: st,
     deduct_class: c.deduct_class === true || c.deduct_class === 'true' || c.deduct_class === 'TRUE',

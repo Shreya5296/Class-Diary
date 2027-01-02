@@ -21,6 +21,7 @@ export interface StudentPortalClass {
   schedule_date: string;
   schedule_time: string;
   duration_minutes: number;
+  topic?: string;
   attendance_status: string;
   session_status: string;
   deduct_class: boolean;
