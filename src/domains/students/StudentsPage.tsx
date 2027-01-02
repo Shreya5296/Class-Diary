@@ -8,6 +8,7 @@ import { StudentToolbar } from './StudentToolbar';
 import { StudentList } from './StudentList';
 import { EditStudentModal } from './EditStudentModal';
 import { AddStudentModal } from './AddStudentModal';
+import { SetStudentPasswordModal } from './SetStudentPasswordModal';
 import { StudentProfilePage } from './StudentProfilePage';
 import { StudentRenewalModal } from '../packages/StudentRenewalModal';
 import { RenewalResult } from '../packages/packageRenewalTypes';
@@ -32,16 +33,13 @@ export const StudentsPage: React.FC = () => {
   const [localAllStudents, setLocalAllStudents] = useState<Student[]>([]);
   const [localLoading, setLocalLoading] = useState(() => !hasSharedStore);
   const [localError, setLocalError] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<string | null>(null);
-  const [refreshKey, setRefreshKey] = useState(0);
-  const [searchQuery, setSearchQuery] = useState('');
-  const debouncedQuery = useDebouncedValue(searchQuery, 300);
-  const [activeTab, setActiveTab] = useState<StudentStatusTab>('ACTIVE');
-  const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
+  const [feedback, setFeedback] = useState<string | null>(null); const [refreshKey, setRefreshKey] = useState(0);
+  const [searchQuery, setSearchQuery] = useState(''); const debouncedQuery = useDebouncedValue(searchQuery, 300);
+  const [activeTab, setActiveTab] = useState<StudentStatusTab>('ACTIVE'); const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   const [editingStudent, setEditingStudent] = useState<Student | null>(null);
+  const [passwordStudent, setPasswordStudent] = useState<Student | null>(null);
   const [renewingStudent, setRenewingStudent] = useState<Student | null>(null);
-  const [isRenewing, setIsRenewing] = useState(false);
-  const [isCreating, setIsCreating] = useState(false);
+  const [isRenewing, setIsRenewing] = useState(false); const [isCreating, setIsCreating] = useState(false);
   const allStudents = hasSharedStore ? (appData?.dashboardData?.students || []) : (localAllStudents.length > 0 ? localAllStudents : localStudents);
   const students = useMemo(
     () => (hasSharedStore ? filterStudentsInMemory(allStudents, debouncedQuery) : localStudents),
@@ -107,9 +105,11 @@ export const StudentsPage: React.FC = () => {
         <StudentProfilePage
           student={liveSelected} onBack={() => { setSelectedStudent(null); if (!hasSharedStore) { void loadStudents(); aggregates.refetch(); } }}
           onEdit={() => setEditingStudent(liveSelected)} onRenew={() => { setRenewingStudent(liveSelected); setIsRenewing(true); }}
+          onSetPassword={() => setPasswordStudent(liveSelected)}
           onUpdate={(u) => setSelectedStudent(u)} onDeleteSuccess={(msg) => { setSelectedStudent(null); handleFeedback(msg, hasSharedStore); }}
         />
         {editingStudent && <EditStudentModal student={editingStudent} onSuccess={handleEditSuccess} onClose={() => setEditingStudent(null)} />}
+        {passwordStudent && <SetStudentPasswordModal student={passwordStudent} onSuccess={(m) => { setPasswordStudent(null); handleFeedback(m, true); }} onClose={() => setPasswordStudent(null)} />}
         {isRenewing && <StudentRenewalModal initialStudent={renewingStudent} onSuccess={handleRenewalSuccess} onClose={closeRenewal} />}
       </div>
     );
@@ -119,9 +119,7 @@ export const StudentsPage: React.FC = () => {
   const isInitialLoading = (loading || aggregates.loading) && students.length === 0;
 
   return (
-    <div className={doodleStyles.pageHost}>
-      <PageDoodles />
-      <div className={doodleStyles.foreground}>
+    <div className={doodleStyles.pageHost}><PageDoodles /><div className={doodleStyles.foreground}>
         <PageHeader title="Students Directory" />
         {banner}
         <StudentToolbar
@@ -132,13 +130,14 @@ export const StudentsPage: React.FC = () => {
         />
         {isCreating && <AddStudentModal onSuccess={handleRegistrationSuccess} onClose={() => setIsCreating(false)} />}
         {editingStudent && <EditStudentModal student={editingStudent} onSuccess={handleEditSuccess} onClose={() => setEditingStudent(null)} />}
+        {passwordStudent && <SetStudentPasswordModal student={passwordStudent} onSuccess={(m) => { setPasswordStudent(null); handleFeedback(m, true); }} onClose={() => setPasswordStudent(null)} />}
         {isRenewing && <StudentRenewalModal initialStudent={renewingStudent} onSuccess={handleRenewalSuccess} onClose={closeRenewal} />}
         {isInitialLoading && <StudentsTableSkeleton />}
         {error && !loading && students.length === 0 && <ErrorState message={error} onRetry={() => void loadStudents()} />}
         {!isInitialLoading && (
           <StudentList
             key={refreshKey} students={students} activeTab={activeTab} onTabChange={setActiveTab}
-            onSelectStudent={setSelectedStudent} onEditStudent={setEditingStudent}
+            onSelectStudent={setSelectedStudent} onEditStudent={setEditingStudent} onSetPassword={setPasswordStudent}
             onRenewStudent={(s) => { setRenewingStudent(s); setIsRenewing(true); }} aggregates={aggregates}
           />
         )}

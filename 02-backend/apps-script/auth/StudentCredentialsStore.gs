@@ -1,0 +1,206 @@
+/**
+ * StudentCredentialsStore: Stores per-student salted password hashes in two columns
+ * (password_hash, password_salt) appended to the end of the existing Students sheet.
+ * Never creates a separate sheet and never touches or reorders existing columns/rows.
+ */
+
+var STUDENT_PW_HASH_COL = 'password_hash';
+var STUDENT_PW_SALT_COL = 'password_salt';
+var STUDENT_PW_ITERATIONS = 200;
+
+function _scsGetStudentsSheetName() {
+  if (typeof SHEET_NAMES !== 'undefined' && SHEET_NAMES && SHEET_NAMES.STUDENTS) return SHEET_NAMES.STUDENTS;
+  if (typeof require !== 'undefined') {
+    try { return require('../sheets/SheetRegistry.gs').SHEET_NAMES.STUDENTS; } catch (e) {}
+  }
+  return 'Students';
+}
+
+function _scsSha256Hex(val) {
+  if (typeof Utilities !== 'undefined' && typeof Utilities.computeDigest === 'function' && Utilities.DigestAlgorithm) {
+    var digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(val), Utilities.Charset.UTF_8);
+    var hex = '';
+    for (var i = 0; i < digest.length; i++) {
+      var b = digest[i];
+      if (b < 0) b += 256;
+      var h = b.toString(16);
+      if (h.length === 1) hex += '0';
+      hex += h;
+    }
+    return hex;
+  }
+  if (typeof require !== 'undefined') {
+    return require('crypto').createHash('sha256').update(String(val), 'utf8').digest('hex');
+  }
+  return '';
+}
+
+function _scsGenerateSalt() {
+  if (typeof Utilities !== 'undefined' && typeof Utilities.getUuid === 'function') {
+    return Utilities.getUuid().replace(/-/g, '');
+  }
+  if (typeof require !== 'undefined') {
+    return require('crypto').randomBytes(16).toString('hex');
+  }
+  return Math.random().toString(36).slice(2) + Date.now().toString(36);
+}
+
+function _scsHashPassword(password, salt) {
+  var acc = String(salt) + ':' + String(password);
+  for (var i = 0; i < STUDENT_PW_ITERATIONS; i++) {
+    acc = _scsSha256Hex(acc + ':' + salt + ':' + i);
+  }
+  return acc;
+}
+
+function _scsConstantTimeEqual(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || !a || a.length !== b.length) return false;
+  var diff = 0;
+  for (var i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+function _scsReadRows(sheet) {
+  if (!sheet) return [];
+  if (typeof sheet.getDataRange === 'function') {
+    var rng = sheet.getDataRange();
+    if (rng && typeof rng.getValues === 'function') return rng.getValues() || [];
+  }
+  if (typeof sheet.getData === 'function') return sheet.getData() || [];
+  if (Array.isArray(sheet.rows)) return sheet.rows;
+  return [];
+}
+
+function _scsEnsurePasswordColumns(sheet, createIfMissing) {
+  var rows = _scsReadRows(sheet);
+  if (!rows || rows.length === 0) return null;
+  var headers = rows[0].slice();
+  var lower = headers.map(function(h) { return String(h || '').trim().toLowerCase(); });
+  var idIdx = lower.indexOf('student_id');
+  if (idIdx < 0) return null;
+
+  var hashIdx = lower.indexOf(STUDENT_PW_HASH_COL);
+  var saltIdx = lower.indexOf(STUDENT_PW_SALT_COL);
+
+  if (createIfMissing && (hashIdx < 0 || saltIdx < 0)) {
+    if (hashIdx < 0) {
+      hashIdx = headers.length;
+      headers.push(STUDENT_PW_HASH_COL);
+    }
+    if (saltIdx < 0) {
+      saltIdx = headers.length;
+      headers.push(STUDENT_PW_SALT_COL);
+    }
+    if (typeof sheet.getRange === 'function') {
+      sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+    } else if (Array.isArray(sheet.rows)) {
+      sheet.rows[0] = headers;
+    }
+  }
+
+  return { rows: rows, idIdx: idIdx, hashIdx: hashIdx, saltIdx: saltIdx };
+}
+
+function StudentCredentials_setPassword(spreadsheet, studentId, password) {
+  var sid = String(studentId || '').trim().toUpperCase();
+  if (!sid) {
+    return { success: false, code: 'VALIDATION_ERROR', message: 'Missing studentId' };
+  }
+  if (typeof password !== 'string' || password.length < 4) {
+    return { success: false, code: 'VALIDATION_ERROR', message: 'Password must be at least 4 characters' };
+  }
+  if (!spreadsheet || typeof spreadsheet.getSheetByName !== 'function') {
+    return { success: false, code: 'CONFIGURATION_ERROR', message: 'Spreadsheet unavailable' };
+  }
+  var sheetName = _scsGetStudentsSheetName();
+  var sheet = spreadsheet.getSheetByName(sheetName);
+  if (!sheet) {
+    return { success: false, code: 'CONFIGURATION_ERROR', message: 'Students sheet not found' };
+  }
+
+  var info = _scsEnsurePasswordColumns(sheet, true);
+  if (!info || info.hashIdx < 0 || info.saltIdx < 0) {
+    return { success: false, code: 'CONFIGURATION_ERROR', message: 'Unable to resolve password columns in Students sheet' };
+  }
+
+  var foundRowIdx = -1;
+  for (var r = 1; r < info.rows.length; r++) {
+    if (String((info.rows[r] && info.rows[r][info.idIdx]) || '').trim().toUpperCase() === sid) {
+      foundRowIdx = r;
+      break;
+    }
+  }
+  if (foundRowIdx < 1) {
+    return { success: false, code: 'NOT_FOUND', message: 'Student not found: ' + sid };
+  }
+
+  var salt = _scsGenerateSalt();
+  var hash = _scsHashPassword(password, salt);
+  var sheetRow = foundRowIdx + 1;
+
+  if (typeof sheet.getRange === 'function') {
+    sheet.getRange(sheetRow, info.hashIdx + 1, 1, 1).setValues([[hash]]);
+    sheet.getRange(sheetRow, info.saltIdx + 1, 1, 1).setValues([[salt]]);
+  } else if (Array.isArray(sheet.rows)) {
+    while (sheet.rows[foundRowIdx].length <= Math.max(info.hashIdx, info.saltIdx)) {
+      sheet.rows[foundRowIdx].push('');
+    }
+    sheet.rows[foundRowIdx][info.hashIdx] = hash;
+    sheet.rows[foundRowIdx][info.saltIdx] = salt;
+  }
+
+  if (typeof SheetCache_clear === 'function') {
+    SheetCache_clear(sheetName);
+  } else if (typeof SheetCache_invalidate === 'function') {
+    SheetCache_invalidate(sheetName);
+  }
+
+  return {
+    success: true,
+    data: {
+      student_id: sid,
+      updated_at: new Date().toISOString()
+    }
+  };
+}
+
+function StudentCredentials_verifyPassword(spreadsheet, studentId, password) {
+  var sid = String(studentId || '').trim().toUpperCase();
+  if (!sid || typeof password !== 'string' || !password || !spreadsheet) return false;
+  var sheet = spreadsheet.getSheetByName(_scsGetStudentsSheetName());
+  if (!sheet) return false;
+
+  var info = _scsEnsurePasswordColumns(sheet, false);
+  if (!info || info.hashIdx < 0 || info.saltIdx < 0) return false;
+
+  for (var r = 1; r < info.rows.length; r++) {
+    var row = info.rows[r];
+    if (String((row && row[info.idIdx]) || '').trim().toUpperCase() === sid) {
+      var storedHash = String(row[info.hashIdx] || '');
+      var storedSalt = String(row[info.saltIdx] || '');
+      if (!storedHash || !storedSalt) return false;
+      var candidateHash = _scsHashPassword(password, storedSalt);
+      return _scsConstantTimeEqual(candidateHash, storedHash);
+    }
+  }
+  return false;
+}
+
+function stripStudentPasswordFields(student) {
+  if (!student || typeof student !== 'object') return student;
+  if (student.password_hash !== undefined) delete student.password_hash;
+  if (student.password_salt !== undefined) delete student.password_salt;
+  return student;
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    STUDENT_PW_HASH_COL: STUDENT_PW_HASH_COL,
+    STUDENT_PW_SALT_COL: STUDENT_PW_SALT_COL,
+    StudentCredentials_setPassword: StudentCredentials_setPassword,
+    StudentCredentials_verifyPassword: StudentCredentials_verifyPassword,
+    stripStudentPasswordFields: stripStudentPasswordFields
+  };
+}

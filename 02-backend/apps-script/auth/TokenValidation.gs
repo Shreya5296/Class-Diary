@@ -82,6 +82,31 @@ function createHmacSessionToken(email, secretKey, ttlSeconds) {
   return payloadBase64 + '.' + signature;
 }
 
+function createStudentSessionToken(studentId, secretKey, ttlSeconds) {
+  var nowSec = Math.floor(Date.now() / 1000);
+  var ttl = ttlSeconds || (30 * 24 * 3600);
+  var cleanId = String(studentId || '').trim().toUpperCase();
+  var nonce = (typeof Utilities !== 'undefined' && typeof Utilities.getUuid === 'function')
+    ? Utilities.getUuid()
+    : (Math.random().toString(36).substring(2) + Date.now().toString(36));
+
+  var payload = {
+    role: 'student',
+    studentId: cleanId,
+    actorId: 'stu_' + cleanId,
+    iss: TOKEN_ISSUER,
+    iat: nowSec,
+    exp: nowSec + ttl,
+    nonce: nonce
+  };
+
+  var payloadJson = JSON.stringify(payload);
+  var payloadBase64 = base64EncodeString(payloadJson);
+  var signature = computeHmacSignature(payloadBase64, secretKey);
+
+  return payloadBase64 + '.' + signature;
+}
+
 function validateHmacSessionToken(token, secretKey, allowlist) {
   if (!token || typeof token !== 'string') {
     return { valid: false, code: 'UNAUTHORIZED', message: 'Missing session token' };
@@ -129,6 +154,19 @@ function validateHmacSessionToken(token, secretKey, allowlist) {
     return { valid: false, code: 'UNAUTHORIZED', message: 'Session token has expired' };
   }
 
+  if (payload.role === 'student') {
+    if (!payload.studentId || typeof payload.studentId !== 'string') {
+      return { valid: false, code: 'UNAUTHORIZED', message: 'Token missing student identity' };
+    }
+    var cleanSid = payload.studentId.trim().toUpperCase();
+    return {
+      valid: true,
+      role: 'student',
+      studentId: cleanSid,
+      actorId: payload.actorId || ('stu_' + cleanSid)
+    };
+  }
+
   if (!payload.email || typeof payload.email !== 'string') {
     return { valid: false, code: 'UNAUTHORIZED', message: 'Token missing email identity' };
   }
@@ -142,6 +180,7 @@ function validateHmacSessionToken(token, secretKey, allowlist) {
 
   return {
     valid: true,
+    role: 'admin',
     email: cleanEmail,
     actorId: payload.actorId || ('usr_' + cleanEmail)
   };
@@ -152,6 +191,7 @@ if (typeof module !== 'undefined' && module.exports) {
     TOKEN_ISSUER: TOKEN_ISSUER,
     ACCEPTED_TOKEN_ISSUERS: ACCEPTED_TOKEN_ISSUERS,
     createHmacSessionToken: createHmacSessionToken,
+    createStudentSessionToken: createStudentSessionToken,
     validateHmacSessionToken: validateHmacSessionToken,
     computeHmacSignature: computeHmacSignature
   };

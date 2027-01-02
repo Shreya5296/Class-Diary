@@ -16,6 +16,7 @@ interface StudentListProps {
   onSelectStudent: (student: Student) => void;
   onEditStudent: (student: Student) => void;
   onRenewStudent?: (student: Student) => void;
+  onSetPassword?: (student: Student) => void;
   activeTab?: StudentStatusTab;
   onTabChange?: (tab: StudentStatusTab) => void;
   onDisplayedCountChange?: (count: number) => void;
@@ -27,6 +28,7 @@ export const StudentList: React.FC<StudentListProps> = ({
   onSelectStudent,
   onEditStudent,
   onRenewStudent,
+  onSetPassword,
   activeTab: controlledTab,
   onTabChange,
   onDisplayedCountChange,
@@ -121,6 +123,7 @@ export const StudentList: React.FC<StudentListProps> = ({
                 onSelectStudent={onSelectStudent}
                 onEditStudent={onEditStudent}
                 onRenewStudent={onRenewStudent}
+                onSetPassword={onSetPassword}
                 schedule={getStudentSchedule(student.student_id)}
                 balance={bal}
                 bookingSummary={getStudentBookingSummary?.(student.student_id)}

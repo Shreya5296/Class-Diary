@@ -1,32 +1,25 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from './AuthProvider';
 import { rememberDeepLink, setLoginHash } from './loginRoute';
 import { getRuntimeConfig } from '../config/runtimeConfig';
-import { sendApiRequest } from '../api/apiClient';
-import { AuthUser } from './authState';
-import { resolveDisplayName } from './userProfileStorage';
-import { useOptionalAppData } from '../context/AppDataContext';
-import { DashboardCombinedData } from '../api/combinedApi';
-import { Button } from '../components/buttons/Button';
 import { AppShell } from '../layout/AppShell';
 import { DashboardSkeleton } from '../components/feedback/Skeleton';
 import authStyles from './requireAdmin.module.css';
+import stuStyles from './studentLogin.module.css';
 import { LoginDoodles } from './LoginDoodles';
 import { LOGIN_BLOCK_SHIFT_CSS } from './loginDoodleSlotGeometry';
-import { PasswordField } from './PasswordField';
+import { AdminLoginForm } from './AdminLoginForm';
+import { StudentLoginForm } from './StudentLoginForm';
 import { srOnlyStyle } from './requireAdminStyles';
 
-type LoginPayload = { token?: string; sessionToken?: string; user: AuthUser; dashboard?: DashboardCombinedData; app?: DashboardCombinedData };
-
-export const RequireAdmin: React.FC<{ children: React.ReactNode; doodleRandom?: () => number }> = ({ children, doodleRandom }) => {
+export const RequireAdmin: React.FC<{ children: React.ReactNode; studentView?: React.ReactNode; doodleRandom?: () => number }> = ({
+  children, studentView, doodleRandom,
+}) => {
   const { status, user, errorMessage, signInWithToken, setError } = useAuth();
-  const appData = useOptionalAppData();
   const config = getRuntimeConfig();
-  const [accessKey, setAccessKey] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [loginError, setLoginError] = useState<string | null>(null);
+  const useMockAuth = Boolean(config.useMockData || (!config.appsScriptUrl && config.enableMockAuth));
+  const [loginMode, setLoginMode] = useState<'admin' | 'student'>('admin');
   const [errorShakeKey, setErrorShakeKey] = useState(0);
-  const passwordInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (status === 'unauthenticated' || (status !== 'loading' && !user)) {
@@ -46,51 +39,6 @@ export const RequireAdmin: React.FC<{ children: React.ReactNode; doodleRandom?: 
   }
 
   if (status === 'unauthenticated' || !user) {
-    const handleLogin = async (e: React.FormEvent) => {
-      e.preventDefault();
-      const key = accessKey.trim();
-      if (!key) {
-        setLoginError('Please enter the administrator password.');
-        setErrorShakeKey((k) => k + 1);
-        passwordInputRef.current?.focus();
-        return;
-      }
-      setIsSubmitting(true);
-      setLoginError(null);
-      if (errorMessage) setError('');
-      try {
-        if (config.useMockData || (!config.appsScriptUrl && config.enableMockAuth)) {
-          const email = 'ashreya0502@gmail.com';
-          signInWithToken('mock_admin_token', { email, name: resolveDisplayName('Authorized Administrator', email), isAdmin: true });
-          return;
-        }
-        let res: any = null;
-        try {
-          res = await sendApiRequest<LoginPayload>('auth.loginWithDashboard', { key });
-        } catch (err: unknown) {
-          const c = (err as any)?.code || '';
-          if (c === 'UNSUPPORTED_OPERATION' || c === 'NOT_FOUND' || /unknown|unsupported/i.test((err as Error)?.message || '')) {
-            res = await sendApiRequest<LoginPayload>('auth.login', { key });
-          } else throw err;
-        }
-        if (res?.ok && res.data) {
-          if (res.data.app && appData?.bootstrapApp) appData.bootstrapApp(res.data.app);
-          else if (res.data.dashboard && appData?.bootstrapDashboard) appData.bootstrapDashboard(res.data.dashboard);
-          signInWithToken(res.data.token || res.data.sessionToken || '', { ...res.data.user, name: resolveDisplayName(res.data.user.name, res.data.user.email) });
-        } else {
-          setLoginError(res?.error?.message || 'Invalid administrator access key');
-          setErrorShakeKey((k) => k + 1);
-        }
-      } catch (err: unknown) {
-        setLoginError((err as Error)?.message || 'Authentication request failed');
-        setErrorShakeKey((k) => k + 1);
-      } finally {
-        setIsSubmitting(false);
-      }
-    };
-
-    const visibleError = loginError || errorMessage;
-    const isBtnDisabled = isSubmitting;
     const cardMotionClass =
       errorShakeKey === 0
         ? authStyles.cardEnter
@@ -113,24 +61,51 @@ export const RequireAdmin: React.FC<{ children: React.ReactNode; doodleRandom?: 
 
           <div className={`${authStyles.card} ${cardMotionClass}`}>
             <p className={authStyles.cardTagline}>Teach More. Worry Less.</p>
-            <form noValidate onSubmit={handleLogin} className={authStyles.cardForm}>
-              <PasswordField ref={passwordInputRef} value={accessKey} onChange={(v) => { setAccessKey(v); if (loginError) setLoginError(null); if (errorMessage) setError(''); }} disabled={isSubmitting} invalid={Boolean(visibleError)} describedBy={visibleError ? 'admin-login-error' : undefined} />
-              {visibleError && <div id="admin-login-error" role="alert" className={authStyles.errorBox}>{visibleError}</div>}
-              <Button
-                type="submit"
-                variant="primary"
-                className={`${authStyles.submitBtn} ${isSubmitting ? authStyles.submitBtnLoading : ''}`.trim()}
-                disabled={isBtnDisabled}
-                isLoading={isSubmitting}
-                data-loading={isSubmitting ? 'true' : undefined}
+            {loginMode === 'student' ? (
+              <StudentLoginForm
+                useMockAuth={useMockAuth}
+                externalError={errorMessage}
+                onClearExternalError={() => setError('')}
+                onShake={() => setErrorShakeKey((k) => k + 1)}
+                onSignIn={signInWithToken}
+              />
+            ) : (
+              <AdminLoginForm
+                useMockAuth={useMockAuth}
+                externalError={errorMessage}
+                onClearExternalError={() => setError('')}
+                onShake={() => setErrorShakeKey((k) => k + 1)}
+                onSignIn={signInWithToken}
+              />
+            )}
+            <div className={stuStyles.modeToggle} role="tablist" aria-label="Sign in mode">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={loginMode === 'admin'}
+                className={`${stuStyles.modeBtn} ${loginMode === 'admin' ? stuStyles.modeBtnActive : ''}`.trim()}
+                onClick={() => { setLoginMode('admin'); if (errorMessage) setError(''); }}
               >
-                Sign In as Administrator
-              </Button>
-            </form>
+                Administrator
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={loginMode === 'student'}
+                className={`${stuStyles.modeBtn} ${loginMode === 'student' ? stuStyles.modeBtnActive : ''}`.trim()}
+                onClick={() => { setLoginMode('student'); if (errorMessage) setError(''); }}
+              >
+                Student
+              </button>
+            </div>
           </div>
         </div>
       </div>
     );
+  }
+
+  if (user.role === 'student' && !user.isAdmin && studentView) {
+    return <>{studentView}</>;
   }
 
   if (!user.isAdmin) {

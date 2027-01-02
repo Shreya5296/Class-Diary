@@ -5,6 +5,7 @@
  */
 
 var _createToken = typeof createHmacSessionToken === 'function' ? createHmacSessionToken : (typeof require !== 'undefined' ? require('./TokenValidation.gs').createHmacSessionToken : null);
+var _createStudentToken = typeof createStudentSessionToken === 'function' ? createStudentSessionToken : (typeof require !== 'undefined' ? require('./TokenValidation.gs').createStudentSessionToken : null);
 var _computeSig = typeof computeHmacSignature === 'function' ? computeHmacSignature : (typeof require !== 'undefined' ? require('./TokenValidation.gs').computeHmacSignature : null);
 
 function sha256Hex(val) {
@@ -117,7 +118,16 @@ function handleAuthLogin(payload) {
   var displayName = (configuredName && String(configuredName).trim())
     ? String(configuredName).trim()
     : (primaryEmail === 'ashreya0502@gmail.com' ? 'Shreya' : 'Administrator');
-  var sessionToken = _createToken(primaryEmail, secretKey);
+  var signingSecret = secretKey;
+  if (typeof PropertiesService !== 'undefined') {
+    try {
+      var propsForSig = PropertiesService.getScriptProperties();
+      if (propsForSig) {
+        signingSecret = propsForSig.getProperty('SESSION_SIGNING_SECRET') || propsForSig.getProperty('TOKEN_SIGNING_SECRET') || secretKey;
+      }
+    } catch (e) {}
+  }
+  var sessionToken = _createToken(primaryEmail, signingSecret);
 
   return {
     success: true,
@@ -132,8 +142,94 @@ function handleAuthLogin(payload) {
   };
 }
 
+function handleStudentAuthLogin(payload, spreadsheet) {
+  var studentId = payload && (payload.studentId || payload.student_id);
+  var password = payload && payload.password;
+  if (!payload || typeof payload !== 'object' || !studentId || !password) {
+    return { success: false, code: 'UNAUTHORIZED', message: 'Please enter both Student ID and password.' };
+  }
+
+  var cleanId = String(studentId).trim().toUpperCase();
+  var cache = null;
+  var lockKey = 'stu_auth_lockout_' + cleanId;
+  var failKey = 'stu_auth_fails_' + cleanId;
+  if (typeof CacheService !== 'undefined' && typeof CacheService.getScriptCache === 'function') {
+    try {
+      cache = CacheService.getScriptCache();
+      if (cache && cache.get(lockKey)) {
+        return { success: false, code: 'RATE_LIMITED', message: 'Too many failed login attempts. Please wait 60 seconds.' };
+      }
+    } catch (e) {}
+  }
+
+  var getByIdFn = typeof Students_getById === 'function'
+    ? Students_getById
+    : (typeof require !== 'undefined' ? require('../students/StudentRepository.gs').Students_getById : null);
+  var verifyPwFn = typeof StudentCredentials_verifyPassword === 'function'
+    ? StudentCredentials_verifyPassword
+    : (typeof require !== 'undefined' ? require('./StudentCredentialsStore.gs').StudentCredentials_verifyPassword : null);
+
+  var student = (getByIdFn && spreadsheet) ? getByIdFn(spreadsheet, cleanId) : null;
+  var pwValid = (student && verifyPwFn && spreadsheet) ? verifyPwFn(spreadsheet, cleanId, String(password)) : false;
+
+  if (!student || !pwValid) {
+    if (cache) {
+      try {
+        var fails = Number(cache.get(failKey) || '0') + 1;
+        if (fails >= 5) {
+          cache.put(lockKey, '1', 60);
+          cache.remove(failKey);
+        } else {
+          cache.put(failKey, String(fails), 300);
+        }
+      } catch (e) {}
+    }
+    return { success: false, code: 'UNAUTHORIZED', message: 'Invalid Student ID or password' };
+  }
+
+  if (cache) {
+    try {
+      cache.remove(failKey);
+      cache.remove(lockKey);
+    } catch (e) {}
+  }
+
+  var secretKey = null;
+  if (typeof PropertiesService !== 'undefined') {
+    try {
+      var props = PropertiesService.getScriptProperties();
+      if (props) {
+        secretKey = props.getProperty('SESSION_SIGNING_SECRET') || props.getProperty('TOKEN_SIGNING_SECRET')
+          || props.getProperty('ADMIN_AUTH_KEY') || props.getProperty('ADMIN_SECRET_KEY');
+      }
+    } catch (e) {}
+  }
+  if (!secretKey && typeof process !== 'undefined' && process.env && process.env.NODE_ENV === 'test') {
+    secretKey = 'test_admin_secret_key_123';
+  }
+  if (!secretKey) {
+    return { success: false, code: 'CONFIGURATION_ERROR', message: 'ADMIN_AUTH_KEY is not configured in Script Properties' };
+  }
+
+  var sessionToken = _createStudentToken(cleanId, secretKey);
+  return {
+    success: true,
+    data: {
+      token: sessionToken,
+      user: {
+        email: '',
+        studentId: cleanId,
+        name: student.student_name || cleanId,
+        role: 'student',
+        isAdmin: false
+      }
+    }
+  };
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
-    handleAuthLogin: handleAuthLogin
+    handleAuthLogin: handleAuthLogin,
+    handleStudentAuthLogin: handleStudentAuthLogin
   };
 }

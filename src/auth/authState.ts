@@ -3,6 +3,8 @@ export interface AuthUser {
   name: string;
   picture?: string;
   isAdmin: boolean;
+  role?: 'admin' | 'student';
+  studentId?: string;
 }
 
 export interface AuthState {
