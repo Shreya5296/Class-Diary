@@ -1,20 +1,21 @@
 import React from 'react';
 import { StudentPortalData } from './studentPortalTypes';
+import { StudentChangePasswordCard } from './StudentChangePasswordCard';
 import { formatCurrency } from '../../lib/currencyFormat';
 import { formatDate } from '../../lib/dateFormat';
 import styles from './studentPortal.module.css';
 
-interface StudentPortalPaymentsProps {
+interface StudentPortalProfileProps {
   data: StudentPortalData;
 }
 
-export const StudentPortalPayments: React.FC<StudentPortalPaymentsProps> = ({ data }) => {
+export const StudentPortalProfile: React.FC<StudentPortalProfileProps> = ({ data }) => {
   const primaryBalance = data.balances?.[0];
 
   return (
     <div className={styles.stack}>
-      <section className={styles.card} aria-label="Payments Summary">
-        <h2 className={styles.cardTitle}>Payments &amp; Balance</h2>
+      <section className={styles.card} aria-label="Payments">
+        <h2 className={styles.cardTitle}>Payments</h2>
         {primaryBalance ? (
           <>
             <div className={styles.row}>
@@ -31,10 +32,6 @@ export const StudentPortalPayments: React.FC<StudentPortalPaymentsProps> = ({ da
         ) : (
           <div className={styles.label}>No balance records yet.</div>
         )}
-      </section>
-
-      <section className={styles.card} aria-label="Payment History">
-        <h2 className={styles.cardTitle}>Payment History</h2>
         {data.payments.length > 0 ? (
           <div className={styles.list}>
             {data.payments.map((p) => (
@@ -48,6 +45,8 @@ export const StudentPortalPayments: React.FC<StudentPortalPaymentsProps> = ({ da
           <div className={styles.label}>No payments recorded yet.</div>
         )}
       </section>
+
+      <StudentChangePasswordCard />
     </div>
   );
 };

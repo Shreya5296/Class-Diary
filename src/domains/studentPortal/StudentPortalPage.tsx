@@ -6,8 +6,7 @@ import { StudentPortalData } from './studentPortalTypes';
 import { StudentPortalSidebar, StudentPortalSection } from './StudentPortalSidebar';
 import { StudentPortalHome } from './StudentPortalHome';
 import { StudentPortalClassesCard } from './StudentPortalClassesCard';
-import { StudentPortalPayments } from './StudentPortalPayments';
-import { StudentChangePasswordModal } from './StudentChangePasswordModal';
+import { StudentPortalProfile } from './StudentPortalProfile';
 import { ErrorState } from '../../components/feedback/ErrorState';
 import { DashboardSkeleton } from '../../components/feedback/Skeleton';
 import { PageDoodles } from '../../components/decor/PageDoodles';
@@ -20,7 +19,6 @@ export const StudentPortalPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [section, setSection] = useState<StudentPortalSection>('home');
-  const [pwModalOpen, setPwModalOpen] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -49,7 +47,6 @@ export const StudentPortalPage: React.FC = () => {
         onNavigate={setSection}
         studentName={studentName}
         studentId={studentId}
-        onOpenChangePassword={() => setPwModalOpen(true)}
         onSignOut={signOut}
       />
 
@@ -65,13 +62,11 @@ export const StudentPortalPage: React.FC = () => {
               {section === 'classes' && (
                 <StudentPortalClassesCard upcomingClasses={data.upcomingClasses} pastClasses={data.pastClasses} />
               )}
-              {section === 'payments' && <StudentPortalPayments data={data} />}
+              {section === 'profile' && <StudentPortalProfile data={data} />}
             </>
           )}
         </div>
       </main>
-
-      {pwModalOpen && <StudentChangePasswordModal onClose={() => setPwModalOpen(false)} />}
     </div>
   );
 };

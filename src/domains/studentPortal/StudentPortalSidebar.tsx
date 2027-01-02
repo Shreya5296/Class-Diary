@@ -1,22 +1,21 @@
-import React, { useState } from 'react';
-import { DashboardIcon, ClassesIcon, FeesIcon } from '../../components/icons/NavIcons';
+import React from 'react';
+import { DashboardIcon, ClassesIcon, StudentsIcon } from '../../components/icons/NavIcons';
 import styles from './studentPortalSidebar.module.css';
 
-export type StudentPortalSection = 'home' | 'classes' | 'payments';
+export type StudentPortalSection = 'home' | 'classes' | 'profile';
 
 interface StudentPortalSidebarProps {
   activeSection: StudentPortalSection;
   onNavigate: (section: StudentPortalSection) => void;
   studentName: string;
   studentId: string;
-  onOpenChangePassword: () => void;
   onSignOut: () => void;
 }
 
 const STUDENT_NAV_ITEMS: Array<{ id: StudentPortalSection; label: string; Icon: React.FC<{ size?: number }> }> = [
   { id: 'home', label: 'Home', Icon: DashboardIcon },
   { id: 'classes', label: 'Classes', Icon: ClassesIcon },
-  { id: 'payments', label: 'Payments', Icon: FeesIcon },
+  { id: 'profile', label: 'Profile', Icon: StudentsIcon },
 ];
 
 export const StudentPortalSidebar: React.FC<StudentPortalSidebarProps> = ({
@@ -24,55 +23,15 @@ export const StudentPortalSidebar: React.FC<StudentPortalSidebarProps> = ({
   onNavigate,
   studentName,
   studentId,
-  onOpenChangePassword,
   onSignOut,
 }) => {
-  const [menuOpen, setMenuOpen] = useState(false);
-
   return (
     <aside className={styles.sidebar} aria-label="Student Portal Navigation">
       <div className={styles.sidebarHeader}>
         <img src="/icons/wordmark-96.png" alt="Class Diary" className={styles.brandLogo} />
-        <div className={styles.profileWrap}>
-          <button
-            type="button"
-            className={styles.profileBtn}
-            onClick={() => setMenuOpen((prev) => !prev)}
-            aria-expanded={menuOpen}
-            aria-haspopup="menu"
-          >
-            <div className={styles.profileNameRow}>
-              <span className={styles.profileName}>{studentName}</span>
-              <span aria-hidden="true">▾</span>
-            </div>
-            {studentId && <span className={styles.profileId}>{studentId}</span>}
-          </button>
-          {menuOpen && (
-            <div className={styles.profileMenu} role="menu" aria-label="Student account menu">
-              <button
-                type="button"
-                role="menuitem"
-                className={styles.profileMenuItem}
-                onClick={() => {
-                  setMenuOpen(false);
-                  onOpenChangePassword();
-                }}
-              >
-                Change Password
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                className={styles.profileMenuItem}
-                onClick={() => {
-                  setMenuOpen(false);
-                  onSignOut();
-                }}
-              >
-                Sign Out
-              </button>
-            </div>
-          )}
+        <div className={styles.studentInfo}>
+          <div className={styles.studentName}>{studentName}</div>
+          {studentId && <div className={styles.studentId}>{studentId}</div>}
         </div>
       </div>
 
@@ -93,6 +52,12 @@ export const StudentPortalSidebar: React.FC<StudentPortalSidebarProps> = ({
           );
         })}
       </nav>
+
+      <div className={styles.sidebarFooter}>
+        <button type="button" className={styles.signOutBtn} onClick={onSignOut}>
+          Sign Out
+        </button>
+      </div>
     </aside>
   );
 };

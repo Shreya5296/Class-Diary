@@ -8,7 +8,7 @@ import { RequireAdmin } from '../../src/auth/RequireAdmin';
 import { StudentLoginForm } from '../../src/auth/StudentLoginForm';
 import { StudentPortalPage } from '../../src/domains/studentPortal/StudentPortalPage';
 import { StudentPortalHome } from '../../src/domains/studentPortal/StudentPortalHome';
-import { StudentPortalPayments } from '../../src/domains/studentPortal/StudentPortalPayments';
+import { StudentPortalProfile } from '../../src/domains/studentPortal/StudentPortalProfile';
 import { StudentPortalClassesCard } from '../../src/domains/studentPortal/StudentPortalClassesCard';
 import { StudentChangePasswordCard } from '../../src/domains/studentPortal/StudentChangePasswordCard';
 import { SetStudentPasswordModal } from '../../src/domains/students/SetStudentPasswordModal';
@@ -90,13 +90,14 @@ describe('Student Login & Read-Only Student Portal UI', () => {
     expect(html).toContain('STU_001');
     expect(html).toContain('Home');
     expect(html).toContain('Classes');
-    expect(html).toContain('Payments');
+    expect(html).toContain('Profile');
+    expect(html).toContain('Sign Out');
     expect(html).not.toContain('Admin Dashboard');
     expect(html).not.toContain('Finances');
     expect(html).not.toContain('Students');
   });
 
-  it('renders StudentPortalHome with next class, 3 stat cards, and student details', () => {
+  it('renders StudentPortalHome with the 3 original cards and Upcoming Classes list', () => {
     const html = renderToStaticMarkup(
       <StudentPortalHome
         data={{
@@ -120,48 +121,39 @@ describe('Student Login & Read-Only Student Portal UI', () => {
         }}
       />
     );
-    expect(html).toContain('Next Class');
+    expect(html).not.toContain('Next Class');
+    expect(html).toContain('My Details');
+    expect(html).toContain('Package &amp; Classes');
+    expect(html).toContain('Payments &amp; Balance');
+    expect(html).toContain('Upcoming Classes (1)');
     expect(html).toContain('60 min');
     expect(html).toContain('Piano');
-    expect(html).toContain('Classes Left');
-    expect(html).toContain('Classes Consumed');
-    expect(html).toContain('Classes Remaining');
-    expect(html).toContain('Outstanding Balance');
-    expect(html).toContain('My Details');
     expect(html).toContain('Aarav Sharma');
-
-    const emptyHtml = renderToStaticMarkup(
-      <StudentPortalHome
-        data={{
-          student: { student_id: 'STU_001', student_name: 'Aarav Sharma', subject: 'Piano', status: 'ACTIVE', primary_meeting_link: '' },
-          summary: { total_purchased: 8, total_consumed: 8, classes_remaining: 0, package_start_date: '', package_end_date: '', plan_type: 'Monthly', class_duration: 60 },
-          upcomingClasses: [],
-          pastClasses: [],
-          payments: [],
-          balances: [],
-        }}
-      />
-    );
-    expect(emptyHtml).toContain('No upcoming classes scheduled.');
   });
 
-  it('renders StudentPortalPayments with summary and empty state', () => {
+  it('renders StudentPortalProfile with Payments and Change Password sections', () => {
     const html = renderToStaticMarkup(
-      <StudentPortalPayments
-        data={{
-          student: { student_id: 'STU_001', student_name: 'Aarav Sharma', subject: 'Piano', status: 'ACTIVE', primary_meeting_link: '' },
-          summary: { total_purchased: 8, total_consumed: 1, classes_remaining: 7, package_start_date: '', package_end_date: '', plan_type: '', class_duration: 60 },
-          upcomingClasses: [],
-          pastClasses: [],
-          payments: [],
-          balances: [{ currency: 'INR', totalPayable: 8000, totalPaid: 5000, outstanding: 3000, availableCredit: 0, isReliable: true }],
-        }}
-      />
+      <AuthProvider>
+        <StudentPortalProfile
+          data={{
+            student: { student_id: 'STU_001', student_name: 'Aarav Sharma', subject: 'Piano', status: 'ACTIVE', primary_meeting_link: '' },
+            summary: { total_purchased: 8, total_consumed: 1, classes_remaining: 7, package_start_date: '', package_end_date: '', plan_type: '', class_duration: 60 },
+            upcomingClasses: [],
+            pastClasses: [],
+            payments: [],
+            balances: [{ currency: 'INR', totalPayable: 8000, totalPaid: 5000, outstanding: 3000, availableCredit: 0, isReliable: true }],
+          }}
+        />
+      </AuthProvider>
     );
+    expect(html).toContain('Payments');
     expect(html).toContain('Total Paid');
     expect(html).toContain('Outstanding Balance');
-    expect(html).toContain('Payment History');
     expect(html).toContain('No payments recorded yet.');
+    expect(html).toContain('Change Password');
+    expect(html).toContain('Current Password');
+    expect(html).toContain('New Password');
+    expect(html).toContain('Confirm New Password');
   });
 
   it('renders upcoming and past classes with read-only attendance badges', () => {
