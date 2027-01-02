@@ -49,3 +49,20 @@
 .pwForm { display: flex; flex-direction: column; gap: var(--space-3); }
 .pwGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-3); }
 .pwActions { display: flex; justify-content: flex-end; }
+.stack { display: flex; flex-direction: column; gap: var(--space-4); }
+.nextGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-3) var(--space-5); }
+.statGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-4); }
+.statValue { font-size: var(--font-size-xl); font-weight: 800; color: var(--brand-navy); }
+.statOk { font-size: var(--font-size-xl); font-weight: 800; color: var(--color-success); }
+.statWarn { font-size: var(--font-size-xl); font-weight: 800; color: var(--color-warning); }
+.modalPanel {
+  width: min(560px, 100%); background: var(--card-bg-solid); border: var(--card-border);
+  border-radius: var(--card-radius); box-shadow: var(--shadow-lg); padding: var(--space-4);
+  display: flex; flex-direction: column; gap: var(--space-3);
+}
+.modalTop { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.modalClose {
+  border: none; background: transparent; color: var(--color-text-muted); cursor: pointer;
+  font-size: var(--font-size-base); padding: 4px 8px; border-radius: var(--radius-sm);
+}
+.modalClose:hover { background: var(--blue-a08); color: var(--brand-navy); }

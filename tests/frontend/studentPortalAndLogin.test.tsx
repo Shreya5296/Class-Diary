@@ -7,6 +7,8 @@ import { AuthProvider } from '../../src/auth/AuthProvider';
 import { RequireAdmin } from '../../src/auth/RequireAdmin';
 import { StudentLoginForm } from '../../src/auth/StudentLoginForm';
 import { StudentPortalPage } from '../../src/domains/studentPortal/StudentPortalPage';
+import { StudentPortalHome } from '../../src/domains/studentPortal/StudentPortalHome';
+import { StudentPortalPayments } from '../../src/domains/studentPortal/StudentPortalPayments';
 import { StudentPortalClassesCard } from '../../src/domains/studentPortal/StudentPortalClassesCard';
 import { StudentChangePasswordCard } from '../../src/domains/studentPortal/StudentChangePasswordCard';
 import { SetStudentPasswordModal } from '../../src/domains/students/SetStudentPasswordModal';
@@ -69,7 +71,7 @@ describe('Student Login & Read-Only Student Portal UI', () => {
     expect(stuSrc).toContain('hideLabel="Hide password"');
   });
 
-  it('renders StudentPortalPage for an authenticated student without admin navigation', () => {
+  it('renders StudentPortalPage with student sidebar and without admin navigation', () => {
     vi.spyOn(identityToken, 'getStoredToken').mockReturnValue('mock_student_token_STU_001');
     vi.spyOn(identityToken, 'getStoredUserJson').mockReturnValue(
       JSON.stringify({ email: '', studentId: 'STU_001', name: 'Aarav Sharma', role: 'student', isAdmin: false })
@@ -83,11 +85,83 @@ describe('Student Login & Read-Only Student Portal UI', () => {
       </AuthProvider>
     );
 
-    expect(html).toContain('Class Diary — Student Portal');
+    expect(html).toContain('Class Diary');
     expect(html).toContain('Aarav Sharma');
     expect(html).toContain('STU_001');
+    expect(html).toContain('Home');
+    expect(html).toContain('Classes');
+    expect(html).toContain('Payments');
     expect(html).not.toContain('Admin Dashboard');
     expect(html).not.toContain('Finances');
+    expect(html).not.toContain('Students');
+  });
+
+  it('renders StudentPortalHome with next class, 3 stat cards, and student details', () => {
+    const html = renderToStaticMarkup(
+      <StudentPortalHome
+        data={{
+          student: { student_id: 'STU_001', student_name: 'Aarav Sharma', subject: 'Piano', status: 'ACTIVE', primary_meeting_link: 'https://meet.example.com/aarav' },
+          summary: { total_purchased: 8, total_consumed: 2, classes_remaining: 6, package_start_date: '2026-12-01', package_end_date: '2027-01-31', plan_type: 'Monthly', class_duration: 60 },
+          upcomingClasses: [{
+            session_id: 's_next',
+            schedule_date: '2027-02-05',
+            schedule_time: '17:00',
+            duration_minutes: 60,
+            attendance_status: 'NOT_MARKED',
+            session_status: 'SCHEDULED',
+            deduct_class: false,
+            cancellation_reason: '',
+            session_notes: '',
+            is_makeup: false,
+          }],
+          pastClasses: [],
+          payments: [],
+          balances: [{ currency: 'INR', totalPayable: 8000, totalPaid: 5000, outstanding: 3000, availableCredit: 0, isReliable: true }],
+        }}
+      />
+    );
+    expect(html).toContain('Next Class');
+    expect(html).toContain('60 min');
+    expect(html).toContain('Piano');
+    expect(html).toContain('Classes Left');
+    expect(html).toContain('Classes Consumed');
+    expect(html).toContain('Classes Remaining');
+    expect(html).toContain('Outstanding Balance');
+    expect(html).toContain('My Details');
+    expect(html).toContain('Aarav Sharma');
+
+    const emptyHtml = renderToStaticMarkup(
+      <StudentPortalHome
+        data={{
+          student: { student_id: 'STU_001', student_name: 'Aarav Sharma', subject: 'Piano', status: 'ACTIVE', primary_meeting_link: '' },
+          summary: { total_purchased: 8, total_consumed: 8, classes_remaining: 0, package_start_date: '', package_end_date: '', plan_type: 'Monthly', class_duration: 60 },
+          upcomingClasses: [],
+          pastClasses: [],
+          payments: [],
+          balances: [],
+        }}
+      />
+    );
+    expect(emptyHtml).toContain('No upcoming classes scheduled.');
+  });
+
+  it('renders StudentPortalPayments with summary and empty state', () => {
+    const html = renderToStaticMarkup(
+      <StudentPortalPayments
+        data={{
+          student: { student_id: 'STU_001', student_name: 'Aarav Sharma', subject: 'Piano', status: 'ACTIVE', primary_meeting_link: '' },
+          summary: { total_purchased: 8, total_consumed: 1, classes_remaining: 7, package_start_date: '', package_end_date: '', plan_type: '', class_duration: 60 },
+          upcomingClasses: [],
+          pastClasses: [],
+          payments: [],
+          balances: [{ currency: 'INR', totalPayable: 8000, totalPaid: 5000, outstanding: 3000, availableCredit: 0, isReliable: true }],
+        }}
+      />
+    );
+    expect(html).toContain('Total Paid');
+    expect(html).toContain('Outstanding Balance');
+    expect(html).toContain('Payment History');
+    expect(html).toContain('No payments recorded yet.');
   });
 
   it('renders upcoming and past classes with read-only attendance badges', () => {
