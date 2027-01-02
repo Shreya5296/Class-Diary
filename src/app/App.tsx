@@ -14,6 +14,7 @@ import {
 import { AppShell } from '../layout/AppShell';
 import { NavSection } from '../layout/Sidebar';
 import { AppRoutes } from './appRoutes';
+import { StudentPortalPage } from '../domains/studentPortal/StudentPortalPage';
 import { ErrorBoundary } from '../components/feedback/ErrorBoundary';
 
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
@@ -43,6 +44,11 @@ const AppContent: React.FC = () => {
     if (typeof window === 'undefined') return;
 
     if (!wasAuthed && isAuthed) {
+      if (user?.role === 'student') {
+        setUnknownHash(null);
+        replaceHash('#student-portal');
+        return;
+      }
       if (isUnknownHash(window.location.hash)) {
         setUnknownHash(window.location.hash);
         return;
@@ -51,6 +57,11 @@ const AppContent: React.FC = () => {
       setUnknownHash(null);
       setActiveSection(target);
       replaceHash(`#${target}`);
+      return;
+    }
+
+    if (isAuthed && user?.role === 'student') {
+      replaceHash('#student-portal');
       return;
     }
 
@@ -67,6 +78,10 @@ const AppContent: React.FC = () => {
       if (status !== 'authenticated' || !user) {
         rememberDeepLink(raw);
         setLoginHash();
+        return;
+      }
+      if (user.role === 'student') {
+        replaceHash('#student-portal');
         return;
       }
       if (isLoginHash(raw)) {
@@ -87,7 +102,7 @@ const AppContent: React.FC = () => {
   }, [status, user]);
 
   return (
-    <RequireAdmin>
+    <RequireAdmin studentView={<StudentPortalPage />}>
       <AppShell activeSection={unknownHash ? null : activeSection} onNavigate={handleNavigate}>
         <AppRoutes activeSection={activeSection} unknownHash={unknownHash} onNavigate={handleNavigate} />
       </AppShell>

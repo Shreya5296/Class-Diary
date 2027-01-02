@@ -15,6 +15,7 @@ import { handleMockStudentDelete, handleMockStudentRegister } from './mockStuden
 import { handleMockMarkAttendedBatch } from './mockBatchAttendance';
 import { handleMockBatchSchedule } from './mockBatchSchedule';
 import { syncMockPackageEndDate } from './mockPackageEndSync';
+import { handleMockStudentPortalOp } from './mockStudentPortal';
 
 export function handleMockApiRequest<T>(operation: string, payload: Record<string, unknown>, reqId: string): ApiResponse<T> {
   const meta = { requestId: reqId, timestamp: new Date().toISOString() };
@@ -32,6 +33,7 @@ export function handleMockApiRequest<T>(operation: string, payload: Record<strin
   if (operation === 'auth.login') {
     return { ok: true, data: { token: 'mock_admin_token', user: { email: 'ashreya0502@gmail.com', name: 'Authorized Administrator', isAdmin: true } } as T, meta };
   }
+  const stuPortalRes = handleMockStudentPortalOp<T>(operation, payload, meta); if (stuPortalRes) return stuPortalRes;
   if (operation === 'dashboard.overview') {
     return { ok: true, data: { activeStudentsCount: activeMockCount, classesUpcoming7Days: 2, outstandingFeesTotal: 50000, currency: 'INR' } as T, meta };
   }

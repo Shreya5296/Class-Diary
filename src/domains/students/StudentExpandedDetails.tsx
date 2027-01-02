@@ -25,10 +25,11 @@ interface StudentExpandedDetailsProps {
   onEditStudent: (student: Student) => void;
   onSelectStudent: (student: Student) => void;
   onRenewStudent?: (student: Student) => void;
+  onSetPassword?: (student: Student) => void;
 }
 
 export const StudentExpandedDetails: React.FC<StudentExpandedDetailsProps> = ({
-  student, meetingLink, balance, bookingSummary, financials, schedule = [], onEditStudent, onSelectStudent, onRenewStudent,
+  student, meetingLink, balance, bookingSummary, financials, schedule = [], onEditStudent, onSelectStudent, onRenewStudent, onSetPassword,
 }) => {
   const subjectsText = formatStudentSubjects(student.subject);
   const primaryUrl = student.primary_meeting_link || meetingLink?.meeting_link_1 || meetingLink?.meeting_url || '';
@@ -137,6 +138,7 @@ export const StudentExpandedDetails: React.FC<StudentExpandedDetailsProps> = ({
       <div className={styles.actionsRow}>
         <Button variant="secondary" size="sm" onClick={() => onSelectStudent(student)}>View Full Profile</Button>
         <Button variant="outline" size="sm" onClick={() => onEditStudent(student)}>Edit Details</Button>
+        {onSetPassword && <Button variant="outline" size="sm" onClick={() => onSetPassword(student)}>Set Password</Button>}
         {onRenewStudent && <Button variant="primary" size="sm" onClick={() => onRenewStudent(student)}>Renew Package</Button>}
       </div>
     </div>

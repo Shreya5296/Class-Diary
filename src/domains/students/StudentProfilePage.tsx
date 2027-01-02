@@ -21,6 +21,7 @@ interface StudentProfilePageProps {
   onBack: () => void;
   onEdit: () => void;
   onRenew?: () => void;
+  onSetPassword?: () => void;
   onUpdate?: (updated: Student) => void;
   onDeleteSuccess?: (message: string) => void;
 }
@@ -28,7 +29,7 @@ interface StudentProfilePageProps {
 type TabType = 'packages' | 'payments' | 'classes';
 
 export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
-  student, onBack, onEdit, onRenew, onDeleteSuccess,
+  student, onBack, onEdit, onRenew, onSetPassword, onDeleteSuccess,
 }) => {
   const { token } = useAuth();
   const [activeTab, setActiveTab] = useState<TabType>('packages');
@@ -52,6 +53,7 @@ export const StudentProfilePage: React.FC<StudentProfilePageProps> = ({
             <ArrowLeftIcon size={14} /> Back to Directory
           </Button>
           <div className={styles.profileActions}>
+            {onSetPassword && <Button variant="outline" size="sm" onClick={onSetPassword}>Set Password</Button>}
             {onRenew && <Button variant="secondary" size="sm" onClick={onRenew}>Renew Package</Button>}
             <Button variant="primary" size="sm" onClick={onEdit}>Edit Profile</Button>
           </div>

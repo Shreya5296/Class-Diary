@@ -32,13 +32,17 @@ function verifyIdentityToken(token) {
   }
 
   // Reject mock tokens in production runtime unconditionally
-  if (token.indexOf('mock_token_for_') === 0 || token === 'mock_admin_token') {
+  if (token.indexOf('mock_token_for_') === 0 || token === 'mock_admin_token' || token.indexOf('mock_student_token_') === 0) {
     if (typeof UrlFetchApp !== 'undefined') {
       return { valid: false, code: 'UNAUTHORIZED', message: 'Synthetic mock tokens are rejected in production runtime' };
     }
     if (typeof process !== 'undefined' && process.env && process.env.NODE_ENV === 'test') {
+      if (token.indexOf('mock_student_token_') === 0) {
+        var sid = token.replace('mock_student_token_', '').trim().toUpperCase();
+        return { valid: true, role: 'student', studentId: sid, actorId: 'stu_' + sid };
+      }
       var email = token.replace('mock_token_for_', '').replace('mock_admin_token', 'ashreya0502@gmail.com').toLowerCase().trim();
-      return { valid: true, email: email, actorId: 'usr_' + email };
+      return { valid: true, role: 'admin', email: email, actorId: 'usr_' + email };
     }
     return { valid: false, code: 'UNAUTHORIZED', message: 'Mock authentication is disabled' };
   }

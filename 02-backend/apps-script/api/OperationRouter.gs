@@ -26,6 +26,7 @@ function _registerBuiltins() {
 var _HANDLER_MODULES = [
   ['registerPackageOperations', '../packages/PackageHandlers.gs', function() { return typeof registerPackageOperations === 'function' ? registerPackageOperations : null; }],
   ['registerStudentOperations', '../students/StudentHandlers.gs', function() { return typeof registerStudentOperations === 'function' ? registerStudentOperations : null; }],
+  ['registerStudentPortalOperations', '../students/StudentPortalHandlers.gs', function() { return typeof registerStudentPortalOperations === 'function' ? registerStudentPortalOperations : null; }],
   ['registerPaymentOperations', '../payments/PaymentHandlers.gs', function() { return typeof registerPaymentOperations === 'function' ? registerPaymentOperations : null; }],
   ['registerClassOperations', '../classes/ClassHandlers.gs', function() { return typeof registerClassOperations === 'function' ? registerClassOperations : null; }],
   ['registerReportOperations', '../reports/ReportHandlers.gs', function() { return typeof registerReportOperations === 'function' ? registerReportOperations : null; }],

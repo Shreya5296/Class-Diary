@@ -12,7 +12,9 @@ export const AppDataContext = createContext<AppDataContextValue | null>(null);
 export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const auth = useContext(AuthContext);
   const currentToken = auth?.token ?? null;
-  const currentUserId = auth?.user?.email || (currentToken ? 'active_user' : null);
+  const currentUserId = auth?.user?.isAdmin
+    ? (auth.user.email || (currentToken ? 'active_user' : null))
+    : null;
 
   const userIdRef = useRef<string | null>(currentUserId);
   userIdRef.current = currentUserId;

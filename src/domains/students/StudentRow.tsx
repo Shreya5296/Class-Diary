@@ -22,6 +22,7 @@ interface StudentRowProps {
   onSelectStudent: (student: Student) => void;
   onEditStudent: (student: Student) => void;
   onRenewStudent?: (student: Student) => void;
+  onSetPassword?: (student: Student) => void;
   schedule: WeeklyScheduleEntry[];
   balance: { totalPurchased: number; totalConsumed: number; packages: Package[] };
   bookingSummary?: CreditBookingSummary;
@@ -31,7 +32,7 @@ interface StudentRowProps {
 
 export const StudentRow: React.FC<StudentRowProps> = ({
   student, isExpanded, isActive, onToggleExpand, onSelectStudent,
-  onEditStudent, onRenewStudent, schedule, balance, bookingSummary, financials, meetingLink,
+  onEditStudent, onRenewStudent, onSetPassword, schedule, balance, bookingSummary, financials, meetingLink,
 }) => {
   const scheduleLines = formatScheduleLines(schedule);
   const scheduleTooltip = scheduleLines.join('\n') || 'No configured schedule';
@@ -137,7 +138,7 @@ export const StudentRow: React.FC<StudentRowProps> = ({
             <StudentExpandedDetails
               student={student} meetingLink={meetingLink} balance={balance} bookingSummary={bookingSummary}
               financials={financials} schedule={schedule} onEditStudent={onEditStudent}
-              onSelectStudent={onSelectStudent} onRenewStudent={onRenewStudent}
+              onSelectStudent={onSelectStudent} onRenewStudent={onRenewStudent} onSetPassword={onSetPassword}
             />
           </td>
         </tr>

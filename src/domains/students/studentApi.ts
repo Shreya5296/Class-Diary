@@ -132,3 +132,8 @@ export async function deleteStudent(studentId: string, token?: string | null): P
   const res = await sendApiRequest<any>('students.delete', { student_id: studentId }, { token });
   return res.data!;
 }
+
+export async function setStudentPassword(studentId: string, password: string, token?: string | null): Promise<{ student_id: string; updated_at: string }> {
+  const res = await sendApiRequest<{ student_id: string; updated_at: string }>('students.setPassword', { studentId, password }, { token });
+  return res.data!;
+}

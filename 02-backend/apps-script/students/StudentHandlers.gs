@@ -68,6 +68,28 @@ function registerStudentOperations(router) {
       requestId: ctx.requestId
     });
   });
+
+  reg('students.setPassword', function(ctx) {
+    if (!ctx || !ctx.adminAuthorized) {
+      return { success: false, code: 'FORBIDDEN', message: 'Administrator authorization required' };
+    }
+    var sid = ctx.payload && (ctx.payload.studentId || ctx.payload.student_id);
+    var pw = ctx.payload && ctx.payload.password;
+    if (!sid) {
+      return { success: false, code: 'VALIDATION_ERROR', message: 'Missing studentId in payload' };
+    }
+    var getByIdFn = typeof Students_getById === 'function'
+      ? Students_getById
+      : (typeof require !== 'undefined' ? require('./StudentRepository.gs').Students_getById : null);
+    var existing = (getByIdFn && ctx.spreadsheet) ? getByIdFn(ctx.spreadsheet, String(sid).trim().toUpperCase()) : null;
+    if (!existing) {
+      return { success: false, code: 'NOT_FOUND', message: 'Student not found: ' + sid };
+    }
+    var setPwFn = typeof StudentCredentials_setPassword === 'function'
+      ? StudentCredentials_setPassword
+      : (typeof require !== 'undefined' ? require('../auth/StudentCredentialsStore.gs').StudentCredentials_setPassword : null);
+    return setPwFn(ctx.spreadsheet, sid, pw);
+  });
 }
 
 // Auto-register in global environment

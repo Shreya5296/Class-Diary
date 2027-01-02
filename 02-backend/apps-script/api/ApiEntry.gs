@@ -13,6 +13,8 @@ var _errRes = typeof createErrorResponse === 'function' ? createErrorResponse : 
 var _succRes = typeof createSuccessResponse === 'function' ? createSuccessResponse : (typeof require !== 'undefined' ? require('./ResponseFactory.gs').createSuccessResponse : null);
 var _jsonRes = typeof createJsonResponse === 'function' ? createJsonResponse : (typeof require !== 'undefined' ? require('./ResponseFactory.gs').createJsonResponse : null);
 var _handleLogin = typeof handleAuthLogin === 'function' ? handleAuthLogin : (typeof require !== 'undefined' ? require('../auth/AuthService.gs').handleAuthLogin : null);
+var _handleStudentLogin = typeof handleStudentAuthLogin === 'function' ? handleStudentAuthLogin : (typeof require !== 'undefined' ? require('../auth/AuthService.gs').handleStudentAuthLogin : null);
+var _STUDENT_ALLOWED_OPS = { 'student.portal.get': true };
 var _getDashCombined = typeof Reports_getDashboardCombined === 'function' ? Reports_getDashboardCombined : (typeof require !== 'undefined' ? (function() { try { return require('../reports/ReportService.gs').Reports_getDashboardCombined; } catch (e) { return null; } })() : null);
 var _getAppCombined = typeof Reports_getAppCombined === 'function' ? Reports_getAppCombined : (typeof require !== 'undefined' ? (function() { try { return require('../reports/ReportService.gs').Reports_getAppCombined; } catch (e) { return null; } })() : null);
 var _timingsReset = typeof ServerTimings_reset === 'function' ? ServerTimings_reset : (typeof require !== 'undefined' ? (function() { try { return require('../shared/ServerTimings.gs').ServerTimings_reset; } catch (e) { return null; } })() : null);
@@ -97,13 +99,56 @@ function doPost(e) {
       return _succRes(requestId, loginRes.data, null);
     }
 
+    // 2b. Unauthenticated auth endpoint: Student login
+    if (req.operation === 'auth.studentLogin') {
+      var stuSs = null;
+      try { if (_getSpreadsheet) stuSs = _getSpreadsheet(); } catch (e) {}
+      var stuLoginRes = _handleStudentLogin ? _handleStudentLogin(req.payload, stuSs) : { success: false, code: 'UNAVAILABLE', message: 'Student auth service unavailable' };
+      if (!stuLoginRes.success) {
+        return _errRes(requestId, stuLoginRes.code, stuLoginRes.message, null, false);
+      }
+      return _succRes(requestId, stuLoginRes.data, null);
+    }
+
     // 3. Authenticate caller (validates HMAC-SHA256 session token)
     var auth = _verifyToken(req.identityToken);
     if (!auth.valid) {
       return _errRes(requestId, auth.code || 'UNAUTHORIZED', auth.message, null, true);
     }
 
-    // 4. Authorize caller against administrator allowlist
+    // 4. Separate student session vs administrator session
+    if (auth.role === 'student') {
+      if (!_STUDENT_ALLOWED_OPS[opName]) {
+        return _errRes(requestId, 'FORBIDDEN', 'Student session is not authorized for this operation', null, false);
+      }
+      var reqSid = req.payload && (req.payload.studentId || req.payload.student_id);
+      if (reqSid && String(reqSid).trim().toUpperCase() !== auth.studentId) {
+        return _errRes(requestId, 'FORBIDDEN', 'Access denied: cannot request data for another student', null, false);
+      }
+      var stuSpreadsheet = null;
+      try { if (_getSpreadsheet) stuSpreadsheet = _getSpreadsheet(); } catch (e) {}
+      var stuContext = {
+        operation: req.operation,
+        payload: req.payload,
+        data: req.payload,
+        requestId: requestId,
+        idempotencyKey: req.idempotencyKey,
+        actorId: auth.actorId || ('stu_' + auth.studentId),
+        authenticatedStudentId: auth.studentId,
+        studentAuthorized: true,
+        adminAuthorized: false,
+        spreadsheet: stuSpreadsheet
+      };
+      var stuResult = _routeOp(stuContext);
+      var stuTimings = _finishTimings(opName, opStartMs);
+      var stuDurMs = stuTimings ? stuTimings.totalMs : (new Date().getTime() - opStartMs);
+      if (!stuResult.success) {
+        return _errRes(requestId, stuResult.code, stuResult.message, stuResult.details, stuResult.retryable, { serverMs: stuDurMs, timings: stuTimings });
+      }
+      return _succRes(requestId, stuResult.data, Object.assign({}, stuResult.meta || {}, { serverMs: stuDurMs, timings: stuTimings }));
+    }
+
+    // 4b. Authorize caller against administrator allowlist
     if (!_isAdmin(auth.email)) {
       return _errRes(requestId, 'FORBIDDEN', 'Identity is not authorized to access this dashboard', null, false);
     }
