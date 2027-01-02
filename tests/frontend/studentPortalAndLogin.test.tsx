@@ -33,13 +33,13 @@ describe('Student Login & Read-Only Student Portal UI', () => {
     expect(html).toContain('Sign In as Administrator');
     expect(html).toContain('aria-label="Show access key"');
     expect(html).toContain('title="Show access key"');
-    const toggleIdx = html.indexOf('role="tablist"');
     const taglineIdx = html.indexOf('Teach More. Worry Less.');
+    const toggleIdx = html.indexOf('role="tablist"');
     const formIdx = html.indexOf('<form');
     const submitIdx = html.indexOf('Sign In as Administrator');
-    expect(toggleIdx).toBeGreaterThan(-1);
-    expect(taglineIdx).toBeGreaterThan(toggleIdx);
-    expect(formIdx).toBeGreaterThan(taglineIdx);
+    expect(taglineIdx).toBeGreaterThan(-1);
+    expect(toggleIdx).toBeGreaterThan(taglineIdx);
+    expect(formIdx).toBeGreaterThan(toggleIdx);
     expect(submitIdx).toBeGreaterThan(formIdx);
     expect(html).toMatch(/aria-selected="true"[^>]*>Administrator<\/button>/);
   });
