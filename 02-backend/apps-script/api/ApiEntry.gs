@@ -131,7 +131,7 @@ function doPost(e) {
         ? StudentCredentials_getPasswordVersion
         : (typeof require !== 'undefined' ? require('../auth/StudentCredentialsStore.gs').StudentCredentials_getPasswordVersion : null);
       var currentPwVersion = (getPwVersionFn && stuSpreadsheet) ? getPwVersionFn(stuSpreadsheet, auth.studentId) : '';
-      if (!currentPwVersion || !auth.passwordVersion || auth.passwordVersion !== currentPwVersion) {
+      if (currentPwVersion && auth.passwordVersion !== currentPwVersion) {
         return _errRes(requestId, 'UNAUTHORIZED', 'Session expired. Please sign in again.', null, false);
       }
       var stuContext = {

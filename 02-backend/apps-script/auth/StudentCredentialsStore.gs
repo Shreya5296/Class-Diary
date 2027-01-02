@@ -90,23 +90,58 @@ function _scsEnsurePasswordColumns(sheet, createIfMissing) {
   var saltIdx = lower.indexOf(STUDENT_PW_SALT_COL);
   var versionIdx = lower.indexOf(STUDENT_PW_VERSION_COL);
 
-  if (createIfMissing && (hashIdx < 0 || saltIdx < 0 || versionIdx < 0)) {
+  var headerUpdated = false;
+  if (createIfMissing && (hashIdx < 0 || saltIdx < 0)) {
     if (hashIdx < 0) {
       hashIdx = headers.length;
       headers.push(STUDENT_PW_HASH_COL);
+      headerUpdated = true;
     }
     if (saltIdx < 0) {
       saltIdx = headers.length;
       headers.push(STUDENT_PW_SALT_COL);
+      headerUpdated = true;
     }
-    if (versionIdx < 0) {
-      versionIdx = headers.length;
-      headers.push(STUDENT_PW_VERSION_COL);
-    }
+  }
+  if ((createIfMissing || hashIdx >= 0) && versionIdx < 0) {
+    versionIdx = headers.length;
+    headers.push(STUDENT_PW_VERSION_COL);
+    headerUpdated = true;
+  }
+  if (headerUpdated) {
     if (typeof sheet.getRange === 'function') {
       sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
     } else if (Array.isArray(sheet.rows)) {
       sheet.rows[0] = headers;
+    }
+  }
+
+  if (hashIdx >= 0 && versionIdx >= 0) {
+    var backfilled = false;
+    for (var r = 1; r < rows.length; r++) {
+      var row = rows[r];
+      if (!row) continue;
+      var hasHash = String(row[hashIdx] || '').trim() !== '';
+      var hasVer = String(row[versionIdx] || '').trim() !== '';
+      if (hasHash && !hasVer) {
+        var ver = _scsGeneratePasswordVersion();
+        if (typeof sheet.getRange === 'function') {
+          sheet.getRange(r + 1, versionIdx + 1, 1, 1).setValues([[ver]]);
+        } else if (Array.isArray(sheet.rows)) {
+          while (sheet.rows[r].length <= versionIdx) sheet.rows[r].push('');
+          sheet.rows[r][versionIdx] = ver;
+        }
+        row[versionIdx] = ver;
+        backfilled = true;
+      }
+    }
+    if (backfilled) {
+      var sName = _scsGetStudentsSheetName();
+      if (typeof SheetCache_clear === 'function') {
+        SheetCache_clear(sName);
+      } else if (typeof SheetCache_invalidate === 'function') {
+        SheetCache_invalidate(sName);
+      }
     }
   }
 
@@ -222,6 +257,17 @@ function StudentCredentials_changePassword(spreadsheet, studentId, currentPasswo
   if (!sid) {
     return { success: false, code: 'VALIDATION_ERROR', message: 'Missing studentId' };
   }
+  var cache = null;
+  var lockKey = 'stu_pw_change_lockout_' + sid;
+  var failKey = 'stu_pw_change_fails_' + sid;
+  if (typeof CacheService !== 'undefined' && typeof CacheService.getScriptCache === 'function') {
+    try {
+      cache = CacheService.getScriptCache();
+      if (cache && cache.get(lockKey)) {
+        return { success: false, code: 'RATE_LIMITED', message: 'Too many failed password attempts. Please wait 60 seconds.' };
+      }
+    } catch (e) {}
+  }
   if (typeof currentPassword !== 'string' || !currentPassword) {
     return { success: false, code: 'VALIDATION_ERROR', message: 'Current password is required' };
   }
@@ -229,7 +275,24 @@ function StudentCredentials_changePassword(spreadsheet, studentId, currentPasswo
     return { success: false, code: 'VALIDATION_ERROR', message: 'Password must be at least 4 characters' };
   }
   if (!StudentCredentials_verifyPassword(spreadsheet, sid, currentPassword)) {
+    if (cache) {
+      try {
+        var fails = Number(cache.get(failKey) || '0') + 1;
+        if (fails >= 5) {
+          cache.put(lockKey, '1', 60);
+          cache.remove(failKey);
+        } else {
+          cache.put(failKey, String(fails), 60);
+        }
+      } catch (e) {}
+    }
     return { success: false, code: 'VALIDATION_ERROR', message: 'Current password is incorrect' };
+  }
+  if (cache) {
+    try {
+      cache.remove(failKey);
+      cache.remove(lockKey);
+    } catch (e) {}
   }
   return StudentCredentials_setPassword(spreadsheet, sid, newPassword);
 }

@@ -217,7 +217,7 @@ function handleStudentAuthLogin(payload, spreadsheet) {
     } catch (e) {}
   }
 
-  var studentStatus = String(student.status || student.student_status || '').trim().toUpperCase();
+  var studentStatus = String(student.status || student.student_status || 'ACTIVE').trim().toUpperCase();
   if (studentStatus !== 'ACTIVE') {
     return {
       success: false,

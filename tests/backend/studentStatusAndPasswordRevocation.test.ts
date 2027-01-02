@@ -29,6 +29,7 @@ function assertNoPasswordLeakInResponse(label: string, res: unknown) {
   const serialized = JSON.stringify(res);
   expect(serialized, `${label} leaked password_hash`).not.toContain('password_hash');
   expect(serialized, `${label} leaked password_salt`).not.toContain('password_salt');
+  expect(serialized, `${label} leaked password_version`).not.toContain('password_version');
 }
 
 describe('Student status gate & password-change session revocation', () => {
@@ -158,5 +159,135 @@ describe('Student status gate & password-change session revocation', () => {
     const adminAttempt = postOp('students.setPassword', { studentId: 'STU_ACTIVE', password: 'hacked' }, changed.data.token);
     expect(adminAttempt.ok).toBe(false);
     expect(adminAttempt.error.code).toBe('FORBIDDEN');
+  });
+});
+
+describe('Password version backfill, tolerant check, changePassword lockout, and blank status', () => {
+  let mockCacheStore: Record<string, string>;
+
+  beforeEach(() => {
+    mockCacheStore = {};
+    (globalThis as any).CacheService = {
+      getScriptCache: () => ({
+        get: (key: string) => mockCacheStore[key] || null,
+        put: (key: string, val: string) => { mockCacheStore[key] = val; },
+        remove: (key: string) => { delete mockCacheStore[key]; },
+      }),
+    };
+  });
+
+  afterEach(() => {
+    delete (globalThis as any).CacheService;
+    delete (globalThis as any).getSpreadsheet;
+  });
+
+  function setupLegacySheetWithPrehashedPassword(opts: { includeVersionCol: boolean; versionValue?: string; status?: string }) {
+    // Generate a valid hash+salt using a throwaway sheet, then build a clean sheet without password_version
+    const tmp = new MockSpreadsheet();
+    SpreadsheetBootstrap.bootstrapSpreadsheet(tmp, SheetRegistry, '1.0.0');
+    tmp.getSheetByName('Students')!.appendRow(['STU_LEG', 'Legacy Student', 'Parent L', '9990009999', 'pl@example.com', '', 'sl@example.com', 'Piano', 'ACTIVE', '']);
+    SpreadsheetProvider.setMockSpreadsheet(tmp);
+    (globalThis as any).getSpreadsheet = () => tmp;
+    const adm = postOp('auth.login', { key: 'test_admin_secret_key_123' });
+    postOp('students.setPassword', { studentId: 'STU_LEG', password: 'legacy-pass-1' }, adm.data.token);
+    const tmpRows = tmp.getSheetByName('Students')!.getData();
+    const legacyHash = tmpRows[1][10];
+    const legacySalt = tmpRows[1][11];
+
+    const ss = new MockSpreadsheet();
+    SpreadsheetBootstrap.bootstrapSpreadsheet(ss, SheetRegistry, '1.0.0');
+    const stuSheet = ss.getSheetByName('Students')!;
+    const headers = stuSheet.getHeaders().slice();
+    headers.push('password_hash', 'password_salt');
+    if (opts.includeVersionCol) headers.push('password_version');
+    stuSheet.rows[0] = headers;
+    const row: any[] = ['STU_LEG', 'Legacy Student', 'Parent L', '9990009999', 'pl@example.com', '', 'sl@example.com', 'Piano', opts.status !== undefined ? opts.status : 'ACTIVE', '', legacyHash, legacySalt];
+    if (opts.includeVersionCol) row.push(opts.versionValue ?? '');
+    stuSheet.rows.push(row);
+
+    SpreadsheetProvider.setMockSpreadsheet(ss);
+    (globalThis as any).getSpreadsheet = () => ss;
+    return ss;
+  }
+
+  it('backfills missing password_version column and allows legacy student sign-in + portal get', () => {
+    const ss = setupLegacySheetWithPrehashedPassword({ includeVersionCol: false });
+    const stuSheet = ss.getSheetByName('Students')!;
+    expect(stuSheet.getHeaders()).not.toContain('password_version');
+
+    const login = postOp('auth.studentLogin', { studentId: 'STU_LEG', password: 'legacy-pass-1' });
+    expect(login.ok).toBe(true);
+    expect(login.data.token).toBeTruthy();
+    assertNoPasswordLeakInResponse('legacy login without col', login);
+
+    const portal = postOp('student.portal.get', {}, login.data.token);
+    expect(portal.ok).toBe(true);
+    expect(portal.data.student.student_id).toBe('STU_LEG');
+    assertNoPasswordLeakInResponse('legacy portal without col', portal);
+
+    expect(stuSheet.getHeaders().slice(-1)[0]).toBe('password_version');
+    const verIdx = stuSheet.getHeaders().indexOf('password_version');
+    expect(stuSheet.getData()[1][verIdx]).toBeTruthy();
+  });
+
+  it('backfills empty password_version cell on a row with non-empty password_hash', () => {
+    const ss = setupLegacySheetWithPrehashedPassword({ includeVersionCol: true, versionValue: '' });
+    const stuSheet = ss.getSheetByName('Students')!;
+    const verIdx = stuSheet.getHeaders().indexOf('password_version');
+    expect(stuSheet.getData()[1][verIdx]).toBe('');
+
+    const login = postOp('auth.studentLogin', { studentId: 'STU_LEG', password: 'legacy-pass-1' });
+    expect(login.ok).toBe(true);
+    const portal = postOp('student.portal.get', {}, login.data.token);
+    expect(portal.ok).toBe(true);
+    expect(stuSheet.getData()[1][verIdx]).toBeTruthy();
+  });
+
+  it('still refuses a token whose version differs from a non-empty stored version', () => {
+    const ss = setupLegacySheetWithPrehashedPassword({ includeVersionCol: true, versionValue: 'v_initial' });
+    const login = postOp('auth.studentLogin', { studentId: 'STU_LEG', password: 'legacy-pass-1' });
+    expect(login.ok).toBe(true);
+    const oldToken = login.data.token;
+
+    // Simulate version rotation in sheet
+    const stuSheet = ss.getSheetByName('Students')!;
+    const verIdx = stuSheet.getHeaders().indexOf('password_version');
+    stuSheet.rows[1][verIdx] = 'v_rotated';
+
+    const portal = postOp('student.portal.get', {}, oldToken);
+    expect(portal.ok).toBe(false);
+    expect(portal.error.code).toBe('UNAUTHORIZED');
+  });
+
+  it('locks out after five wrong current passwords on changePassword within 60 seconds', () => {
+    setupLegacySheetWithPrehashedPassword({ includeVersionCol: true, versionValue: 'v1' });
+    const login = postOp('auth.studentLogin', { studentId: 'STU_LEG', password: 'legacy-pass-1' });
+    expect(login.ok).toBe(true);
+    const token = login.data.token;
+
+    for (let i = 0; i < 5; i++) {
+      const attempt = postOp('student.portal.changePassword', {
+        currentPassword: 'wrong-password-' + i,
+        newPassword: 'new-pass-2',
+      }, token);
+      expect(attempt.ok).toBe(false);
+      expect(attempt.error.code).toBe('VALIDATION_ERROR');
+    }
+
+    const sixth = postOp('student.portal.changePassword', {
+      currentPassword: 'legacy-pass-1',
+      newPassword: 'new-pass-2',
+    }, token);
+    expect(sixth.ok).toBe(false);
+    expect(sixth.error.code).toBe('RATE_LIMITED');
+    assertNoPasswordLeakInResponse('changePassword rate limited', sixth);
+  });
+
+  it('allows sign-in when student status is blank', () => {
+    setupLegacySheetWithPrehashedPassword({ includeVersionCol: true, versionValue: 'v1', status: '' });
+    const login = postOp('auth.studentLogin', { studentId: 'STU_LEG', password: 'legacy-pass-1' });
+    expect(login.ok).toBe(true);
+    expect(login.data.token).toBeTruthy();
+    assertNoPasswordLeakInResponse('blank status login', login);
   });
 });
