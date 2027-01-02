@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useAuth } from '../../auth/AuthProvider';
 import { usePageTitle } from '../../hooks/usePageTitle';
 import { fetchStudentPortalData } from './studentPortalApi';
@@ -12,30 +12,58 @@ import { DashboardSkeleton } from '../../components/feedback/Skeleton';
 import { PageDoodles } from '../../components/decor/PageDoodles';
 import sidebarStyles from './studentPortalSidebar.module.css';
 
+export function parseStudentPortalSection(hash: string): StudentPortalSection {
+  const h = (hash || '').toLowerCase();
+  if (h === '#student-portal/classes') return 'classes';
+  if (h === '#student-portal/profile') return 'profile';
+  return 'home';
+}
+
 export const StudentPortalPage: React.FC = () => {
   usePageTitle('Student Portal');
   const { user, token, signOut } = useAuth();
+  const tokenRef = useRef(token);
+  tokenRef.current = token;
   const [data, setData] = useState<StudentPortalData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [section, setSection] = useState<StudentPortalSection>('home');
+  const [section, setSection] = useState<StudentPortalSection>(() =>
+    typeof window === 'undefined' ? 'home' : parseStudentPortalSection(window.location.hash)
+  );
+
+  const studentKey = user?.studentId || user?.email || '__student__';
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetchStudentPortalData(token);
+      const res = await fetchStudentPortalData(tokenRef.current);
       setData(res);
     } catch (err: unknown) {
       setError((err as Error)?.message || 'Unable to load your class information.');
     } finally {
       setLoading(false);
     }
-  }, [token]);
+  }, [studentKey]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onHashChange = () => setSection(parseStudentPortalSection(window.location.hash));
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  const handleNavigate = (next: StudentPortalSection) => {
+    setSection(next);
+    if (typeof window !== 'undefined') {
+      const target = next === 'home' ? '#student-portal' : `#student-portal/${next}`;
+      if (window.location.hash !== target) window.location.hash = target;
+    }
+  };
 
   const studentName = data?.student.student_name || user?.name || 'Student';
 
@@ -43,13 +71,13 @@ export const StudentPortalPage: React.FC = () => {
     <div className={sidebarStyles.shell}>
       <StudentPortalSidebar
         activeSection={section}
-        onNavigate={setSection}
+        onNavigate={handleNavigate}
         studentName={studentName}
         onSignOut={signOut}
       />
 
       <main className={sidebarStyles.mainArea}>
-        <PageDoodles />
+        <PageDoodles recheckKey={`${section}-${loading}-${Boolean(data)}`} />
         <div className={sidebarStyles.content}>
           {loading && <DashboardSkeleton />}
           {error && !loading && <ErrorState message={error} onRetry={() => void load()} />}

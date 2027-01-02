@@ -1,11 +1,10 @@
 import React, { useState } from 'react';
 import { Student } from './studentTypes';
 import { formatDisplayStudentId } from './studentDisplayId';
-import { setStudentPassword } from './studentApi';
+import { generateStudentPassword } from './studentApi';
 import { useAuth } from '../../auth/AuthProvider';
 import { ModalPortal } from '../../components/overlays/ModalPortal';
 import { Button } from '../../components/buttons/Button';
-import { PasswordField } from '../../auth/PasswordField';
 import styles from './studentsPage.module.css';
 
 interface SetStudentPasswordModalProps {
@@ -18,87 +17,112 @@ export const SetStudentPasswordModal: React.FC<SetStudentPasswordModalProps> = (
   student, onSuccess, onClose,
 }) => {
   const { token } = useAuth();
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+  const [generatedPassword, setGeneratedPassword] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const displayId = formatDisplayStudentId(student.student_id);
   const studentName = student.student_name || student.full_name || displayId;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (password.length < 4) {
-      setError('Password must be at least 4 characters.');
-      return;
-    }
-    if (password !== confirmPassword) {
-      setError('Passwords do not match.');
-      return;
-    }
+  const handleConfirm = async () => {
     setSubmitting(true);
     setError(null);
     try {
-      await setStudentPassword(student.student_id, password, token);
-      onSuccess(`Login password updated for ${studentName} (${displayId}).`);
+      const res = await generateStudentPassword(student.student_id, token);
+      setGeneratedPassword(res.password);
     } catch (err: unknown) {
-      setError((err as Error)?.message || 'Failed to update student password.');
+      setError((err as Error)?.message || 'Failed to generate student password.');
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleCopy = async () => {
+    if (!generatedPassword) return;
+    try {
+      await navigator.clipboard?.writeText(generatedPassword);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch { /* clipboard unavailable */ }
+  };
+
+  const handleDone = () => {
+    if (generatedPassword) {
+      setGeneratedPassword(null);
+      onSuccess(`Login password generated for ${studentName} (${displayId}).`);
+    } else {
+      onClose();
     }
   };
 
   return (
     <ModalPortal
       isOpen
-      onClose={onClose}
+      onClose={handleDone}
       ariaLabelledBy="set-student-pw-title"
       backdropClassName={styles.modalBackdrop}
       panelClassName={styles.modalDialog}
     >
       <div className={styles.modalHeader}>
         <div>
-          <h3 id="set-student-pw-title" className={styles.modalTitle}>Set Student Password</h3>
+          <h3 id="set-student-pw-title" className={styles.modalTitle}>Set / Reset Password</h3>
           <span className={styles.modalSubtitle}>{studentName} ({displayId})</span>
         </div>
-        <button type="button" className={styles.modalCloseBtn} onClick={onClose} aria-label="Close dialog">
+        <button type="button" className={styles.modalCloseBtn} onClick={handleDone} aria-label="Close dialog">
           ✕
         </button>
       </div>
-      <form onSubmit={handleSubmit} className={styles.modalBodyFlush} style={{ padding: 'var(--space-5)', display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-        <p style={{ margin: 0, fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)' }}>
-          The student can sign in using Student ID <strong>{displayId}</strong> and this password.
-        </p>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-          <PasswordField
-            value={password}
-            onChange={(v) => { setPassword(v); if (error) setError(null); }}
-            placeholder="New password (min 4 characters)"
-            disabled={submitting}
-            invalid={Boolean(error)}
-          />
-          <PasswordField
-            value={confirmPassword}
-            onChange={(v) => { setConfirmPassword(v); if (error) setError(null); }}
-            placeholder="Confirm new password"
-            disabled={submitting}
-            invalid={Boolean(error)}
-          />
-        </div>
-        {error && (
-          <div role="alert" style={{ color: 'var(--color-danger)', fontSize: 'var(--font-size-xs)' }}>
-            {error}
-          </div>
+      <div className={styles.modalBodyFlush} style={{ padding: 'var(--space-5)', display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+        {!generatedPassword ? (
+          <>
+            <p style={{ margin: 0, fontSize: 'var(--font-size-sm)', color: 'var(--color-text)' }}>
+              Generate a new password for <strong>{studentName} ({displayId})</strong>?
+            </p>
+            {error && (
+              <div role="alert" style={{ color: 'var(--color-danger)', fontSize: 'var(--font-size-xs)' }}>
+                {error}
+              </div>
+            )}
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-2)' }}>
+              <Button type="button" variant="outline" size="sm" onClick={onClose} disabled={submitting}>
+                Cancel
+              </Button>
+              <Button type="button" variant="primary" size="sm" onClick={() => void handleConfirm()} isLoading={submitting} disabled={submitting}>
+                Generate Password
+              </Button>
+            </div>
+          </>
+        ) : (
+          <>
+            <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center' }}>
+              <input
+                type="text"
+                readOnly
+                value={generatedPassword}
+                aria-label="Generated password"
+                onFocus={(e) => e.currentTarget.select()}
+                style={{
+                  flex: 1, fontSize: 'var(--font-size-base)',
+                  padding: 'var(--space-2) var(--space-3)', borderRadius: 'var(--radius-md)',
+                  border: '1px solid var(--color-border)', background: 'var(--color-surface-subtle)',
+                }}
+              />
+              <Button type="button" variant="outline" size="sm" onClick={() => void handleCopy()}>
+                {copied ? 'Copied' : 'Copy'}
+              </Button>
+            </div>
+            <p style={{ margin: 0, fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)' }}>
+              This password is shown only once and cannot be shown again. Closing this dialog discards it.
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <Button type="button" variant="primary" size="sm" onClick={handleDone}>
+                Done
+              </Button>
+            </div>
+          </>
         )}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-2)' }}>
-          <Button type="button" variant="outline" size="sm" onClick={onClose} disabled={submitting}>
-            Cancel
-          </Button>
-          <Button type="submit" variant="primary" size="sm" isLoading={submitting} disabled={submitting}>
-            Save Password
-          </Button>
-        </div>
-      </form>
+      </div>
     </ModalPortal>
   );
 };

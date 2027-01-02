@@ -18,6 +18,9 @@ interface StudentToolbarProps {
   onStatusFilterChange: (status: string) => void;
   onRenew: () => void;
   onAddStudent: () => void;
+  hasMissingPasswords?: boolean;
+  onGenerateMissingPasswords?: () => void;
+  generatingMissingPasswords?: boolean;
 }
 
 export const StudentToolbar: React.FC<StudentToolbarProps> = ({
@@ -32,6 +35,9 @@ export const StudentToolbar: React.FC<StudentToolbarProps> = ({
   onStatusFilterChange,
   onRenew,
   onAddStudent,
+  hasMissingPasswords = false,
+  onGenerateMissingPasswords,
+  generatingMissingPasswords = false,
 }) => {
   return (
     <div className={styles.toolbar}>
@@ -69,6 +75,11 @@ export const StudentToolbar: React.FC<StudentToolbarProps> = ({
         </select>
 
         <div className={styles.actions}>
+          {hasMissingPasswords && onGenerateMissingPasswords && (
+            <Button variant="outline" onClick={onGenerateMissingPasswords} isLoading={generatingMissingPasswords} disabled={generatingMissingPasswords}>
+              Generate Missing Passwords
+            </Button>
+          )}
           <Button variant="secondary" onClick={onRenew}>
             Renew Package
           </Button>

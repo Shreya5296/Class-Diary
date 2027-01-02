@@ -1,4 +1,6 @@
-import { useLayoutEffect, RefObject } from 'react';
+import { useEffect, useLayoutEffect, RefObject } from 'react';
+
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 interface RectBox { left: number; top: number; right: number; bottom: number; }
 
@@ -10,19 +12,10 @@ interface VisibleDoodlesOptions {
 }
 
 const AVOID_SELECTOR = [
-  '[data-doodle-avoid]',
-  '[data-glass-card]',
-  '[class*="pageHeader"]',
-  '[class*="Card"]',
-  '[class*="card"]',
-  '[class*="tableCard"]',
-  '[class*="tableWrapper"]',
-  '[class*="toolbar"]',
-  '[class*="Toolbar"]',
-  '[class*="controlsBar"]',
-  '[class*="tabContainer"]',
-  '[class*="emptyState"]',
-  'header',
+  '[data-doodle-avoid]', '[data-glass-card]', '[class*="pageHeader"]', '[class*="logoRow"]', '[class*="Card"]',
+  '[class*="card"]', '[class*="tableCard"]', '[class*="tableWrapper"]', '[class*="toolbar"]',
+  '[class*="Toolbar"]', '[class*="controlsBar"]', '[class*="tabContainer"]', '[class*="emptyState"]',
+  '[role="tablist"]', 'form', 'header', 'h1', 'h2',
 ].join(', ');
 
 function intersectRect(a: RectBox, b: RectBox): RectBox {
@@ -90,7 +83,7 @@ function getCardRects(layer: HTMLElement): RectBox[] {
 export function useVisibleDoodles(layerRef: RefObject<HTMLElement | null>, options: VisibleDoodlesOptions = {}): void {
   const { edgeMargin = 28, maxCardOverlapRatio = 0, maxOverlappingDoodles = 0, recheckKey } = options;
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const layer = layerRef.current;
     if (!layer || typeof window === 'undefined') return;
 
@@ -119,10 +112,7 @@ export function useVisibleDoodles(layerRef: RefObject<HTMLElement | null>, optio
     };
 
     let raf = 0;
-    const schedule = () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(update);
-    };
+    const schedule = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(update); };
 
     update();
     window.addEventListener('resize', schedule);
@@ -133,14 +123,22 @@ export function useVisibleDoodles(layerRef: RefObject<HTMLElement | null>, optio
       if (ov === 'auto' || ov === 'scroll') { p.addEventListener('scroll', schedule, { passive: true }); scrollers.push(p); }
       p = p.parentElement;
     }
+    const container = layer.closest('main') || layer.parentElement || document.body;
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null;
-    if (ro) { ro.observe(layer); if (layer.closest('main')) ro.observe(layer.closest('main')!); }
+    if (ro) { ro.observe(layer); if (container && container !== layer) ro.observe(container); }
+    const mo = typeof MutationObserver !== 'undefined' && container
+      ? new MutationObserver((mutations) => {
+          if (mutations.some((m) => m.target !== layer && !layer.contains(m.target))) schedule();
+        })
+      : null;
+    if (mo && container) mo.observe(container, { childList: true, subtree: true });
 
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', schedule);
       scrollers.forEach((t) => t.removeEventListener('scroll', schedule));
       ro?.disconnect();
+      mo?.disconnect();
     };
   }, [layerRef, edgeMargin, maxCardOverlapRatio, maxOverlappingDoodles, recheckKey]);
 }

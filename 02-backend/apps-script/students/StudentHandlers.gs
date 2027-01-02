@@ -90,6 +90,50 @@ function registerStudentOperations(router) {
       : (typeof require !== 'undefined' ? require('../auth/StudentCredentialsStore.gs').StudentCredentials_setPassword : null);
     return setPwFn(ctx.spreadsheet, sid, pw);
   });
+
+  reg('students.generatePassword', function(ctx) {
+    if (!ctx || !ctx.adminAuthorized) {
+      return { success: false, code: 'FORBIDDEN', message: 'Administrator authorization required' };
+    }
+    var sid = ctx.payload && (ctx.payload.studentId || ctx.payload.student_id);
+    if (!sid) {
+      return { success: false, code: 'VALIDATION_ERROR', message: 'Missing studentId in payload' };
+    }
+    var getByIdFn = typeof Students_getById === 'function'
+      ? Students_getById
+      : (typeof require !== 'undefined' ? require('./StudentRepository.gs').Students_getById : null);
+    var existing = (getByIdFn && ctx.spreadsheet) ? getByIdFn(ctx.spreadsheet, String(sid).trim().toUpperCase()) : null;
+    if (!existing) {
+      return { success: false, code: 'NOT_FOUND', message: 'Student not found: ' + sid };
+    }
+    var credsMod = typeof StudentCredentials_generatePassword === 'function'
+      ? { generatePassword: StudentCredentials_generatePassword, setPassword: StudentCredentials_setPassword }
+      : (typeof require !== 'undefined' ? (function() {
+          var m = require('../auth/StudentCredentialsStore.gs');
+          return { generatePassword: m.StudentCredentials_generatePassword, setPassword: m.StudentCredentials_setPassword };
+        })() : null);
+    var pw = credsMod.generatePassword(6);
+    var res = credsMod.setPassword(ctx.spreadsheet, sid, pw);
+    if (!res || !res.success) return res;
+    return {
+      success: true,
+      data: {
+        student_id: res.data.student_id,
+        password: pw,
+        updated_at: res.data.updated_at
+      }
+    };
+  });
+
+  reg('students.generateMissingPasswords', function(ctx) {
+    if (!ctx || !ctx.adminAuthorized) {
+      return { success: false, code: 'FORBIDDEN', message: 'Administrator authorization required' };
+    }
+    var genMissingFn = typeof StudentCredentials_generateMissingPasswords === 'function'
+      ? StudentCredentials_generateMissingPasswords
+      : (typeof require !== 'undefined' ? require('../auth/StudentCredentialsStore.gs').StudentCredentials_generateMissingPasswords : null);
+    return genMissingFn(ctx.spreadsheet);
+  });
 }
 
 // Auto-register in global environment

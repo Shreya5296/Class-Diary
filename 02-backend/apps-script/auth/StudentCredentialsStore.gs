@@ -8,6 +8,44 @@ var STUDENT_PW_HASH_COL = 'password_hash';
 var STUDENT_PW_SALT_COL = 'password_salt';
 var STUDENT_PW_VERSION_COL = 'password_version';
 var STUDENT_PW_ITERATIONS = 200;
+var STUDENT_PW_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz';
+
+function _scsRandomBytes(count) {
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    var arr = new Uint8Array(count);
+    crypto.getRandomValues(arr);
+    return arr;
+  }
+  if (typeof require !== 'undefined') {
+    return require('crypto').randomBytes(count);
+  }
+  if (typeof Utilities !== 'undefined' && typeof Utilities.getUuid === 'function') {
+    var bytes = [];
+    while (bytes.length < count) {
+      var hex = Utilities.getUuid().replace(/-/g, '');
+      for (var i = 0; i < hex.length && bytes.length < count; i += 2) {
+        bytes.push(parseInt(hex.slice(i, i + 2), 16));
+      }
+    }
+    return bytes;
+  }
+  throw new Error('No cryptographically random source available');
+}
+
+function StudentCredentials_generatePassword(length) {
+  var len = length || 6;
+  var alpha = STUDENT_PW_ALPHABET;
+  var limit = 256 - (256 % alpha.length);
+  var out = '';
+  while (out.length < len) {
+    var bytes = _scsRandomBytes((len - out.length) * 2);
+    for (var i = 0; i < bytes.length && out.length < len; i++) {
+      var b = bytes[i];
+      if (b < limit) out += alpha.charAt(b % alpha.length);
+    }
+  }
+  return out;
+}
 
 function _scsGetStudentsSheetName() {
   if (typeof SHEET_NAMES !== 'undefined' && SHEET_NAMES && SHEET_NAMES.STUDENTS) return SHEET_NAMES.STUDENTS;
@@ -67,8 +105,24 @@ function _scsConstantTimeEqual(a, b) {
   return diff === 0;
 }
 
+function _scsClearCache(sheet, sheetName) {
+  var clearFn = typeof SheetCache_clear === 'function'
+    ? SheetCache_clear
+    : (typeof require !== 'undefined' ? (function() { try { return require('../sheets/SheetCache.gs').SheetCache_clear; } catch (e) { return null; } })() : null);
+  if (clearFn) {
+    if (sheet) clearFn(sheet);
+    if (sheetName) clearFn(sheetName);
+  } else if (typeof SheetCache_invalidate === 'function' && sheetName) {
+    SheetCache_invalidate(sheetName);
+  }
+}
+
 function _scsReadRows(sheet) {
   if (!sheet) return [];
+  var cacheGetRows = typeof SheetCache_getRows === 'function'
+    ? SheetCache_getRows
+    : (typeof require !== 'undefined' ? (function() { try { return require('../sheets/SheetCache.gs').SheetCache_getRows; } catch (e) { return null; } })() : null);
+  if (cacheGetRows) return cacheGetRows(sheet) || [];
   if (typeof sheet.getDataRange === 'function') {
     var rng = sheet.getDataRange();
     if (rng && typeof rng.getValues === 'function') return rng.getValues() || [];
@@ -135,17 +189,12 @@ function _scsEnsurePasswordColumns(sheet, createIfMissing) {
         backfilled = true;
       }
     }
-    if (backfilled) {
-      var sName = _scsGetStudentsSheetName();
-      if (typeof SheetCache_clear === 'function') {
-        SheetCache_clear(sName);
-      } else if (typeof SheetCache_invalidate === 'function') {
-        SheetCache_invalidate(sName);
-      }
+    if (headerUpdated || backfilled) {
+      _scsClearCache(sheet, _scsGetStudentsSheetName());
     }
   }
 
-  return { rows: rows, idIdx: idIdx, hashIdx: hashIdx, saltIdx: saltIdx, versionIdx: versionIdx };
+  return { rows: rows, headers: lower, idIdx: idIdx, hashIdx: hashIdx, saltIdx: saltIdx, versionIdx: versionIdx };
 }
 
 function StudentCredentials_setPassword(spreadsheet, studentId, password) {
@@ -199,14 +248,11 @@ function StudentCredentials_setPassword(spreadsheet, studentId, password) {
     sheet.rows[foundRowIdx][info.versionIdx] = version;
   }
 
-  if (typeof SheetCache_clear === 'function') {
-    SheetCache_clear(sheetName);
-  } else if (typeof SheetCache_invalidate === 'function') {
-    SheetCache_invalidate(sheetName);
-  }
+  _scsClearCache(sheet, sheetName);
 
   return {
     success: true,
+    _password_version: version,
     data: {
       student_id: sid,
       updated_at: new Date().toISOString()
@@ -297,6 +343,90 @@ function StudentCredentials_changePassword(spreadsheet, studentId, currentPasswo
   return StudentCredentials_setPassword(spreadsheet, sid, newPassword);
 }
 
+function StudentCredentials_generateMissingPasswords(spreadsheet) {
+  if (!spreadsheet || typeof spreadsheet.getSheetByName !== 'function') {
+    return { success: false, code: 'CONFIGURATION_ERROR', message: 'Spreadsheet unavailable' };
+  }
+  var sheet = spreadsheet.getSheetByName(_scsGetStudentsSheetName());
+  if (!sheet) {
+    return { success: false, code: 'CONFIGURATION_ERROR', message: 'Students sheet not found' };
+  }
+  var info = _scsEnsurePasswordColumns(sheet, true);
+  if (!info || info.hashIdx < 0) {
+    return { success: false, code: 'CONFIGURATION_ERROR', message: 'Unable to resolve password columns in Students sheet' };
+  }
+  var nameIdx = info.headers ? info.headers.indexOf('student_name') : -1;
+  if (nameIdx < 0 && info.headers) nameIdx = info.headers.indexOf('full_name');
+
+  var targets = [];
+  for (var r = 1; r < info.rows.length; r++) {
+    var row = info.rows[r];
+    if (!row) continue;
+    var sid = String(row[info.idIdx] || '').trim().toUpperCase();
+    if (!sid) continue;
+    var existingHash = String(row[info.hashIdx] || '').trim();
+    if (existingHash) continue;
+    var sName = nameIdx >= 0 ? String(row[nameIdx] || '').trim() : '';
+    targets.push({ student_id: sid, student_name: sName || sid });
+  }
+
+  var generated = [];
+  for (var i = 0; i < targets.length; i++) {
+    var t = targets[i];
+    var pw = StudentCredentials_generatePassword(6);
+    var res = StudentCredentials_setPassword(spreadsheet, t.student_id, pw);
+    if (!res || !res.success) return res;
+    generated.push({
+      student_id: t.student_id,
+      student_name: t.student_name,
+      password: pw
+    });
+  }
+
+  return {
+    success: true,
+    data: {
+      generated: generated
+    }
+  };
+}
+
+function StudentCredentials_authenticate(spreadsheet, studentId, password) {
+  var sid = String(studentId || '').trim().toUpperCase();
+  if (!sid || typeof password !== 'string' || !password || !spreadsheet) {
+    return { valid: false, student: null, passwordVersion: '' };
+  }
+  var sheet = spreadsheet.getSheetByName(_scsGetStudentsSheetName());
+  if (!sheet) return { valid: false, student: null, passwordVersion: '' };
+  var info = _scsEnsurePasswordColumns(sheet, false);
+  if (!info || info.hashIdx < 0 || info.saltIdx < 0) {
+    return { valid: false, student: null, passwordVersion: '' };
+  }
+  var headers = info.rows[0] || [];
+  for (var r = 1; r < info.rows.length; r++) {
+    var row = info.rows[r];
+    if (String((row && row[info.idIdx]) || '').trim().toUpperCase() === sid) {
+      var storedHash = String(row[info.hashIdx] || '');
+      var storedSalt = String(row[info.saltIdx] || '');
+      if (!storedHash || !storedSalt) return { valid: false, student: null, passwordVersion: '' };
+      var candidateHash = _scsHashPassword(password, storedSalt);
+      if (!_scsConstantTimeEqual(candidateHash, storedHash)) {
+        return { valid: false, student: null, passwordVersion: '' };
+      }
+      var student = {};
+      for (var c = 0; c < headers.length; c++) {
+        var key = String(headers[c] || '').trim();
+        if (key && key !== STUDENT_PW_HASH_COL && key !== STUDENT_PW_SALT_COL && key !== STUDENT_PW_VERSION_COL) {
+          student[key] = row[c];
+        }
+      }
+      var pwVer = info.versionIdx >= 0 ? String(row[info.versionIdx] || '').trim() : '';
+      return { valid: true, student: student, passwordVersion: pwVer };
+    }
+  }
+  return { valid: false, student: null, passwordVersion: '' };
+}
+
 function stripStudentPasswordFields(student) {
   if (!student || typeof student !== 'object') return student;
   if (student.password_hash !== undefined) delete student.password_hash;
@@ -311,6 +441,9 @@ if (typeof module !== 'undefined' && module.exports) {
     STUDENT_PW_SALT_COL: STUDENT_PW_SALT_COL,
     STUDENT_PW_VERSION_COL: STUDENT_PW_VERSION_COL,
     StudentCredentials_setPassword: StudentCredentials_setPassword,
+    StudentCredentials_generatePassword: StudentCredentials_generatePassword,
+    StudentCredentials_generateMissingPasswords: StudentCredentials_generateMissingPasswords,
+    StudentCredentials_authenticate: StudentCredentials_authenticate,
     StudentCredentials_verifyPassword: StudentCredentials_verifyPassword,
     StudentCredentials_getPasswordVersion: StudentCredentials_getPasswordVersion,
     StudentCredentials_changePassword: StudentCredentials_changePassword,

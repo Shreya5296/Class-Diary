@@ -11,6 +11,7 @@ export interface Student {
   status: 'ACTIVE' | 'HOLD' | 'PAUSED' | 'INACTIVE' | 'ARCHIVED' | string;
   notes?: string;
   primary_meeting_link?: string;
+  has_password?: boolean;
   pending_makeups_count?: number;
   created_at?: string;
   updated_at?: string;

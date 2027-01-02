@@ -49,7 +49,9 @@ function registerStudentPortalOperations(router) {
     var res = credsMod.changePassword(ctx.spreadsheet, ctx.authenticatedStudentId, currentPw, newPw);
     if (!res || !res.success) return res;
 
-    var newVer = credsMod.getVersion ? credsMod.getVersion(ctx.spreadsheet, ctx.authenticatedStudentId) : '';
+    var newVer = (res._password_version !== undefined && res._password_version !== null)
+      ? String(res._password_version)
+      : (credsMod.getVersion ? credsMod.getVersion(ctx.spreadsheet, ctx.authenticatedStudentId) : '');
     var issueFn = typeof issueStudentSessionToken === 'function'
       ? issueStudentSessionToken
       : (typeof require !== 'undefined' ? require('../auth/AuthService.gs').issueStudentSessionToken : null);

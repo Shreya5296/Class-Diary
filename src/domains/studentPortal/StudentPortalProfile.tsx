@@ -14,7 +14,7 @@ export const StudentPortalProfile: React.FC<StudentPortalProfileProps> = ({ data
 
   return (
     <div className={styles.stack}>
-      <section className={styles.card} aria-label="Payments">
+      <section className={styles.card} aria-label="Payments" data-doodle-avoid="true">
         <h2 className={styles.cardTitle}>Payments</h2>
         {primaryBalance ? (
           <>

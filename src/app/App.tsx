@@ -19,6 +19,11 @@ import { ErrorBoundary } from '../components/feedback/ErrorBoundary';
 
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
+function isAllowedStudentHash(hash: string): boolean {
+  const h = (hash || '').toLowerCase();
+  return h === '#student-portal' || h === '#student-portal/classes' || h === '#student-portal/profile';
+}
+
 const AppContent: React.FC = () => {
   const { status, user } = useAuth();
   const isAuthed = status === 'authenticated' && Boolean(user);
@@ -46,7 +51,7 @@ const AppContent: React.FC = () => {
     if (!wasAuthed && isAuthed) {
       if (user?.role === 'student') {
         setUnknownHash(null);
-        replaceHash('#student-portal');
+        if (!isAllowedStudentHash(window.location.hash)) replaceHash('#student-portal');
         return;
       }
       if (isUnknownHash(window.location.hash)) {
@@ -61,7 +66,7 @@ const AppContent: React.FC = () => {
     }
 
     if (isAuthed && user?.role === 'student') {
-      replaceHash('#student-portal');
+      if (!isAllowedStudentHash(window.location.hash)) replaceHash('#student-portal');
       return;
     }
 
@@ -81,7 +86,7 @@ const AppContent: React.FC = () => {
         return;
       }
       if (user.role === 'student') {
-        replaceHash('#student-portal');
+        if (!isAllowedStudentHash(raw)) replaceHash('#student-portal');
         return;
       }
       if (isLoginHash(raw)) {

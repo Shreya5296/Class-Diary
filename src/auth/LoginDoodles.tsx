@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import styles from './loginDoodles.module.css';
 import motion from './loginDoodleMotion.module.css';
+import { useVisibleDoodles } from '../components/decor/useVisibleDoodles';
 import {
   DOODLE_IDS,
   DOODLE_SCALE,
@@ -45,14 +46,21 @@ interface LoginDoodlesProps {
 }
 
 export const LoginDoodles: React.FC<LoginDoodlesProps> = ({ random = Math.random }) => {
+  const layerRef = useRef<HTMLDivElement>(null);
   const [assignment] = useState(() => ({
     order: shuffleDoodles(DOODLE_IDS, random),
     tilts: pickDoodleTilts(DOODLE_IDS.length, random),
     sizeSteps: shuffleDoodles(SIZE_STEPS, random),
   }));
 
+  useVisibleDoodles(layerRef, {
+    edgeMargin: 28,
+    maxCardOverlapRatio: 0,
+    maxOverlappingDoodles: 0,
+  });
+
   return (
-    <div className={styles.doodlesLayer} aria-hidden="true">
+    <div ref={layerRef} className={styles.doodlesLayer} aria-hidden="true">
       {assignment.order.map((id, idx) => {
         const { hover, Comp } = DOODLE_MAP[id];
         const vars = {

@@ -74,6 +74,12 @@ export const StudentSummary: React.FC<StudentSummaryProps> = ({ student, loading
           </strong>
         </div>
         <div className={styles.fieldCell}>
+          <span className={styles.fieldLabel}>Password</span>
+          <strong className={styles.fieldValue}>
+            {student.has_password ? 'Password: Set' : 'Password: Not set'}
+          </strong>
+        </div>
+        <div className={styles.fieldCell}>
           <span className={styles.fieldLabel}>Primary Meeting Link</span>
           {student.primary_meeting_link ? (
             <div className={styles.linkWrap}>

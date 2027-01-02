@@ -8,6 +8,8 @@ import SpreadsheetBootstrap from '../../02-backend/apps-script/sheets/Spreadshee
 const SpreadsheetProvider = require('../../02-backend/apps-script/sheets/SpreadsheetProvider.gs');
 // @ts-ignore
 import ApiEntry from '../../02-backend/apps-script/api/ApiEntry.gs';
+// @ts-ignore
+import { SheetCache_clear } from '../../02-backend/apps-script/sheets/SheetCache.gs';
 
 function postOp(operation: string, payload: Record<string, unknown>, token?: string) {
   const res = ApiEntry.doPost({
@@ -253,6 +255,8 @@ describe('Password version backfill, tolerant check, changePassword lockout, and
     const stuSheet = ss.getSheetByName('Students')!;
     const verIdx = stuSheet.getHeaders().indexOf('password_version');
     stuSheet.rows[1][verIdx] = 'v_rotated';
+    SheetCache_clear(stuSheet);
+    SheetCache_clear('Students');
 
     const portal = postOp('student.portal.get', {}, oldToken);
     expect(portal.ok).toBe(false);

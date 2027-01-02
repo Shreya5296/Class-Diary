@@ -124,16 +124,18 @@ export async function updateStudent(studentId: string, input: Partial<StudentInp
 }
 
 export async function archiveStudent(studentId: string, token?: string | null): Promise<Student> {
-  const res = await sendApiRequest<Student>('students.archive', { student_id: studentId }, { token });
-  return res.data!;
+  return (await sendApiRequest<Student>('students.archive', { student_id: studentId }, { token })).data!;
 }
-
 export async function deleteStudent(studentId: string, token?: string | null): Promise<any> {
-  const res = await sendApiRequest<any>('students.delete', { student_id: studentId }, { token });
-  return res.data!;
+  return (await sendApiRequest<any>('students.delete', { student_id: studentId }, { token })).data!;
 }
-
 export async function setStudentPassword(studentId: string, password: string, token?: string | null): Promise<{ student_id: string; updated_at: string }> {
-  const res = await sendApiRequest<{ student_id: string; updated_at: string }>('students.setPassword', { studentId, password }, { token });
-  return res.data!;
+  return (await sendApiRequest<{ student_id: string; updated_at: string }>('students.setPassword', { studentId, password }, { token })).data!;
+}
+export interface GeneratedPasswordItem { student_id: string; student_name: string; password: string; }
+export async function generateStudentPassword(studentId: string, token?: string | null): Promise<{ student_id: string; password: string; updated_at: string }> {
+  return (await sendApiRequest<{ student_id: string; password: string; updated_at: string }>('students.generatePassword', { studentId }, { token })).data!;
+}
+export async function generateMissingPasswords(token?: string | null): Promise<{ generated: GeneratedPasswordItem[] }> {
+  return (await sendApiRequest<{ generated: GeneratedPasswordItem[] }>('students.generateMissingPasswords', {}, { token })).data!;
 }

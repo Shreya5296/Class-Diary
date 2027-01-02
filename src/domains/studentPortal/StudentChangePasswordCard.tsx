@@ -55,9 +55,9 @@ export const StudentChangePasswordCard: React.FC = () => {
   };
 
   return (
-    <section className={styles.card} aria-label="Change Password">
+    <section className={styles.card} aria-label="Change Password" data-doodle-avoid="true">
       <h2 className={styles.cardTitle}>Change Password</h2>
-      <form className={styles.pwForm} onSubmit={(e) => void handleSubmit(e)}>
+      <form className={styles.pwForm} data-doodle-avoid="true" onSubmit={(e) => void handleSubmit(e)}>
         <div className={styles.pwGrid}>
           <FormField label="Current Password">
             <PasswordField

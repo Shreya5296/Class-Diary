@@ -71,6 +71,7 @@ export const StudentExpandedDetails: React.FC<StudentExpandedDetailsProps> = ({
           <div className={styles.textWrap}>Email: <strong className={styles.textStrong}>{student.student_email || '—'}</strong></div>
           <div className={styles.textWrap}>Phone: <strong className={styles.textStrong}>{student.student_phone || '—'}</strong></div>
           <div className={styles.textWrap}>Subject: {subjectsText}</div>
+          <div className={styles.textWrap}>Password: <strong className={styles.textStrong}>{student.has_password ? 'Set' : 'Not set'}</strong></div>
         </div>
 
         <div className={styles.section}>
@@ -138,7 +139,7 @@ export const StudentExpandedDetails: React.FC<StudentExpandedDetailsProps> = ({
       <div className={styles.actionsRow}>
         <Button variant="secondary" size="sm" onClick={() => onSelectStudent(student)}>View Full Profile</Button>
         <Button variant="outline" size="sm" onClick={() => onEditStudent(student)}>Edit Details</Button>
-        {onSetPassword && <Button variant="outline" size="sm" onClick={() => onSetPassword(student)}>Set Password</Button>}
+        {onSetPassword && <Button variant="outline" size="sm" onClick={() => onSetPassword(student)}>Set / Reset Password</Button>}
         {onRenewStudent && <Button variant="primary" size="sm" onClick={() => onRenewStudent(student)}>Renew Package</Button>}
       </div>
     </div>

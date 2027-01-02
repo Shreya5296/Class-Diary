@@ -11,6 +11,12 @@ import { LOGIN_BLOCK_SHIFT_CSS } from './loginDoodleSlotGeometry';
 import { AdminLoginForm } from './AdminLoginForm';
 import { StudentLoginForm } from './StudentLoginForm';
 import { srOnlyStyle } from './requireAdminStyles';
+import { usePageTitle } from '../hooks/usePageTitle';
+
+const SignInTitle: React.FC<{ mode: 'admin' | 'student' }> = ({ mode }) => {
+  usePageTitle(mode === 'student' ? 'Student Login' : '');
+  return null;
+};
 
 export const RequireAdmin: React.FC<{ children: React.ReactNode; studentView?: React.ReactNode; doodleRandom?: () => number }> = ({
   children, studentView, doodleRandom,
@@ -48,6 +54,7 @@ export const RequireAdmin: React.FC<{ children: React.ReactNode; studentView?: R
 
     return (
       <div className={authStyles.page}>
+        <SignInTitle mode={loginMode} />
         <LoginDoodles random={doodleRandom} />
         <div
           className={authStyles.container}

@@ -185,17 +185,13 @@ function handleStudentAuthLogin(payload, spreadsheet) {
     } catch (e) {}
   }
 
-  var getByIdFn = typeof Students_getById === 'function'
-    ? Students_getById
-    : (typeof require !== 'undefined' ? require('../students/StudentRepository.gs').Students_getById : null);
-  var verifyPwFn = typeof StudentCredentials_verifyPassword === 'function'
-    ? StudentCredentials_verifyPassword
-    : (typeof require !== 'undefined' ? require('./StudentCredentialsStore.gs').StudentCredentials_verifyPassword : null);
+  var authFn = typeof StudentCredentials_authenticate === 'function'
+    ? StudentCredentials_authenticate
+    : (typeof require !== 'undefined' ? require('./StudentCredentialsStore.gs').StudentCredentials_authenticate : null);
 
-  var student = (getByIdFn && spreadsheet) ? getByIdFn(spreadsheet, cleanId) : null;
-  var pwValid = (student && verifyPwFn && spreadsheet) ? verifyPwFn(spreadsheet, cleanId, String(password)) : false;
+  var authRes = (authFn && spreadsheet) ? authFn(spreadsheet, cleanId, String(password)) : { valid: false, student: null, passwordVersion: '' };
 
-  if (!student || !pwValid) {
+  if (!authRes || !authRes.valid || !authRes.student) {
     if (cache) {
       try {
         var fails = Number(cache.get(failKey) || '0') + 1;
@@ -217,6 +213,7 @@ function handleStudentAuthLogin(payload, spreadsheet) {
     } catch (e) {}
   }
 
+  var student = authRes.student;
   var studentStatus = String(student.status || student.student_status || 'ACTIVE').trim().toUpperCase();
   if (studentStatus !== 'ACTIVE') {
     return {
@@ -226,10 +223,7 @@ function handleStudentAuthLogin(payload, spreadsheet) {
     };
   }
 
-  var getPwVerFn = typeof StudentCredentials_getPasswordVersion === 'function'
-    ? StudentCredentials_getPasswordVersion
-    : (typeof require !== 'undefined' ? require('./StudentCredentialsStore.gs').StudentCredentials_getPasswordVersion : null);
-  var pwVersion = (getPwVerFn && spreadsheet) ? getPwVerFn(spreadsheet, cleanId) : '';
+  var pwVersion = authRes.passwordVersion || '';
 
   var sessionToken = issueStudentSessionToken(cleanId, pwVersion);
   if (!sessionToken) {

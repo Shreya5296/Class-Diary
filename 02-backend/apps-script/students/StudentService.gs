@@ -108,6 +108,7 @@ function _cleanPhone(p) {
 function Students_enrich(s) {
   if (!s) return s;
   var copy = Object.assign({}, s);
+  copy.has_password = Boolean(s.password_hash && String(s.password_hash).trim() !== '');
   delete copy.password_hash;
   delete copy.password_salt;
   delete copy.password_version;
