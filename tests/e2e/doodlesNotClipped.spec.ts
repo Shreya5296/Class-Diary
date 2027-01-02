@@ -4,6 +4,7 @@ const MOCK_JWT = `${btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))}.${btoa(J
 
 const VIEWPORTS = [
   { name: '1280x720', width: 1280, height: 720 },
+  { name: '820x900', width: 820, height: 900 },
   { name: '1366x768', width: 1366, height: 768 },
   { name: '1440x900', width: 1440, height: 900 },
   { name: '1920x1080', width: 1920, height: 1080 },
@@ -80,7 +81,7 @@ for (const vp of VIEWPORTS) {
               if (cs.overflowY !== 'visible') clip = { ...clip, top: Math.max(clip.top, r.top), bottom: Math.min(clip.bottom, r.bottom) };
               cur = cur.parentElement;
             }
-            const avoidSel = '[data-doodle-avoid], [data-glass-card], [class*="pageHeader"], [class*="Card"], [class*="card"], [class*="tableCard"], [class*="tableWrapper"], [class*="toolbar"], [class*="Toolbar"], [class*="controlsBar"], [class*="tabContainer"], [class*="emptyState"], header';
+            const avoidSel = '[data-doodle-avoid], [class*="pageHeader"], [class*="logoRow"], [class*="toolbar"], [class*="Toolbar"], [class*="controlsBar"], [class*="tabContainer"], [role="tablist"], form, header, h1, h2, h3, h4, h5, h6, p, span, strong, label, li, td, th, input, select, textarea, button, a';
             const cards = Array.from(main.querySelectorAll<HTMLElement>(avoidSel))
               .filter((el) => el !== layer && !el.contains(layer) && !el.closest('[aria-hidden="true"]'))
               .map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);

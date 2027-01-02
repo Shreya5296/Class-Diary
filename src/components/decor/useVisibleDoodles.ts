@@ -11,12 +11,8 @@ interface VisibleDoodlesOptions {
   recheckKey?: unknown;
 }
 
-const AVOID_SELECTOR = [
-  '[data-doodle-avoid]', '[data-glass-card]', '[class*="pageHeader"]', '[class*="logoRow"]', '[class*="Card"]',
-  '[class*="card"]', '[class*="tableCard"]', '[class*="tableWrapper"]', '[class*="toolbar"]',
-  '[class*="Toolbar"]', '[class*="controlsBar"]', '[class*="tabContainer"]', '[class*="emptyState"]',
-  '[role="tablist"]', 'form', 'header', 'h1', 'h2',
-].join(', ');
+export const CONTENT_SELECTOR = '[data-doodle-avoid], [class*="pageHeader"], [class*="logoRow"], [class*="toolbar"], [class*="Toolbar"], [class*="controlsBar"], [class*="tabContainer"], [role="tablist"], form, header, h1, h2, h3, h4, h5, h6, p, span, strong, label, li, td, th, input, select, textarea, button, a';
+export const CARD_CONTAINER_SELECTOR = '[data-glass-card], [class*="Card"], [class*="card"], [class*="tableCard"], [class*="tableWrapper"], [class*="emptyState"]';
 
 function intersectRect(a: RectBox, b: RectBox): RectBox {
   return { left: Math.max(a.left, b.left), top: Math.max(a.top, b.top), right: Math.min(a.right, b.right), bottom: Math.min(a.bottom, b.bottom) };
@@ -74,7 +70,7 @@ function getClipRect(layer: HTMLElement): RectBox {
 
 function getCardRects(layer: HTMLElement): RectBox[] {
   const root = layer.closest('main') || document.body;
-  return Array.from(root.querySelectorAll<HTMLElement>(AVOID_SELECTOR))
+  return Array.from(root.querySelectorAll<HTMLElement>(CONTENT_SELECTOR))
     .filter((el) => el !== layer && !el.contains(layer) && !el.closest('[aria-hidden="true"]'))
     .map((el) => el.getBoundingClientRect())
     .filter((r) => r.width > 0 && r.height > 0);

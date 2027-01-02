@@ -24,7 +24,7 @@ export const StudentPortalClassesCard: React.FC<StudentPortalClassesCardProps> =
   const items = tab === 'upcoming' ? upcomingClasses : pastClasses;
 
   return (
-    <section className={styles.card} aria-label="Classes" data-doodle-avoid="true">
+    <section className={styles.card} aria-label="Classes">
       <div className={styles.tabRow} role="tablist">
         <button
           type="button"

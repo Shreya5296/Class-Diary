@@ -17,7 +17,7 @@ export const StudentPortalHome: React.FC<StudentPortalHomeProps> = ({ data }) =>
   return (
     <>
       <div className={styles.grid}>
-        <section className={styles.card} aria-label="Student Details" data-doodle-avoid="true">
+        <section className={styles.card} aria-label="Student Details">
           <h2 className={styles.cardTitle}>My Details</h2>
           <div className={styles.row}><span className={styles.label}>Name</span><span className={styles.strong}>{data.student.student_name}</span></div>
           <div className={styles.row}><span className={styles.label}>Subject</span><span className={styles.strong}>{formatStudentSubjects(data.student.subject) || '—'}</span></div>
@@ -30,7 +30,7 @@ export const StudentPortalHome: React.FC<StudentPortalHomeProps> = ({ data }) =>
           </div>
         </section>
 
-        <section className={styles.card} aria-label="Package Summary" data-doodle-avoid="true">
+        <section className={styles.card} aria-label="Package Summary">
           <h2 className={styles.cardTitle}>Package &amp; Classes</h2>
           <div className={styles.row}><span className={styles.label}>Plan</span><span className={styles.strong}>{data.summary.plan_type || '—'}</span></div>
           <div className={styles.row}><span className={styles.label}>Classes Consumed</span><span className={styles.strong}>{data.summary.total_consumed} of {data.summary.total_purchased}</span></div>
@@ -48,7 +48,7 @@ export const StudentPortalHome: React.FC<StudentPortalHomeProps> = ({ data }) =>
           </div>
         </section>
 
-        <section className={styles.card} aria-label="Payments and Balance" data-doodle-avoid="true">
+        <section className={styles.card} aria-label="Payments and Balance">
           <h2 className={styles.cardTitle}>Payments &amp; Balance</h2>
           {primaryBalance ? (
             <>

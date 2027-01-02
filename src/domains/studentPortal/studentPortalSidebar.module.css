@@ -1,6 +1,6 @@
 .shell {
   display: flex; min-height: 100vh; background-color: var(--app-bg-base);
-  background-image: var(--page-bg-image); color: var(--color-text-main); font-family: var(--font-sans);
+  background-image: var(--page-bg-image-app); color: var(--color-text-main); font-family: var(--font-sans);
 }
 .sidebar {
   width: var(--sidebar-width); height: 100vh; position: sticky; top: 0; flex-shrink: 0;
@@ -32,7 +32,7 @@
   box-shadow: inset 3px 0 0 var(--brand-gold), 0 4px 12px var(--blue-a15);
 }
 .footerWrap { flex-shrink: 0; }
-.mainArea { flex: 1; min-width: 0; position: relative; padding: var(--space-5) var(--space-4) var(--space-10); box-sizing: border-box; }
+.mainArea { flex: 1; min-width: 0; position: relative; padding: var(--space-5) var(--space-4) var(--space-10); box-sizing: border-box; background-image: var(--page-bg-image-app); }
 .content { position: relative; z-index: 1; max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--space-5); }
 
 @media (max-width: 900px) {

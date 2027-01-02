@@ -4,7 +4,7 @@ import { renderToString } from 'react-dom/server';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { PageDoodles } from '../../src/components/decor/PageDoodles';
-import { evaluateDoodleVisibility } from '../../src/components/decor/useVisibleDoodles';
+import { evaluateDoodleVisibility, CONTENT_SELECTOR, CARD_CONTAINER_SELECTOR } from '../../src/components/decor/useVisibleDoodles';
 import { DOODLE_SCALE, SIZE_STEPS, pickDoodleTilts, shuffleDoodles, DOODLE_IDS, DoodleId } from '../../src/auth/loginDoodleShuffle';
 
 function mulberry32(seed: number) {
@@ -77,6 +77,42 @@ describe('PageDoodles and useVisibleDoodles clip guard', () => {
     // Strict PageDoodles rule (0 card overlap)
     expect(evaluateDoodleVisibility(rects, clip, cards, { edgeMargin: 28, maxCardOverlapRatio: 0, maxOverlappingDoodles: 0 }))
       .toEqual([true, false, false, false, false, false]);
+  });
+
+  it('allows doodles in blank card areas while hiding doodles over headings, labels, inputs, buttons, or table cells at 1280 and 820', () => {
+    expect(CONTENT_SELECTOR).toContain('h1, h2, h3, h4, h5, h6');
+    expect(CONTENT_SELECTOR).toContain('label');
+    expect(CONTENT_SELECTOR).toContain('input');
+    expect(CONTENT_SELECTOR).toContain('button');
+    expect(CONTENT_SELECTOR).toContain('td, th');
+    expect(CONTENT_SELECTOR).not.toContain('[class*="card"]');
+    expect(CARD_CONTAINER_SELECTOR).toContain('[class*="card"]');
+
+    const viewports = [
+      { clip: { left: 240, top: 0, right: 1280, bottom: 800 }, offsetX: 240 },
+      { clip: { left: 0, top: 0, right: 820, bottom: 900 }, offsetX: 0 },
+    ];
+    for (const { clip, offsetX } of viewports) {
+      // Content blockers inside a card: heading, label, input, button, table cell (card container itself is NOT in blockers)
+      const contentBlockers = [
+        { left: offsetX + 40, top: 60, right: offsetX + 260, bottom: 92 },   // heading
+        { left: offsetX + 40, top: 120, right: offsetX + 140, bottom: 140 }, // label
+        { left: offsetX + 40, top: 146, right: offsetX + 240, bottom: 182 }, // input
+        { left: offsetX + 40, top: 200, right: offsetX + 160, bottom: 236 }, // button
+        { left: offsetX + 40, top: 260, right: offsetX + 220, bottom: 296 }, // td
+      ];
+      const doodles = [
+        { left: offsetX + 420, top: 120, right: offsetX + 520, bottom: 220 }, // blank card area -> visible
+        { left: offsetX + 100, top: 50, right: offsetX + 200, bottom: 110 },  // overlaps heading -> hidden
+        { left: offsetX + 80, top: 115, right: offsetX + 160, bottom: 150 },  // overlaps label -> hidden
+        { left: offsetX + 180, top: 140, right: offsetX + 260, bottom: 190 }, // overlaps input -> hidden
+        { left: offsetX + 110, top: 195, right: offsetX + 190, bottom: 245 }, // overlaps button -> hidden
+        { left: offsetX + 150, top: 255, right: offsetX + 230, bottom: 305 }, // overlaps td -> hidden
+      ];
+      expect(
+        evaluateDoodleVisibility(doodles, clip, contentBlockers, { edgeMargin: 28, maxCardOverlapRatio: 0, maxOverlappingDoodles: 0 })
+      ).toEqual([true, false, false, false, false, false]);
+    }
   });
 
   it('maintains >=28px clearance and zero sibling overlap in bottom empty space across 6 viewports x 20 seeds', () => {

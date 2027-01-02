@@ -156,10 +156,11 @@ describe('Student portal go-live fixes (Items 1, 2, 3, 4, 6, 7)', () => {
     g.window = prevWin;
   });
 
-  it('Item 3: portal cards have data-doodle-avoid, useVisibleDoodles uses MutationObserver, and LoginDoodles uses useVisibleDoodles', () => {
+  it('Item 3: useVisibleDoodles uses CONTENT_SELECTOR + MutationObserver, Change Password form avoids doodles, and LoginDoodles uses useVisibleDoodles', () => {
     const useDoodlesSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/decor/useVisibleDoodles.ts'), 'utf8');
     expect(useDoodlesSrc).toContain('MutationObserver');
     expect(useDoodlesSrc).toContain('mo?.disconnect()');
+    expect(useDoodlesSrc).toContain('CONTENT_SELECTOR');
     const loginDoodlesSrc = fs.readFileSync(path.join(process.cwd(), 'src/auth/LoginDoodles.tsx'), 'utf8');
     expect(loginDoodlesSrc).toContain('useVisibleDoodles');
 
@@ -170,7 +171,7 @@ describe('Student portal go-live fixes (Items 1, 2, 3, 4, 6, 7)', () => {
         packages: [], upcomingClasses: [], pastClasses: [], payments: [], balances: [],
       }} />
     );
-    expect(homeHtml).toContain('data-doodle-avoid="true"');
+    expect(homeHtml).not.toContain('data-doodle-avoid="true"');
 
     const profHtml = renderToStaticMarkup(
       <AuthProvider>
